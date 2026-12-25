@@ -191,7 +191,7 @@ funcao comando_emitir_c(argumentos: lista_texto) -> ResultadoExecucao: {
     var destino: texto = caminho + ".c";
     se (total == 4 e argumentos[2] == "-o"): {
         destino = argumentos[3];
-    } senao: {
+    }; senao: {
         se (total != 2): {
             retornar resultado_execucao_erro("Uso: nebula emit-c <arquivo.nbx> [-o arquivo.c]");
         };
