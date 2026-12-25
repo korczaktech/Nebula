@@ -271,10 +271,6 @@ funcao operar(a: ValorRuntime, operador: OperadorBinario, b: ValorRuntime) -> Va
             se (b.decimal == 0.0): { definir_erro("Divisao por zero."); retornar valor_vazio(); };
             retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = a.decimal / b.decimal, booleano_valor = falso, texto_valor = "", itens = []);
         };
-        se (operador == OperadorBinario.Modulo): {
-            se (b.decimal == 0.0): { definir_erro("Modulo por zero."); retornar valor_vazio(); };
-            retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = a.decimal % b.decimal, booleano_valor = falso, texto_valor = "", itens = []);
-        };
         se (operador == OperadorBinario.Igual): { retornar valor_booleano(a.decimal == b.decimal); };
         se (operador == OperadorBinario.Diferente): { retornar valor_booleano(a.decimal != b.decimal); };
         se (operador == OperadorBinario.Menor): { retornar valor_booleano(a.decimal < b.decimal); };
@@ -291,10 +287,6 @@ funcao operar(a: ValorRuntime, operador: OperadorBinario, b: ValorRuntime) -> Va
     se (a.tipo == TipoValorRuntime.Texto e b.tipo == TipoValorRuntime.Texto): {
         se (operador == OperadorBinario.Igual): { retornar valor_booleano(a.texto_valor == b.texto_valor); };
         se (operador == OperadorBinario.Diferente): { retornar valor_booleano(a.texto_valor != b.texto_valor); };
-        se (operador == OperadorBinario.Menor): { retornar valor_booleano(a.texto_valor < b.texto_valor); };
-        se (operador == OperadorBinario.Maior): { retornar valor_booleano(a.texto_valor > b.texto_valor); };
-        se (operador == OperadorBinario.MenorOuIgual): { retornar valor_booleano(a.texto_valor <= b.texto_valor); };
-        se (operador == OperadorBinario.MaiorOuIgual): { retornar valor_booleano(a.texto_valor >= b.texto_valor); };
     };
     se (a.tipo == TipoValorRuntime.Booleano e b.tipo == TipoValorRuntime.Booleano): {
         se (operador == OperadorBinario.E): { retornar valor_booleano(a.booleano_valor e b.booleano_valor); };
