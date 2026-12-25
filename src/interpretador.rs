@@ -236,7 +236,7 @@ impl Interpretador {
                 let valor = self.avaliar(&e.valor)?;
                 self.saida.push_str(&valor.to_string());
                 self.saida.push('\n');
-                print!("{valor}\n");
+                println!("{valor}");
                 io::stdout().flush().map_err(|e| self.erro(format!("Falha ao escrever saida: {e}"), e_intervalo(e.to_string().len())))?;
             }
             Instrucao::EscritaArquivo(e) => {
