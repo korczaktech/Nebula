@@ -74,6 +74,7 @@ publico sinonimo TipoValorRuntime: {
     Inteiro,
     Decimal,
     Booleano,
+    Caractere,
     Texto,
     Lista,
     Estrutura,
@@ -165,6 +166,10 @@ funcao valor_texto(valor: texto) -> ValorRuntime: {
     retornar ValorRuntime(tipo = TipoValorRuntime.Texto, inteiro_texto = "", decimal = 0.0, booleano_valor = falso, texto_valor = valor, itens = []);
 };
 
+funcao valor_caractere(valor: car) -> ValorRuntime: {
+    retornar ValorRuntime(tipo = TipoValorRuntime.Caractere, inteiro_texto = "", decimal = 0.0, booleano_valor = falso, texto_valor = car_para_texto(valor), itens = []);
+};
+
 funcao definir_erro(mensagem: texto) -> vazio: {
     se (interpretador_erro == ""): {
         interpretador_erro = mensagem;
@@ -179,6 +184,7 @@ funcao valor_para_texto(valor: ValorRuntime) -> texto: {
             se (valor.booleano_valor): { retornar "verdadeiro"; };
             retornar "falso";
         };
+        caso TipoValorRuntime.Caractere: { retornar valor.texto_valor; };
         caso TipoValorRuntime.Texto: { retornar valor.texto_valor; };
         caso TipoValorRuntime.Lista: {
             var texto_lista: texto = "[";
@@ -205,7 +211,7 @@ funcao valor_para_texto(valor: ValorRuntime) -> texto: {
         };
         caso TipoValorRuntime.Enumeracao: { retornar valor.inteiro_texto + "." + valor.texto_valor; };
         caso TipoValorRuntime.Nulo: { retornar "nulo"; };
-        caso TipoValorRuntime.Vazio: { retornar "vazio"; };
+        caso TipoValorRuntime.Vazio: { retornar ""; };
     };
     retornar "";
 };
@@ -389,6 +395,12 @@ funcao operar(a: ValorRuntime, operador: OperadorBinario, b: ValorRuntime) -> Va
         se (operador == OperadorBinario.MenorOuIgual): { retornar valor_booleano(a.decimal <= b.decimal); };
         se (operador == OperadorBinario.MaiorOuIgual): { retornar valor_booleano(a.decimal >= b.decimal); };
     };
+    se (a.tipo == TipoValorRuntime.Caractere e b.tipo == TipoValorRuntime.Caractere): {
+        se (operador == OperadorBinario.Menor): { retornar valor_booleano(a.texto_valor < b.texto_valor); };
+        se (operador == OperadorBinario.Maior): { retornar valor_booleano(a.texto_valor > b.texto_valor); };
+        se (operador == OperadorBinario.MenorOuIgual): { retornar valor_booleano(a.texto_valor <= b.texto_valor); };
+        se (operador == OperadorBinario.MaiorOuIgual): { retornar valor_booleano(a.texto_valor >= b.texto_valor); };
+    };
     se (a.tipo == TipoValorRuntime.Texto e b.tipo == TipoValorRuntime.Texto e operador == OperadorBinario.Soma): {
         retornar valor_texto(a.texto_valor + b.texto_valor);
     };
@@ -444,6 +456,7 @@ funcao valores_iguais(a: ValorRuntime, b: ValorRuntime) -> booleano: {
         caso TipoValorRuntime.Inteiro: { retornar comparar_i128(a.inteiro_texto, "==", b.inteiro_texto); };
         caso TipoValorRuntime.Decimal: { retornar a.decimal == b.decimal; };
         caso TipoValorRuntime.Booleano: { retornar a.booleano_valor == b.booleano_valor; };
+        caso TipoValorRuntime.Caractere: { retornar a.texto_valor == b.texto_valor; };
         caso TipoValorRuntime.Texto: { retornar a.texto_valor == b.texto_valor; };
         caso TipoValorRuntime.Enumeracao: { retornar a.inteiro_texto == b.inteiro_texto e a.texto_valor == b.texto_valor; };
         caso TipoValorRuntime.Nulo: { retornar verdadeiro; };
@@ -496,7 +509,7 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
             };
             caso TipoLiteral.Texto: { retornar valor_texto(expressao.literal.texto_valor); };
             caso TipoLiteral.Booleano: { retornar valor_booleano(expressao.literal.booleano_valor); };
-            caso TipoLiteral.Caractere: { retornar valor_texto(car_para_texto(expressao.literal.caractere_valor)); };
+            caso TipoLiteral.Caractere: { retornar valor_caractere(expressao.literal.caractere_valor); };
             caso TipoLiteral.Nulo: { retornar ValorRuntime(tipo = TipoValorRuntime.Nulo, inteiro_texto = "", decimal = 0.0, booleano_valor = falso, texto_valor = "", itens = []); };
         };
     };
@@ -610,7 +623,7 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
         se (objeto_indice.tipo == TipoValorRuntime.Texto): {
             para (car_atual em caracteres_texto(objeto_indice.texto_valor)): {
                 se (comparar_i128(texto_de_u64(indice_atual), "==", indice_valor.inteiro_texto)): {
-                    retornar valor_texto(car_para_texto(car_atual));
+                    retornar valor_caractere(car_atual);
                 };
                 indice_atual = indice_atual + 1;
             };
@@ -720,7 +733,7 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         var caracteres: lista_ValorRuntime = [];
         var texto_entrada: ValorRuntime = argumento_em(argumentos, 0);
         para (car_atual em caracteres_texto(texto_entrada.texto_valor)): {
-            caracteres = caracteres + [valor_texto(car_para_texto(car_atual))];
+            caracteres = caracteres + [valor_caractere(car_atual)];
         };
         var valores_caracteres: ValorRuntime = valor_vazio();
         valores_caracteres.tipo = TipoValorRuntime.Lista;
@@ -731,29 +744,35 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         retornar valor_inteiro(texto_de_u64(tamanho_valores(argumento0.itens)));
     };
     se (nome == "tamanho_bytes_car"): {
+        se (argumento0.tipo != TipoValorRuntime.Caractere): { definir_erro("tamanho_bytes_car espera um caractere."); retornar valor_vazio(); };
         var caracteres: lista_car = caracteres_texto(argumento0.texto_valor);
         se (tamanho_lista_car(caracteres) == 0): { retornar valor_inteiro("0"); };
         retornar valor_inteiro(texto_de_u64(tamanho_bytes_car(caracteres[0])));
     };
     se (nome == "eh_espaco"): {
+        se (argumento0.tipo != TipoValorRuntime.Caractere): { definir_erro("eh_espaco espera um caractere."); retornar valor_vazio(); };
         var caracteres: lista_car = caracteres_texto(argumento0.texto_valor);
         retornar valor_booleano(tamanho_lista_car(caracteres) > 0 e eh_espaco(caracteres[0]));
     };
     se (nome == "eh_alfabetico"): {
+        se (argumento0.tipo != TipoValorRuntime.Caractere): { definir_erro("eh_alfabetico espera um caractere."); retornar valor_vazio(); };
         var caracteres: lista_car = caracteres_texto(argumento0.texto_valor);
         retornar valor_booleano(tamanho_lista_car(caracteres) > 0 e eh_alfabetico(caracteres[0]));
     };
     se (nome == "eh_digito_ascii"): {
+        se (argumento0.tipo != TipoValorRuntime.Caractere): { definir_erro("eh_digito_ascii espera um caractere."); retornar valor_vazio(); };
         var caracteres: lista_car = caracteres_texto(argumento0.texto_valor);
         retornar valor_booleano(tamanho_lista_car(caracteres) > 0 e eh_digito_ascii(caracteres[0]));
     };
     se (nome == "car_para_texto"): {
-        retornar argumento_em(argumentos, 0);
+        se (argumento0.tipo != TipoValorRuntime.Caractere): { definir_erro("car_para_texto espera um caractere."); retornar valor_vazio(); };
+        retornar valor_texto(argumento0.texto_valor);
     };
     se (nome == "juntar_caracteres"): {
         var caracteres: lista_car = [];
         var valores_entrada: ValorRuntime = argumento_em(argumentos, 0);
         para (item_atual em valores_entrada.itens): {
+            se (item_atual.tipo != TipoValorRuntime.Caractere): { definir_erro("juntar_caracteres espera uma lista de caracteres."); retornar valor_vazio(); };
             caracteres = caracteres + caracteres_texto(item_atual.texto_valor);
         };
         retornar valor_texto(juntar_caracteres(caracteres));
@@ -1146,7 +1165,7 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             senao: {
                 se (iteravel.tipo == TipoValorRuntime.Texto): {
                     para (car_atual em caracteres_texto(iteravel.texto_valor)): {
-                        itens_iteracao = itens_iteracao + [valor_texto(car_para_texto(car_atual))];
+                        itens_iteracao = itens_iteracao + [valor_caractere(car_atual)];
                     };
                 }
                 senao: {
