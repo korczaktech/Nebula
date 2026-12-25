@@ -102,6 +102,22 @@ funcao projeto_candidato_valido(candidato: texto, raiz: texto) -> texto: {
     retornar canonico;
 };
 
+funcao projeto_descrever_ciclo(caminho: texto) -> texto: {
+    var cadeia: texto = "";
+    para (caminho_atual em projeto_caminhos_em_carga): {
+        se (cadeia == ""): {
+            cadeia = caminho_atual;
+        }
+        senao: {
+            cadeia = cadeia + " -> " + caminho_atual;
+        };
+    };
+    se (cadeia == ""): {
+        retornar caminho;
+    };
+    retornar cadeia + " -> " + caminho;
+};
+
 funcao projeto_remover_em_carga(caminho: texto): {
     var caminhos_restantes: lista_texto = [];
     para (caminho_atual em projeto_caminhos_em_carga): {
@@ -150,7 +166,7 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
     var caminho: texto = projeto_resolver_caminho(importador, importacao.biblioteca);
     se (caminho == ""): {
         se (projeto_erro_atual == ""): {
-            projeto_erro_atual = "Modulo '" + importacao.biblioteca + "' nao encontrado.";
+            projeto_erro_atual = "Modulo '" + importacao.biblioteca + "' nao encontrado. Caminhos aceitos: '" + importacao.biblioteca + ".nbx', '" + importacao.biblioteca + "/main.nbx', '" + importacao.biblioteca + "/mod.nbx' ou '" + importacao.biblioteca + "/" + importacao.biblioteca + ".nbx'.";
         };
         retornar projeto_modulo_vazio();
     };
@@ -158,7 +174,7 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
     var indice_nome: u64 = 0;
     para (nome_atual em projeto_nomes_modulos): {
         se (nome_atual == importacao.biblioteca e projeto_caminhos_nomes[indice_nome] != caminho): {
-            projeto_erro_atual = "O nome de modulo '" + importacao.biblioteca + "' resolve para mais de um arquivo.";
+            projeto_erro_atual = "O nome de modulo '" + importacao.biblioteca + "' resolve para mais de um arquivo no mesmo projeto.";
             retornar projeto_modulo_vazio();
         };
         indice_nome = indice_nome + 1;
@@ -166,7 +182,7 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
 
     para (caminho_em_carga em projeto_caminhos_em_carga): {
         se (caminho_em_carga == caminho): {
-            projeto_erro_atual = "Ciclo de importacao detectado em '" + importacao.biblioteca + "'.";
+            projeto_erro_atual = "Ciclo de importacao detectado: " + projeto_descrever_ciclo(caminho);
             retornar projeto_modulo_vazio();
         };
     };
