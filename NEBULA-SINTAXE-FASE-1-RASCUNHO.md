@@ -660,7 +660,7 @@ idade = 21
 **Sintaxe definitiva:**
 
 ```nebula
-
+idade = 21;
 ```
 
 ### 6.2 Operadores aritméticos
@@ -676,7 +676,9 @@ variavel resultado: i32 = (10 + 5) * 2 - 3
 **Sintaxe definitiva:**
 
 ```nebula
-
+variavel resultado: i32 = (10 + 5) * 2 - 3;
+resultado = resultado / 2;
+resultado = resultado % 2;
 ```
 
 ### 6.3 Operadores de comparação
@@ -694,7 +696,9 @@ se idade >= 18: {
 **Sintaxe definitiva:**
 
 ```nebula
-
+se (idade >= 18): {
+    exibir("Permitido");
+};
 ```
 
 ### 6.4 Operador lógico E
@@ -712,7 +716,9 @@ se idade >= 18 e ativo: {
 **Sintaxe definitiva:**
 
 ```nebula
-
+se (idade >= 18 e ativo): {
+    exibir("Permitido");
+};
 ```
 
 ### 6.5 Operador lógico OU
@@ -730,7 +736,9 @@ se administrador ou proprietario: {
 **Sintaxe definitiva:**
 
 ```nebula
-
+se (administrador ou proprietario): {
+    exibir("Acesso");
+};
 ```
 
 ### 6.6 Operador lógico NÃO
@@ -748,7 +756,9 @@ se nao ativo: {
 **Sintaxe definitiva:**
 
 ```nebula
-
+se (nao ativo): {
+    exibir("Inativo");
+};
 ```
 
 ### 6.7 Agrupamento de expressões
@@ -762,7 +772,7 @@ variavel resultado: booleano = (idade >= 18) e (ativo ou administrador)
 **Sintaxe definitiva:**
 
 ```nebula
-
+variavel resultado: booleano = (idade >= 18) e (ativo ou administrador);
 ```
 
 ---
@@ -827,7 +837,7 @@ variavel argumentos: lista<texto> = argumentos_cli()
 **Sintaxe definitiva:**
 
 ```nebula
-
+variavel argumentos: lista_texto = argumentos_cli();
 ```
 
 ---
@@ -1011,7 +1021,8 @@ somar(10, 20)
 **Sintaxe definitiva:**
 
 ```nebula
-
+somar(10, 20);
+(10 + 20) * 2;
 ```
 
 ### 9.6 Colchetes
@@ -1092,7 +1103,15 @@ Lista inicial de palavras que aparecem nos exemplos deste documento. A lista fin
 **Sintaxe definitiva / lista aprovada:**
 
 ```nebula
-
+variavel, var, constante, const, global, publico, pub, privado, priv,
+modulo, importar, estrutura, sinonimo, sin, funcao, retornar, retorne,
+volte, voltar, se, senao, enquanto, para, em, parar, pare, continuar,
+continue, continua, prossiga, combinar, caso, padrao, verdadeiro, falso,
+nulo, e, ou, nao, exibir, mostrar, escrever, emitir, saida, leitura,
+escrita, argumentos_cli, lista, texto, caractere, car, booleano,
+vazio, inteiro_i8, inteiro_i16, inteiro_i32, inteiro_i64,
+inteiro_u8, inteiro_u16, inteiro_u32, inteiro_u64,
+i8, i16, i32, i64, u8, u16, u32, u64, d32, d64.
 ```
 
 ### 10.3 Espaços, tabulações e quebras de linha
@@ -1156,7 +1175,11 @@ Preencher depois de decidir a sintaxe concreta.
 **Sintaxe definitiva:**
 
 ```nebula
-
+// Primeiro: imports e módulos necessários.
+// Depois: declarações globais, constantes, estruturas e enumerações.
+// Por fim: funções e demais declarações locais.
+// O compilador aceita declarações em qualquer ordem no mesmo módulo,
+// desde que os nomes sejam resolvidos antes da validação semântica.
 ```
 
 ### 11.2 Escopo e aninhamento
@@ -1164,7 +1187,10 @@ Preencher depois de decidir a sintaxe concreta.
 **Sintaxe definitiva:**
 
 ```nebula
-
+// Cada modulo, funcao, estrutura e bloco de controle cria seu escopo
+// conforme as regras do elemento. Blocos podem ser aninhados livremente.
+// Uma declaração local existe do ponto da declaração até o fim do bloco.
+// Declarações internas podem ocultar nomes externos; não alteram o escopo externo.
 ```
 
 ### 11.3 Precedência e associatividade dos operadores
@@ -1172,7 +1198,17 @@ Preencher depois de decidir a sintaxe concreta.
 **Sintaxe definitiva:**
 
 ```nebula
-
+// Da maior para a menor precedência:
+// 1. chamadas, acesso por ponto e acesso por indice;
+// 2. nao (unario);
+// 3. *, /, %;
+// 4. +, -;
+// 5. <, >, <=, >=;
+// 6. ==, !=;
+// 7. e;
+// 8. ou.
+// Operadores binarios do mesmo nivel associam da esquerda para a direita.
+// Parenteses podem alterar a ordem de avaliacao.
 ```
 
 ### 11.4 Conversões e compatibilidade entre tipos
@@ -1180,7 +1216,13 @@ Preencher depois de decidir a sintaxe concreta.
 **Sintaxe definitiva:**
 
 ```nebula
-
+// Atribuicoes exigem tipos compativeis.
+// Nao ha conversao implicita entre inteiros com sinal e sem sinal,
+// nem entre inteiros e decimais.
+// Conversoes que possam perder dados devem ser explicitas.
+// Literais numericos podem receber o tipo esperado pelo contexto quando
+// o valor couber no intervalo desse tipo.
+// Texto, caractere e booleano nao se convertem implicitamente entre si.
 ```
 
 ### 11.5 Expressões válidas
@@ -1188,7 +1230,10 @@ Preencher depois de decidir a sintaxe concreta.
 **Sintaxe definitiva:**
 
 ```nebula
-
+// Literais, identificadores, chamadas, acessos a membros e indices;
+// listas e construtores de estruturas; expressoes entre parenteses;
+// expressoes unarias e binarias com operadores definidos na secao 6.
+// Toda expressao produz um valor tipado, exceto chamadas de retorno vazio.
 ```
 
 ### 11.6 Instruções válidas
@@ -1196,7 +1241,11 @@ Preencher depois de decidir a sintaxe concreta.
 **Sintaxe definitiva:**
 
 ```nebula
-
+// Declaracoes, atribuicoes, chamadas, retornos, exibicao e operacoes
+// de arquivo; blocos se/senao, enquanto, para e combinar;
+// parar e continuar somente dentro de lacos.
+// Cada instrucao simples termina com ponto e virgula.
+// Blocos terminam com };, exceto a ligacao intermediaria de senao.
 ```
 
 ---
