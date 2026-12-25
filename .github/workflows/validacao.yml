@@ -46,3 +46,6 @@ jobs:
 
       - name: Validar parser escrito em Nebula
         run: cargo run -- check source/parser.nbx
+
+      - name: Executar testes do parser escrito em Nebula
+        run: cargo run -- run source/parser_teste.nbx
