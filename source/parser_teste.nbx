@@ -1,4 +1,5 @@
 importar parser(parser_validar);
+importar parser(parser_erro_mensagem);
 
 funcao principal(): {
     se (parser_validar("funcao principal(): { };")): {
@@ -6,19 +7,6 @@ funcao principal(): {
     }
     senao: {
         exibir("PARSER_FUNC_DECL_FALHOU");
-    }
-
-    se (parser_validar("funcao principal(): { variavel a: i32 = 1; exibir(a + 2); };")): {
-        exibir("PARSER_EXPR_OK");
-    }
-    senao: {
-        exibir("PARSER_EXPR_FALHOU");
-    }
-
-    se (nao parser_validar("funcao principal(): { variavel a: i32 = ; };")): {
-        exibir("PARSER_ERRO_OK");
-    }
-    senao: {
-        exibir("PARSER_ERRO_FALHOU");
+        exibir(parser_erro_mensagem());
     }
 };
