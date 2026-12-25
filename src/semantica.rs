@@ -51,7 +51,9 @@ enum Simbolo {
     Enumeracao {
         variantes: HashSet<String>,
     },
-    Modulo,
+    Modulo {
+        exportacoes: HashMap<String, Simbolo>,
+    },
 }
 
 #[derive(Default)]
@@ -111,24 +113,76 @@ impl Analisador {
 
     fn predeclarar(&mut self, itens: &[Item]) {
         for item in itens {
+            let Item::Declaracao(Declaracao::Modulo(modulo)) = item else {
+                continue;
+            };
+            let mut exportacoes = HashMap::new();
+            for item_modulo in &modulo.itens {
+                let Item::Declaracao(declaracao) = item_modulo else {
+                    continue;
+                };
+                if let Some((nome, simbolo, visibilidade, intervalo)) =
+                    Self::simbolo_declaracao(declaracao)
+                    && visibilidade == Visibilidade::Publica
+                {
+                    if exportacoes.insert(nome.clone(), simbolo).is_some() {
+                        self.erro(
+                            "SEM001",
+                            format!("'{nome}' foi exportado mais de uma vez pelo modulo '{}'.", modulo.nome),
+                            intervalo,
+                        );
+                    }
+                }
+            }
+            self.declarar(
+                &modulo.nome,
+                Simbolo::Modulo { exportacoes },
+                modulo.intervalo,
+            );
+        }
+
+        for item in itens {
             let Item::Declaracao(declaracao) = item else {
                 continue;
             };
             match declaracao {
                 Declaracao::Importacao(importacao) => {
-                    self.declarar(
-                        &importacao.recurso,
-                        Simbolo::Funcao {
+                    let simbolo_importado = match self.buscar(&importacao.biblioteca).cloned() {
+                        Some(Simbolo::Modulo { exportacoes }) => {
+                            match exportacoes.get(&importacao.recurso).cloned() {
+                                Some(simbolo) => Some(simbolo),
+                                None => {
+                                    self.erro(
+                                        "SEM091",
+                                        format!(
+                                            "O recurso '{}' nao existe ou nao e publico no modulo '{}'.",
+                                            importacao.recurso, importacao.biblioteca
+                                        ),
+                                        importacao.intervalo,
+                                    );
+                                    None
+                                }
+                            }
+                        }
+                        Some(_) => {
+                            self.erro(
+                                "SEM092",
+                                format!("'{}' nao e um modulo importavel.", importacao.biblioteca),
+                                importacao.intervalo,
+                            );
+                            None
+                        }
+                        None => Some(Simbolo::Funcao {
                             parametros: Vec::new(),
                             retorno: None,
                             externa: true,
-                        },
-                        importacao.intervalo,
-                    );
+                        }),
+                    };
+                    if let Some(simbolo) = simbolo_importado {
+                        self.declarar(&importacao.recurso, simbolo, importacao.intervalo);
+                    }
                 }
-                Declaracao::Modulo(modulo) => {
-                    self.declarar(&modulo.nome, Simbolo::Modulo, modulo.intervalo);
-                }
+                Declaracao::Modulo(_) | Declaracao::Importacao(_) => {}
                 Declaracao::Variavel(variavel) => {
                     self.declarar(
                         &variavel.nome,
@@ -164,7 +218,7 @@ impl Analisador {
                     let campos = estrutura
                         .campos
                         .iter()
-                        .map(|c| (c.nome.clone(), c.tipo.clone()))
+                        .map(|campo| (campo.nome.clone(), campo.tipo.clone()))
                         .collect();
                     self.declarar(
                         &estrutura.nome,
@@ -176,7 +230,7 @@ impl Analisador {
                     let variantes = enumeracao
                         .variantes
                         .iter()
-                        .map(|v| v.nome.clone())
+                        .map(|variante| variante.nome.clone())
                         .collect();
                     self.declarar(
                         &enumeracao.nome,
@@ -186,6 +240,76 @@ impl Analisador {
                 }
             }
         }
+    }
+
+    fn simbolo_declaracao(
+        declaracao: &Declaracao,
+    ) -> Option<(String, Simbolo, Visibilidade, Intervalo)> {
+        match declaracao {
+            Declaracao::Variavel(variavel) => Some((
+                variavel.nome.clone(),
+                Simbolo::Variavel {
+                    tipo: variavel.tipo.clone(),
+                    constante: false,
+                },
+                variavel.modificadores.visibilidade,
+                variavel.intervalo,
+            )),
+            Declaracao::Constante(constante) => Some((
+                constante.nome.clone(),
+                Simbolo::Variavel {
+                    tipo: constante.tipo.clone(),
+                    constante: true,
+                },
+                constante.modificadores.visibilidade,
+                constante.intervalo,
+            )),
+            Declaracao::Funcao(funcao) => Some((
+                funcao.nome.clone(),
+                Simbolo::Funcao {
+                    parametros: funcao.parametros.iter().map(|p| p.tipo.clone()).collect(),
+                    retorno: Some(funcao.retorno.clone().unwrap_or(Tipo::Vazio)),
+                    externa: false,
+                },
+                funcao.modificadores.visibilidade,
+                funcao.intervalo,
+            )),
+            Declaracao::Estrutura(estrutura) => Some((
+                estrutura.nome.clone(),
+                Simbolo::Estrutura {
+                    campos: estrutura
+                        .campos
+                        .iter()
+                        .map(|campo| (campo.nome.clone(), campo.tipo.clone()))
+                        .collect(),
+                },
+                estrutura.modificadores.visibilidade,
+                estrutura.intervalo,
+            )),
+            Declaracao::Enumeracao(enumeracao) => Some((
+                enumeracao.nome.clone(),
+                Simbolo::Enumeracao {
+                    variantes: enumeracao
+                        .variantes
+                        .iter()
+                        .map(|variante| variante.nome.clone())
+                        .collect(),
+                },
+                enumeracao.modificadores.visibilidade,
+                enumeracao.intervalo,
+            )),
+            Declaracao::Importacao(_) | Declaracao::Modulo(_) => None,
+        }
+    }
+
+    fn buscar_qualificado(&self, nome: &str) -> Option<Simbolo> {
+        if let Some((modulo, recurso)) = nome.split_once('.') {
+            return match self.buscar(modulo) {
+                Some(Simbolo::Modulo { exportacoes }) => exportacoes.get(recurso).cloned(),
+                _ => None,
+            };
+        }
+        self.buscar(nome).cloned()
     }
 
     fn analisar_itens(&mut self, itens: &[Item], criar_escopo: bool) {
@@ -887,7 +1011,7 @@ impl Analisador {
                     );
                     return None;
                 };
-                match self.buscar(&nome).cloned() {
+                match self.buscar_qualificado(&nome) {
                     Some(Simbolo::Funcao {
                         parametros,
                         retorno,
@@ -932,6 +1056,30 @@ impl Analisador {
                 }
             }
             ExpressaoTipo::AcessoMembro { objeto, membro } => {
+                if let ExpressaoTipo::Identificador(nome_modulo) = &objeto.tipo
+                    && let Some(Simbolo::Modulo { exportacoes }) = self.buscar(nome_modulo)
+                    && let Some(simbolo) = exportacoes.get(membro)
+                {
+                    return match simbolo {
+                        Simbolo::Variavel { tipo, .. } => Some(tipo.clone()),
+                        Simbolo::Funcao { .. } => {
+                            self.erro(
+                                "SEM070",
+                                format!("Funcao '{nome_modulo}.{membro}' precisa ser chamada."),
+                                expressao.intervalo,
+                            );
+                            None
+                        }
+                        _ => {
+                            self.erro(
+                                "SEM071",
+                                format!("'{nome_modulo}.{membro}' nao e um valor."),
+                                expressao.intervalo,
+                            );
+                            None
+                        }
+                    };
+                }
                 if let ExpressaoTipo::Identificador(nome_enum) = &objeto.tipo
                     && let Some(Simbolo::Enumeracao { variantes }) = self.buscar(nome_enum)
                 {
