@@ -187,6 +187,7 @@ pub mod simbolos {
         pub globais: HashMap<String, TipoIr>,
         pub estruturas: HashMap<String, HashMap<String, TipoIr>>,
         pub enumeracoes: HashMap<String, Vec<String>>,
+        pub importacoes: HashMap<String, String>,
     }
 
     impl TabelaSimbolos {
@@ -246,7 +247,13 @@ pub mod simbolos {
                     },
                 );
             }
-            Declaracao::Importacao(_) => {}
+            Declaracao::Importacao(importacao) => {
+                let destino = qualificar(
+                    prefixo,
+                    &format!("{}.{}", importacao.biblioteca, importacao.recurso),
+                );
+                tabela.importacoes.insert(importacao.recurso.clone(), destino);
+            }
         }
     }
 
@@ -351,6 +358,23 @@ pub mod baixar {
 
         fn nome(&self, nome: &str) -> String {
             qualificar(&self.prefixo, nome)
+        }
+
+        fn resolver_nome(&self, nome: &str) -> String {
+            if self.buscar_local(nome).is_some() {
+                return nome.to_string();
+            }
+            if let Some(destino) = self.simbolos.importacoes.get(nome) {
+                return destino.clone();
+            }
+            if nome.contains('.')
+                || self.simbolos.funcoes.contains_key(nome)
+                || self.simbolos.globais.contains_key(nome)
+            {
+                nome.to_string()
+            } else {
+                self.nome(nome)
+            }
         }
 
         fn baixar_itens(
@@ -548,7 +572,9 @@ pub mod baixar {
                     Literal::Booleano(v) => ConstanteIr::Booleano(*v),
                     Literal::Nulo => ConstanteIr::Nulo,
                 }),
-                ExpressaoTipo::Identificador(nome) => ExpressaoIrTipo::Variavel(nome.clone()),
+                ExpressaoTipo::Identificador(nome) => {
+                    ExpressaoIrTipo::Variavel(self.resolver_nome(nome))
+                },
                 ExpressaoTipo::Unaria { operador, operando } => ExpressaoIrTipo::Unaria {
                     operador: format!("{operador:?}"),
                     operando: Box::new(self.baixar_expressao(operando)),
@@ -559,7 +585,9 @@ pub mod baixar {
                     direita: Box::new(self.baixar_expressao(direita)),
                 },
                 ExpressaoTipo::Chamada { chamada, argumentos } => {
-                    let nome = nome_referencia(chamada).unwrap_or_else(|| "<expressao>".to_string());
+                    let nome = nome_referencia(chamada)
+                        .map(|nome| self.resolver_nome(&nome))
+                        .unwrap_or_else(|| "<expressao>".to_string());
                     ExpressaoIrTipo::Chamada {
                         nome,
                         argumentos: argumentos.iter().map(|a| self.baixar_expressao(a)).collect(),
@@ -595,7 +623,13 @@ pub mod baixar {
                     Literal::Booleano(_) => TipoIr::Booleano,
                     Literal::Nulo => TipoIr::Nulo,
                 },
-                ExpressaoTipo::Identificador(nome) => self.buscar_local(nome).or_else(|| self.simbolos.globais.get(nome).cloned()).unwrap_or(TipoIr::Desconhecido),
+                ExpressaoTipo::Identificador(nome) => {
+                    let qualificado = self.resolver_nome(nome);
+                    self.buscar_local(nome)
+                        .or_else(|| self.simbolos.globais.get(nome).cloned())
+                        .or_else(|| self.simbolos.globais.get(&qualificado).cloned())
+                        .unwrap_or(TipoIr::Desconhecido)
+                },
                 ExpressaoTipo::Unaria { operador, operando } => {
                     if *operador == OperadorUnario::Nao { TipoIr::Booleano } else { self.inferir_tipo(operando) }
                 }
@@ -612,12 +646,24 @@ pub mod baixar {
                     }
                 }
                 ExpressaoTipo::Chamada { chamada, .. } => {
-                    nome_referencia(chamada).and_then(|n| self.simbolos.funcoes.get(&n).map(|f| f.retorno.clone())).unwrap_or(TipoIr::Desconhecido)
+                    nome_referencia(chamada)
+                        .map(|nome| self.resolver_nome(&nome))
+                        .and_then(|nome| self.simbolos.funcoes.get(&nome).map(|f| f.retorno.clone()))
+                        .unwrap_or(TipoIr::Desconhecido)
                 }
                 ExpressaoTipo::AcessoMembro { objeto, membro } => {
                     let nome_tipo = self.inferir_tipo(objeto);
                     match nome_tipo {
-                        TipoIr::Nomeado(nome) => self.simbolos.estruturas.get(&nome).and_then(|c| c.get(membro)).cloned().unwrap_or(TipoIr::Desconhecido),
+                        TipoIr::Nomeado(nome) => {
+                            let qualificado = self.resolver_nome(&nome);
+                            self.simbolos
+                                .estruturas
+                                .get(&qualificado)
+                                .or_else(|| self.simbolos.estruturas.get(&nome))
+                                .and_then(|campos| campos.get(membro))
+                                .cloned()
+                                .unwrap_or(TipoIr::Desconhecido)
+                        },
                         _ => TipoIr::Desconhecido,
                     }
                 }
@@ -627,7 +673,9 @@ pub mod baixar {
                     _ => TipoIr::Desconhecido,
                 },
                 ExpressaoTipo::Lista(valores) => valores.first().map(|v| TipoIr::Lista(Box::new(self.inferir_tipo(v)))).unwrap_or(TipoIr::Lista(Box::new(TipoIr::Desconhecido))),
-                ExpressaoTipo::ConstrutorEstrutura { nome, .. } => TipoIr::Nomeado(nome.clone()),
+                ExpressaoTipo::ConstrutorEstrutura { nome, .. } => {
+                    TipoIr::Nomeado(self.resolver_nome(nome))
+                },
                 ExpressaoTipo::LeituraArquivo { .. } => TipoIr::Texto,
                 ExpressaoTipo::ArgumentosCli => TipoIr::Lista(Box::new(TipoIr::Texto)),
                 ExpressaoTipo::Agrupada(valor) => self.inferir_tipo(valor),
@@ -1063,6 +1111,52 @@ mod testes {
         let erros = validar(&programa);
         assert!(erros.iter().any(|e| e.codigo == "IR007"));
         assert!(erros.iter().any(|e| e.codigo == "IR012"));
+    }
+
+    #[test]
+    fn resolve_chamada_de_funcao_importada() {
+        let programa = compilar(
+            "modulo Matematica: { publico funcao dobro(valor: i32) -> i32: { retornar valor * 2; }; }; importar Matematica(dobro); funcao principal() -> i32: { retornar dobro(21); };",
+        );
+        let InstrucaoIr::Retorno(Some(expressao)) =
+            &programa.funcoes[1].corpo.instrucoes[0]
+        else {
+            panic!("retorno esperado");
+        };
+        assert_eq!(
+            expressao.tipo,
+            TipoIr::Inteiro {
+                sinalizado: true,
+                largura: 32
+            }
+        );
+        assert!(matches!(
+            &expressao.valor,
+            ExpressaoIrTipo::Chamada { nome, .. } if nome == "Matematica.dobro"
+        ));
+    }
+
+    #[test]
+    fn resolve_global_qualificada_dentro_do_modulo() {
+        let programa = compilar(
+            "modulo Config: { global variavel limite: i32 = 4; publico funcao ler() -> i32: { retornar limite; }; };",
+        );
+        let InstrucaoIr::Retorno(Some(expressao)) =
+            &programa.funcoes[0].corpo.instrucoes[0]
+        else {
+            panic!("retorno esperado");
+        };
+        assert_eq!(
+            expressao.tipo,
+            TipoIr::Inteiro {
+                sinalizado: true,
+                largura: 32
+            }
+        );
+        assert!(matches!(
+            &expressao.valor,
+            ExpressaoIrTipo::Variavel(nome) if nome == "Config.limite"
+        ));
     }
 
     #[test]
