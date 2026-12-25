@@ -395,7 +395,8 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
         retornar operar(esquerda, expressao.operador_binario, avaliar(expressao.filhos[1]));
     };
     se (expressao.tipo == TipoExpressao.Chamada): {
-        var nome: texto = expressao.filhos[0].nome;
+        var chamada: Expressao = expressao.filhos[0];
+        var nome: texto = chamada.nome;
         var argumentos: lista_ValorRuntime = [];
         var primeiro: booleano = verdadeiro;
         para (filho_atual em expressao.filhos): {
