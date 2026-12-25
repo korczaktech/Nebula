@@ -5,6 +5,22 @@ publico estrutura ResultadoExecucao: {
     mensagem: texto;
 }
 
+publico funcao resultado_execucao_sucesso() -> ResultadoExecucao: {
+    retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
+};
+
+publico funcao resultado_execucao_erro(mensagem: texto) -> ResultadoExecucao: {
+    retornar ResultadoExecucao(ok = falso, mensagem = mensagem);
+};
+
+publico funcao resultado_execucao_de_booleano(ok: booleano, mensagem_erro: texto) -> ResultadoExecucao: {
+    se (ok): {
+        retornar resultado_execucao_sucesso();
+    };
+
+    retornar resultado_execucao_erro(mensagem_erro);
+};
+
 publico funcao tamanho_lista(valores: lista_texto) -> u64: {
     var total: u64 = 0;
 
@@ -15,40 +31,89 @@ publico funcao tamanho_lista(valores: lista_texto) -> u64: {
     retornar total;
 };
 
+publico funcao tamanho_lista_texto(valores: lista_texto) -> u64: {
+    retornar tamanho_lista(valores);
+};
+
+publico funcao texto_de_digito(valor: u64) -> texto: {
+    combinar valor: {
+        caso 0: { retornar "0"; };
+        caso 1: { retornar "1"; };
+        caso 2: { retornar "2"; };
+        caso 3: { retornar "3"; };
+        caso 4: { retornar "4"; };
+        caso 5: { retornar "5"; };
+        caso 6: { retornar "6"; };
+        caso 7: { retornar "7"; };
+        caso 8: { retornar "8"; };
+        caso 9: { retornar "9"; };
+        padrao: { retornar ""; };
+    };
+};
+
 publico funcao texto_de_u64(valor: u64) -> texto: {
-    se (valor == 0): {
-        retornar "0";
+    se (valor < 10): {
+        retornar texto_de_digito(valor);
     };
 
-    var restante: u64 = valor;
-    var digitos: lista_car = [];
+    retornar texto_de_u64(valor / 10) + texto_de_digito(valor % 10);
+};
 
-    enquanto (restante > 0): {
-        var resto: u64 = restante % 10;
-        var digito: car = '0';
-
-        combinar resto: {
-            caso 0: { digito = '0'; };
-            caso 1: { digito = '1'; };
-            caso 2: { digito = '2'; };
-            caso 3: { digito = '3'; };
-            caso 4: { digito = '4'; };
-            caso 5: { digito = '5'; };
-            caso 6: { digito = '6'; };
-            caso 7: { digito = '7'; };
-            caso 8: { digito = '8'; };
-            caso 9: { digito = '9'; };
-            padrao: { digito = '0'; };
-        };
-
-        digitos = [digito] + digitos;
-        restante = restante / 10;
+publico funcao texto_de_booleano(valor: booleano) -> texto: {
+    se (valor): {
+        retornar "verdadeiro";
     };
 
+    retornar "falso";
+};
+
+publico funcao juntar_textos(valores: lista_texto) -> texto: {
     var resultado: texto = "";
-    para (caractere_atual em digitos): {
-        resultado = resultado + car_para_texto(caractere_atual);
+    var indice: u64 = 0;
+    var total: u64 = tamanho_lista(valores);
+
+    enquanto (indice < total): {
+        resultado = resultado + valores[indice];
+        indice = indice + 1;
     };
 
     retornar resultado;
+};
+
+publico funcao juntar_textos_com_separador(valores: lista_texto, separador: texto) -> texto: {
+    var resultado: texto = "";
+    var indice: u64 = 0;
+    var total: u64 = tamanho_lista(valores);
+
+    enquanto (indice < total): {
+        se (indice > 0): {
+            resultado = resultado + separador;
+        };
+
+        resultado = resultado + valores[indice];
+        indice = indice + 1;
+    };
+
+    retornar resultado;
+};
+
+publico funcao obter_argumentos_cli() -> lista_texto: {
+    retornar argumentos_cli;
+};
+
+publico funcao ler_arquivo(caminho: texto) -> texto: {
+    retornar [leitura](caminho);
+};
+
+publico funcao escrever_arquivo(caminho: texto, conteudo: texto) -> ResultadoExecucao: {
+    [escrita](caminho, conteudo);
+    retornar resultado_execucao_sucesso();
+};
+
+publico funcao exibir_linha(mensagem: texto): {
+    exibir(mensagem);
+};
+
+publico funcao exibir_erro(mensagem: texto): {
+    exibir("Erro: " + mensagem);
 };
