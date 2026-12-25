@@ -56,6 +56,16 @@ importar codegen_ir(tipo_ir_desconhecido);
 importar codegen_ir(expressao_ir_vazia);
 importar codegen_ir(instrucao_ir_vazia);
 importar codegen_ir(programa_ir_vazio);
+importar codegen_simbolos(TabelaSimbolosIr);
+importar codegen_simbolos(SimboloIr);
+importar codegen_simbolos(ResultadoBuscaTipoIr);
+importar codegen_simbolos(ResultadoBuscaFuncaoIr);
+importar codegen_simbolos(codegen_tabela_simbolos_vazia);
+importar codegen_simbolos(codegen_simbolos_coletar);
+importar codegen_simbolos(codegen_simbolos_resolver_nome);
+importar codegen_simbolos(codegen_simbolos_buscar_global);
+importar codegen_simbolos(codegen_simbolos_buscar_funcao);
+importar codegen_simbolos(codegen_simbolos_buscar_campo);
 
 global variavel codegen_programa_atual: ProgramaIr = programa_ir_vazio();
 global variavel codegen_tabela_atual: TabelaSimbolosIr = codegen_tabela_simbolos_vazia();
