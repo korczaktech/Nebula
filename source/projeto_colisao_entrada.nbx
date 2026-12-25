@@ -1,0 +1,6 @@
+importar projeto_colisao_alpha(iniciar);
+importar projeto_colisao_beta(iniciar);
+
+funcao principal(): {
+    retornar;
+};
