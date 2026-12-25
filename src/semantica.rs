@@ -400,7 +400,6 @@ impl Analisador {
         match declaracao {
             Declaracao::Importacao(importacao) => {
                 if let Some(simbolo) = self.buscar(&importacao.recurso).cloned() {
-                    self.validar_simbolo_importado(&simbolo, importacao.intervalo);
                 }
             }
             Declaracao::Modulo(modulo) => {
@@ -765,8 +764,6 @@ impl Analisador {
             );
         }
     }
-
-    fn validar_simbolo_importado(&mut self, _simbolo: &Simbolo, _intervalo: Intervalo) {}
 
     fn validar_tipo(&mut self, tipo: &Tipo, intervalo: Intervalo) {
         match tipo {
