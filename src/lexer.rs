@@ -230,13 +230,11 @@ impl Lexer {
         let normalizado = valor.replace('_', "");
 
         if decimal {
-            let numero = normalizado
-                .parse::<f64>()
-                .map_err(|_| ErroLexico {
-                    mensagem: format!("Literal decimal invalido: {valor}"),
-                    linha,
-                    coluna,
-                })?;
+            let numero = normalizado.parse::<f64>().map_err(|_| ErroLexico {
+                mensagem: format!("Literal decimal invalido: {valor}"),
+                linha,
+                coluna,
+            })?;
             self.adicionar(
                 TipoToken::Decimal,
                 valor,
@@ -245,13 +243,11 @@ impl Lexer {
                 Some(ValorLiteral::Decimal(numero)),
             );
         } else {
-            let numero = normalizado
-                .parse::<i128>()
-                .map_err(|_| ErroLexico {
-                    mensagem: format!("Literal inteiro fora do intervalo suportado: {valor}"),
-                    linha,
-                    coluna,
-                })?;
+            let numero = normalizado.parse::<i128>().map_err(|_| ErroLexico {
+                mensagem: format!("Literal inteiro fora do intervalo suportado: {valor}"),
+                linha,
+                coluna,
+            })?;
             self.adicionar(
                 TipoToken::Inteiro,
                 valor,
@@ -432,9 +428,7 @@ mod testes {
 
     #[test]
     fn reconhece_operadores_compostos() {
-        let tokens = Lexer::novo("== != <= >= ->")
-            .tokenizar()
-            .unwrap();
+        let tokens = Lexer::novo("== != <= >= ->").tokenizar().unwrap();
 
         let valores: Vec<&str> = tokens\n            .iter()\n            .take(5)\n            .map(|token| token.valor.as_str())\n            .collect();
         assert_eq!(valores, vec!["==", "!=", "<=", ">=", "->"]);
