@@ -1213,6 +1213,7 @@ impl Analisador {
                 use OperadorBinario::*;
                 match operador {
                     Soma if esq == Tipo::Texto && dir == Tipo::Texto => Some(Tipo::Texto),
+                    Soma if esq == dir && matches!(&esq, Tipo::Lista(_)) => Some(esq),
                     Soma | Subtracao | Multiplicacao | Divisao
                         if Self::numerico(&esq) && esq == dir =>
                     {
