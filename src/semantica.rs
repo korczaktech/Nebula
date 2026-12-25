@@ -725,6 +725,8 @@ impl Analisador {
                             .all(|variante| variantes_cobertas.contains(variante)),
                         _ => false,
                     }
+                } else if tipo_base.as_ref() == Some(&Tipo::Booleano) {
+                    booleanos_cobertos.contains(&true) && booleanos_cobertos.contains(&false)
                 } else {
                     false
                 };
