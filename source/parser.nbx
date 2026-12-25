@@ -744,6 +744,7 @@ funcao parser_estrutura(modificadores: Modificadores, inicio: Posicao) -> Estrut
     };
     parser_esperar(";");
     parser_esperar("}");
+    parser_esperar(";");
     retornar Estrutura(nome = nome, campos = campos, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
 };
 
@@ -780,9 +781,7 @@ funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enume
         }
     };
     parser_esperar("}");
-    se (nao eh_sinonimo): {
-        parser_esperar(";");
-    };
+    parser_esperar(";");
     retornar Enumeracao(nome = nome, variantes = variantes, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
 };
 
@@ -988,16 +987,15 @@ funcao parser_condicional() -> Instrucao: {
     parser_esperar(")");
     parser_esperar(":");
     var corpo: Bloco = parser_bloco();
+    parser_esperar(";");
     var token_anterior_condicional: Token = parser_anterior();
     var alternativa: Bloco = bloco_novo([], intervalo_vazio(token_anterior_condicional.intervalo.fim));
     var tem_alternativa: booleano = parser_conferir("senao");
     se (tem_alternativa): {
         parser_esperar(":");
         alternativa = parser_bloco();
-    }
-    senao: {
         parser_esperar(";");
-    }
+    };
     var instrucao: Instrucao = instrucao_vazia(parser_intervalo_desde(inicio));
     instrucao.tipo = TipoInstrucao.Condicional;
     instrucao.condicional = Condicional(condicao = condicao, corpo = corpo, alternativa = alternativa, tem_alternativa = tem_alternativa, intervalo = parser_intervalo_desde(inicio));
