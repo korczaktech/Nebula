@@ -613,6 +613,22 @@ mod testes {
     }
 
     #[test]
+    fn listas_usam_apenas_tipos_elementares_da_fase_um() {
+        let inteiro = Tipo::lista(TipoElementoLista::Inteiro {
+            sinalizado: true,
+            largura: LarguraInteiro::Bits32,
+        });
+        let decimal = Tipo::lista(TipoElementoLista::Decimal {
+            largura: LarguraDecimal::Bits64,
+        });
+        let estrutura = Tipo::lista(TipoElementoLista::Nomeado("Pessoa".to_string()));
+
+        assert_eq!(inteiro.to_string(), "lista_i32");
+        assert_eq!(decimal.to_string(), "lista_d64");
+        assert_eq!(estrutura.to_string(), "lista_Pessoa");
+    }
+
+    #[test]
     fn expressoes_e_campos_de_construtor_possuem_intervalos() {
         let valor = inteiro(42, 10, 12);
         let campo = ValorCampo {
