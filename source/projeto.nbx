@@ -4,6 +4,8 @@ importar parser(parser_erro_mensagem);
 importar parser(parser_erro_linha);
 importar parser(parser_erro_coluna);
 importar ast(Programa);
+importar ast(Item);
+importar ast(Intervalo);
 importar runtime_texto(texto_de_u64);
 
 publico estrutura Projeto: {
