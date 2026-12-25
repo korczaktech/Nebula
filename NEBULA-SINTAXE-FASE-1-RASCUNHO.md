@@ -282,7 +282,7 @@ variavel valor: texto = nulo
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem a estrutura universal. e o nulo funciona normalmente. seu nome é "nulo"
 ```
 
 ---
@@ -300,7 +300,9 @@ variavel numeros: lista<i32> = [10, 20, 30]
 **Sintaxe definitiva:**
 
 ```nebula
-
+variavel numeros: lista_i32 = []
+variavel numeros: lista_u32 = []
+variavel numeros: lista_inteiro_u32 = []
 ```
 
 ### 3.2 Acesso a elementos de listas e vetores
@@ -314,7 +316,7 @@ variavel primeiro: i32 = numeros[0]
 **Sintaxe definitiva:**
 
 ```nebula
-
+variavel primeiro: i32 = numeros[0]
 ```
 
 ### 3.3 Estruturas (struct)
@@ -331,7 +333,10 @@ publico estrutura Pessoa: {
 **Sintaxe definitiva:**
 
 ```nebula
-
+publico estrutura Pessoa: {
+    nome: texto,
+    idade: i32;
+}
 ```
 
 ### 3.4 Criação e acesso a estruturas
@@ -341,7 +346,7 @@ Exemplo ilustrativo:
 ```nebula
 variavel pessoa: Pessoa = Pessoa(
     nome = "Ana",
-    idade = 25
+    idade = 25,
 )
 exibir(pessoa.nome)
 ```
@@ -349,7 +354,7 @@ exibir(pessoa.nome)
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem a sintaxe de exemplo acima.
 ```
 
 ### 3.5 Enumerações (enum)
@@ -367,7 +372,16 @@ publico enumeracao Estado: {
 **Sintaxe definitiva:**
 
 ```nebula
-
+publico sinonimo Estado: {
+    Ativo,
+    Inativo,
+    Encerrado,
+}
+publico sin Estado: {
+    Ativo,
+    Inativo,
+    Encerrado
+};
 ```
 
 ### 3.6 Valores de enumeração
@@ -381,7 +395,7 @@ variavel estado: Estado = Estado.Ativo
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem como está na ilustração
 ```
 
 ---
@@ -401,7 +415,9 @@ funcao iniciar(): {
 **Sintaxe definitiva:**
 
 ```nebula
-
+funcao iniciar(): {
+    exibir("Iniciado");
+};
 ```
 
 ### 4.2 Parâmetros
@@ -416,7 +432,7 @@ funcao somar(a: i32, b: i32): {
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem como esta acima
 ```
 
 ### 4.3 Tipo de retorno
@@ -432,7 +448,10 @@ funcao somar(a: i32, b: i32) -> i32: {
 **Sintaxe definitiva:**
 
 ```nebula
-
+retornar
+retorne
+voltar
+volte
 ```
 
 ### 4.4 Retorno
@@ -446,7 +465,10 @@ retornar resultado
 **Sintaxe definitiva:**
 
 ```nebula
-
+retornar
+retorne
+volte
+voltar
 ```
 
 ### 4.5 Chamada de função
@@ -460,7 +482,7 @@ variavel resultado: i32 = somar(10, 20)
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem como está acima
 ```
 
 ### 4.6 Função sem parâmetros e sem retorno
@@ -476,7 +498,7 @@ funcao mostrar(): {
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem como está acima
 ```
 
 ---
@@ -496,6 +518,9 @@ se idade >= 18: {
 **Sintaxe definitiva:**
 
 ```nebula
+se (idade >= 18): {
+    exibir("maior de idade");
+};
 
 ```
 
@@ -515,7 +540,12 @@ senao: {
 **Sintaxe definitiva:**
 
 ```nebula
-
+se (idade >= 18): {
+    exibir("maior de idade");
+}
+senao: {
+    exibir("menor de idade");
+}
 ```
 
 ### 5.3 Laço `enquanto`
@@ -531,7 +561,9 @@ enquanto contador < 10: {
 **Sintaxe definitiva:**
 
 ```nebula
-
+enquanto (contador < 10): {
+    contador = contador + 1;
+};
 ```
 
 ### 5.4 Laço `para`
@@ -547,7 +579,9 @@ para numero em numeros: {
 **Sintaxe definitiva:**
 
 ```nebula
-
+para (numero em numeros): {
+    exibir(numero);
+};
 ```
 
 ### 5.5 Interromper laço (`parar`)
@@ -563,7 +597,10 @@ enquanto verdadeiro: {
 **Sintaxe definitiva:**
 
 ```nebula
-
+enquanto (verdadeiro): {
+    parar
+}
+alternativas: pare
 ```
 
 ### 5.6 Continuar laço (`continuar`)
@@ -579,7 +616,7 @@ para numero em numeros: {
 **Sintaxe definitiva:**
 
 ```nebula
-
+continuar, continue, continua, prossiga
 ```
 
 ### 5.7 Seleção de casos (`combinar`)
@@ -603,7 +640,7 @@ combinar estado: {
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem como está acima
 ```
 
 ---
@@ -744,7 +781,11 @@ exibir(42)
 **Sintaxe definitiva:**
 
 ```nebula
-
+exibir("Olá Mundo");
+exibir(42);
+exibir "Olá Mundo";
+exibir 42;
+alternativas: mostrar, escrever, emitir, saida
 ```
 
 ### 7.2 Ler arquivo
@@ -758,7 +799,7 @@ variavel conteudo: texto = ler_arquivo("dados.txt")
 **Sintaxe definitiva:**
 
 ```nebula
-
+variavel conteudo: texto = [leitura]("dados.txt");
 ```
 
 ### 7.3 Escrever arquivo
@@ -772,7 +813,7 @@ escrever_arquivo("dados.txt", "Conteúdo")
 **Sintaxe definitiva:**
 
 ```nebula
-
+[escrita]("dados.txt", "conteúdo");
 ```
 
 ### 7.4 Argumentos da linha de comando
@@ -804,7 +845,7 @@ variavel numero: i32 = 123
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem
 ```
 
 ### 8.2 Literal decimal
@@ -818,7 +859,7 @@ variavel numero: f64 = 12.50
 **Sintaxe definitiva:**
 
 ```nebula
-
+variavel numero: d64 = 12.50
 ```
 
 ### 8.3 Literal de texto
@@ -832,7 +873,7 @@ variavel texto: texto = "Nebula"
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem
 ```
 
 ### 8.4 Literal de caractere
@@ -846,7 +887,7 @@ variavel letra: caractere = 'N'
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem
 ```
 
 ### 8.5 Literais booleanos
@@ -861,7 +902,7 @@ variavel desligado: booleano = falso
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem
 ```
 
 ### 8.6 Literal nulo
@@ -875,7 +916,7 @@ variavel ausencia: texto = nulo
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem
 ```
 
 ---
@@ -886,12 +927,12 @@ Os símbolos abaixo são candidatos a tokens da Fase 1. A necessidade e o signif
 
 | Símbolo | Uso ilustrativo |
 |---|---|
+| `;` | Termina qualquer instrucao |
 | `:` | Separar cabeçalho e bloco; introduzir tipo |
 | `,` | Separar parâmetros e argumentos |
 | `.` | Acessar membro de estrutura ou enum |
-| `::` | Separar componentes de caminho de módulo |
 | `(` e `)` | Agrupar expressões e chamadas |
-| `[` e `]` | Listas e acesso por índice |
+| `[` e `]` | Listas, acesso por indice e saídas  |
 | `->` | Indicar tipo de retorno |
 | `=` | Atribuição |
 | `//` | Comentário de linha |
@@ -908,7 +949,9 @@ funcao iniciar(): {
 **Sintaxe definitiva:**
 
 ```nebula
+funcao iniciar(): {
 
+};
 ```
 
 ### 9.2 Vírgula
@@ -923,7 +966,9 @@ funcao somar(a: i32, b: i32): {
 **Sintaxe definitiva:**
 
 ```nebula
+funcao somar(a: i32, b: inteiro_32): {
 
+};
 ```
 
 ### 9.3 Ponto e acesso a membros
@@ -937,7 +982,7 @@ pessoa.nome
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem
 ```
 
 ### 9.4 Caminho de módulo
@@ -945,13 +990,13 @@ pessoa.nome
 Exemplo ilustrativo:
 
 ```nebula
-sistema::iniciar
+nomeDoModulo(nomeDoRecurso)
 ```
 
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem
 ```
 
 ### 9.5 Parênteses
@@ -976,12 +1021,14 @@ Exemplo ilustrativo:
 ```nebula
 [10, 20, 30]
 numeros[0]
+[escrita]()
+[leitura]()
 ```
 
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem
 ```
 
 ### 9.7 Seta de retorno
@@ -997,7 +1044,7 @@ funcao obter() -> texto: {
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem
 ```
 
 ### 9.8 Comentários
@@ -1011,7 +1058,7 @@ Exemplo ilustrativo:
 **Sintaxe definitiva:**
 
 ```nebula
-
+para comentario: qualquer simbolo agrupado 2 vezes no inicio da linha
 ```
 
 ---
@@ -1033,7 +1080,7 @@ funcao calcular_total(): {
 **Sintaxe definitiva:**
 
 ```nebula
-
+camelCase, PascalCase ou nome_com_underline
 ```
 
 ### 10.2 Palavras reservadas
@@ -1055,7 +1102,7 @@ Definir como espaços, tabulações e quebras de linha se comportam entre tokens
 **Sintaxe definitiva:**
 
 ```nebula
-
+permissao concedida pro gpt pensar nisso ai
 ```
 
 ### 10.4 Encerramento de instrução
@@ -1065,7 +1112,7 @@ Definir se instruções terminam por quebra de linha, ponto e vírgula ou outra 
 **Sintaxe definitiva:**
 
 ```nebula
-
+utiliza-se ";"
 ```
 
 ### 10.5 Delimitação de blocos
@@ -1075,7 +1122,7 @@ Definir como blocos começam, terminam e podem ser aninhados.
 **Sintaxe definitiva:**
 
 ```nebula
-
+permissao pro gpt escolher
 ```
 
 ### 10.6 Comentários
@@ -1085,7 +1132,7 @@ Definir se haverá comentários de linha, de bloco ou ambos, e como serão delim
 **Sintaxe definitiva:**
 
 ```nebula
-
+ambos, escolhe ai gpt
 ```
 
 ### 10.7 Escape em textos e caracteres
@@ -1095,7 +1142,7 @@ Definir como representar aspas, barras invertidas, quebras de linha, tabulaçõe
 **Sintaxe definitiva:**
 
 ```nebula
-
+barras \n para pular linha, tabulacao nao necessaria obrigatoriamente.
 ```
 
 ---
@@ -1173,7 +1220,12 @@ modulo principal: {
 **Sintaxe definitiva de um programa completo:**
 
 ```nebula
-
+se (idade >= 18): {
+    exibir "Maior de idade";
+    se (idade = 18): {
+        exibir("Você possui 18 anos");
+    };
+};
 ```
 
 ---
