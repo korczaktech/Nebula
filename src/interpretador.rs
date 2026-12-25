@@ -308,6 +308,15 @@ impl Interpretador {
                             Item::Declaracao(Declaracao::Modulo(modulo)) => {
                                 self.executar_declaracao(&Declaracao::Modulo(modulo.clone()))?;
                             }
+                            Item::Instrucao(instrucao) => {
+                                let fluxo = self.executar_instrucao(instrucao)?;
+                                if fluxo != Fluxo::Normal {
+                                    return Err(self.erro(
+                                        "Fluxo de controle invalido durante a inicializacao do modulo.",
+                                        instrucao.intervalo(),
+                                    ));
+                                }
+                            }
                             _ => {}
                         }
                     }
