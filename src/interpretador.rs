@@ -328,7 +328,8 @@ impl Interpretador {
             }
             ExpressaoTipo::AcessoIndice { objeto, indice } => {
                 let objeto = self.avaliar(objeto)?;
-                let valor_indice = self.avaliar(indice)?;\n                let indice = self.como_indice(valor_indice, expressao.intervalo)?;
+                let valor_indice = self.avaliar(indice)?;
+                let indice = self.como_indice(valor_indice, expressao.intervalo)?;
                 match objeto {
                     Valor::Lista(v) => v.get(indice).cloned().ok_or_else(|| self.erro("Indice fora dos limites da lista.", expressao.intervalo)),
                     Valor::Texto(v) => v.chars().nth(indice).map(Valor::Caractere).ok_or_else(|| self.erro("Indice fora dos limites do texto.", expressao.intervalo)),
@@ -346,7 +347,8 @@ impl Interpretador {
                 Ok(Valor::Estrutura { tipo: nome.clone(), campos: valores })
             }
             ExpressaoTipo::LeituraArquivo { caminho } => {
-                let valor_caminho = self.avaliar(caminho)?;\n                let caminho = self.como_texto(valor_caminho, expressao.intervalo)?;
+                let valor_caminho = self.avaliar(caminho)?;
+                let caminho = self.como_texto(valor_caminho, expressao.intervalo)?;
                 fs::read_to_string(&caminho).map(Valor::Texto).map_err(|e| self.erro(format!("Falha ao ler '{caminho}': {e}"), expressao.intervalo))
             }
             ExpressaoTipo::ArgumentosCli => Ok(Valor::Lista(self.argumentos.iter().cloned().map(Valor::Texto).collect())),
@@ -448,7 +450,8 @@ impl Interpretador {
             }
             ExpressaoTipo::AcessoIndice { objeto, indice } => {
                 let ExpressaoTipo::Identificador(nome) = &objeto.tipo else { return Err(self.erro("Atribuicao por indice exige variavel lista.", intervalo)); };
-                let valor_indice = self.avaliar(indice)?;\n                let indice = self.como_indice(valor_indice, intervalo)?;
+                let valor_indice = self.avaliar(indice)?;
+                let indice = self.como_indice(valor_indice, intervalo)?;
                 for escopo in self.escopos.iter_mut().rev() {
                     if let Some(Valor::Lista(itens)) = escopo.get_mut(nome) {
                         let Some(slot) = itens.get_mut(indice) else { return Err(self.erro("Indice fora dos limites.", intervalo)); };
