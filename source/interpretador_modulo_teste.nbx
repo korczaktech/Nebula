@@ -27,7 +27,7 @@ funcao principal(): {
     var resultado: ResultadoExecucao = interpretador_executar(programa, []);
     se (resultado.ok): {
         exibir("INTERPRETADOR_MODULO_EXECUCAO_OK");
-    }
+    };
     senao: {
         exibir("INTERPRETADOR_MODULO_EXECUCAO_FALHOU");
         exibir(resultado.mensagem);
