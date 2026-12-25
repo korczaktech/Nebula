@@ -52,7 +52,7 @@ funcao principal(): {
     };
 
     variavel ativo: booleano = verdadeiro;
-    variavel medida: f64 = 1.5;
+    variavel medida: d64 = 1.5;
     variavel letra: caractere = 'ç';
     exibir(ativo);
     exibir(medida);
