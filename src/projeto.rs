@@ -255,11 +255,11 @@ mod testes {
         let dir = DiretorioTemporario::novo();
         dir.escrever(
             "main.nbx",
-            "importar token(gerar);\nfuncao principal(): vazio { gerar(); }",
+            "importar token(gerar); funcao principal() -> vazio: { gerar(); };",
         );
         dir.escrever(
             "token.nbx",
-            "publico funcao gerar(): vazio { exibir(\"ok\"); }",
+            "publico funcao gerar() -> vazio: { exibir(\"ok\"); };",
         );
         let projeto = Projeto::carregar(dir.0.join("main.nbx")).unwrap();
         assert_eq!(projeto.arquivos.len(), 1);
@@ -275,11 +275,11 @@ mod testes {
         dir.escrever("main.nbx", "importar alpha(iniciar);");
         dir.escrever(
             "alpha.nbx",
-            "importar beta(ajudar); publico funcao iniciar(): vazio { ajudar(); }",
+            "importar beta(ajudar); publico funcao iniciar() -> vazio: { ajudar(); };",
         );
         dir.escrever(
             "beta.nbx",
-            "publico funcao ajudar(): vazio { exibir(\"ok\"); }",
+            "publico funcao ajudar() -> vazio: { exibir(\"ok\"); };",
         );
         let projeto = Projeto::carregar(dir.0.join("main.nbx")).unwrap();
         assert_eq!(projeto.arquivos.len(), 2);
@@ -288,7 +288,7 @@ mod testes {
     #[test]
     fn rejeita_modulo_inexistente() {
         let dir = DiretorioTemporario::novo();
-        dir.escrever("main.nbx", "importar ausente(funcao);");
+        dir.escrever("main.nbx", "importar ausente(recurso);");
         let erro = Projeto::carregar(dir.0.join("main.nbx")).unwrap_err();
         assert!(erro.to_string().contains("nao encontrado"));
     }
@@ -309,7 +309,7 @@ mod testes {
         dir.escrever("main.nbx", "importar token(gerar);");
         dir.escrever(
             "token/main.nbx",
-            "publico funcao gerar(): vazio { exibir(\"ok\"); }",
+            "publico funcao gerar() -> vazio: { exibir(\"ok\"); };",
         );
         assert_eq!(
             Projeto::carregar(dir.0.join("main.nbx"))
@@ -325,16 +325,16 @@ mod testes {
         let dir = DiretorioTemporario::novo();
         dir.escrever(
             "main.nbx",
-            "importar token(gerar); funcao principal(): vazio { gerar(); }",
+            "importar token(gerar); funcao principal() -> vazio: { gerar(); };",
         );
         dir.escrever(
             "token.nbx",
-            "publico funcao gerar(): vazio { auxiliar(); } funcao auxiliar(): vazio { exibir(\"ok\"); }",
+            "publico funcao gerar() -> vazio: { auxiliar(); }; funcao auxiliar() -> vazio: { exibir(\"ok\"); };",
         );
         let projeto = Projeto::carregar(dir.0.join("main.nbx")).unwrap();
         let resultado =
             crate::interpretador::Interpretador::executar(&projeto.programa, Vec::new()).unwrap();
-        assert_eq!(resultado.saida, "ok\\n");
+        assert_eq!(resultado.saida, "ok\n");
     }
 
     #[test]
@@ -342,20 +342,20 @@ mod testes {
         let dir = DiretorioTemporario::novo();
         dir.escrever(
             "main.nbx",
-            "importar alpha(iniciar); importar beta(iniciar_beta); funcao principal(): vazio { iniciar(); iniciar_beta(); }",
+            "importar alpha(iniciar); importar beta(iniciar_beta); funcao principal() -> vazio: { iniciar(); iniciar_beta(); };",
         );
         dir.escrever(
             "alpha.nbx",
-            "publico funcao iniciar(): vazio { auxiliar(); } funcao auxiliar(): vazio { exibir(\"a\"); }",
+            "publico funcao iniciar() -> vazio: { auxiliar(); }; funcao auxiliar() -> vazio: { exibir(\"a\"); };",
         );
         dir.escrever(
             "beta.nbx",
-            "publico funcao iniciar_beta(): vazio { auxiliar(); } funcao auxiliar(): vazio { exibir(\"b\"); }",
+            "publico funcao iniciar_beta() -> vazio: { auxiliar(); }; funcao auxiliar() -> vazio: { exibir(\"b\"); };",
         );
         let projeto = Projeto::carregar(dir.0.join("main.nbx")).unwrap();
         let resultado =
             crate::interpretador::Interpretador::executar(&projeto.programa, Vec::new()).unwrap();
-        assert_eq!(resultado.saida, "a\\nb\\n");
+        assert_eq!(resultado.saida, "a\nb\n");
     }
 
     #[test]
@@ -364,7 +364,7 @@ mod testes {
         dir.escrever("main.nbx", "importar token(gerar); importar token(outro);");
         dir.escrever(
             "token.nbx",
-            "publico funcao gerar(): vazio {} publico funcao outro(): vazio {}",
+            "publico funcao gerar() -> vazio: {}; publico funcao outro() -> vazio: {};",
         );
         let projeto = Projeto::carregar(dir.0.join("main.nbx")).unwrap();
         assert_eq!(
