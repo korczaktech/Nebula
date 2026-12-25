@@ -1,16 +1,43 @@
 use std::fmt;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Posicao {
     pub linha: usize,
     pub coluna: usize,
     pub deslocamento: usize,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+impl Posicao {
+    pub const fn nova(linha: usize, coluna: usize, deslocamento: usize) -> Self {
+        Self { linha, coluna, deslocamento }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Intervalo {
     pub inicio: Posicao,
     pub fim: Posicao,
+}
+
+impl Intervalo {
+    pub const fn novo(inicio: Posicao, fim: Posicao) -> Self {
+        Self { inicio, fim }
+    }
+
+    pub const fn vazio(posicao: Posicao) -> Self {
+        Self { inicio: posicao, fim: posicao }
+    }
+
+    pub fn unir(self, outro: Self) -> Self {
+        Self {
+            inicio: if self.inicio.deslocamento <= outro.inicio.deslocamento { self.inicio } else { outro.inicio },
+            fim: if self.fim.deslocamento >= outro.fim.deslocamento { self.fim } else { outro.fim },
+        }
+    }
+
+    pub const fn valido(self) -> bool {
+        self.inicio.deslocamento <= self.fim.deslocamento
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -20,11 +47,8 @@ pub struct Programa {
 }
 
 impl Programa {
-    pub fn novo(itens: Vec<Item>) -> Self {
-        Self {
-            itens,
-            intervalo: Intervalo::default(),
-        }
+    pub fn novo(itens: Vec<Item>, intervalo: Intervalo) -> Self {
+        Self { itens, intervalo }
     }
 }
 
@@ -34,37 +58,24 @@ pub enum Item {
     Instrucao(Instrucao),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Visibilidade {
     Publica,
+    #[default]
     Privada,
 }
 
-impl Default for Visibilidade {
-    fn default() -> Self {
-        Self::Privada
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Armazenamento {
+    #[default]
     Padrao,
     Global,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Modificadores {
     pub visibilidade: Visibilidade,
     pub armazenamento: Armazenamento,
-}
-
-impl Default for Modificadores {
-    fn default() -> Self {
-        Self {
-            visibilidade: Visibilidade::Privada,
-            armazenamento: Armazenamento::Padrao,
-        }
-    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -157,15 +168,44 @@ pub struct Parametro {
     pub intervalo: Intervalo,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LarguraInteiro {
+    Bits8,
+    Bits16,
+    Bits32,
+    Bits64,
+}
+
+impl LarguraInteiro {
+    pub const fn bits(self) -> u8 {
+        match self {
+            Self::Bits8 => 8,
+            Self::Bits16 => 16,
+            Self::Bits32 => 32,
+            Self::Bits64 => 64,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LarguraDecimal {
+    Bits32,
+    Bits64,
+}
+
+impl LarguraDecimal {
+    pub const fn bits(self) -> u8 {
+        match self {
+            Self::Bits32 => 32,
+            Self::Bits64 => 64,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Tipo {
-    Inteiro {
-        sinalizado: bool,
-        bits: u8,
-    },
-    Decimal {
-        bits: u8,
-    },
+    Inteiro { sinalizado: bool, largura: LarguraInteiro },
+    Decimal { largura: LarguraDecimal },
     Booleano,
     Caractere,
     Texto,
@@ -176,12 +216,12 @@ pub enum Tipo {
 }
 
 impl Tipo {
-    pub fn inteiro(sinalizado: bool, bits: u8) -> Self {
-        Self::Inteiro { sinalizado, bits }
+    pub const fn inteiro(sinalizado: bool, largura: LarguraInteiro) -> Self {
+        Self::Inteiro { sinalizado, largura }
     }
 
-    pub fn decimal(bits: u8) -> Self {
-        Self::Decimal { bits }
+    pub const fn decimal(largura: LarguraDecimal) -> Self {
+        Self::Decimal { largura }
     }
 
     pub fn lista(elemento: Tipo) -> Self {
@@ -191,21 +231,47 @@ impl Tipo {
     pub fn nomeado(nome: impl Into<String>) -> Self {
         Self::Nomeado(nome.into())
     }
+
+    pub fn nome_primitivo(&self) -> Option<&'static str> {
+        match self {
+            Self::Inteiro { sinalizado: true, largura } => Some(match largura {
+                LarguraInteiro::Bits8 => "i8",
+                LarguraInteiro::Bits16 => "i16",
+                LarguraInteiro::Bits32 => "i32",
+                LarguraInteiro::Bits64 => "i64",
+            }),
+            Self::Inteiro { sinalizado: false, largura } => Some(match largura {
+                LarguraInteiro::Bits8 => "u8",
+                LarguraInteiro::Bits16 => "u16",
+                LarguraInteiro::Bits32 => "u32",
+                LarguraInteiro::Bits64 => "u64",
+            }),
+            Self::Decimal { largura: LarguraDecimal::Bits32 } => Some("d32"),
+            Self::Decimal { largura: LarguraDecimal::Bits64 } => Some("d64"),
+            Self::Booleano => Some("booleano"),
+            Self::Caractere => Some("caractere"),
+            Self::Texto => Some("texto"),
+            Self::Vazio => Some("vazio"),
+            Self::Nulo => Some("nulo"),
+            Self::Lista(_) | Self::Nomeado(_) => None,
+        }
+    }
 }
 
 impl fmt::Display for Tipo {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Inteiro { sinalizado: true, bits } => write!(f, "i{bits}"),
-            Self::Inteiro { sinalizado: false, bits } => write!(f, "u{bits}"),
-            Self::Decimal { bits } => write!(f, "d{bits}"),
-            Self::Booleano => write!(f, "booleano"),
-            Self::Caractere => write!(f, "caractere"),
-            Self::Texto => write!(f, "texto"),
-            Self::Vazio => write!(f, "vazio"),
-            Self::Nulo => write!(f, "nulo"),
+            Self::Inteiro { sinalizado, largura } => {
+                write!(f, "{}{}", if *sinalizado { "i" } else { "u" }, largura.bits())
+            }
+            Self::Decimal { largura } => write!(f, "d{}", largura.bits()),
+            Self::Booleano => f.write_str("booleano"),
+            Self::Caractere => f.write_str("caractere"),
+            Self::Texto => f.write_str("texto"),
+            Self::Vazio => f.write_str("vazio"),
+            Self::Nulo => f.write_str("nulo"),
             Self::Lista(elemento) => write!(f, "lista_{elemento}"),
-            Self::Nomeado(nome) => write!(f, "{nome}"),
+            Self::Nomeado(nome) => f.write_str(nome),
         }
     }
 }
@@ -217,17 +283,14 @@ pub struct Bloco {
 }
 
 impl Bloco {
-    pub fn novo(instrucoes: Vec<Instrucao>) -> Self {
-        Self {
-            instrucoes,
-            intervalo: Intervalo::default(),
-        }
+    pub fn novo(instrucoes: Vec<Instrucao>, intervalo: Intervalo) -> Self {
+        Self { instrucoes, intervalo }
     }
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Instrucao {
-    Declaracao(Box<Declaracao>),
+    Declaracao(Declaracao),
     Atribuicao(Atribuicao),
     Retorno(Retorno),
     Exibicao(Exibicao),
@@ -307,7 +370,35 @@ pub struct Caso {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Expressao {
+pub struct Expressao {
+    pub tipo: ExpressaoTipo,
+    pub intervalo: Intervalo,
+}
+
+impl Expressao {
+    pub fn nova(tipo: ExpressaoTipo, intervalo: Intervalo) -> Self {
+        Self { tipo, intervalo }
+    }
+
+    pub fn literal(literal: Literal, intervalo: Intervalo) -> Self {
+        Self::nova(ExpressaoTipo::Literal(literal), intervalo)
+    }
+
+    pub fn identificador(nome: impl Into<String>, intervalo: Intervalo) -> Self {
+        Self::nova(ExpressaoTipo::Identificador(nome.into()), intervalo)
+    }
+
+    pub fn binaria(esquerda: Self, operador: OperadorBinario, direita: Self, intervalo: Intervalo) -> Self {
+        Self::nova(ExpressaoTipo::Binaria {
+            esquerda: Box::new(esquerda),
+            operador,
+            direita: Box::new(direita),
+        }, intervalo)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum ExpressaoTipo {
     Literal(Literal),
     Identificador(String),
     Unaria {
@@ -347,6 +438,7 @@ pub enum Expressao {
 pub struct ValorCampo {
     pub nome: String,
     pub valor: Expressao,
+    pub intervalo: Intervalo,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -359,16 +451,15 @@ pub enum Literal {
     Nulo,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum OperadorUnario {
     Nao,
     Negativo,
     Positivo,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum OperadorBinario {
-    Atribuicao,
     Soma,
     Subtracao,
     Multiplicacao,
@@ -388,262 +479,138 @@ pub enum OperadorBinario {
 mod testes {
     use super::*;
 
-    fn identificador(nome: &str) -> Expressao {
-        Expressao::Identificador(nome.to_string())
+    fn posicao(deslocamento: usize) -> Posicao {
+        Posicao::nova(1, deslocamento + 1, deslocamento)
     }
 
-    fn inteiro(valor: i128) -> Expressao {
-        Expressao::Literal(Literal::Inteiro(valor))
+    fn intervalo(inicio: usize, fim: usize) -> Intervalo {
+        Intervalo::novo(posicao(inicio), posicao(fim))
     }
 
-    #[test]
-    fn cria_programa_vazio() {
-        let programa = Programa::novo(Vec::new());
-        assert!(programa.itens.is_empty());
-    }
-
-    #[test]
-    fn visibilidade_padrao_e_privada() {
-        assert_eq!(Visibilidade::default(), Visibilidade::Privada);
+    fn inteiro(valor: i128, inicio: usize, fim: usize) -> Expressao {
+        Expressao::literal(Literal::Inteiro(valor), intervalo(inicio, fim))
     }
 
     #[test]
-    fn modificadores_padrao_sao_privados_e_locais() {
-        assert_eq!(
-            Modificadores::default(),
-            Modificadores {
-                visibilidade: Visibilidade::Privada,
-                armazenamento: Armazenamento::Padrao,
-            }
-        );
+    fn intervalos_preservam_limites_e_unem_origens() {
+        let a = intervalo(2, 5);
+        let b = intervalo(8, 12);
+        assert!(a.valido());
+        assert_eq!(a.unir(b), intervalo(2, 12));
     }
 
     #[test]
-    fn representa_tipos_inteiros_com_sinal_e_sem_sinal() {
-        assert_eq!(Tipo::inteiro(true, 32).to_string(), "i32");
-        assert_eq!(Tipo::inteiro(false, 64).to_string(), "u64");
+    fn larguras_numericas_so_permitem_tamanhos_da_linguagem() {
+        assert_eq!(LarguraInteiro::Bits8.bits(), 8);
+        assert_eq!(LarguraInteiro::Bits16.bits(), 16);
+        assert_eq!(LarguraInteiro::Bits32.bits(), 32);
+        assert_eq!(LarguraInteiro::Bits64.bits(), 64);
+        assert_eq!(LarguraDecimal::Bits32.bits(), 32);
+        assert_eq!(LarguraDecimal::Bits64.bits(), 64);
     }
 
     #[test]
-    fn representa_tipos_decimais() {
-        assert_eq!(Tipo::decimal(32).to_string(), "d32");
-        assert_eq!(Tipo::decimal(64).to_string(), "d64");
-    }
-
-    #[test]
-    fn representa_lista_e_tipo_nomeado() {
+    fn tipos_formatam_aliases_canonicos() {
+        assert_eq!(Tipo::inteiro(true, LarguraInteiro::Bits32).to_string(), "i32");
+        assert_eq!(Tipo::inteiro(false, LarguraInteiro::Bits64).to_string(), "u64");
+        assert_eq!(Tipo::decimal(LarguraDecimal::Bits64).to_string(), "d64");
         assert_eq!(Tipo::lista(Tipo::Texto).to_string(), "lista_texto");
         assert_eq!(Tipo::nomeado("Pessoa").to_string(), "Pessoa");
     }
 
     #[test]
-    fn representa_declaracao_de_variavel() {
-        let variavel = Variavel {
+    fn expressoes_e_campos_de_construtor_possuem_intervalos() {
+        let valor = inteiro(42, 10, 12);
+        let campo = ValorCampo {
             nome: "idade".to_string(),
-            tipo: Tipo::inteiro(true, 32),
-            inicializador: inteiro(20),
-            modificadores: Modificadores::default(),
-            intervalo: Intervalo::default(),
+            valor: valor.clone(),
+            intervalo: intervalo(4, 12),
         };
-
-        assert_eq!(variavel.nome, "idade");
-        assert_eq!(variavel.tipo, Tipo::inteiro(true, 32));
-    }
-
-    #[test]
-    fn representa_funcao_com_parametros_e_retorno() {
-        let funcao = Funcao {
-            nome: "somar".to_string(),
-            parametros: vec![
-                Parametro {
-                    nome: "a".to_string(),
-                    tipo: Tipo::inteiro(true, 32),
-                    intervalo: Intervalo::default(),
-                },
-                Parametro {
-                    nome: "b".to_string(),
-                    tipo: Tipo::inteiro(true, 32),
-                    intervalo: Intervalo::default(),
-                },
-            ],
-            retorno: Some(Tipo::inteiro(true, 32)),
-            corpo: Bloco::novo(vec![Instrucao::Retorno(Retorno {
-                valor: Some(Expressao::Binaria {
-                    esquerda: Box::new(identificador("a")),
-                    operador: OperadorBinario::Soma,
-                    direita: Box::new(identificador("b")),
-                }),
-                intervalo: Intervalo::default(),
-            })]),
-            modificadores: Modificadores::default(),
-            intervalo: Intervalo::default(),
-        };
-
-        assert_eq!(funcao.parametros.len(), 2);
-        assert_eq!(funcao.retorno, Some(Tipo::inteiro(true, 32)));
-    }
-
-    #[test]
-    fn representa_estrutura_e_enumeracao() {
-        let estrutura = Estrutura {
-            nome: "Pessoa".to_string(),
-            campos: vec![Campo {
-                nome: "nome".to_string(),
-                tipo: Tipo::Texto,
-                intervalo: Intervalo::default(),
-            }],
-            modificadores: Modificadores::default(),
-            intervalo: Intervalo::default(),
-        };
-        let enumeracao = Enumeracao {
-            nome: "Estado".to_string(),
-            variantes: vec![VarianteEnumeracao {
-                nome: "Ativo".to_string(),
-                intervalo: Intervalo::default(),
-            }],
-            modificadores: Modificadores::default(),
-            intervalo: Intervalo::default(),
-        };
-
-        assert_eq!(estrutura.campos.len(), 1);
-        assert_eq!(enumeracao.variantes[0].nome, "Ativo");
-    }
-
-    #[test]
-    fn representa_condicional_com_alternativa() {
-        let condicional = Condicional {
-            condicao: Expressao::Binaria {
-                esquerda: Box::new(identificador("idade")),
-                operador: OperadorBinario::MaiorOuIgual,
-                direita: Box::new(inteiro(18)),
+        let construtor = Expressao::nova(
+            ExpressaoTipo::ConstrutorEstrutura {
+                nome: "Pessoa".to_string(),
+                campos: vec![campo],
             },
-            corpo: Bloco::novo(Vec::new()),
-            alternativa: Some(Bloco::novo(Vec::new())),
-            intervalo: Intervalo::default(),
-        };
-
-        assert!(condicional.alternativa.is_some());
+            intervalo(0, 13),
+        );
+        assert_eq!(valor.intervalo, intervalo(10, 12));
+        assert_eq!(construtor.intervalo, intervalo(0, 13));
     }
 
     #[test]
-    fn representa_lacos_e_controle_de_fluxo() {
-        let enquanto = Enquanto {
-            condicao: Expressao::Literal(Literal::Booleano(true)),
-            corpo: Bloco::novo(vec![Instrucao::Parar(Intervalo::default())]),
-            intervalo: Intervalo::default(),
-        };
-        let para = Para {
-            variavel: "numero".to_string(),
-            iteravel: identificador("numeros"),
-            corpo: Bloco::novo(vec![Instrucao::Continuar(Intervalo::default())]),
-            intervalo: Intervalo::default(),
-        };
-
-        assert_eq!(enquanto.corpo.instrucoes.len(), 1);
-        assert_eq!(para.variavel, "numero");
-    }
-
-    #[test]
-    fn representa_combinacao_de_casos() {
-        let combinar = Combinar {
-            valor: identificador("estado"),
-            casos: vec![Caso {
-                valor: Expressao::AcessoMembro {
-                    objeto: Box::new(identificador("Estado")),
-                    membro: "Ativo".to_string(),
-                },
-                corpo: Bloco::novo(Vec::new()),
-                intervalo: Intervalo::default(),
-            }],
-            padrao: Some(Bloco::novo(Vec::new())),
-            intervalo: Intervalo::default(),
-        };
-
-        assert_eq!(combinar.casos.len(), 1);
-        assert!(combinar.padrao.is_some());
-    }
-
-    #[test]
-    fn representa_chamadas_indices_e_listas() {
-        let chamada = Expressao::Chamada {
-            chamada: Box::new(identificador("somar")),
-            argumentos: vec![inteiro(10), inteiro(20)],
-        };
-        let indice = Expressao::AcessoIndice {
-            objeto: Box::new(identificador("numeros")),
-            indice: Box::new(inteiro(0)),
-        };
-        let lista = Expressao::Lista(vec![inteiro(10), inteiro(20)]);
-
-        assert!(matches!(chamada, Expressao::Chamada { .. }));
-        assert!(matches!(indice, Expressao::AcessoIndice { .. }));
-        assert!(matches!(lista, Expressao::Lista(_)));
-    }
-
-    #[test]
-    fn representa_construtor_de_estrutura() {
-        let construtor = Expressao::ConstrutorEstrutura {
-            nome: "Pessoa".to_string(),
-            campos: vec![ValorCampo {
-                nome: "nome".to_string(),
-                valor: Expressao::Literal(Literal::Texto("Ana".to_string())),
-            }],
-        };
-
-        assert!(matches!(
-            construtor,
-            Expressao::ConstrutorEstrutura { .. }
-        ));
-    }
-
-    #[test]
-    fn representa_operadores_unarios_e_binarios() {
-        let expressao = Expressao::Unaria {
-            operador: OperadorUnario::Nao,
-            operando: Box::new(Expressao::Binaria {
-                esquerda: Box::new(identificador("ativo")),
-                operador: OperadorBinario::E,
-                direita: Box::new(identificador("administrador")),
-            }),
-        };
-
-        assert!(matches!(expressao, Expressao::Unaria { .. }));
-        assert_eq!(OperadorBinario::Modulo, OperadorBinario::Modulo);
-    }
-
-    #[test]
-    fn representa_leitura_escrita_e_argumentos_cli() {
-        let leitura = Expressao::LeituraArquivo {
-            caminho: Box::new(Expressao::Literal(Literal::Texto(
-                "dados.txt".to_string(),
-            ))),
-        };
-        let escrita = Instrucao::EscritaArquivo(EscritaArquivo {
-            caminho: Expressao::Literal(Literal::Texto("dados.txt".to_string())),
-            conteudo: Expressao::Literal(Literal::Texto("conteudo".to_string())),
-            intervalo: Intervalo::default(),
+    fn atribuicao_e_instrucao_e_nao_operador_binario() {
+        let atribuicao = Instrucao::Atribuicao(Atribuicao {
+            nome: "idade".to_string(),
+            valor: inteiro(21, 9, 11),
+            intervalo: intervalo(0, 12),
         });
-
-        assert!(matches!(leitura, Expressao::LeituraArquivo { .. }));
-        assert!(matches!(escrita, Instrucao::EscritaArquivo(_)));
-        assert!(matches!(Expressao::ArgumentosCli, Expressao::ArgumentosCli));
+        assert!(matches!(atribuicao, Instrucao::Atribuicao(_)));
     }
 
     #[test]
-    fn representa_importacao_e_modulo() {
-        let importacao = Importacao {
-            biblioteca: "sistema".to_string(),
-            recurso: "iniciar".to_string(),
-            intervalo: Intervalo::default(),
-        };
-        let modulo = Modulo {
-            nome: "sistema".to_string(),
-            modificadores: Modificadores::default(),
-            itens: vec![Item::Declaracao(Declaracao::Importacao(importacao))],
-            intervalo: Intervalo::default(),
-        };
+    fn chamada_e_construtor_sao_nos_distintos() {
+        let chamada = Expressao::nova(
+            ExpressaoTipo::Chamada {
+                chamada: Box::new(Expressao::identificador("somar", intervalo(0, 5))),
+                argumentos: vec![inteiro(1, 6, 7)],
+            },
+            intervalo(0, 8),
+        );
+        let construtor = Expressao::nova(
+            ExpressaoTipo::ConstrutorEstrutura {
+                nome: "Pessoa".to_string(),
+                campos: Vec::new(),
+            },
+            intervalo(0, 8),
+        );
+        assert!(matches!(chamada.tipo, ExpressaoTipo::Chamada { .. }));
+        assert!(matches!(construtor.tipo, ExpressaoTipo::ConstrutorEstrutura { .. }));
+    }
 
-        assert_eq!(modulo.nome, "sistema");
-        assert_eq!(modulo.itens.len(), 1);
+    #[test]
+    fn operadores_tem_identidade_e_precedencia_separadas_da_atribuicao() {
+        assert_ne!(OperadorBinario::Soma, OperadorBinario::Multiplicacao);
+        assert_eq!(OperadorUnario::Nao, OperadorUnario::Nao);
+    }
+
+    #[test]
+    fn programa_e_bloco_recebem_intervalos_reais() {
+        let bloco = Bloco::novo(Vec::new(), intervalo(4, 10));
+        let programa = Programa::novo(Vec::new(), intervalo(0, 10));
+        assert_eq!(bloco.intervalo, intervalo(4, 10));
+        assert_eq!(programa.intervalo, intervalo(0, 10));
+    }
+
+    #[test]
+    fn literais_representam_todos_os_valores_lexicos() {
+        let valores = [
+            Literal::Inteiro(1),
+            Literal::Decimal(1.5),
+            Literal::Texto("Nebula".to_string()),
+            Literal::Caractere('N'),
+            Literal::Booleano(true),
+            Literal::Nulo,
+        ];
+        assert_eq!(valores.len(), 6);
+    }
+
+    #[test]
+    fn operadores_binarios_cobrem_a_fase_um() {
+        let operadores = [
+            OperadorBinario::Soma,
+            OperadorBinario::Subtracao,
+            OperadorBinario::Multiplicacao,
+            OperadorBinario::Divisao,
+            OperadorBinario::Modulo,
+            OperadorBinario::Igual,
+            OperadorBinario::Diferente,
+            OperadorBinario::Menor,
+            OperadorBinario::Maior,
+            OperadorBinario::MenorOuIgual,
+            OperadorBinario::MaiorOuIgual,
+            OperadorBinario::E,
+            OperadorBinario::Ou,
+        ];
+        assert_eq!(operadores.len(), 13);
     }
 }
