@@ -7,7 +7,7 @@ funcao principal(): {
     var carregado: Projeto = projeto_carregar("source/projeto_teste_entrada.nbx");
     se (carregado.ok e tamanho_lista(carregado.arquivos) == 2): {
         exibir("PROJETO_MODULOS_OK");
-    }
+    };
     senao: {
         exibir("PROJETO_MODULOS_FALHOU");
         exibir(carregado.erro);
@@ -16,7 +16,7 @@ funcao principal(): {
     var ciclo: Projeto = projeto_carregar("source/projeto_ciclo_a.nbx");
     se (nao ciclo.ok e contem_texto(ciclo.erro, "Ciclo de importacao")): {
         exibir("PROJETO_CICLO_OK");
-    }
+    };
     senao: {
         exibir("PROJETO_CICLO_FALHOU");
         exibir(ciclo.erro);
@@ -25,7 +25,7 @@ funcao principal(): {
     var ausente: Projeto = projeto_carregar("source/projeto_teste_ausente.nbx");
     se (nao ausente.ok e contem_texto(ausente.erro, "nao encontrado")): {
         exibir("PROJETO_AUSENTE_OK");
-    }
+    };
     senao: {
         exibir("PROJETO_AUSENTE_FALHOU");
         exibir(ausente.erro);
@@ -34,7 +34,7 @@ funcao principal(): {
     var caminhos: Projeto = projeto_carregar("source/projeto_caminhos_entrada.nbx");
     se (caminhos.ok e tamanho_lista(caminhos.arquivos) == 4): {
         exibir("PROJETO_FORMATOS_CAMINHO_OK");
-    }
+    };
     senao: {
         exibir("PROJETO_FORMATOS_CAMINHO_FALHOU");
         exibir(caminhos.erro);
@@ -43,7 +43,7 @@ funcao principal(): {
     var colisao: Projeto = projeto_carregar("source/projeto_colisao_entrada.nbx");
     se (nao colisao.ok e contem_texto(colisao.erro, "mais de um arquivo")): {
         exibir("PROJETO_COLISAO_NOME_OK");
-    }
+    };
     senao: {
         exibir("PROJETO_COLISAO_NOME_FALHOU");
         exibir(colisao.erro);
@@ -52,7 +52,7 @@ funcao principal(): {
     var invalido: Projeto = projeto_carregar("source/projeto_modulo_invalido_entrada.nbx");
     se (nao invalido.ok e contem_texto(invalido.erro, "Erro ao analisar modulo")): {
         exibir("PROJETO_ERRO_SINTAXE_MODULO_OK");
-    }
+    };
     senao: {
         exibir("PROJETO_ERRO_SINTAXE_MODULO_FALHOU");
         exibir(invalido.erro);
@@ -61,7 +61,7 @@ funcao principal(): {
     var entrada_ausente: Projeto = projeto_carregar("source/projeto_entrada_inexistente.nbx");
     se (nao entrada_ausente.ok e contem_texto(entrada_ausente.erro, "Nao foi possivel localizar")): {
         exibir("PROJETO_ENTRADA_AUSENTE_OK");
-    }
+    };
     senao: {
         exibir("PROJETO_ENTRADA_AUSENTE_FALHOU");
         exibir(entrada_ausente.erro);
@@ -70,7 +70,7 @@ funcao principal(): {
     var entrada_diretorio: Projeto = projeto_carregar("source");
     se (nao entrada_diretorio.ok e contem_texto(entrada_diretorio.erro, "nao e um arquivo regular")): {
         exibir("PROJETO_ENTRADA_DIRETORIO_OK");
-    }
+    };
     senao: {
         exibir("PROJETO_ENTRADA_DIRETORIO_FALHOU");
         exibir(entrada_diretorio.erro);
@@ -79,7 +79,7 @@ funcao principal(): {
     var recuperado: Projeto = projeto_carregar("source/projeto_teste_entrada.nbx");
     se (recuperado.ok e tamanho_lista(recuperado.arquivos) == 2): {
         exibir("PROJETO_ESTADO_REINICIADO_OK");
-    }
+    };
     senao: {
         exibir("PROJETO_ESTADO_REINICIADO_FALHOU");
         exibir(recuperado.erro);
