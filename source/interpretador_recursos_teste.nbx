@@ -19,13 +19,13 @@ funcao principal(): {
         "funcao principal(): {\n" +
         "variavel caixa: CaixaTeste = CaixaTeste(valor = 3, itens = [1, 2, 3]);\n" +
         "caixa.itens[1] = 8;\n" +
-        "se (caixa.valor == 3 e caixa.itens[1] == 8): { exibir(\"INTERPRETADOR_ATRIBUICAO_ENCADEADA_OK\"); } senao: { exibir(\"INTERPRETADOR_ATRIBUICAO_ENCADEADA_FALHOU\"); }\n" +
+        "se (caixa.valor == 3 e caixa.itens[1] == 8): { exibir(\"INTERPRETADOR_ATRIBUICAO_ENCADEADA_OK\"); }; senao: { exibir(\"INTERPRETADOR_ATRIBUICAO_ENCADEADA_FALHOU\"); };\n" +
         "combinar EstadoTeste.Pronto: { caso EstadoTeste.Pronto: { exibir(\"INTERPRETADOR_ENUM_REGISTRADO_OK\"); }; padrao: { exibir(\"INTERPRETADOR_ENUM_REGISTRADO_FALHOU\"); }; };\n" +
-        "se (fatorial(5) == 120 e valor_com_sombra() == 7 e dobrar(4) == 8): { exibir(\"INTERPRETADOR_FUNCOES_ESCOPO_IMPORT_OK\"); } senao: { exibir(\"INTERPRETADOR_FUNCOES_ESCOPO_IMPORT_FALHOU\"); }\n" +
+        "se (fatorial(5) == 120 e valor_com_sombra() == 7 e dobrar(4) == 8): { exibir(\"INTERPRETADOR_FUNCOES_ESCOPO_IMPORT_OK\"); }; senao: { exibir(\"INTERPRETADOR_FUNCOES_ESCOPO_IMPORT_FALHOU\"); };\n" +
         "variavel argumentos: lista_texto = argumentos_cli();\n" +
-        "se (argumentos[0] == \"alpha\" e argumentos[1] == \"beta\"): { exibir(\"INTERPRETADOR_ARGUMENTOS_CLI_OK\"); } senao: { exibir(\"INTERPRETADOR_ARGUMENTOS_CLI_FALHOU\"); }\n" +
+        "se (argumentos[0] == \"alpha\" e argumentos[1] == \"beta\"): { exibir(\"INTERPRETADOR_ARGUMENTOS_CLI_OK\"); }; senao: { exibir(\"INTERPRETADOR_ARGUMENTOS_CLI_FALHOU\"); };\n" +
         "variavel caracteres: lista_car = ['a', 'ç', 'ã'];\n" +
-        "se (caracteres[1] == 'ç' e caracteres[2] == 'ã'): { exibir(\"INTERPRETADOR_CARACTERE_UNICODE_OK\"); } senao: { exibir(\"INTERPRETADOR_CARACTERE_UNICODE_FALHOU\"); }\n" +
+        "se (caracteres[1] == 'ç' e caracteres[2] == 'ã'): { exibir(\"INTERPRETADOR_CARACTERE_UNICODE_OK\"); }; senao: { exibir(\"INTERPRETADOR_CARACTERE_UNICODE_FALHOU\"); };\n" +
         "};";
     se (nao parser_validar(codigo)): {
         exibir("PARSER_RECURSOS_INTERPRETADOR_FALHOU");
