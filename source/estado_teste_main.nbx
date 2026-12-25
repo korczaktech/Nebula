@@ -1,0 +1,7 @@
+importar estado_teste(incrementar);
+importar estado_teste(obter);
+
+funcao principal(): {
+    incrementar();
+    exibir(obter());
+};
