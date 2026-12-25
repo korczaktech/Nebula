@@ -1,0 +1,661 @@
+importar codegen_ir(ClasseTipoIr);
+importar codegen_ir(TipoExpressaoIr);
+importar codegen_ir(TipoConstanteIr);
+importar codegen_ir(TipoDeclaracaoIr);
+importar codegen_ir(TipoInstrucaoIr);
+importar codegen_ir(TipoIr);
+importar codegen_ir(ConstanteIr);
+importar codegen_ir(ExpressaoIr);
+importar codegen_ir(ValorCampoIr);
+importar codegen_ir(CampoIr);
+importar codegen_ir(DeclaracaoIr);
+importar codegen_ir(ParametroIr);
+importar codegen_ir(FuncaoIr);
+importar codegen_ir(ProgramaIr);
+importar codegen_ir(BlocoIr);
+importar codegen_ir(CasoIr);
+importar codegen_ir(InstrucaoIr);
+importar codegen_validacao(ResultadoValidacaoIr);
+importar codegen_validacao(codegen_validar_programa);
+importar sistema(escrever_arquivo);
+importar runtime_texto(caracteres_texto);
+importar runtime_texto(car_para_texto);
+importar runtime_texto(texto_de_d64);
+importar runtime_texto(tamanho_lista_car);
+
+publico estrutura ResultadoBackendC: {
+    ok: booleano,
+    codigo: texto,
+    mensagem: texto;
+};
+
+global variavel backend_programa: ProgramaIr;
+global variavel backend_saida: texto = "";
+global variavel backend_nivel: u64 = 0;
+global variavel backend_contador: u64 = 0;
+
+funcao backend_quantidade_textos(valores: lista_texto) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao backend_quantidade_tipos(valores: lista_TipoIr) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao backend_quantidade_expressoes(valores: lista_ExpressaoIr) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao backend_quantidade_campos(valores: lista_CampoIr) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao backend_quantidade_funcoes(valores: lista_FuncaoIr) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao backend_quantidade_instrucoes(valores: lista_InstrucaoIr) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao backend_linha(valor: texto) -> vazio: {
+    var indice: u64 = 0;
+    enquanto (indice < backend_nivel): {
+        backend_saida = backend_saida + "    ";
+        indice = indice + 1;
+    };
+    backend_saida = backend_saida + valor + "\n";
+};
+
+funcao backend_temporario(prefixo: texto) -> texto: {
+    backend_contador = backend_contador + 1;
+    retornar "nb_" + prefixo + "_" + texto_de_u64(backend_contador);
+};
+
+funcao backend_identificador(nome: texto) -> texto: {
+    var resultado: texto = "nb_";
+    var caracteres: lista_car = caracteres_texto(nome);
+    para (caractere_atual em caracteres): {
+        var parte: texto = car_para_texto(caractere_atual);
+        se (parte == "." ou parte == "-" ou parte == " "): {
+            resultado = resultado + "_";
+        } senao: {
+            resultado = resultado + parte;
+        };
+    };
+    retornar resultado;
+};
+
+funcao backend_tipo(tipo: TipoIr) -> texto: {
+    combinar tipo.classe: {
+        caso ClasseTipoIr.Inteiro: {
+            se (tipo.sinalizado): {
+                combinar tipo.largura: {
+                    caso 8: { retornar "int8_t"; };
+                    caso 16: { retornar "int16_t"; };
+                    caso 32: { retornar "int32_t"; };
+                    padrao: { retornar "int64_t"; };
+                };
+            };
+            combinar tipo.largura: {
+                caso 8: { retornar "uint8_t"; };
+                caso 16: { retornar "uint16_t"; };
+                caso 32: { retornar "uint32_t"; };
+                padrao: { retornar "uint64_t"; };
+            };
+        };
+        caso ClasseTipoIr.Decimal: {
+            se (tipo.largura == 32): { retornar "float"; };
+            retornar "double";
+        };
+        caso ClasseTipoIr.Booleano: { retornar "bool"; };
+        caso ClasseTipoIr.Caractere: { retornar "uint32_t"; };
+        caso ClasseTipoIr.Texto: { retornar "char *"; };
+        caso ClasseTipoIr.Vazio: { retornar "void"; };
+        caso ClasseTipoIr.Nulo: { retornar "void *"; };
+        caso ClasseTipoIr.Lista: { retornar "NebulaLista"; };
+        caso ClasseTipoIr.Nomeado: { retornar backend_identificador(tipo.nome); };
+        padrao: { retornar "void *"; };
+    };
+};
+
+funcao backend_tipo_elemento(tipo: TipoIr) -> TipoIr: {
+    se (tipo.classe == ClasseTipoIr.Lista e backend_quantidade_tipos(tipo.elementos) > 0): {
+        retornar tipo.elementos[0];
+    };
+    retornar TipoIr(classe = ClasseTipoIr.Desconhecido, sinalizado = falso, largura = 0, nome = "", elementos = []);
+};
+
+funcao backend_literal_texto(valor: texto) -> texto: {
+    var resultado: texto = "\"";
+    para (caractere_atual em caracteres_texto(valor)): {
+        var parte: texto = car_para_texto(caractere_atual);
+        se (parte == "\\"): {
+            resultado = resultado + "\\\\";
+        } senao: {
+            se (parte == "\""): {
+                resultado = resultado + "\\\"";
+            } senao: {
+                se (parte == "\n"): {
+                    resultado = resultado + "\\n";
+                } senao: {
+                    se (parte == "\r"): {
+                        resultado = resultado + "\\r";
+                    } senao: {
+                        se (parte == "\t"): {
+                            resultado = resultado + "\\t";
+                        } senao: {
+                            se (parte == "\0"): {
+                                resultado = resultado + "\\000";
+                            } senao: {
+                                resultado = resultado + parte;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+    };
+    retornar resultado + "\"";
+};
+
+funcao backend_literal_caractere(valor: car) -> texto: {
+    var parte: texto = car_para_texto(valor);
+    se (parte == "'"): { retornar "((uint32_t)L'\\'')"; };
+    se (parte == "\\"): { retornar "((uint32_t)L'\\\\')"; };
+    se (parte == "\n"): { retornar "((uint32_t)L'\\n')"; };
+    se (parte == "\r"): { retornar "((uint32_t)L'\\r')"; };
+    se (parte == "\t"): { retornar "((uint32_t)L'\\t')"; };
+    retornar "((uint32_t)L'" + parte + "')";
+};
+
+funcao backend_operador_binario(operador: texto) -> texto {
+    combinar operador: {
+        caso "Soma": { retornar "+"; };
+        caso "Subtracao": { retornar "-"; };
+        caso "Multiplicacao": { retornar "*"; };
+        caso "Divisao": { retornar "/"; };
+        caso "Modulo": { retornar "%"; };
+        caso "Igual": { retornar "=="; };
+        caso "Diferente": { retornar "!="; };
+        caso "Menor": { retornar "<"; };
+        caso "Maior": { retornar ">"; };
+        caso "MenorOuIgual": { retornar "<="; };
+        caso "MaiorOuIgual": { retornar ">="; };
+        caso "E": { retornar "&&"; };
+        caso "Ou": { retornar "||"; };
+        padrao: { retornar "+"; };
+    };
+};
+
+funcao backend_operador_unario(operador: texto) -> texto {
+    combinar operador: {
+        caso "Nao": { retornar "!"; };
+        caso "Negativo": { retornar "-"; };
+        padrao: { retornar "+"; };
+    };
+};
+
+funcao backend_enum_contem(nome: texto, variante: texto) -> booleano: {
+    para (declaracao_atual em backend_programa.declaracoes): {
+        se (declaracao_atual.tipo == TipoDeclaracaoIr.Enumeracao e declaracao_atual.nome == nome): {
+            para (variante_atual em declaracao_atual.variantes): {
+                se (variante_atual == variante): { retornar verdadeiro; };
+            };
+        };
+    };
+    retornar falso;
+};
+
+publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
+    combinar expressao.tipo: {
+        caso TipoExpressaoIr.Constante: {
+            combinar expressao.valor_constante.classe: {
+                caso TipoConstanteIr.Inteiro: { retornar expressao.valor_constante.inteiro_texto; };
+                caso TipoConstanteIr.Decimal: { retornar texto_de_d64(expressao.valor_constante.decimal); };
+                caso TipoConstanteIr.Texto: { retornar backend_literal_texto(expressao.valor_constante.texto_valor); };
+                caso TipoConstanteIr.Caractere: { retornar backend_literal_caractere(expressao.valor_constante.caractere_valor); };
+                caso TipoConstanteIr.Booleano: {
+                    se (expressao.valor_constante.booleano_valor): { retornar "true"; };
+                    retornar "false";
+                };
+                padrao: { retornar "NULL"; };
+            };
+        };
+        caso TipoExpressaoIr.Variavel: {
+            retornar backend_identificador(expressao.nome);
+        };
+        caso TipoExpressaoIr.Unaria: {
+            retornar "(" + backend_operador_unario(texto(expressao.operador_unario)) + backend_c_expressao(expressao.filhos[0]) + ")";
+        };
+        caso TipoExpressaoIr.Binaria: {
+            var esquerda: ExpressaoIr = expressao.filhos[0];
+            var direita: ExpressaoIr = expressao.filhos[1];
+            var a: texto = backend_c_expressao(esquerda);
+            var b: texto = backend_c_expressao(direita);
+            var operador: texto = texto(expressao.operador_binario);
+            se (esquerda.tipo_valor.classe == ClasseTipoIr.Texto e direita.tipo_valor.classe == ClasseTipoIr.Texto): {
+                se (operador == "Soma"): { retornar "nebula_texto_concat(" + a + ", " + b + ")"; };
+                se (operador == "Igual"): { retornar "(strcmp(" + a + ", " + b + ") == 0)"; };
+                se (operador == "Diferente"): { retornar "(strcmp(" + a + ", " + b + ") != 0)"; };
+            };
+            retornar "((" + a + ") " + backend_operador_binario(operador) + " (" + b + "))";
+        };
+        caso TipoExpressaoIr.Chamada: {
+            var argumentos: texto = "";
+            var indice: u64 = 0;
+            enquanto (indice < backend_quantidade_expressoes(expressao.filhos)): {
+                se (indice > 0): { argumentos = argumentos + ", "; };
+                argumentos = argumentos + backend_c_expressao(expressao.filhos[indice]);
+                indice = indice + 1;
+            };
+            retornar backend_identificador(expressao.nome) + "(" + argumentos + ")";
+        };
+        caso TipoExpressaoIr.AcessoCampo: {
+            var objeto: ExpressaoIr = expressao.filhos[0];
+            se (objeto.tipo == TipoExpressaoIr.Variavel e backend_enum_contem(objeto.nome, expressao.nome)): {
+                retornar backend_identificador(objeto.nome) + "_" + backend_identificador(expressao.nome);
+            };
+            retornar "(" + backend_c_expressao(objeto) + ")." + backend_identificador(expressao.nome);
+        };
+        caso TipoExpressaoIr.AcessoIndice: {
+            var objeto: ExpressaoIr = expressao.filhos[0];
+            var indice: texto = backend_c_expressao(expressao.filhos[1]);
+            var valor_objeto: texto = backend_c_expressao(objeto);
+            se (objeto.tipo_valor.classe == ClasseTipoIr.Texto): {
+                retornar "nebula_texto_indice(" + valor_objeto + ", (size_t)(" + indice + "))";
+            };
+            retornar "(((" + backend_tipo(backend_tipo_elemento(objeto.tipo_valor)) + " *)(" + valor_objeto + ").dados)[" + indice + "])";
+        };
+        caso TipoExpressaoIr.Lista: {
+            var elemento: TipoIr = backend_tipo_elemento(expressao.tipo_valor);
+            var tipo_elemento: texto = backend_tipo(elemento);
+            var quantidade: u64 = backend_quantidade_expressoes(expressao.filhos);
+            se (quantidade == 0): {
+                retornar "((NebulaLista){ .dados = NULL, .tamanho = 0, .tamanho_elemento = sizeof(" + tipo_elemento + ") })";
+            };
+            var itens: texto = "";
+            var indice: u64 = 0;
+            enquanto (indice < quantidade): {
+                se (indice > 0): { itens = itens + ", "; };
+                itens = itens + backend_c_expressao(expressao.filhos[indice]);
+                indice = indice + 1;
+            };
+            retornar "nebula_lista_criar(sizeof(" + tipo_elemento + "), " + texto_de_u64(quantidade) + ", ((const " + tipo_elemento + "[]){" + itens + "}))";
+        };
+        caso TipoExpressaoIr.Estrutura: {
+            var campos: texto = "";
+            var indice: u64 = 0;
+            para (campo_atual em expressao.campos): {
+                se (indice > 0): { campos = campos + ", "; };
+                campos = campos + "." + backend_identificador(campo_atual.nome) + " = " + backend_c_expressao(campo_atual.valor);
+                indice = indice + 1;
+            };
+            retornar "(" + backend_identificador(expressao.nome) + "){ " + campos + " }";
+        };
+        caso TipoExpressaoIr.LerArquivo: {
+            retornar "nebula_ler_arquivo(" + backend_c_expressao(expressao.filhos[0]) + ")";
+        };
+        caso TipoExpressaoIr.ArgumentosCli: { retornar "nebula_argumentos_cli()"; };
+        padrao: { retornar "0"; };
+    };
+};
+
+funcao backend_emitir_runtime() -> vazio: {
+    backend_saida = backend_saida +
+        "#include <stdbool.h>\n" +
+        "#include <stddef.h>\n" +
+        "#include <stdint.h>\n" +
+        "#include <stdio.h>\n" +
+        "#include <stdlib.h>\n" +
+        "#include <string.h>\n" +
+        "#include <inttypes.h>\n" +
+        "#include <wchar.h>\n\n" +
+        "typedef struct { void *dados; size_t tamanho; size_t tamanho_elemento; } NebulaLista;\n" +
+        "static int nebula_argc;\n" +
+        "static char **nebula_argv;\n" +
+        "static NebulaLista nebula_lista_criar(size_t e, size_t n, const void *d) { NebulaLista l = { NULL, n, e }; if (!n) return l; l.dados = malloc(e*n); if (!l.dados) { fputs(\"Nebula: memoria insuficiente\\n\", stderr); exit(70); } memcpy(l.dados,d,e*n); return l; }\n" +
+        "static char *nebula_ler_arquivo(const char *c) { FILE *f=fopen(c,\"rb\"); if(!f){perror(c);exit(66);} if(fseek(f,0,SEEK_END)!=0){perror(c);exit(74);} long n=ftell(f); if(n<0){perror(c);exit(74);} rewind(f); char *s=malloc((size_t)n+1); if(!s){fputs(\"Nebula: memoria insuficiente\\n\",stderr);exit(70);} size_t r=fread(s,1,(size_t)n,f); if(r!=(size_t)n||ferror(f)){perror(c);exit(74);} s[r]='\\0'; fclose(f); return s; }\n" +
+        "static void nebula_escrever_arquivo(const char *c,const char *s) { FILE *f=fopen(c,\"wb\"); if(!f){perror(c);exit(73);} size_t n=strlen(s); if(fwrite(s,1,n,f)!=n){perror(c);exit(74);} if(fclose(f)!=0){perror(c);exit(74);} }\n" +
+        "static NebulaLista nebula_argumentos_cli(void) { size_t n=nebula_argc>1?(size_t)(nebula_argc-1):0; return nebula_lista_criar(sizeof(char *),n,n?(const void *)&nebula_argv[1]:NULL); }\n" +
+        "static char *nebula_texto_concat(const char *a,const char *b) { size_t x=strlen(a),y=strlen(b); char *r=malloc(x+y+1); if(!r){fputs(\"Nebula: memoria insuficiente\\n\",stderr);exit(70);} memcpy(r,a,x); memcpy(r+x,b,y+1); return r; }\n" +
+        "static uint32_t nebula_texto_indice(const char *s,size_t i) { const unsigned char *p=(const unsigned char *)s; while(*p&&i){if((*p&0xc0)!=0x80)--i;++p;} if(!*p)return 0; if(*p<0x80)return *p; if((*p&0xe0)==0xc0)return ((uint32_t)(p[0]&0x1f)<<6)|(uint32_t)(p[1]&0x3f); if((*p&0xf0)==0xe0)return ((uint32_t)(p[0]&0x0f)<<12)|((uint32_t)(p[1]&0x3f)<<6)|(uint32_t)(p[2]&0x3f); return ((uint32_t)(p[0]&7)<<18)|((uint32_t)(p[1]&0x3f)<<12)|((uint32_t)(p[2]&0x3f)<<6)|(uint32_t)(p[3]&0x3f); }\n" +
+        "static size_t nebula_texto_tamanho(const char *s) { size_t n=0; for(const unsigned char *p=(const unsigned char *)s;*p;++p) if((*p&0xc0)!=0x80) ++n; return n; }\n" +
+        "static void nebula_imprimir_caractere(uint32_t v) { if(v<=0x7f) putchar((int)v); else if(v<=0x7ff){putchar((int)(0xc0|(v>>6)));putchar((int)(0x80|(v&0x3f)));} else if(v<=0xffff){putchar((int)(0xe0|(v>>12)));putchar((int)(0x80|((v>>6)&0x3f)));putchar((int)(0x80|(v&0x3f)));} else {putchar((int)(0xf0|(v>>18)));putchar((int)(0x80|((v>>12)&0x3f)));putchar((int)(0x80|((v>>6)&0x3f)));putchar((int)(0x80|(v&0x3f)));} }\n\n";
+};
+
+funcao backend_emitir_exibicao_tipo(tipo: TipoIr, expressao: texto) -> vazio: {
+    combinar tipo.classe: {
+        caso ClasseTipoIr.Texto: {
+            backend_linha("fputs((" + expressao + ") == NULL ? \"nulo\" : (" + expressao + "), stdout);");
+        };
+        caso ClasseTipoIr.Booleano: {
+            backend_linha("fputs((" + expressao + ") ? \"verdadeiro\" : \"falso\", stdout);");
+        };
+        caso ClasseTipoIr.Caractere: {
+            backend_linha("nebula_imprimir_caractere(" + expressao + ");");
+        };
+        caso ClasseTipoIr.Inteiro: {
+            se (tipo.sinalizado): {
+                backend_linha("printf(\"%lld\", (long long)(" + expressao + "));");
+            } senao: {
+                backend_linha("printf(\"%llu\", (unsigned long long)(" + expressao + "));");
+            };
+        };
+        caso ClasseTipoIr.Decimal: {
+            backend_linha("printf(\"%.17g\", (double)(" + expressao + "));");
+        };
+        caso ClasseTipoIr.Nulo: {
+            backend_linha("fputs((" + expressao + ") == NULL ? \"nulo\" : \"nao nulo\", stdout);");
+        };
+        caso ClasseTipoIr.Lista: {
+            var elemento: TipoIr = backend_tipo_elemento(tipo);
+            var nome_temporario: texto = backend_temporario("lista_exibida");
+            var indice: texto = backend_temporario("indice_exibicao");
+            backend_linha("NebulaLista " + nome_temporario + " = " + expressao + ";");
+            backend_linha("putchar('[');");
+            backend_linha("for (size_t " + indice + " = 0; " + indice + " < " + nome_temporario + ".tamanho; ++" + indice + ") {");
+            backend_nivel = backend_nivel + 1;
+            backend_linha("if (" + indice + " != 0) fputs(\", \", stdout);");
+            backend_emitir_exibicao_tipo(elemento, "(((" + backend_tipo(elemento) + " *)" + nome_temporario + ".dados)[" + indice + "])");
+            backend_nivel = backend_nivel - 1;
+            backend_linha("}");
+            backend_linha("putchar(']');");
+        };
+        caso ClasseTipoIr.Nomeado: {
+            para (declaracao_atual em backend_programa.declaracoes): {
+                se (declaracao_atual.nome == tipo.nome e declaracao_atual.tipo == TipoDeclaracaoIr.Enumeracao): {
+                    var nome_enum: texto = backend_identificador(tipo.nome);
+                    backend_linha("switch ((int)(" + expressao + ")) {");
+                    backend_nivel = backend_nivel + 1;
+                    var indice_enum: u64 = 0;
+                    para (variante_atual em declaracao_atual.variantes): {
+                        var constante: texto = nome_enum + "_" + backend_identificador(variante_atual);
+                        constante = substituir_texto(constante, "nb_", "");
+                        backend_linha("case " + constante + ": fputs(" + backend_literal_texto(tipo.nome + "." + variante_atual) + ", stdout); break;");
+                        indice_enum = indice_enum + 1;
+                    };
+                    backend_linha("default: fputs(" + backend_literal_texto(tipo.nome + ".<invalido>") + ", stdout); break;");
+                    backend_nivel = backend_nivel - 1;
+                    backend_linha("}");
+                };
+                se (declaracao_atual.nome == tipo.nome e declaracao_atual.tipo == TipoDeclaracaoIr.Estrutura): {
+                    backend_linha("fputs(" + backend_literal_texto(tipo.nome + "(") + ", stdout);");
+                    var indice_campo: u64 = 0;
+                    para (campo_atual em declaracao_atual.campos): {
+                        se (indice_campo > 0): { backend_linha("fputs(\", \", stdout);"); };
+                        backend_linha("fputs(" + backend_literal_texto(campo_atual.nome + " = ") + ", stdout);");
+                        backend_emitir_exibicao_tipo(campo_atual.tipo, "(" + expressao + ")." + backend_identificador(campo_atual.nome));
+                        indice_campo = indice_campo + 1;
+                    };
+                    backend_linha("putchar(')');");
+                };
+            };
+        };
+        padrao: {};
+    };
+};
+
+funcao backend_emitir_exibicao(valor: ExpressaoIr) -> vazio: {
+    var expressao: texto = backend_c_expressao(valor);
+    se (valor.tipo_valor.classe == ClasseTipoIr.Vazio): {
+        backend_linha(expressao + ";");
+        backend_linha("putchar('\\n');");
+    } senao: {
+        var temporario: texto = backend_temporario("exibido");
+        backend_linha(backend_tipo(valor.tipo_valor) + " " + temporario + " = " + expressao + ";");
+        backend_emitir_exibicao_tipo(valor.tipo_valor, temporario);
+        backend_linha("putchar('\\n');");
+    };
+};
+
+funcao backend_emitir_bloco(bloco: BlocoIr) -> vazio;
+
+funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
+    combinar instrucao.tipo: {
+        caso TipoInstrucaoIr.DeclaracaoLocal: {
+            backend_linha(backend_tipo(instrucao.tipo_valor) + " " + backend_identificador(instrucao.nome) + " = " + backend_c_expressao(instrucao.valor) + ";");
+        };
+        caso TipoInstrucaoIr.Atribuicao: {
+            backend_linha(backend_c_expressao(instrucao.alvo) + " = " + backend_c_expressao(instrucao.valor) + ";");
+        };
+        caso TipoInstrucaoIr.Retorno: {
+            se (instrucao.tem_valor): {
+                backend_linha("return " + backend_c_expressao(instrucao.valor) + ";");
+            } senao: {
+                backend_linha("return;");
+            };
+        };
+        caso TipoInstrucaoIr.Exibir: { backend_emitir_exibicao(instrucao.valor); };
+        caso TipoInstrucaoIr.EscreverArquivo: {
+            backend_linha("nebula_escrever_arquivo(" + backend_c_expressao(instrucao.alvo) + ", " + backend_c_expressao(instrucao.valor) + ");");
+        };
+        caso TipoInstrucaoIr.Se: {
+            backend_linha("if (" + backend_c_expressao(instrucao.condicao) + ")");
+            backend_emitir_bloco(instrucao.corpo);
+            se (instrucao.tem_alternativa): {
+                backend_linha("else");
+                backend_emitir_bloco(instrucao.alternativa);
+            };
+        };
+        caso TipoInstrucaoIr.Enquanto: {
+            backend_linha("while (" + backend_c_expressao(instrucao.condicao) + ")");
+            backend_emitir_bloco(instrucao.corpo);
+        };
+        caso TipoInstrucaoIr.Para: {
+            var nome_lista: texto = backend_temporario("iteravel");
+            var indice: texto = backend_temporario("indice");
+            var tipo: texto = backend_tipo(instrucao.tipo_valor);
+            var expressao: texto = backend_c_expressao(instrucao.iteravel);
+            backend_linha("{");
+            backend_nivel = backend_nivel + 1;
+            se (instrucao.iteravel.tipo_valor.classe == ClasseTipoIr.Texto): {
+                backend_linha("char *" + nome_lista + " = " + expressao + ";");
+                backend_linha("for (size_t " + indice + " = 0; " + indice + " < nebula_texto_tamanho(" + nome_lista + "); ++" + indice + ") {");
+                backend_nivel = backend_nivel + 1;
+                backend_linha(tipo + " " + backend_identificador(instrucao.nome) + " = nebula_texto_indice(" + nome_lista + ", " + indice + ");");
+            } senao: {
+                backend_linha("NebulaLista " + nome_lista + " = " + expressao + ";");
+                backend_linha("for (size_t " + indice + " = 0; " + indice + " < " + nome_lista + ".tamanho; ++" + indice + ") {");
+                backend_nivel = backend_nivel + 1;
+                backend_linha(tipo + " " + backend_identificador(instrucao.nome) + " = ((" + tipo + " *)" + nome_lista + ".dados)[" + indice + "];");
+            };
+            backend_emitir_bloco(BlocoIr(instrucoes = instrucao.corpo.instrucoes));
+            backend_nivel = backend_nivel - 1;
+            backend_linha("}");
+            backend_nivel = backend_nivel - 1;
+            backend_linha("}");
+        };
+        caso TipoInstrucaoIr.Combinar: {
+            var temporario: texto = backend_temporario("combinar");
+            var tipo_valor: TipoIr = instrucao.valor.tipo_valor;
+            backend_linha("{");
+            backend_nivel = backend_nivel + 1;
+            backend_linha(backend_tipo(tipo_valor) + " " + temporario + " = " + backend_c_expressao(instrucao.valor) + ";");
+            var indice_caso: u64 = 0;
+            para (caso_atual em instrucao.casos): {
+                var comparacao: texto = "";
+                se (tipo_valor.classe == ClasseTipoIr.Texto): {
+                    comparacao = "strcmp(" + temporario + ", " + backend_c_expressao(caso_atual.valor) + ") == 0";
+                } senao: {
+                    comparacao = temporario + " == (" + backend_c_expressao(caso_atual.valor) + ")";
+                };
+                se (indice_caso == 0): {
+                    backend_linha("if (" + comparacao + ")");
+                } senao: {
+                    backend_linha("else if (" + comparacao + ")");
+                };
+                backend_emitir_bloco(caso_atual.corpo);
+                indice_caso = indice_caso + 1;
+            };
+            se (instrucao.tem_padrao): {
+                se (indice_caso > 0): { backend_linha("else"); };
+                backend_emitir_bloco(instrucao.bloco_padrao);
+            };
+            backend_nivel = backend_nivel - 1;
+            backend_linha("}");
+        };
+        caso TipoInstrucaoIr.Parar: { backend_linha("break;"); };
+        caso TipoInstrucaoIr.Continuar: { backend_linha("continue;"); };
+        caso TipoInstrucaoIr.Bloco: { backend_emitir_bloco(instrucao.corpo); };
+        caso TipoInstrucaoIr.Expressao: { backend_linha(backend_c_expressao(instrucao.valor) + ";"); };
+        padrao: {};
+    };
+};
+
+funcao backend_emitir_bloco(bloco: BlocoIr) -> vazio: {
+    backend_linha("{");
+    backend_nivel = backend_nivel + 1;
+    para (instrucao_atual em bloco.instrucoes): {
+        backend_emitir_instrucao(instrucao_atual);
+    };
+    backend_nivel = backend_nivel - 1;
+    backend_linha("}");
+};
+
+funcao backend_assinatura(funcao_atual: FuncaoIr) -> texto: {
+    var parametros: texto = "";
+    var indice: u64 = 0;
+    para (parametro_atual em funcao_atual.parametros): {
+        se (indice > 0): { parametros = parametros + ", "; };
+        parametros = parametros + backend_tipo(parametro_atual.tipo) + " " + backend_identificador(parametro_atual.nome);
+        indice = indice + 1;
+    };
+    se (indice == 0): { parametros = "void"; };
+    retornar backend_tipo(funcao_atual.retorno) + " " + backend_identificador(funcao_atual.nome) + "(" + parametros + ")";
+};
+
+funcao backend_emitir_declaracoes() -> vazio: {
+    para (declaracao_atual em backend_programa.declaracoes): {
+        se (declaracao_atual.tipo == TipoDeclaracaoIr.Estrutura): {
+            backend_linha("typedef struct " + backend_identificador(declaracao_atual.nome) + " " + backend_identificador(declaracao_atual.nome) + ";");
+        };
+    };
+    para (declaracao_atual em backend_programa.declaracoes): {
+        se (declaracao_atual.tipo == TipoDeclaracaoIr.Enumeracao): {
+            var nome_enum: texto = backend_identificador(declaracao_atual.nome);
+            backend_linha("typedef enum " + nome_enum + " {");
+            backend_nivel = backend_nivel + 1;
+            var indice: u64 = 0;
+            para (variante_atual em declaracao_atual.variantes): {
+                var constante: texto = nome_enum + "_" + backend_identificador(variante_atual);
+                constante = substituir_texto(constante, "nb_", "");
+                backend_linha(constante + " = " + texto_de_u64(indice) + ",");
+                indice = indice + 1;
+            };
+            backend_nivel = backend_nivel - 1;
+            backend_linha("} " + nome_enum + ";");
+        };
+    };
+    para (declaracao_atual em backend_programa.declaracoes): {
+        se (declaracao_atual.tipo == TipoDeclaracaoIr.Estrutura): {
+            backend_linha("struct " + backend_identificador(declaracao_atual.nome) + " {");
+            backend_nivel = backend_nivel + 1;
+            para (campo_atual em declaracao_atual.campos): {
+                backend_linha(backend_tipo(campo_atual.tipo) + " " + backend_identificador(campo_atual.nome) + ";");
+            };
+            backend_nivel = backend_nivel - 1;
+            backend_linha("};");
+        };
+    };
+};
+
+funcao backend_emitir_prototipos() -> vazio: {
+    para (funcao_atual em backend_programa.funcoes): {
+        backend_linha(backend_assinatura(funcao_atual) + ";");
+    };
+    backend_linha("");
+};
+
+funcao backend_emitir_globais() -> vazio: {
+    para (declaracao_atual em backend_programa.declaracoes): {
+        se (declaracao_atual.tipo == TipoDeclaracaoIr.VariavelGlobal): {
+            backend_linha("static " + backend_tipo(declaracao_atual.tipo_valor) + " " + backend_identificador(declaracao_atual.nome) + ";");
+        };
+    };
+    backend_linha("static void nebula_inicializar_globais(void) {");
+    backend_nivel = backend_nivel + 1;
+    para (declaracao_atual em backend_programa.declaracoes): {
+        se (declaracao_atual.tipo == TipoDeclaracaoIr.VariavelGlobal): {
+            backend_linha(backend_identificador(declaracao_atual.nome) + " = " + backend_c_expressao(declaracao_atual.valor) + ";");
+        };
+    };
+    backend_nivel = backend_nivel - 1;
+    backend_linha("}");
+};
+
+funcao backend_emitir_funcoes() -> vazio: {
+    para (funcao_atual em backend_programa.funcoes): {
+        backend_linha(backend_assinatura(funcao_atual));
+        backend_emitir_bloco(funcao_atual.corpo);
+        backend_linha("");
+    };
+};
+
+publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
+    var validacao: ResultadoValidacaoIr = codegen_validar_programa(programa);
+    se (nao validacao.valido): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = "IR invalida: " + validacao.erros[0]);
+    };
+    backend_programa = programa;
+    backend_saida = "";
+    backend_nivel = 0;
+    backend_contador = 0;
+    var principal_encontrada: booleano = falso;
+    var principal_retorno: TipoIr = TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []);
+    para (funcao_atual em programa.funcoes): {
+        se (funcao_atual.nome == "principal"): {
+            principal_encontrada = verdadeiro;
+            principal_retorno = funcao_atual.retorno;
+            se (backend_quantidade_funcoes(funcao_atual.parametros) > 0): {
+                retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = "A funcao principal nao pode receber parametros.");
+            };
+        };
+    };
+    se (nao principal_encontrada): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = "O programa precisa declarar a funcao principal.");
+    };
+    se (principal_retorno.classe != ClasseTipoIr.Vazio e principal_retorno.classe != ClasseTipoIr.Booleano e principal_retorno.classe != ClasseTipoIr.Inteiro): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = "A funcao principal deve retornar vazio, booleano ou inteiro.");
+    };
+    backend_emitir_runtime();
+    backend_emitir_declaracoes();
+    backend_linha("");
+    backend_emitir_prototipos();
+    backend_emitir_globais();
+    backend_linha("");
+    backend_emitir_funcoes();
+    backend_linha("int main(int argc, char **argv) {");
+    backend_nivel = backend_nivel + 1;
+    backend_linha("nebula_argc = argc;");
+    backend_linha("nebula_argv = argv;");
+    backend_linha("nebula_inicializar_globais();");
+    se (principal_retorno.classe == ClasseTipoIr.Vazio): {
+        backend_linha("nb_principal();");
+        backend_linha("return 0;");
+    } senao: {
+        backend_linha("return (int)nb_principal();");
+    };
+    backend_nivel = backend_nivel - 1;
+    backend_linha("}");
+    retornar ResultadoBackendC(ok = verdadeiro, codigo = backend_saida, mensagem = "");
+};
+
+publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> ResultadoBackendC: {
+    var resultado: ResultadoBackendC = backend_c_gerar(programa);
+    se (nao resultado.ok): { retornar resultado; };
+    escrever_arquivo(destino, resultado.codigo);
+    retornar ResultadoBackendC(ok = verdadeiro, codigo = destino, mensagem = "");
+};
