@@ -2,6 +2,7 @@ importar ast(OperadorBinario);
 importar ast(OperadorUnario);
 importar codegen_ir(TipoExpressaoIr);
 importar codegen_ir(TipoInstrucaoIr);
+importar codegen_ir(TipoDeclaracaoIr);
 importar codegen_ir(TipoConstanteIr);
 importar codegen_ir(ClasseTipoIr);
 importar codegen_ir(TipoIr);
