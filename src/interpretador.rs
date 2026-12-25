@@ -127,7 +127,19 @@ impl Interpretador {
                 _ => return Err(interpretador.erro("Fluxo de controle invalido no escopo global.", programa.intervalo)),
             }
         }
-        Ok(ResultadoExecucao { valor: interpretador.retorno, saida: interpretador.saida })
+        let entrada = if interpretador.funcoes.contains_key("principal") {
+            Some("principal")
+        } else if interpretador.funcoes.contains_key("main") {
+            Some("main")
+        } else {
+            None
+        };
+        let valor = if let Some(nome) = entrada {
+            interpretador.chamar(nome, Vec::new(), programa.intervalo)?
+        } else {
+            Valor::Vazio
+        };
+        Ok(ResultadoExecucao { valor, saida: interpretador.saida })
     }
 
     fn erro(&self, mensagem: impl Into<String>, intervalo: Intervalo) -> ErroExecucao {
@@ -601,6 +613,12 @@ mod testes {
         let codigo = "var numeros: lista_i32 = [1, 2, 3]; para (numero em numeros): { exibir(numero); };";
         let resultado = executar(codigo).unwrap();
         assert_eq!(resultado.saida, "1\n2\n3\n");
+    }
+
+    #[test]
+    fn executa_funcao_principal_automaticamente() {
+        let resultado = executar("funcao principal(): { exibir(42); };").unwrap();
+        assert_eq!(resultado.saida, "42\n");
     }
 
     #[test]
