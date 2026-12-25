@@ -49,6 +49,8 @@ importar runtime_texto(operar_i128);
 importar runtime_texto(comparar_i128);
 importar runtime_texto(texto_de_d64);
 importar runtime_texto(texto_de_u64);
+importar runtime_texto(car_para_texto);
+importar runtime_texto(caracteres_texto);
 
 publico sinonimo TipoValorRuntime: {
     Inteiro,
@@ -56,6 +58,8 @@ publico sinonimo TipoValorRuntime: {
     Booleano,
     Texto,
     Lista,
+    Estrutura,
+    Enumeracao,
     Nulo,
     Vazio,
 }
@@ -136,6 +140,8 @@ funcao valor_para_texto(valor: ValorRuntime) -> texto: {
         };
         caso TipoValorRuntime.Texto: { retornar valor.texto_valor; };
         caso TipoValorRuntime.Lista: { retornar "[lista]"; };
+        caso TipoValorRuntime.Estrutura: { retornar valor.texto_valor; };
+        caso TipoValorRuntime.Enumeracao: { retornar valor.inteiro_texto + "." + valor.texto_valor; };
         caso TipoValorRuntime.Nulo: { retornar "nulo"; };
         caso TipoValorRuntime.Vazio: { retornar "vazio"; };
     };
@@ -264,6 +270,22 @@ funcao operar(a: ValorRuntime, operador: OperadorBinario, b: ValorRuntime) -> Va
     };
     definir_erro("Operandos incompativeis para o operador '" + op + "'.");
     retornar valor_vazio();
+};
+
+funcao valores_iguais(a: ValorRuntime, b: ValorRuntime) -> booleano: {
+    se (a.tipo != b.tipo): { retornar falso; };
+    combinar a.tipo: {
+        caso TipoValorRuntime.Inteiro: { retornar comparar_i128(a.inteiro_texto, "==", b.inteiro_texto); };
+        caso TipoValorRuntime.Decimal: { retornar a.decimal == b.decimal; };
+        caso TipoValorRuntime.Booleano: { retornar a.booleano == b.booleano; };
+        caso TipoValorRuntime.Texto: { retornar a.texto_valor == b.texto_valor; };
+        caso TipoValorRuntime.Enumeracao: { retornar a.inteiro_texto == b.inteiro_texto e a.texto_valor == b.texto_valor; };
+        caso TipoValorRuntime.Nulo: { retornar verdadeiro; };
+        caso TipoValorRuntime.Vazio: { retornar verdadeiro; };
+        caso TipoValorRuntime.Lista: { retornar falso; };
+        caso TipoValorRuntime.Estrutura: { retornar falso; };
+    };
+    retornar falso;
 };
 
 funcao avaliar(expressao: Expressao) -> ValorRuntime: {
