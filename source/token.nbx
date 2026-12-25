@@ -138,3 +138,19 @@ publico funcao token_com_literal(tok: Token, literal: ValorLiteral) -> Token: {
     tok.literal = literal;
     retornar tok;
 };
+
+publico funcao tipo_token_texto(tipo: TipoToken) -> texto: {
+    combinar tipo: {
+        caso TipoToken.Identificador: { retornar "Identificador"; };
+        caso TipoToken.TipoLista: { retornar "TipoLista"; };
+        caso TipoToken.Inteiro: { retornar "Inteiro"; };
+        caso TipoToken.Decimal: { retornar "Decimal"; };
+        caso TipoToken.Texto: { retornar "Texto"; };
+        caso TipoToken.Caractere: { retornar "Caractere"; };
+        caso TipoToken.PalavraReservada: { retornar "PalavraReservada"; };
+        caso TipoToken.Operador: { retornar "Operador"; };
+        caso TipoToken.Delimitador: { retornar "Delimitador"; };
+        caso TipoToken.Pontuacao: { retornar "Pontuacao"; };
+        caso TipoToken.FimArquivo: { retornar "FimArquivo"; };
+    };
+};
