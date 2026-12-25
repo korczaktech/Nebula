@@ -23,8 +23,8 @@ jobs:
           components: rustfmt, clippy
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Formatar e verificar fontes
-        run: cargo fmt --all && cargo fmt --all -- --check && cat src/interpretador.rs
+      - name: Verificar formatacao
+        run: cargo fmt --all -- --check
 
       - name: Analisar com Clippy
         run: cargo clippy --workspace --all-targets --all-features -- -D warnings
