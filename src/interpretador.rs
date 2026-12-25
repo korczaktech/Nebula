@@ -1354,6 +1354,13 @@ mod testes {
     }
 
     #[test]
+    fn concatena_listas_homogeneas() {
+        let codigo = "funcao principal(): { variavel a: lista_i32 = [1]; variavel b: lista_i32 = [2]; variavel c: lista_i32 = a + b; exibir(c[1]); };";
+        let resultado = executar(codigo).unwrap();
+        assert_eq!(resultado.saida, "2\\n");
+    }
+
+    #[test]
     fn executa_funcao_com_parametros_e_retorno() {
         let resultado = executar(
             "funcao somar(a: i32, b: i32) -> i32: { retornar a + b; }; exibir(somar(7, 8));",
