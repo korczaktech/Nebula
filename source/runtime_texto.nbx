@@ -25,6 +25,14 @@ funcao caractere_digito(valor: u64) -> car: {
     };
 };
 
+publico funcao caractere_menor(esquerdo: car, direito: car) -> booleano: {
+    retornar esquerdo < direito;
+};
+
+publico funcao caractere_maior(esquerdo: car, direito: car) -> booleano: {
+    retornar esquerdo > direito;
+};
+
 publico funcao texto_de_u64(valor: u64) -> texto: {
     se (valor < 10): {
         retornar car_para_texto(caractere_digito(valor));
