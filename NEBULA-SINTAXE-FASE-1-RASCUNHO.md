@@ -74,8 +74,8 @@ global constante: tipo = valor;
 Exemplo ilustrativo:
 
 ```nebula
-publico funcao iniciar():
-fim
+publico funcao iniciar(): {
+};
 ```
 
 **Sintaxe definitiva:**
@@ -89,8 +89,8 @@ Qualquer tipo de palavra chave publica, inicia-se com publico no inicio.
 Exemplo ilustrativo:
 
 ```nebula
-privado funcao auxiliar():
-fim
+privado funcao auxiliar(): {
+};
 ```
 
 **Sintaxe definitiva:**
@@ -106,11 +106,11 @@ priv palavra-chave;
 Exemplo ilustrativo:
 
 ```nebula
-modulo sistema:
-    funcao iniciar():
+modulo sistema: {
+    funcao iniciar(): {
         exibir("Sistema iniciado")
-    fim
-fim
+    };
+};
 ```
 
 **Sintaxe definitiva:**
@@ -258,7 +258,7 @@ Representa ausência de valor de retorno.
 Exemplo ilustrativo:
 
 ```nebula
-funcao executar() -> vazio:
+funcao executar() -> vazio: {
     exibir("Executando");
 ```
 
@@ -321,10 +321,10 @@ variavel primeiro: i32 = numeros[0]
 Exemplo ilustrativo:
 
 ```nebula
-publico estrutura Pessoa:
+publico estrutura Pessoa: {
     nome: texto
     idade: i32
-fim
+};
 ```
 
 **Sintaxe definitiva:**
@@ -356,11 +356,11 @@ exibir(pessoa.nome)
 Exemplo ilustrativo:
 
 ```nebula
-publico enumeracao Estado:
+publico enumeracao Estado: {
     Ativo
     Inativo
     Encerrado
-fim
+};
 ```
 
 **Sintaxe definitiva:**
@@ -392,9 +392,9 @@ variavel estado: Estado = Estado.Ativo
 Exemplo ilustrativo:
 
 ```nebula
-funcao iniciar():
+funcao iniciar(): {
     exibir("Iniciado")
-fim
+};
 ```
 
 **Sintaxe definitiva:**
@@ -408,8 +408,8 @@ fim
 Exemplo ilustrativo:
 
 ```nebula
-funcao somar(a: i32, b: i32):
-fim
+funcao somar(a: i32, b: i32): {
+};
 ```
 
 **Sintaxe definitiva:**
@@ -423,9 +423,9 @@ fim
 Exemplo ilustrativo:
 
 ```nebula
-funcao somar(a: i32, b: i32) -> i32:
+funcao somar(a: i32, b: i32) -> i32: {
     retornar a + b
-fim
+};
 ```
 
 **Sintaxe definitiva:**
@@ -467,9 +467,9 @@ variavel resultado: i32 = somar(10, 20)
 Exemplo ilustrativo:
 
 ```nebula
-funcao mostrar():
+funcao mostrar(): {
     exibir("Nebula")
-fim
+};
 ```
 
 **Sintaxe definitiva:**
@@ -487,9 +487,9 @@ fim
 Exemplo ilustrativo:
 
 ```nebula
-se idade >= 18:
+se idade >= 18: {
     exibir("Maior de idade")
-fim
+};
 ```
 
 **Sintaxe definitiva:**
@@ -503,11 +503,11 @@ fim
 Exemplo ilustrativo:
 
 ```nebula
-se idade >= 18:
+se idade >= 18: {
     exibir("Maior de idade")
-senao:
+senao: {
     exibir("Menor de idade")
-fim
+};
 ```
 
 **Sintaxe definitiva:**
@@ -521,9 +521,9 @@ fim
 Exemplo ilustrativo:
 
 ```nebula
-enquanto contador < 10:
+enquanto contador < 10: {
     contador = contador + 1
-fim
+};
 ```
 
 **Sintaxe definitiva:**
@@ -537,9 +537,9 @@ fim
 Exemplo ilustrativo:
 
 ```nebula
-para numero em numeros:
+para numero em numeros: {
     exibir(numero)
-fim
+};
 ```
 
 **Sintaxe definitiva:**
@@ -553,9 +553,9 @@ fim
 Exemplo ilustrativo:
 
 ```nebula
-enquanto verdadeiro:
+enquanto verdadeiro: {
     parar
-fim
+};
 ```
 
 **Sintaxe definitiva:**
@@ -569,9 +569,9 @@ fim
 Exemplo ilustrativo:
 
 ```nebula
-para numero em numeros:
+para numero em numeros: {
     continuar
-fim
+};
 ```
 
 **Sintaxe definitiva:**
@@ -585,14 +585,14 @@ fim
 Exemplo ilustrativo:
 
 ```nebula
-combinar estado:
-    caso Ativo:
+combinar estado: {
+    caso Ativo: {
         exibir("Ativo")
-    caso Inativo:
+    caso Inativo: {
         exibir("Inativo")
-    padrao:
+    padrao: {
         exibir("Desconhecido")
-fim
+};
 ```
 
 **Sintaxe definitiva:**
@@ -644,9 +644,9 @@ Operadores previstos: `==`, `!=`, `<`, `>`, `<=`, `>=`.
 Exemplo ilustrativo:
 
 ```nebula
-se idade >= 18:
+se idade >= 18: {
     exibir("Permitido")
-fim
+};
 ```
 
 **Sintaxe definitiva:**
@@ -662,9 +662,9 @@ Palavra prevista: `e`.
 Exemplo ilustrativo:
 
 ```nebula
-se idade >= 18 e ativo:
+se idade >= 18 e ativo: {
     exibir("Permitido")
-fim
+};
 ```
 
 **Sintaxe definitiva:**
@@ -680,9 +680,9 @@ Palavra prevista: `ou`.
 Exemplo ilustrativo:
 
 ```nebula
-se administrador ou proprietario:
+se administrador ou proprietario: {
     exibir("Acesso")
-fim
+};
 ```
 
 **Sintaxe definitiva:**
@@ -698,9 +698,9 @@ Palavra prevista: `nao`.
 Exemplo ilustrativo:
 
 ```nebula
-se nao ativo:
+se nao ativo: {
     exibir("Inativo")
-fim
+};
 ```
 
 **Sintaxe definitiva:**
@@ -896,8 +896,8 @@ Os símbolos abaixo são candidatos a tokens da Fase 1. A necessidade e o signif
 Exemplo ilustrativo:
 
 ```nebula
-funcao iniciar():
-fim
+funcao iniciar(): {
+};
 ```
 
 **Sintaxe definitiva:**
@@ -911,8 +911,8 @@ fim
 Exemplo ilustrativo:
 
 ```nebula
-funcao somar(a: i32, b: i32):
-fim
+funcao somar(a: i32, b: i32): {
+};
 ```
 
 **Sintaxe definitiva:**
@@ -984,9 +984,9 @@ numeros[0]
 Exemplo ilustrativo:
 
 ```nebula
-funcao obter() -> texto:
+funcao obter() -> texto: {
     retornar "Nebula"
-fim
+};
 ```
 
 **Sintaxe definitiva:**
@@ -1021,8 +1021,8 @@ Exemplo ilustrativo:
 
 ```nebula
 variavel nome_usuario: texto = "Ana"
-funcao calcular_total():
-fim
+funcao calcular_total(): {
+};
 ```
 
 **Sintaxe definitiva:**
@@ -1053,7 +1053,7 @@ Definir como espaços, tabulações e quebras de linha se comportam entre tokens
 
 ```
 
-### 10.4 Fim de instrução
+### 10.4 Encerramento de instrução
 
 Definir se instruções terminam por quebra de linha, ponto e vírgula ou outra regra.
 
@@ -1154,15 +1154,15 @@ Preencher depois de decidir a sintaxe concreta.
 Exemplo ilustrativo, ainda não normativo:
 
 ```nebula
-modulo principal:
-    publico funcao iniciar() -> vazio:
+modulo principal: {
+    publico funcao iniciar() -> vazio: {
         variavel nome: texto = "Nebula"
         variavel versao: texto = "1.0.0"
 
         exibir(nome)
         exibir(versao)
-    fim
-fim
+    };
+};
 ```
 
 **Sintaxe definitiva de um programa completo:**
@@ -1180,7 +1180,7 @@ Use esta seção para registrar decisões que afetem mais de uma construção da
 | Assunto | Decisão | Estado |
 |---|---|---|
 | Delimitação de blocos |  | Pendente |
-| Fim de instrução |  | Pendente |
+| Encerramento de instrução |  | Pendente |
 | Tipagem |  | Pendente |
 | Visibilidade padrão |  | Pendente |
 | Escopo de variáveis |  | Pendente |
