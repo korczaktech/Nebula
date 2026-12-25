@@ -1,0 +1,5 @@
+importar projeto_modulo_invalido(recurso);
+
+funcao principal(): {
+    retornar;
+};
