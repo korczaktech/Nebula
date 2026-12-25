@@ -166,7 +166,6 @@ impl Visitante for Auditor {
 
     fn visitar_combinar(&mut self, no: &Combinar) {
         self.intervalo(no.intervalo, "combinar");
-        self.duplicados(no.casos.iter().map(|x| format!("{:?}", x.valor).leak() as &str), "casos de combinar", no.intervalo);
         for caso in &no.casos {
             self.intervalo(caso.intervalo, "caso");
             self.intervalo(caso.valor.intervalo, "valor do caso");
