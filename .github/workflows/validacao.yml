@@ -55,7 +55,7 @@ jobs:
 
       - name: Testar carregamento recursivo de modulos
         run: |
-          saida="$(cargo run -- run source/projeto_teste.nbx)"
+          saida="$(timeout 300s cargo run -- run source/projeto_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "PROJETO_MODULOS_OK" <<<"$saida"
           ! grep -Fq "PROJETO_MODULOS_FALHOU" <<<"$saida"
@@ -68,14 +68,14 @@ jobs:
 
       - name: Testar execucao do interpretador escrito em Nebula
         run: |
-          saida="$(cargo run -- run source/interpretador_teste.nbx)"
+          saida="$(timeout 300s cargo run -- run source/interpretador_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "INTERPRETADOR_EXECUCAO_OK" <<<"$saida"
           ! grep -Fq "INTERPRETADOR_EXECUCAO_FALHOU" <<<"$saida"
 
       - name: Testar execucao da semantica escrita em Nebula
         run: |
-          saida="$(cargo run -- run source/semantica_teste.nbx)"
+          saida="$(timeout 300s cargo run -- run source/semantica_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "SEMANTICA_PROGRAMA_VALIDO_OK" <<<"$saida"
           grep -Fq "SEMANTICA_TIPO_INVALIDO_OK" <<<"$saida"
@@ -89,7 +89,7 @@ jobs:
 
       - name: Testar execucao do parser escrito em Nebula
         run: |
-          saida="$(cargo run -- run source/parser_teste.nbx)"
+          saida="$(timeout 300s cargo run -- run source/parser_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "PARSER_FUNC_DECL_OK" <<<"$saida"
           grep -Fq "PARSER_EXPR_OK" <<<"$saida"
