@@ -13,7 +13,7 @@ publico sinonimo TipoToken: {
     Delimitador,
     Pontuacao,
     FimArquivo,
-}
+};
 
 publico sinonimo TipoValorLiteral: {
     Nenhum,
@@ -23,7 +23,7 @@ publico sinonimo TipoValorLiteral: {
     Caractere,
     Booleano,
     Nulo,
-}
+};
 
 publico estrutura ValorLiteral: {
     tipo: TipoValorLiteral,
@@ -32,7 +32,7 @@ publico estrutura ValorLiteral: {
     texto_valor: texto,
     caractere_valor: car,
     booleano_valor: booleano;
-}
+};
 
 publico estrutura Token: {
     tipo: TipoToken,
@@ -41,7 +41,7 @@ publico estrutura Token: {
     coluna: u64,
     intervalo: Intervalo,
     literal: ValorLiteral;
-}
+};
 
 publico funcao valor_literal_nenhum() -> ValorLiteral: {
     retornar ValorLiteral(
