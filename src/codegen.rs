@@ -1,6 +1,3 @@
-use crate::ast::*;
-use std::collections::{HashMap, HashSet};
-
 pub mod ir {
     use crate::ast::Intervalo;
 
@@ -918,10 +915,10 @@ pub mod otimizacao {
                     continue;
                 }
             }
-            if matches!(instrucao, InstrucaoIr::Expressao(ref e) if expressao_pura(e)) {
+            if matches!(&instrucao, InstrucaoIr::Expressao(e) if expressao_pura(e)) {
                 continue;
             }
-            let termina = matches!(instrucao, InstrucaoIr::Retorno(_) | InstrucaoIr::Parar | InstrucaoIr::Continuar);
+            let termina = matches!(&instrucao, InstrucaoIr::Retorno(_) | InstrucaoIr::Parar | InstrucaoIr::Continuar);
             resultado.push(instrucao);
             if termina { break; }
         }
@@ -1020,8 +1017,8 @@ mod testes {
             "publico estrutura Pessoa: { idade: i32; }; sinonimo Estado: { Ativo, Inativo, }; variavel total: i32 = 10;",
         );
         assert_eq!(programa.declaracoes.len(), 3);
-        assert!(matches!(programa.declaracoes[0], DeclaracaoIr::Estrutura { .. }));
-        assert!(matches!(programa.declaracoes[1], DeclaracaoIr::Enumeracao { .. }));
+        assert!(matches!(&programa.declaracoes[0], DeclaracaoIr::Estrutura { .. }));
+        assert!(matches!(&programa.declaracoes[1], DeclaracaoIr::Enumeracao { .. }));
     }
 
     #[test]

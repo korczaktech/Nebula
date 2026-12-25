@@ -1,0 +1,248 @@
+publico sinonimo ClasseTipoIr: {
+    Inteiro,
+    Decimal,
+    Booleano,
+    Caractere,
+    Texto,
+    Vazio,
+    Nulo,
+    Lista,
+    Nomeado,
+    Desconhecido,
+};
+
+publico sinonimo TipoExpressaoIr: {
+    Constante,
+    Variavel,
+    Unaria,
+    Binaria,
+    Chamada,
+    AcessoCampo,
+    AcessoIndice,
+    Lista,
+    Estrutura,
+    LerArquivo,
+    ArgumentosCli,
+};
+
+publico sinonimo TipoDeclaracaoIr: {
+    VariavelGlobal,
+    Estrutura,
+    Enumeracao,
+};
+
+publico sinonimo TipoInstrucaoIr: {
+    DeclaracaoLocal,
+    Atribuicao,
+    Retorno,
+    Exibir,
+    EscreverArquivo,
+    Se,
+    Enquanto,
+    Para,
+    Combinar,
+    Parar,
+    Continuar,
+    Bloco,
+    Expressao,
+};
+
+publico sinonimo TipoConstanteIr: {
+    Inteiro,
+    Decimal,
+    Texto,
+    Caractere,
+    Booleano,
+    Nulo,
+};
+
+publico estrutura TipoIr: {
+    classe: ClasseTipoIr,
+    sinalizado: booleano,
+    largura: u64,
+    nome: texto,
+    elementos: lista_TipoIr;
+};
+
+publico estrutura ConstanteIr: {
+    classe: TipoConstanteIr,
+    inteiro_texto: texto,
+    decimal: d64,
+    texto_valor: texto,
+    caractere_valor: car,
+    booleano_valor: booleano;
+};
+
+publico estrutura ExpressaoIr: {
+    tipo: TipoExpressaoIr,
+    tipo_valor: TipoIr,
+    constante: ConstanteIr,
+    nome: texto,
+    operador_unario: OperadorUnario,
+    operador_binario: OperadorBinario,
+    filhos: lista_ExpressaoIr,
+    campos: lista_ValorCampoIr,
+    intervalo: Intervalo;
+};
+
+publico estrutura ValorCampoIr: {
+    nome: texto,
+    valor: ExpressaoIr;
+};
+
+publico estrutura CampoIr: {
+    nome: texto,
+    tipo: TipoIr;
+};
+
+publico estrutura DeclaracaoIr: {
+    tipo: TipoDeclaracaoIr,
+    nome: texto,
+    tipo_valor: TipoIr,
+    valor: ExpressaoIr,
+    constante: booleano,
+    campos: lista_CampoIr,
+    variantes: lista_texto,
+    publica: booleano;
+};
+
+publico estrutura ParametroIr: {
+    nome: texto,
+    tipo: TipoIr;
+};
+
+publico estrutura FuncaoIr: {
+    nome: texto,
+    parametros: lista_ParametroIr,
+    retorno: TipoIr,
+    corpo: BlocoIr,
+    publica: booleano;
+};
+
+publico estrutura ProgramaIr: {
+    declaracoes: lista_DeclaracaoIr,
+    funcoes: lista_FuncaoIr;
+};
+
+publico estrutura BlocoIr: {
+    instrucoes: lista_InstrucaoIr;
+};
+
+publico estrutura CasoIr: {
+    valor: ExpressaoIr,
+    corpo: BlocoIr;
+};
+
+publico estrutura InstrucaoIr: {
+    tipo: TipoInstrucaoIr,
+    nome: texto,
+    tipo_valor: TipoIr,
+    valor: ExpressaoIr,
+    alvo: ExpressaoIr,
+    condicao: ExpressaoIr,
+    iteravel: ExpressaoIr,
+    corpo: BlocoIr,
+    alternativa: BlocoIr,
+    tem_alternativa: booleano,
+    casos: lista_CasoIr,
+    padrao: BlocoIr,
+    tem_padrao: booleano,
+    constante: booleano,
+    intervalo: Intervalo;
+};
+
+publico funcao tipo_ir_desconhecido() -> TipoIr: {
+    retornar TipoIr(
+        classe = ClasseTipoIr.Desconhecido,
+        sinalizado = falso,
+        largura = 0,
+        nome = "",
+        elementos = []
+    );
+};
+
+publico funcao tipo_ir_simples(classe: ClasseTipoIr) -> TipoIr: {
+    retornar TipoIr(
+        classe = classe,
+        sinalizado = falso,
+        largura = 0,
+        nome = "",
+        elementos = []
+    );
+};
+
+publico funcao constante_ir_vazia() -> ConstanteIr: {
+    retornar ConstanteIr(
+        classe = TipoConstanteIr.Nulo,
+        inteiro_texto = "",
+        decimal = 0.0,
+        texto_valor = "",
+        caractere_valor = ' ',
+        booleano_valor = falso
+    );
+};
+
+publico funcao expressao_ir_vazia(intervalo: Intervalo) -> ExpressaoIr: {
+    retornar ExpressaoIr(
+        tipo = TipoExpressaoIr.Constante,
+        tipo_valor = tipo_ir_desconhecido(),
+        constante = constante_ir_vazia(),
+        nome = "",
+        operador_unario = OperadorUnario.Positivo,
+        operador_binario = OperadorBinario.Soma,
+        filhos = [],
+        campos = [],
+        intervalo = intervalo
+    );
+};
+
+publico funcao bloco_ir_vazio() -> BlocoIr: {
+    retornar BlocoIr(instrucoes = []);
+};
+
+publico funcao instrucao_ir_vazia(intervalo: Intervalo) -> InstrucaoIr: {
+    retornar InstrucaoIr(
+        tipo = TipoInstrucaoIr.Expressao,
+        nome = "",
+        tipo_valor = tipo_ir_desconhecido(),
+        valor = expressao_ir_vazia(intervalo),
+        alvo = expressao_ir_vazia(intervalo),
+        condicao = expressao_ir_vazia(intervalo),
+        iteravel = expressao_ir_vazia(intervalo),
+        corpo = bloco_ir_vazio(),
+        alternativa = bloco_ir_vazio(),
+        tem_alternativa = falso,
+        casos = [],
+        padrao = bloco_ir_vazio(),
+        tem_padrao = falso,
+        constante = falso,
+        intervalo = intervalo
+    );
+};
+
+publico funcao declaracao_ir_vazia(intervalo: Intervalo) -> DeclaracaoIr: {
+    retornar DeclaracaoIr(
+        tipo = TipoDeclaracaoIr.VariavelGlobal,
+        nome = "",
+        tipo_valor = tipo_ir_desconhecido(),
+        valor = expressao_ir_vazia(intervalo),
+        constante = falso,
+        campos = [],
+        variantes = [],
+        publica = falso
+    );
+};
+
+publico funcao funcao_ir_vazia(intervalo: Intervalo) -> FuncaoIr: {
+    retornar FuncaoIr(
+        nome = "",
+        parametros = [],
+        retorno = tipo_ir_simples(ClasseTipoIr.Vazio),
+        corpo = bloco_ir_vazio(),
+        publica = falso
+    );
+};
+
+publico funcao programa_ir_vazio() -> ProgramaIr: {
+    retornar ProgramaIr(declaracoes = [], funcoes = []);
+};
