@@ -4,14 +4,14 @@ importar projeto(projeto_limite_profundidade_disponivel);
 funcao principal(): {
     se (projeto_limite_modulos_disponivel(511, 0) e nao projeto_limite_modulos_disponivel(512, 0) e nao projeto_limite_modulos_disponivel(511, 1)): {
         exibir("PROJETO_LIMITE_MODULOS_OK");
-    }
+    };
     senao: {
         exibir("PROJETO_LIMITE_MODULOS_FALHOU");
     }
 
     se (projeto_limite_profundidade_disponivel(199) e nao projeto_limite_profundidade_disponivel(200)): {
         exibir("PROJETO_LIMITE_PROFUNDIDADE_OK");
-    }
+    };
     senao: {
         exibir("PROJETO_LIMITE_PROFUNDIDADE_FALHOU");
     }
