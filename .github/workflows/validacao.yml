@@ -78,7 +78,7 @@ jobs:
           grep -Fxq "ç" <<<"$saida_c"
           grep -Fxq "1" <<<"$saida_c"
           grep -Fxq "n" <<<"$saida_c"
-          grep -Fxq "-2" <<<"$saida_c"
+          grep -Fxq -- "-2" <<<"$saida_c"
           grep -Fxq "nulo" <<<"$saida_c"
           grep -Fxq "senao" <<<"$saida_c"
           grep -Fxq "arquivo_ok" <<<"$saida_c"
