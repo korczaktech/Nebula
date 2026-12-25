@@ -1,0 +1,43 @@
+importar parser(parser_analisar);
+importar ast(Programa);
+importar codegen_simbolos(TabelaSimbolosIr);
+importar codegen_simbolos(ResultadoBuscaTipoIr);
+importar codegen_simbolos(ResultadoBuscaFuncaoIr);
+importar codegen_simbolos(codegen_simbolos_coletar);
+importar codegen_simbolos(codegen_simbolos_buscar_global);
+importar codegen_simbolos(codegen_simbolos_buscar_funcao);
+importar codegen_simbolos(codegen_simbolos_buscar_campo);
+importar codegen_simbolos(codegen_simbolos_resolver_nome);
+importar codegen_ir(ClasseTipoIr);
+
+funcao principal(): {
+    var ast: Programa = parser_analisar(
+        "modulo Matematica: { publico funcao dobro(valor: i32) -> i32: { retornar valor * 2; }; global variavel limite: i32 = 3; estrutura Ponto: { x: i32; }; }; importar Matematica(dobro);"
+    );
+    var tabela: TabelaSimbolosIr = codegen_simbolos_coletar(ast);
+    var resultado_funcao: ResultadoBuscaFuncaoIr = codegen_simbolos_buscar_funcao(tabela, "Matematica.dobro");
+    var resultado_global: ResultadoBuscaTipoIr = codegen_simbolos_buscar_global(tabela, "Matematica.limite");
+    var resultado_campo: ResultadoBuscaTipoIr = codegen_simbolos_buscar_campo(tabela, "Matematica.Ponto", "x");
+    var nome_resolvido: texto = codegen_simbolos_resolver_nome(tabela, "dobro", "");
+    var parametro_ok: booleano = falso;
+
+    para (tipo_parametro em resultado_funcao.assinatura.parametros): {
+        se (tipo_parametro.classe == ClasseTipoIr.Inteiro): {
+            parametro_ok = verdadeiro;
+        };
+    };
+
+    se (resultado_funcao.encontrado e
+        resultado_funcao.assinatura.retorno.classe == ClasseTipoIr.Inteiro e
+        parametro_ok e
+        resultado_global.encontrado e
+        resultado_global.tipo.classe == ClasseTipoIr.Inteiro e
+        resultado_campo.encontrado e
+        resultado_campo.tipo.classe == ClasseTipoIr.Inteiro e
+        nome_resolvido == "Matematica.dobro"): {
+        exibir("CODEGEN_SIMBOLOS_OK");
+    };
+    senao: {
+        exibir("CODEGEN_SIMBOLOS_FALHOU");
+    };
+};

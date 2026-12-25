@@ -1,0 +1,268 @@
+importar ast(Tipo);
+importar ast(ClasseTipo);
+importar ast(Programa);
+importar ast(Item);
+importar ast(TipoItem);
+importar ast(Declaracao);
+importar ast(TipoDeclaracao);
+importar ast(Importacao);
+importar ast(Modulo);
+importar ast(Variavel);
+importar ast(Constante);
+importar ast(Estrutura);
+importar ast(Campo);
+importar ast(Enumeracao);
+importar ast(VarianteEnumeracao);
+importar ast(Funcao);
+importar ast(Parametro);
+importar codegen_ir(ClasseTipoIr);
+importar codegen_ir(TipoIr);
+importar codegen_ir(CampoIr);
+
+publico estrutura SimboloIr: {
+    nome: texto,
+    tipo: TipoIr;
+};
+
+publico estrutura AssinaturaFuncaoIr: {
+    nome: texto,
+    parametros: lista_TipoIr,
+    retorno: TipoIr;
+};
+
+publico estrutura EstruturaSimbolosIr: {
+    nome: texto,
+    campos: lista_CampoIr;
+};
+
+publico estrutura EnumeracaoSimbolosIr: {
+    nome: texto,
+    variantes: lista_texto;
+};
+
+publico estrutura ImportacaoSimboloIr: {
+    nome_curto: texto,
+    nome_completo: texto;
+};
+
+publico estrutura TabelaSimbolosIr: {
+    globais: lista_SimboloIr,
+    funcoes: lista_AssinaturaFuncaoIr,
+    estruturas: lista_EstruturaSimbolosIr,
+    enumeracoes: lista_EnumeracaoSimbolosIr,
+    importacoes: lista_ImportacaoSimboloIr;
+};
+
+publico estrutura ResultadoBuscaTipoIr: {
+    encontrado: booleano,
+    tipo: TipoIr;
+};
+
+publico estrutura ResultadoBuscaFuncaoIr: {
+    encontrado: booleano,
+    assinatura: AssinaturaFuncaoIr;
+};
+
+publico funcao codegen_tabela_simbolos_vazia() -> TabelaSimbolosIr: {
+    retornar TabelaSimbolosIr(
+        globais = [],
+        funcoes = [],
+        estruturas = [],
+        enumeracoes = [],
+        importacoes = []
+    );
+};
+
+funcao codegen_simbolos_tipo_ir(tipo_atual: Tipo) -> TipoIr: {
+    combinar tipo_atual.classe: {
+        caso ClasseTipo.Inteiro: {
+            retornar TipoIr(classe = ClasseTipoIr.Inteiro, sinalizado = tipo_atual.sinalizado, largura = tipo_atual.largura, nome = "", elementos = []);
+        };
+        caso ClasseTipo.Decimal: {
+            retornar TipoIr(classe = ClasseTipoIr.Decimal, sinalizado = falso, largura = tipo_atual.largura, nome = "", elementos = []);
+        };
+        caso ClasseTipo.Booleano: { retornar TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+        caso ClasseTipo.Caractere: { retornar TipoIr(classe = ClasseTipoIr.Caractere, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+        caso ClasseTipo.Texto: { retornar TipoIr(classe = ClasseTipoIr.Texto, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+        caso ClasseTipo.Vazio: { retornar TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+        caso ClasseTipo.Nulo: { retornar TipoIr(classe = ClasseTipoIr.Nulo, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+        caso ClasseTipo.Lista: {
+            var elementos: lista_TipoIr = [];
+            para (elemento em tipo_atual.elementos): {
+                elementos = elementos + [codegen_simbolos_tipo_ir(elemento)];
+            };
+            retornar TipoIr(classe = ClasseTipoIr.Lista, sinalizado = falso, largura = 0, nome = "", elementos = elementos);
+        };
+        caso ClasseTipo.Nomeado: {
+            retornar TipoIr(classe = ClasseTipoIr.Nomeado, sinalizado = falso, largura = 0, nome = tipo_atual.nome, elementos = []);
+        };
+        padrao: { retornar TipoIr(classe = ClasseTipoIr.Desconhecido, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+    };
+};
+
+funcao codegen_nome_qualificado(prefixo: texto, nome: texto) -> texto: {
+    se (prefixo == ""): { retornar nome; };
+    retornar prefixo + "." + nome;
+};
+
+funcao codegen_simbolos_coletar_itens(itens: lista_Item, prefixo: texto, tabela: TabelaSimbolosIr) -> TabelaSimbolosIr: {
+    var resultado: TabelaSimbolosIr = tabela;
+    para (item_atual em itens): {
+        se (item_atual.tipo == TipoItem.Declaracao): {
+            resultado = codegen_simbolos_coletar_declaracao(item_atual.declaracao, prefixo, resultado);
+        };
+    };
+    retornar resultado;
+};
+
+funcao codegen_simbolos_coletar_declaracao(declaracao_atual: Declaracao, prefixo: texto, tabela: TabelaSimbolosIr) -> TabelaSimbolosIr: {
+    var resultado: TabelaSimbolosIr = tabela;
+
+    combinar declaracao_atual.tipo: {
+        caso TipoDeclaracao.Importacao: {
+            var nome_completo: texto = declaracao_atual.importacao.biblioteca + "." + declaracao_atual.importacao.recurso;
+            nome_completo = codegen_nome_qualificado(prefixo, nome_completo);
+            resultado.importacoes = resultado.importacoes + [
+                ImportacaoSimboloIr(
+                    nome_curto = declaracao_atual.importacao.recurso,
+                    nome_completo = nome_completo
+                )
+            ];
+        };
+        caso TipoDeclaracao.Modulo: {
+            var novo_prefixo: texto = codegen_nome_qualificado(prefixo, declaracao_atual.declaracao_modulo.nome);
+            resultado = codegen_simbolos_coletar_itens(declaracao_atual.declaracao_modulo.itens, novo_prefixo, resultado);
+        };
+        caso TipoDeclaracao.Variavel: {
+            resultado.globais = resultado.globais + [
+                SimboloIr(
+                    nome = codegen_nome_qualificado(prefixo, declaracao_atual.declaracao_variavel.nome),
+                    tipo = codegen_simbolos_tipo_ir(declaracao_atual.declaracao_variavel.tipo)
+                )
+            ];
+        };
+        caso TipoDeclaracao.Constante: {
+            resultado.globais = resultado.globais + [
+                SimboloIr(
+                    nome = codegen_nome_qualificado(prefixo, declaracao_atual.declaracao_constante.nome),
+                    tipo = codegen_simbolos_tipo_ir(declaracao_atual.declaracao_constante.tipo)
+                )
+            ];
+        };
+        caso TipoDeclaracao.Estrutura: {
+            var campos: lista_CampoIr = [];
+            para (campo_atual em declaracao_atual.declaracao_estrutura.campos): {
+                campos = campos + [
+                    CampoIr(
+                        nome = campo_atual.nome,
+                        tipo = codegen_simbolos_tipo_ir(campo_atual.tipo)
+                    )
+                ];
+            };
+            resultado.estruturas = resultado.estruturas + [
+                EstruturaSimbolosIr(
+                    nome = codegen_nome_qualificado(prefixo, declaracao_atual.declaracao_estrutura.nome),
+                    campos = campos
+                )
+            ];
+        };
+        caso TipoDeclaracao.Enumeracao: {
+            var variantes: lista_texto = [];
+            para (variante_atual em declaracao_atual.enumeracao.variantes): {
+                variantes = variantes + [variante_atual.nome];
+            };
+            resultado.enumeracoes = resultado.enumeracoes + [
+                EnumeracaoSimbolosIr(
+                    nome = codegen_nome_qualificado(prefixo, declaracao_atual.enumeracao.nome),
+                    variantes = variantes
+                )
+            ];
+        };
+        caso TipoDeclaracao.Funcao: {
+            var parametros: lista_TipoIr = [];
+            para (parametro_atual em declaracao_atual.declaracao_funcao.parametros): {
+                parametros = parametros + [codegen_simbolos_tipo_ir(parametro_atual.tipo)];
+            };
+            var retorno: TipoIr = TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []);
+            se (declaracao_atual.declaracao_funcao.tem_retorno): {
+                retorno = codegen_simbolos_tipo_ir(declaracao_atual.declaracao_funcao.retorno);
+            };
+            resultado.funcoes = resultado.funcoes + [
+                AssinaturaFuncaoIr(
+                    nome = codegen_nome_qualificado(prefixo, declaracao_atual.declaracao_funcao.nome),
+                    parametros = parametros,
+                    retorno = retorno
+                )
+            ];
+        };
+        padrao: {};
+    };
+
+    retornar resultado;
+};
+
+publico funcao codegen_simbolos_coletar(programa: Programa) -> TabelaSimbolosIr: {
+    retornar codegen_simbolos_coletar_itens(programa.itens, "", codegen_tabela_simbolos_vazia());
+};
+
+publico funcao codegen_simbolos_resolver_nome(tabela: TabelaSimbolosIr, nome: texto, prefixo: texto) -> texto: {
+    para (importacao_atual em tabela.importacoes): {
+        se (importacao_atual.nome_curto == nome): {
+            retornar importacao_atual.nome_completo;
+        };
+    };
+    para (simbolo_atual em tabela.globais): {
+        se (simbolo_atual.nome == nome): { retornar nome; };
+    };
+    para (funcao_atual em tabela.funcoes): {
+        se (funcao_atual.nome == nome): { retornar nome; };
+    };
+    para (estrutura_atual em tabela.estruturas): {
+        se (estrutura_atual.nome == nome): { retornar nome; };
+    };
+    retornar codegen_nome_qualificado(prefixo, nome);
+};
+
+publico funcao codegen_simbolos_buscar_global(tabela: TabelaSimbolosIr, nome: texto) -> ResultadoBuscaTipoIr: {
+    para (simbolo_atual em tabela.globais): {
+        se (simbolo_atual.nome == nome): {
+            retornar ResultadoBuscaTipoIr(encontrado = verdadeiro, tipo = simbolo_atual.tipo);
+        };
+    };
+    retornar ResultadoBuscaTipoIr(
+        encontrado = falso,
+        tipo = TipoIr(classe = ClasseTipoIr.Desconhecido, sinalizado = falso, largura = 0, nome = "", elementos = [])
+    );
+};
+
+publico funcao codegen_simbolos_buscar_funcao(tabela: TabelaSimbolosIr, nome: texto) -> ResultadoBuscaFuncaoIr: {
+    para (funcao_atual em tabela.funcoes): {
+        se (funcao_atual.nome == nome): {
+            retornar ResultadoBuscaFuncaoIr(encontrado = verdadeiro, assinatura = funcao_atual);
+        };
+    };
+    retornar ResultadoBuscaFuncaoIr(
+        encontrado = falso,
+        assinatura = AssinaturaFuncaoIr(
+            nome = "",
+            parametros = [],
+            retorno = TipoIr(classe = ClasseTipoIr.Desconhecido, sinalizado = falso, largura = 0, nome = "", elementos = [])
+        )
+    );
+};
+
+publico funcao codegen_simbolos_buscar_campo(tabela: TabelaSimbolosIr, nome_estrutura: texto, nome_campo: texto) -> ResultadoBuscaTipoIr: {
+    para (estrutura_atual em tabela.estruturas): {
+        se (estrutura_atual.nome == nome_estrutura): {
+            para (campo_atual em estrutura_atual.campos): {
+                se (campo_atual.nome == nome_campo): {
+                    retornar ResultadoBuscaTipoIr(encontrado = verdadeiro, tipo = campo_atual.tipo);
+                };
+            };
+        };
+    };
+    retornar ResultadoBuscaTipoIr(
+        encontrado = falso,
+        tipo = TipoIr(classe = ClasseTipoIr.Desconhecido, sinalizado = falso, largura = 0, nome = "", elementos = [])
+    );
+};
