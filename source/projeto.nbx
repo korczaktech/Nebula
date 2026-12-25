@@ -56,6 +56,8 @@ importar ast(posicao_nova);
 importar runtime_texto(arquivo_existe);
 importar runtime_texto(diretorio_de);
 importar runtime_texto(juntar_caminho);
+importar runtime_texto(caminho_canonico);
+importar runtime_texto(caminho_dentro_de);
 importar runtime_texto(contem_texto);
 
 publico estrutura Projeto: {
@@ -86,20 +88,41 @@ funcao projeto_modulo_vazio() -> Modulo: {
     retornar Modulo(nome = "", modificadores = modificadores_padrao(), itens = [], intervalo = intervalo);
 };
 
-funcao projeto_resolver_caminho(importador: texto, nome: texto) -> texto: {
-    se (nome == "" ou contem_texto(nome, "..") ou contem_texto(nome, "/") ou contem_texto(nome, "\\\\")): {
+funcao projeto_candidato_valido(candidato: texto, raiz: texto) -> texto: {
+    se (nao arquivo_existe(candidato)): { retornar ""; };
+    var canonico: texto = caminho_canonico(candidato);
+    se (canonico == ""): {
+        projeto_erro_atual = "Nao foi possivel resolver o caminho do modulo.";
         retornar "";
     };
-    var diretorio: texto = diretorio_de(importador);
+    se (nao caminho_dentro_de(raiz, canonico)): {
+        projeto_erro_atual = "O modulo resolvido esta fora da arvore do projeto.";
+        retornar "";
+    };
+    retornar canonico;
+};
+
+funcao projeto_resolver_caminho(importador: texto, nome: texto) -> texto: {
+    se (nome == "" ou contem_texto(nome, "..") ou contem_texto(nome, "/") ou contem_texto(nome, "\\\\")): {
+        projeto_erro_atual = "Nome de modulo invalido: '" + nome + "'.";
+        retornar "";
+    };
+    var diretorio: texto = caminho_canonico(diretorio_de(importador));
+    se (diretorio == ""): {
+        projeto_erro_atual = "Nao foi possivel resolver o diretorio do importador.";
+        retornar "";
+    };
     var candidato: texto = juntar_caminho(diretorio, nome + ".nbx");
-    se (arquivo_existe(candidato)): { retornar candidato; };
+    var valido: texto = projeto_candidato_valido(candidato, diretorio);
+    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
     candidato = juntar_caminho(juntar_caminho(diretorio, nome), "main.nbx");
-    se (arquivo_existe(candidato)): { retornar candidato; };
+    valido = projeto_candidato_valido(candidato, diretorio);
+    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
     candidato = juntar_caminho(juntar_caminho(diretorio, nome), "mod.nbx");
-    se (arquivo_existe(candidato)): { retornar candidato; };
+    valido = projeto_candidato_valido(candidato, diretorio);
+    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
     candidato = juntar_caminho(juntar_caminho(diretorio, nome), nome + ".nbx");
-    se (arquivo_existe(candidato)): { retornar candidato; };
-    retornar "";
+    retornar projeto_candidato_valido(candidato, diretorio);
 };
 
 funcao projeto_buscar_modulo(caminho: texto) -> Modulo: {
@@ -116,7 +139,9 @@ funcao projeto_buscar_modulo(caminho: texto) -> Modulo: {
 funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Modulo: {
     var caminho: texto = projeto_resolver_caminho(importador, importacao.biblioteca);
     se (caminho == ""): {
-        projeto_erro_atual = "Modulo '" + importacao.biblioteca + "' nao encontrado.";
+        se (projeto_erro_atual == ""): {
+            projeto_erro_atual = "Modulo '" + importacao.biblioteca + "' nao encontrado.";
+        };
         retornar projeto_modulo_vazio();
     };
 
@@ -153,6 +178,14 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
         projeto_caminhos_nomes = projeto_caminhos_nomes + [caminho];
     };
 
+    var total_modulos: u64 = 0;
+    para (caminho_atual em projeto_caminhos_carregados): {
+        total_modulos = total_modulos + 1;
+    };
+    se (total_modulos >= 512): {
+        projeto_erro_atual = "Limite de 512 modulos por projeto excedido.";
+        retornar projeto_modulo_vazio();
+    };
     projeto_caminhos_em_carga = projeto_caminhos_em_carga + [caminho];
     var codigo: texto = [leitura](caminho);
     se (nao parser_validar(codigo)): {
@@ -206,8 +239,9 @@ publico funcao projeto_carregar(caminho: texto) -> Projeto: {
     projeto_caminhos_nomes = [];
     projeto_arquivos = [];
 
-    se (nao arquivo_existe(caminho)): {
-        retornar Projeto(ok = falso, erro = "Arquivo de entrada nao encontrado: " + caminho, entrada = caminho, programa = parser_obter_programa(""), arquivos = []);
+    caminho = caminho_canonico(caminho);
+    se (caminho == "" ou nao arquivo_existe(caminho)): {
+        retornar Projeto(ok = falso, erro = "Arquivo de entrada nao encontrado ou caminho invalido.", entrada = caminho, programa = parser_obter_programa(""), arquivos = []);
     };
 
     var codigo: texto = [leitura](caminho);
