@@ -1,15 +1,33 @@
 importar projeto(projeto_carregar);
 importar projeto(Projeto);
 importar sistema(tamanho_lista);
+importar runtime_texto(contem_texto);
 
 funcao principal(): {
     var carregado: Projeto = projeto_carregar("source/projeto_teste_entrada.nbx");
-
     se (carregado.ok e tamanho_lista(carregado.arquivos) == 2): {
         exibir("PROJETO_MODULOS_OK");
     }
     senao: {
         exibir("PROJETO_MODULOS_FALHOU");
         exibir(carregado.erro);
+    }
+
+    var ciclo: Projeto = projeto_carregar("source/projeto_ciclo_a.nbx");
+    se (nao ciclo.ok e contem_texto(ciclo.erro, "Ciclo de importacao")): {
+        exibir("PROJETO_CICLO_OK");
+    }
+    senao: {
+        exibir("PROJETO_CICLO_FALHOU");
+        exibir(ciclo.erro);
+    }
+
+    var ausente: Projeto = projeto_carregar("source/projeto_teste_ausente.nbx");
+    se (nao ausente.ok e contem_texto(ausente.erro, "nao encontrado")): {
+        exibir("PROJETO_AUSENTE_OK");
+    }
+    senao: {
+        exibir("PROJETO_AUSENTE_FALHOU");
+        exibir(ausente.erro);
     }
 };
