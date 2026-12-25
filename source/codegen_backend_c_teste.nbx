@@ -2,6 +2,7 @@ importar projeto(Projeto);
 importar projeto(projeto_carregar);
 importar codegen_ir(ProgramaIr);
 importar codegen(codegen_baixar_programa);
+importar codegen_otimizacao(codegen_otimizar_programa);
 importar codegen_backend_c(ResultadoBackendC);
 importar codegen_backend_c(backend_c_gerar);
 importar sistema(ResultadoExecucao);
@@ -16,7 +17,8 @@ funcao principal() -> ResultadoExecucao: {
     };
 
     var programa: ProgramaIr = codegen_baixar_programa(carregado.programa);
-    var resultado: ResultadoBackendC = backend_c_gerar(programa);
+    var programa_otimizado: ProgramaIr = codegen_otimizar_programa(programa);
+    var resultado: ResultadoBackendC = backend_c_gerar(programa_otimizado);
     se (nao resultado.ok): {
         retornar resultado_execucao_erro(resultado.mensagem);
     };
