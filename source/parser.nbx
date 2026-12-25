@@ -486,9 +486,9 @@ funcao parser_lista_ou_leitura() -> Expressao: {
         };
     };
     parser_esperar("]");
-    var lista: Expressao = expressao_nova(TipoExpressao.Lista, parser_intervalo_desde(abertura.intervalo.inicio));
-    lista.filhos = itens;
-    retornar lista;
+    var expressao_lista: Expressao = expressao_nova(TipoExpressao.Lista, parser_intervalo_desde(abertura.intervalo.inicio));
+    expressao_lista.filhos = itens;
+    retornar expressao_lista;
 };
 
 funcao parser_atomo() -> Expressao: {
@@ -970,7 +970,7 @@ funcao parser_enquanto() -> Instrucao: {
 funcao parser_para() -> Instrucao: {
     var inicio: Posicao = parser_esperar("para").intervalo.inicio;
     parser_esperar("(");
-    var variavel: texto = parser_esperar_identificador().valor;
+    var nome_iteracao: texto = parser_esperar_identificador().valor;
     parser_esperar("em");
     var iteravel: Expressao = parser_expressao();
     parser_esperar(")");
@@ -981,7 +981,7 @@ funcao parser_para() -> Instrucao: {
     parser_esperar(";");
     var instrucao: Instrucao = instrucao_vazia(parser_intervalo_desde(inicio));
     instrucao.tipo = TipoInstrucao.Para;
-    instrucao.instrucao_para = Para(nome_variavel = variavel, iteravel = iteravel, corpo = corpo, intervalo = parser_intervalo_desde(inicio));
+    instrucao.instrucao_para = Para(nome_variavel = nome_iteracao, iteravel = iteravel, corpo = corpo, intervalo = parser_intervalo_desde(inicio));
     instrucao.intervalo = parser_intervalo_desde(inicio);
     retornar instrucao;
 };
