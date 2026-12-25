@@ -1,0 +1,3 @@
+funcao principal(): {
+    variavel valor: i32 = verdadeiro;
+};
