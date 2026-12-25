@@ -492,3 +492,49 @@ impl IntervaloInstrucao for Instrucao {
 }
 
 fn e_intervalo(texto: usize) -> Intervalo { Intervalo::vazio(Posicao::nova(1, texto + 1, texto)) }
+
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    fn executar(codigo: &str) -> Result<ResultadoExecucao, ErroExecucao> {
+        let programa = crate::parser::analisar(codigo).map_err(|erro| ErroExecucao {
+            mensagem: erro.to_string(),
+            intervalo: Intervalo::vazio(Posicao::default()),
+        })?;
+        Interpretador::executar(&programa, Vec::new())
+    }
+
+    #[test]
+    fn executa_variaveis_expressoes_e_exibicao() {
+        let resultado = executar("var total: i32 = 2 + 3; exibir(total * 2);").unwrap();
+        assert_eq!(resultado.saida, "10\\n");
+    }
+
+    #[test]
+    fn executa_funcao_com_parametros_e_retorno() {
+        let resultado = executar("funcao somar(a: i32, b: i32) -> i32: { retornar a + b; }; exibir(somar(7, 8));").unwrap();
+        assert_eq!(resultado.saida, "15\\n");
+    }
+
+    #[test]
+    fn executa_condicional_e_laco() {
+        let codigo = "var contador: i32 = 0; enquanto (contador < 3): { contador = contador + 1; }; se (contador == 3): { exibir(contador); };";
+        let resultado = executar(codigo).unwrap();
+        assert_eq!(resultado.saida, "3\\n");
+    }
+
+    #[test]
+    fn executa_listas_e_iteracao() {
+        let codigo = "var numeros: lista_i32 = [1, 2, 3]; para (numero em numeros): { exibir(numero); };";
+        let resultado = executar(codigo).unwrap();
+        assert_eq!(resultado.saida, "1\\n2\\n3\\n");
+    }
+
+    #[test]
+    fn rejeita_divisao_por_zero() {
+        let resultado = executar("var valor: i32 = 10 / 0; exibir(valor);");
+        assert!(resultado.is_err());
+    }
+}
