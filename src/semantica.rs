@@ -24,6 +24,31 @@ impl fmt::Display for ErroSemantico {
 impl std::error::Error for ErroSemantico {}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TipoSimboloImportado {
+    Funcao {
+        parametros: Vec<Tipo>,
+        retorno: Tipo,
+    },
+    Variavel {
+        tipo: Tipo,
+        constante: bool,
+    },
+    Estrutura {
+        campos: HashMap<String, Tipo>,
+    },
+    Enumeracao {
+        variantes: Vec<String>,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ImportacaoResolvida {
+    pub biblioteca: String,
+    pub recurso: String,
+    pub simbolo: TipoSimboloImportado,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ResultadoSemantico {
     pub erros: Vec<ErroSemantico>,
 }
@@ -64,10 +89,41 @@ struct Analisador {
     dentro_funcao: bool,
     profundidade_lacos: usize,
     inicializando: HashSet<String>,
+    importacoes_resolvidas: HashMap<(String, String), Simbolo>,
 }
 
 pub fn analisar(programa: &Programa) -> ResultadoSemantico {
+    analisar_com_importacoes(programa, &[])
+}
+
+pub fn analisar_com_importacoes(
+    programa: &Programa,
+    importacoes: &[ImportacaoResolvida],
+) -> ResultadoSemantico {
     let mut analisador = Analisador::default();
+    for importacao in importacoes {
+        let simbolo = match &importacao.simbolo {
+            TipoSimboloImportado::Funcao { parametros, retorno } => Simbolo::Funcao {
+                parametros: parametros.clone(),
+                retorno: Some(retorno.clone()),
+                externa: false,
+            },
+            TipoSimboloImportado::Variavel { tipo, constante } => Simbolo::Variavel {
+                tipo: tipo.clone(),
+                constante: *constante,
+            },
+            TipoSimboloImportado::Estrutura { campos } => Simbolo::Estrutura {
+                campos: campos.clone(),
+            },
+            TipoSimboloImportado::Enumeracao { variantes } => Simbolo::Enumeracao {
+                variantes: variantes.iter().cloned().collect(),
+            },
+        };
+        analisador.importacoes_resolvidas.insert(
+            (importacao.biblioteca.clone(), importacao.recurso.clone()),
+            simbolo,
+        );
+    }
     analisador.escopos.push(HashMap::new());
     analisador.predeclarar(&programa.itens);
     analisador.analisar_itens(&programa.itens, false);
@@ -172,11 +228,17 @@ impl Analisador {
                             );
                             None
                         }
-                        None => Some(Simbolo::Funcao {
-                            parametros: Vec::new(),
-                            retorno: None,
-                            externa: true,
-                        }),
+                        None => self
+                            .importacoes_resolvidas
+                            .get(&(importacao.biblioteca.clone(), importacao.recurso.clone()))
+                            .cloned()
+                            .or_else(|| {
+                                Some(Simbolo::Funcao {
+                                    parametros: Vec::new(),
+                                    retorno: None,
+                                    externa: true,
+                                })
+                            }),
                     };
                     if let Some(simbolo) = simbolo_importado {
                         self.declarar(&importacao.recurso, simbolo, importacao.intervalo);
