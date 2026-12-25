@@ -357,7 +357,7 @@ EXPRESSAO_ATOMO = LITERAL
                 | ARGUMENTOS_CLI
                 | "(", EXPRESSAO, ")" ;
 
-CONSTRUTOR_ESTRUTURA = IDENTIFICADOR, "(", [LISTA_CAMPO_VALOR], ")" ;
+CONSTRUTOR_ESTRUTURA = IDENTIFICADOR, "(", LISTA_CAMPO_VALOR, ")" ;
 LISTA_CAMPO_VALOR    = CAMPO_VALOR, { ",", CAMPO_VALOR }, [","] ;
 CAMPO_VALOR          = IDENTIFICADOR, "=", EXPRESSAO ;
 
@@ -365,7 +365,7 @@ LISTA_ARGUMENTOS     = EXPRESSAO, { ",", EXPRESSAO } ;
 LISTA_LITERAL        = "[", [LISTA_ARGUMENTOS], "]" ;
 ```
 
-*Nota para o Parser:* ao encontrar `IDENTIFICADOR "("`, o Parser verifica se o primeiro argumento segue o padrão `IDENTIFICADOR "="`. Se seguir, constrói o nó `CONSTRUTOR_ESTRUTURA`; caso contrário, trata como chamada de função em `EXPRESSAO_POSFIXA`.
+*Nota para o Parser:* argumentos nomeados no formato `IDENTIFICADOR = EXPRESSAO` identificam um `CONSTRUTOR_ESTRUTURA`; argumentos posicionais identificam uma chamada de função. Como estruturas da Fase 1 exigem ao menos um campo, `IDENTIFICADOR()` é uma chamada sem argumentos. A regra `INSTRUCAO_CHAMADA` exige uma chamada ou um construtor; um identificador, literal, acesso a membro ou índice isolado não constitui uma instrução válida.
 
 Exemplo:
 
