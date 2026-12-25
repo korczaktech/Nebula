@@ -1,4 +1,5 @@
 use nebula::lexer::Lexer;
+use nebula::parser;
 use std::{env, fs, process};
 
 fn main() {
@@ -13,6 +14,22 @@ fn executar() -> Result<(), String> {
     let comando = argumentos.next();
 
     match comando.as_deref() {
+        Some("parse") => {
+            let caminho = argumentos
+                .next()
+                .ok_or_else(|| "Uso: nebula parse <arquivo.nbx>".to_string())?;
+
+            if argumentos.next().is_some() {
+                return Err("Informe apenas um arquivo por execucao.".to_string());
+            }
+
+            let codigo = fs::read_to_string(&caminho)
+                .map_err(|erro| format!("Nao foi possivel ler '{caminho}': {erro}"))?;
+
+            let programa = parser::analisar(&codigo).map_err(|erro| erro.to_string())?;
+            println!("{programa:#?}");
+            Ok(())
+        }
         Some("tokens") => {
             let caminho = argumentos
                 .next()
@@ -42,6 +59,6 @@ fn executar() -> Result<(), String> {
             println!("Nebula Compiler 0.1.0");
             Ok(())
         }
-        _ => Err("Uso: nebula tokens <arquivo.nbx> | nebula --version".to_string()),
+        _ => Err("Uso: nebula tokens <arquivo.nbx> | nebula parse <arquivo.nbx> | nebula --version".to_string()),
     }
 }
