@@ -179,10 +179,14 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
     };
 
     var indice_nome: u64 = 0;
+    var nome_registrado: booleano = falso;
     para (nome_atual em projeto_nomes_modulos): {
-        se (nome_atual == importacao.biblioteca e projeto_caminhos_nomes[indice_nome] != caminho): {
-            projeto_erro_atual = "O nome de modulo '" + importacao.biblioteca + "' resolve para mais de um arquivo no mesmo projeto.";
-            retornar projeto_modulo_vazio();
+        se (nome_atual == importacao.biblioteca): {
+            nome_registrado = verdadeiro;
+            se (projeto_caminhos_nomes[indice_nome] != caminho): {
+                projeto_erro_atual = "O nome de modulo '" + importacao.biblioteca + "' resolve para mais de um arquivo no mesmo projeto.";
+                retornar projeto_modulo_vazio();
+            };
         };
         indice_nome = indice_nome + 1;
     };
@@ -202,10 +206,6 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
         indice_carregado = indice_carregado + 1;
     };
 
-    var nome_registrado: booleano = falso;
-    para (nome_atual em projeto_nomes_modulos): {
-        se (nome_atual == importacao.biblioteca): { nome_registrado = verdadeiro; };
-    };
     se (nao nome_registrado): {
         projeto_nomes_modulos = projeto_nomes_modulos + [importacao.biblioteca];
         projeto_caminhos_nomes = projeto_caminhos_nomes + [caminho];
