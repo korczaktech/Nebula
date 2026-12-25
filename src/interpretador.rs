@@ -1122,7 +1122,7 @@ impl Interpretador {
                 Ok(format!("{prefixo}.{membro}"))
             }
             _ => Err(self.erro(
-                &format!(
+                format!(
                     "Alvo de chamada invalido no modulo '{}', tipo de expressao {:?}.",
                     self.modulo_atual.as_deref().unwrap_or("raiz"),
                     expressao.tipo
