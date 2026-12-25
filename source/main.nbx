@@ -5,10 +5,10 @@ importar lexer(lexer_novo);
 importar lexer(lexer_tokenizar);
 importar projeto(Projeto);
 importar projeto(projeto_carregar);
-importar interpretador(interpretador_executar);
-importar semantica(analisar);
-importar semantica(ResultadoSemantica);
 importar sistema(ResultadoExecucao);
+importar lib(ResultadoCompilacao);
+importar lib(compilar_arquivo);
+importar lib(executar_arquivo);
 importar sistema(tamanho_lista);
 importar sistema(texto_de_u64);
 importar token(Token);
@@ -71,75 +71,7 @@ funcao executar() -> ResultadoExecucao: {
                 i = i + 1;
             };
 
-            var proj: Projeto = projeto_carregar(caminho);
-            se (nao proj.ok): {
-                retornar ResultadoExecucao(ok = falso, mensagem = proj.erro);
-            };
-
-            retornar interpretador_executar(proj.programa, args_programa);
-        };
-
-        caso "check": {
-            se (total_args < 2): {
-                retornar ResultadoExecucao(ok = falso, mensagem = "Uso: nebula check <arquivo.nbx>");
-            };
-            se (total_args > 2): {
-                retornar ResultadoExecucao(ok = falso, mensagem = "Informe apenas um arquivo por execucao.");
-            };
-
-            var caminho: texto = args[1];
-            var proj: Projeto = projeto_carregar(caminho);
-            se (nao proj.ok): {
-                retornar ResultadoExecucao(ok = falso, mensagem = proj.erro);
-            };
-
-            var resultado: ResultadoSemantica = analisar(proj.programa);
-            se (resultado.valido): {
-                var qtd_arquivos: texto = texto_de_u64(tamanho_lista(proj.arquivos) + 1);
-                exibir("Analise semantica concluida: nenhum erro encontrado em " + qtd_arquivos + " arquivo(s).");
-                retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
-            }
-            senao: {
-                para (erro em resultado.erros): {
-                    exibir(erro);
-                };
-                var total_erros: texto = texto_de_u64(tamanho_lista(resultado.erros));
-                retornar ResultadoExecucao(
-                    ok = falso,
-                    mensagem = total_erros + " erro(s) semantico(s) encontrado(s)."
-                );
-            }
-        };
-
-        caso "tokens": {
-            se (total_args < 2): {
-                retornar ResultadoExecucao(ok = falso, mensagem = "Uso: nebula tokens <arquivo.nbx>");
-            };
-            se (total_args > 2): {
-                retornar ResultadoExecucao(ok = falso, mensagem = "Informe apenas um arquivo por execucao.");
-            };
-
-            var caminho: texto = args[1];
-            var codigo: texto = [leitura](caminho);
-            var lex: Lexer = lexer_novo(codigo);
-            var resultado_lexico: ResultadoLexico = lexer_tokenizar(lex);
-
-            se (nao resultado_lexico.ok): {
-                retornar ResultadoExecucao(
-                    ok = falso,
-                    mensagem = resultado_lexico.erro.mensagem + " na linha " +
-                        texto_de_u64(resultado_lexico.erro.linha) + ", coluna " +
-                        texto_de_u64(resultado_lexico.erro.coluna)
-                );
-            };
-
-            para (token_atual em resultado_lexico.tokens): {
-                var linha: texto = texto_de_u64(token_atual.linha);
-                var coluna: texto = texto_de_u64(token_atual.coluna);
-                exibir(linha + ":" + coluna + "  " + tipo_token_texto(token_atual.tipo) + "  " + token_atual.valor);
-            };
-
-            retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
+            retornar executar_arquivo(caminho, args_programa);
         };
 
         caso "--version": {
