@@ -69,8 +69,11 @@ jobs:
           cc -std=c11 -O2 /tmp/nebula_backend_nbx.c -o /tmp/nebula_backend_nbx -lm
           saida_c="$(/tmp/nebula_backend_nbx)"
           printf '%s\\n' "$saida_c"
+          grep -Fq "Pessoa(nome = Ana, idade = 30)" <<<"$saida_c"
+          grep -Fxq "Estado.Ativo" <<<"$saida_c"
           grep -Fxq "6" <<<"$saida_c"
-          grep -Fxq "nebula" <<<"$saida_c"
+          grep -Fxq "arquivo_ok" <<<"$saida_c"
+          grep -Fxq "[alpha, beta]" <<<"$saida_c"
 
       - name: Testar backend C11 do Codegen
         run: |
