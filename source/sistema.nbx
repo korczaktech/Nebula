@@ -1,0 +1,58 @@
+importar runtime_texto(car_para_texto);
+
+publico estrutura ResultadoExecucao: {
+    ok: booleano,
+    mensagem: texto;
+}
+
+publico funcao tamanho_lista(valores: lista_texto) -> u64: {
+    var total: u64 = 0;
+
+    para (valor em valores): {
+        total = total + 1;
+    };
+
+    retornar total;
+};
+
+publico funcao texto_de_u64(valor: u64) -> texto: {
+    se (valor == 0): {
+        retornar "0";
+    };
+
+    var restante: u64 = valor;
+    var digitos: lista_car = [];
+
+    enquanto (restante > 0): {
+        var resto: u64 = restante % 10;
+        var digito: car = '0';
+
+        combinar resto: {
+            caso 0: { digito = '0'; };
+            caso 1: { digito = '1'; };
+            caso 2: { digito = '2'; };
+            caso 3: { digito = '3'; };
+            caso 4: { digito = '4'; };
+            caso 5: { digito = '5'; };
+            caso 6: { digito = '6'; };
+            caso 7: { digito = '7'; };
+            caso 8: { digito = '8'; };
+            caso 9: { digito = '9'; };
+            padrao: { digito = '0'; };
+        };
+
+        digitos = [digito] + digitos;
+        restante = restante / 10;
+    };
+
+    var resultado: texto = "";
+    para (caractere_atual em digitos): {
+        resultado = resultado + car_para_texto(caractere_atual);
+    };
+
+    retornar resultado;
+};
+
+publico funcao encerrar(codigo: i32) -> vazio: {
+    retornar;
+};
