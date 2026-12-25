@@ -474,6 +474,9 @@ funcao parser_argumentos_fechamento() -> lista_Expressao: {
 };
 
 funcao parser_proximo_inicia_construtor() -> booleano: {
+    se (parser_indice + 2 >= parser_total_tokens): {
+        retornar falso;
+    };
     var primeiro: Token = parser_tokens[parser_indice + 1];
     se (primeiro.tipo != TipoToken.Identificador): {
         retornar falso;
