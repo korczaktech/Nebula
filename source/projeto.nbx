@@ -66,7 +66,7 @@ publico estrutura Projeto: {
     entrada: texto,
     programa: Programa,
     arquivos: lista_texto;
-}
+};
 
 global variavel projeto_erro_atual: texto = "";
 global variavel projeto_modulos_carregados: lista_Modulo = [];
