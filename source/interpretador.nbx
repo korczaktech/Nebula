@@ -355,7 +355,7 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
         var primeiro: booleano = verdadeiro;
         para (filho_atual em expressao.filhos): {
             se (primeiro): { primeiro = falso; }
-            senao: { argumentos = argumentos + [avaliar(filho_atual)]; };
+            senao: { argumentos = argumentos + [avaliar(filho_atual)]; }
         };
         retornar chamar(nome, argumentos);
     };
@@ -462,7 +462,7 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         se (funcao_atual.nome_modulo != ""): { nome_completo = funcao_atual.nome_modulo + "." + nome_completo; };
         se (nome_completo == nome ou contem_texto(nome_completo, "." + nome)): {
             se (encontrou): { ambiguo = verdadeiro; }
-            senao: { encontrou = verdadeiro; indice_selecionado = indice_atual; };
+            senao: { encontrou = verdadeiro; indice_selecionado = indice_atual; }
         };
         indice_atual = indice_atual + 1;
     };
@@ -561,13 +561,13 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             se (alvo.tipo == TipoExpressao.Identificador): {
                 var busca: ResultadoBuscaValor = buscar_variavel(alvo.nome);
                 se (busca.eh_constante): { definir_erro("Nao e permitido atribuir a uma constante."); }
-                senao: { atribuir_variavel(alvo.nome, valor); };
+                senao: { atribuir_variavel(alvo.nome, valor); }
             }
-            senao: { definir_erro("Alvo de atribuicao nao suportado."); };
+            senao: { definir_erro("Alvo de atribuicao nao suportado."); }
         };
         caso TipoInstrucao.Retorno: {
             se (instrucao_atual.retorno.tem_valor): { interpretador_retorno = avaliar(instrucao_atual.retorno.valor); }
-            senao: { interpretador_retorno = valor_vazio(); };
+            senao: { interpretador_retorno = valor_vazio(); }
             interpretador_fluxo = FluxoRuntime.Retorno;
         };
         caso TipoInstrucao.Exibicao: { exibir(valor_para_texto(avaliar(instrucao_atual.exibicao.valor))); };
@@ -579,15 +579,15 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             }
             senao: {
                 definir_erro("Caminho de escrita deve ser texto.");
-            };
+            }
         };
         caso TipoInstrucao.Condicional: {
             var condicao: ValorRuntime = avaliar(instrucao_atual.condicional.condicao);
             se (condicao.tipo != TipoValorRuntime.Booleano): { definir_erro("Condicao de 'se' deve ser booleana."); }
             senao: {
                 se (condicao.booleano_valor): { executar_bloco(instrucao_atual.condicional.corpo); }
-                senao: { se (instrucao_atual.condicional.tem_alternativa): { executar_bloco(instrucao_atual.condicional.alternativa); }; };
-            };
+                senao: { se (instrucao_atual.condicional.tem_alternativa): { executar_bloco(instrucao_atual.condicional.alternativa); }; }
+            }
         };
         caso TipoInstrucao.Enquanto: {
             enquanto (verdadeiro): {
@@ -614,8 +614,8 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
                 }
                 senao: {
                     definir_erro("'para' exige uma lista ou texto.");
-                };
-            };
+                }
+            }
             para (item_iteracao em itens_iteracao): {
                 interpretador_profundidade = interpretador_profundidade + 1;
                 declarar_variavel(instrucao_atual.instrucao_para.nome_variavel, item_iteracao, falso);
