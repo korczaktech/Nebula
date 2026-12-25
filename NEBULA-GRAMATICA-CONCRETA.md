@@ -240,13 +240,13 @@ Exemplos:
 publico estrutura Pessoa: {
     nome: texto,
     idade: i32;
-}
+};
 
 publico sinonimo Estado: {
     Ativo,
     Inativo,
     Encerrado,
-}
+};
 
 publico sin Situacao: {
     Ativa,
