@@ -525,10 +525,10 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         para (car_atual em caracteres_texto(texto_entrada.texto_valor)): {
             caracteres = caracteres + [valor_texto(car_para_texto(car_atual))];
         };
-        var lista_caracteres: ValorRuntime = valor_vazio();
-        lista_caracteres.tipo = TipoValorRuntime.Lista;
-        lista_caracteres.itens = caracteres;
-        retornar lista_caracteres;
+        var valores_caracteres: ValorRuntime = valor_vazio();
+        valores_caracteres.tipo = TipoValorRuntime.Lista;
+        valores_caracteres.itens = caracteres;
+        retornar valores_caracteres;
     };
     se (nome == "tamanho_lista_car"): {
         retornar valor_inteiro(texto_de_u64(tamanho_valores(argumento0.itens)));
@@ -555,8 +555,8 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
     };
     se (nome == "juntar_caracteres"): {
         var caracteres: lista_car = [];
-        var lista_entrada: ValorRuntime = argumento_em(argumentos, 0);
-        para (item_atual em lista_entrada.itens): {
+        var valores_entrada: ValorRuntime = argumento_em(argumentos, 0);
+        para (item_atual em valores_entrada.itens): {
             caracteres = caracteres + caracteres_texto(item_atual.texto_valor);
         };
         retornar valor_texto(juntar_caracteres(caracteres));
