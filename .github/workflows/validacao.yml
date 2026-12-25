@@ -64,7 +64,8 @@ jobs:
           cargo run -- build source/codegen_backend_teste.nbx -o /tmp/nebula_backend_teste
           saida="$(/tmp/nebula_backend_teste)"
           printf '%s\\n' "$saida"
-          grep -Fxq "42" <<<"$saida"
+          grep -Fxq "6" <<<"$saida"
+          grep -Fxq "nebula" <<<"$saida"
           cargo run -- emit-c source/codegen_backend_teste.nbx -o /tmp/nebula_backend_teste.c
           test -s /tmp/nebula_backend_teste.c
           cargo run -- emit-obj source/codegen_backend_teste.nbx -o /tmp/nebula_backend_teste.o
