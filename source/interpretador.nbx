@@ -230,13 +230,20 @@ funcao buscar_variavel(nome: texto) -> ResultadoBuscaValor: {
     var local: texto = nome;
     se (interpretador_modulo_atual != ""): { local = interpretador_modulo_atual + "." + nome; };
     var melhor: u64 = 0;
+    var prioridade: u64 = 0;
     para (variavel_atual em interpretador_variaveis): {
-        se ((variavel_atual.nome == local ou variavel_atual.nome == nome) e variavel_atual.profundidade <= interpretador_profundidade): {
-            se (nao resultado.encontrado ou variavel_atual.profundidade >= melhor): {
-                resultado.encontrado = verdadeiro;
-                resultado.valor = variavel_atual.valor;
-                resultado.eh_constante = variavel_atual.eh_constante;
-                melhor = variavel_atual.profundidade;
+        se (variavel_atual.profundidade <= interpretador_profundidade): {
+            var prioridade_atual: u64 = 0;
+            se (variavel_atual.nome == nome): { prioridade_atual = 1; };
+            se (variavel_atual.nome == local): { prioridade_atual = 2; };
+            se (prioridade_atual > 0): {
+                se (nao resultado.encontrado ou variavel_atual.profundidade > melhor ou (variavel_atual.profundidade == melhor e prioridade_atual > prioridade)): {
+                    resultado.encontrado = verdadeiro;
+                    resultado.valor = variavel_atual.valor;
+                    resultado.eh_constante = variavel_atual.eh_constante;
+                    melhor = variavel_atual.profundidade;
+                    prioridade = prioridade_atual;
+                };
             };
         };
     };
@@ -306,18 +313,27 @@ funcao atribuir_variavel(nome: texto, valor: ValorRuntime) -> vazio: {
     se (interpretador_modulo_atual != ""): { local = interpretador_modulo_atual + "." + nome; };
     var encontrou: booleano = falso;
     var melhor: u64 = 0;
+    var prioridade: u64 = 0;
+    var nome_selecionado: texto = "";
     para (variavel_atual em interpretador_variaveis): {
-        se ((variavel_atual.nome == local ou variavel_atual.nome == nome) e variavel_atual.profundidade <= interpretador_profundidade): {
-            se (nao encontrou ou variavel_atual.profundidade >= melhor): {
-                encontrou = verdadeiro;
-                melhor = variavel_atual.profundidade;
+        se (variavel_atual.profundidade <= interpretador_profundidade): {
+            var prioridade_atual: u64 = 0;
+            se (variavel_atual.nome == nome): { prioridade_atual = 1; };
+            se (variavel_atual.nome == local): { prioridade_atual = 2; };
+            se (prioridade_atual > 0): {
+                se (nao encontrou ou variavel_atual.profundidade > melhor ou (variavel_atual.profundidade == melhor e prioridade_atual > prioridade)): {
+                    encontrou = verdadeiro;
+                    melhor = variavel_atual.profundidade;
+                    prioridade = prioridade_atual;
+                    nome_selecionado = variavel_atual.nome;
+                };
             };
         };
     };
     var novas: lista_VariavelRuntime = [];
     para (variavel_atual em interpretador_variaveis): {
         var atualizada: VariavelRuntime = variavel_atual;
-        se ((variavel_atual.nome == local ou variavel_atual.nome == nome) e variavel_atual.profundidade == melhor): {
+        se (variavel_atual.nome == nome_selecionado e variavel_atual.profundidade == melhor): {
             atualizada.valor = valor;
         };
         novas = novas + [atualizada];
