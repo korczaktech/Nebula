@@ -1,0 +1,25 @@
+name: Validacao Nebula
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    name: Testes Rust
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Rust estavel
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Validar compilacao e testes
+        run: cargo test --all-targets
