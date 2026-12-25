@@ -49,7 +49,7 @@ importar runtime_texto(texto_de_u64);
 publico estrutura ResultadoSemantica: {
     valido: booleano,
     erros: lista_texto;
-}
+};
 
 sinonimo CategoriaSimbolo: {
     Variavel,
@@ -57,7 +57,7 @@ sinonimo CategoriaSimbolo: {
     Estrutura,
     Enumeracao,
     Modulo,
-}
+};
 
 estrutura SimboloSemantico: {
     nome: texto,
@@ -72,18 +72,18 @@ estrutura SimboloSemantico: {
     variantes: lista_VarianteEnumeracao,
     visibilidade: TipoVisibilidade,
     profundidade: u64;
-}
+};
 
 estrutura ExportacaoSemantica: {
     nome_modulo: texto,
     recurso: texto,
     simbolo: SimboloSemantico;
-}
+};
 
 estrutura ResultadoBusca: {
     encontrado: booleano,
     simbolo: SimboloSemantico;
-}
+};
 
 global variavel semantica_erros: lista_texto = [];
 global variavel semantica_simbolos: lista_SimboloSemantico = [];
