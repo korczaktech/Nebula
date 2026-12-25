@@ -207,10 +207,10 @@ jobs:
             exit 1
           fi
           grep -Fq "Programa reprovado na analise semantica" <<<"$saida"
-          encaminhados="$(timeout 300s cargo run --quiet -- run source/main.nbx run source/interpretador_recursos_teste.nbx alpha beta)"
+          encaminhados="$(timeout 300s cargo run --quiet -- run source/main.nbx run source/main_argumentos_teste.nbx alpha beta)"
           printf '%s\\n' "$encaminhados"
-          grep -Fq "INTERPRETADOR_ARGUMENTOS_CLI_OK" <<<"$encaminhados"
-          grep -Fq "INTERPRETADOR_RECURSOS_EXECUCAO_OK" <<<"$encaminhados"
+          grep -Fq "MAIN_ARGUMENTOS_ENCAMINHADOS_OK" <<<"$encaminhados"
+          ! grep -Fq "MAIN_ARGUMENTOS_ENCAMINHADOS_FALHOU" <<<"$encaminhados"
 
       - name: Testar execucao da semantica escrita em Nebula
         run: |
