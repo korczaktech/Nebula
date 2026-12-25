@@ -430,3 +430,58 @@ publico funcao expressao_binaria(esquerda: Expressao, operador: OperadorBinario,
     expressao.filhos = [esquerda, direita];
     retornar expressao;
 };
+
+publico funcao declaracao_vazia(intervalo: Intervalo) -> Declaracao: {
+    var tipo_vazio: Tipo = tipo_simples(ClasseTipo.Vazio);
+    var expressao_vazia: Expressao = expressao_nova(TipoExpressao.Literal, intervalo);
+    var bloco_vazio: Bloco = bloco_novo([], intervalo);
+    retornar Declaracao(
+        tipo = TipoDeclaracao.Variavel,
+        importacao = Importacao(biblioteca = "", recurso = "", intervalo = intervalo),
+        declaracao_modulo = Modulo(nome = "", modificadores = modificadores_padrao(), itens = [], intervalo = intervalo),
+        declaracao_variavel = Variavel(nome = "", tipo = tipo_vazio, inicializador = expressao_vazia, modificadores = modificadores_padrao(), intervalo = intervalo),
+        declaracao_constante = Constante(nome = "", tipo = tipo_vazio, valor = expressao_vazia, modificadores = modificadores_padrao(), intervalo = intervalo),
+        declaracao_estrutura = Estrutura(nome = "", campos = [], modificadores = modificadores_padrao(), intervalo = intervalo),
+        enumeracao = Enumeracao(nome = "", variantes = [], modificadores = modificadores_padrao(), intervalo = intervalo),
+        declaracao_funcao = Funcao(nome = "", parametros = [], retorno = tipo_vazio, tem_retorno = falso, corpo = bloco_vazio, modificadores = modificadores_padrao(), intervalo = intervalo),
+        intervalo = intervalo
+    );
+};
+
+publico funcao instrucao_vazia(intervalo: Intervalo) -> Instrucao: {
+    var expressao_vazia: Expressao = expressao_nova(TipoExpressao.Literal, intervalo);
+    var bloco_vazio: Bloco = bloco_novo([], intervalo);
+    retornar Instrucao(
+        tipo = TipoInstrucao.Expressao,
+        declaracao = declaracao_vazia(intervalo),
+        atribuicao = Atribuicao(nome = "", alvo = expressao_vazia, valor = expressao_vazia, intervalo = intervalo),
+        retorno = Retorno(valor = expressao_vazia, tem_valor = falso, intervalo = intervalo),
+        exibicao = Exibicao(valor = expressao_vazia, intervalo = intervalo),
+        escrita_arquivo = EscritaArquivo(caminho = expressao_vazia, conteudo = expressao_vazia, intervalo = intervalo),
+        condicional = Condicional(condicao = expressao_vazia, corpo = bloco_vazio, alternativa = bloco_vazio, tem_alternativa = falso, intervalo = intervalo),
+        instrucao_enquanto = Enquanto(condicao = expressao_vazia, corpo = bloco_vazio, intervalo = intervalo),
+        instrucao_para = Para(nome_variavel = "", iteravel = expressao_vazia, corpo = bloco_vazio, intervalo = intervalo),
+        instrucao_combinar = Combinar(valor = expressao_vazia, casos = [], bloco_padrao = bloco_vazio, tem_padrao = falso, intervalo = intervalo),
+        intervalo = intervalo,
+        expressao = expressao_vazia,
+        bloco = bloco_vazio
+    );
+};
+
+publico funcao item_declaracao_novo(declaracao: Declaracao) -> Item: {
+    retornar Item(
+        tipo = TipoItem.Declaracao,
+        declaracao = declaracao,
+        instrucao = instrucao_vazia(declaracao.intervalo),
+        intervalo = declaracao.intervalo
+    );
+};
+
+publico funcao item_instrucao_novo(instrucao: Instrucao) -> Item: {
+    retornar Item(
+        tipo = TipoItem.Instrucao,
+        declaracao = declaracao_vazia(instrucao.intervalo),
+        instrucao = instrucao,
+        intervalo = instrucao.intervalo
+    );
+};
