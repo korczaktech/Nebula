@@ -232,6 +232,7 @@ pub enum TipoElementoLista {
     Booleano,
     Caractere,
     Texto,
+    Lista(Box<TipoElementoLista>),
     Nomeado(String),
 }
 
@@ -251,6 +252,7 @@ impl fmt::Display for TipoElementoLista {
             Self::Booleano => f.write_str("booleano"),
             Self::Caractere => f.write_str("caractere"),
             Self::Texto => f.write_str("texto"),
+            Self::Lista(elemento) => write!(f, "lista_{elemento}"),
             Self::Nomeado(nome) => f.write_str(nome),
         }
     }
@@ -616,6 +618,18 @@ mod testes {
             "lista_texto"
         );
         assert_eq!(Tipo::nomeado("Pessoa").to_string(), "Pessoa");
+    }
+
+    #[test]
+    fn listas_aninhadas_preservam_o_tipo_recursivo() {
+        let tipo = Tipo::lista(TipoElementoLista::Lista(Box::new(
+            TipoElementoLista::Inteiro {
+                sinalizado: true,
+                largura: LarguraInteiro::Bits32,
+            },
+        )));
+
+        assert_eq!(tipo.to_string(), "lista_lista_i32");
     }
 
     #[test]
