@@ -996,10 +996,32 @@ impl Parser {
 
     fn expressao_e_chamada_ou_construtor(expressao: &Expressao) -> bool {
         match &expressao.tipo {
-            ExpressaoTipo::Chamada { .. } | ExpressaoTipo::ConstrutorEstrutura { .. } => true,
+            ExpressaoTipo::ConstrutorEstrutura { .. } => true,
+            ExpressaoTipo::Chamada { chamada, .. } => Self::base_de_chamada_valida(chamada),
             ExpressaoTipo::AcessoMembro { objeto, .. }
             | ExpressaoTipo::AcessoIndice { objeto, .. } => {
-                Self::expressao_e_chamada_ou_construtor(objeto)
+                Self::expressao_e_chamada(objeto)
+            }
+            _ => false,
+        }
+    }
+
+    fn expressao_e_chamada(expressao: &Expressao) -> bool {
+        match &expressao.tipo {
+            ExpressaoTipo::Chamada { chamada, .. } => Self::base_de_chamada_valida(chamada),
+            ExpressaoTipo::AcessoMembro { objeto, .. }
+            | ExpressaoTipo::AcessoIndice { objeto, .. } => Self::expressao_e_chamada(objeto),
+            _ => false,
+        }
+    }
+
+    fn base_de_chamada_valida(expressao: &Expressao) -> bool {
+        match &expressao.tipo {
+            ExpressaoTipo::Identificador(_) => true,
+            ExpressaoTipo::AcessoMembro { objeto, .. }
+            | ExpressaoTipo::AcessoIndice { objeto, .. }
+            | ExpressaoTipo::Chamada { chamada: objeto, .. } => {
+                Self::base_de_chamada_valida(objeto)
             }
             _ => false,
         }
@@ -1522,6 +1544,14 @@ mod testes {
     fn diferencia_chamadas_posicionais_de_construtores_nomeados() {
         assert!(parse("var p: Pessoa = Pessoa(nome = \"Ana\", idade = 20);").is_ok());
         assert!(parse("var p: Pessoa = Pessoa(\"Ana\", 20);").is_ok());
+    }
+
+    #[test]
+    fn rejeita_chamadas_de_instrucoes_fora_da_producao_chamada() {
+        assert!(parse("(executar)();").is_err());
+        assert!(parse("[1]();").is_err());
+        assert!(parse("Pessoa(nome = \\"Ana\\").idade;").is_err());
+        assert!(parse("executar().resultado;").is_ok());
     }
 
     #[test]
