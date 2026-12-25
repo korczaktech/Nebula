@@ -261,8 +261,16 @@ impl Tipo {
 impl fmt::Display for Tipo {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Inteiro { sinalizado, largura } => {
-                write!(f, "{}{}", if *sinalizado { "i" } else { "u" }, largura.bits())
+            Self::Inteiro {
+                sinalizado,
+                largura,
+            } => {
+                write!(
+                    f,
+                    "{}{}",
+                    if *sinalizado { "i" } else { "u" },
+                    largura.bits()
+                )
             }
             Self::Decimal { largura } => write!(f, "d{}", largura.bits()),
             Self::Booleano => f.write_str("booleano"),
@@ -388,12 +396,20 @@ impl Expressao {
         Self::nova(ExpressaoTipo::Identificador(nome.into()), intervalo)
     }
 
-    pub fn binaria(esquerda: Self, operador: OperadorBinario, direita: Self, intervalo: Intervalo) -> Self {
-        Self::nova(ExpressaoTipo::Binaria {
-            esquerda: Box::new(esquerda),
-            operador,
-            direita: Box::new(direita),
-        }, intervalo)
+    pub fn binaria(
+        esquerda: Self,
+        operador: OperadorBinario,
+        direita: Self,
+        intervalo: Intervalo,
+    ) -> Self {
+        Self::nova(
+            ExpressaoTipo::Binaria {
+                esquerda: Box::new(esquerda),
+                operador,
+                direita: Box::new(direita),
+            },
+            intervalo,
+        )
     }
 }
 
