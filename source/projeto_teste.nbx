@@ -30,4 +30,40 @@ funcao principal(): {
         exibir("PROJETO_AUSENTE_FALHOU");
         exibir(ausente.erro);
     }
+
+    var caminhos: Projeto = projeto_carregar("source/projeto_caminhos_entrada.nbx");
+    se (caminhos.ok e tamanho_lista(caminhos.arquivos) == 4): {
+        exibir("PROJETO_FORMATOS_CAMINHO_OK");
+    }
+    senao: {
+        exibir("PROJETO_FORMATOS_CAMINHO_FALHOU");
+        exibir(caminhos.erro);
+    }
+
+    var colisao: Projeto = projeto_carregar("source/projeto_colisao_entrada.nbx");
+    se (nao colisao.ok e contem_texto(colisao.erro, "mais de um arquivo")): {
+        exibir("PROJETO_COLISAO_NOME_OK");
+    }
+    senao: {
+        exibir("PROJETO_COLISAO_NOME_FALHOU");
+        exibir(colisao.erro);
+    }
+
+    var invalido: Projeto = projeto_carregar("source/projeto_modulo_invalido_entrada.nbx");
+    se (nao invalido.ok e contem_texto(invalido.erro, "Erro ao analisar modulo")): {
+        exibir("PROJETO_ERRO_SINTAXE_MODULO_OK");
+    }
+    senao: {
+        exibir("PROJETO_ERRO_SINTAXE_MODULO_FALHOU");
+        exibir(invalido.erro);
+    }
+
+    var recuperado: Projeto = projeto_carregar("source/projeto_teste_entrada.nbx");
+    se (recuperado.ok e tamanho_lista(recuperado.arquivos) == 2): {
+        exibir("PROJETO_ESTADO_REINICIADO_OK");
+    }
+    senao: {
+        exibir("PROJETO_ESTADO_REINICIADO_FALHOU");
+        exibir(recuperado.erro);
+    }
 };
