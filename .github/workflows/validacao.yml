@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   qualidade:
@@ -22,17 +22,6 @@ jobs:
         with:
           components: rustfmt, clippy
         uses: dtolnay/rust-toolchain@stable
-
-      - name: Formatar fontes Rust temporariamente
-        run: |
-          cargo fmt --all
-          git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          if ! git diff --quiet; then
-            git add '*.rs'
-            git commit -m "Formata analise semantica"
-            git push
-          fi
 
       - name: Verificar formatacao
         run: cargo fmt --all -- --check
