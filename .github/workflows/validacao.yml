@@ -72,15 +72,15 @@ jobs:
         run: |
           saida="$(timeout 300s cargo run -- run source/interpretador_teste.nbx)"
           printf '%s\\n' "$saida"
-          grep -Fq "INTERPRETADOR_EXECUCAO_OK" <<<"$saida"
-          ! grep -Fq "INTERPRETADOR_EXECUCAO_FALHOU" <<<"$saida"
+          grep -Fq "BOOTSTRAP_EXECUCAO_OK" <<<"$saida"
+          ! grep -Fq "BOOTSTRAP_EXECUCAO_FALHOU" <<<"$saida"
 
       - name: Testar CLI e bootstrap em Nebula
         run: |
           versao="$(timeout 300s cargo run -- run source/main.nbx --version)"
           printf '%s\\n' "$versao"
           grep -Fq "Nebula Compiler 0.1.0" <<<"$versao"
-          saida="$(timeout 300s cargo run -- run source/main.nbx run source/interpretador_teste.nbx)"
+          saida="$(timeout 300s cargo run -- run source/main.nbx run source/bootstrap_programa_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "INTERPRETADOR_EXECUCAO_OK" <<<"$saida"
           ! grep -Fq "INTERPRETADOR_EXECUCAO_FALHOU" <<<"$saida"
