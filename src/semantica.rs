@@ -1597,6 +1597,56 @@ mod testes {
     }
 
     #[test]
+    fn valida_assinatura_de_funcao_importada_externa() {
+        let codigo = "importar matematica(somar); funcao f() -> i32: { retornar somar(2, 3); };";
+        let programa = parser::analisar(codigo).expect("programa sintaticamente valido");
+        let importacoes = [ImportacaoResolvida {
+            biblioteca: "matematica".to_string(),
+            recurso: "somar".to_string(),
+            simbolo: TipoSimboloImportado::Funcao {
+                parametros: vec![
+                    Tipo::inteiro(true, LarguraInteiro::Bits32),
+                    Tipo::inteiro(true, LarguraInteiro::Bits32),
+                ],
+                retorno: Tipo::inteiro(true, LarguraInteiro::Bits32),
+            },
+        }];
+        assert!(analisar_com_importacoes(&programa, &importacoes).valido());
+    }
+
+    #[test]
+    fn rejeita_argumento_incompativel_em_funcao_importada() {
+        let codigo = "importar matematica(somar); funcao f(): { somar(verdadeiro, 3); };";
+        let programa = parser::analisar(codigo).expect("programa sintaticamente valido");
+        let importacoes = [ImportacaoResolvida {
+            biblioteca: "matematica".to_string(),
+            recurso: "somar".to_string(),
+            simbolo: TipoSimboloImportado::Funcao {
+                parametros: vec![
+                    Tipo::inteiro(true, LarguraInteiro::Bits32),
+                    Tipo::inteiro(true, LarguraInteiro::Bits32),
+                ],
+                retorno: Tipo::inteiro(true, LarguraInteiro::Bits32),
+            },
+        }];
+        assert!(
+            analisar_com_importacoes(&programa, &importacoes)
+                .erros
+                .iter()
+                .any(|e| e.codigo == "SEM010")
+        );
+    }
+
+    #[test]
+    fn rejeita_tipo_vazio_em_variaveis() {
+        assert!(
+            erros("variavel invalida: vazio = nulo;")
+                .iter()
+                .any(|e| e.codigo == "SEM023")
+        );
+    }
+
+    #[test]
     fn aceita_limite_minimo_de_inteiro_com_sinal() {
         assert!(erros("variavel minimo: i8 = -128;").is_empty());
         assert!(
