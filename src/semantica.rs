@@ -477,22 +477,49 @@ impl Analisador {
             Instrucao::Combinar(c) => {
                 let tipo_base = self.tipo_expressao(&c.valor, None);
                 let mut vistos = HashSet::new();
+                let mut todos_os_casos_retornam = !c.casos.is_empty();
+                let mut variantes_cobertas = HashSet::new();
                 for caso in &c.casos {
+                    if !self.eh_constante_semantica(&caso.valor) {
+                        self.erro(
+                            "SEM061",
+                            "O valor de um caso deve ser uma expressao constante.",
+                            caso.valor.intervalo,
+                        );
+                    }
                     if let Some(tipo_caso) = self.tipo_expressao(&caso.valor, tipo_base.as_ref())
                         && let Some(base) = &tipo_base
                     {
                         self.exigir_compativel(base, &tipo_caso, caso.valor.intervalo);
                     }
-                    let chave = format!("{:?}", caso.valor.tipo);
-                    if !vistos.insert(chave) {
+                    if let Some(chave) = Self::chave_constante(&caso.valor)
+                        && !vistos.insert(chave)
+                    {
                         self.erro("SEM060", "Caso duplicado em combinar.", caso.intervalo);
                     }
-                    self.analisar_bloco(&caso.corpo, true);
+                    if let Some(variante) = Self::variante_enum(&caso.valor) {
+                        variantes_cobertas.insert(variante);
+                    }
+                    let retorna = self.analisar_bloco(&caso.corpo, true);
+                    todos_os_casos_retornam &= retorna;
                 }
-                if let Some(padrao) = &c.padrao {
-                    self.analisar_bloco(padrao, true);
-                }
-                false
+                let padrao_retorna = c.padrao.as_ref().is_some_and(|padrao| {
+                    self.analisar_bloco(padrao, true)
+                });
+                let exaustivo = if c.padrao.is_some() {
+                    true
+                } else if let Some(Tipo::Nomeado(nome)) = &tipo_base {
+                    match self.buscar(nome) {
+                        Some(Simbolo::Enumeracao { variantes }) => {
+                            variantes.iter().all(|variante| variantes_cobertas.contains(variante))
+                        }
+                        _ => false,
+                    }
+                } else {
+                    false
+                };
+                todos_os_casos_retornam && exaustivo
+                    && (c.padrao.is_none() || padrao_retorna)
             }
             Instrucao::Parar(i) | Instrucao::Continuar(i) => {
                 if self.profundidade_lacos == 0 {
@@ -1046,6 +1073,67 @@ impl Analisador {
                 Self::nome_chamada(objeto).map(|nome| format!("{nome}.{membro}"))
             }
             _ => None,
+        }
+    }
+
+    fn variante_enum(expressao: &Expressao) -> Option<String> {
+        match &expressao.tipo {
+            ExpressaoTipo::AcessoMembro { objeto, membro }
+                if matches!(&objeto.tipo, ExpressaoTipo::Identificador(_)) =>
+            {
+                Some(membro.clone())
+            }
+            _ => None,
+        }
+    }
+
+    fn chave_constante(expressao: &Expressao) -> Option<String> {
+        match &expressao.tipo {
+            ExpressaoTipo::Literal(literal) => Some(format!("L:{literal:?}")),
+            ExpressaoTipo::Identificador(nome) => Some(format!("I:{nome}")),
+            ExpressaoTipo::AcessoMembro { objeto, membro } => {
+                Some(format!("M:{}:{membro}", Self::chave_constante(objeto)?))
+            }
+            ExpressaoTipo::Unaria { operador, operando } => {
+                Some(format!("U:{operador:?}:{}", Self::chave_constante(operando)?))
+            }
+            ExpressaoTipo::Binaria { esquerda, operador, direita } => Some(format!(
+                "B:{}:{operador:?}:{}",
+                Self::chave_constante(esquerda)?,
+                Self::chave_constante(direita)?
+            )),
+            ExpressaoTipo::Agrupada(interna) => Self::chave_constante(interna),
+            _ => None,
+        }
+    }
+
+    fn eh_constante_semantica(&self, expressao: &Expressao) -> bool {
+        match &expressao.tipo {
+            ExpressaoTipo::Literal(_) => true,
+            ExpressaoTipo::Identificador(nome) => matches!(
+                self.buscar(nome),
+                Some(Simbolo::Variavel { constante: true, .. })
+            ),
+            ExpressaoTipo::AcessoMembro { objeto, membro } => {
+                if let ExpressaoTipo::Identificador(nome) = &objeto.tipo {
+                    matches!(
+                        self.buscar(nome),
+                        Some(Simbolo::Enumeracao { variantes }) if variantes.contains(membro)
+                    )
+                } else {
+                    false
+                }
+            }
+            ExpressaoTipo::Unaria { operando, .. }
+            | ExpressaoTipo::Agrupada(operando) => self.eh_constante_semantica(operando),
+            ExpressaoTipo::Binaria { esquerda, direita, .. } => {
+                self.eh_constante_semantica(esquerda)
+                    && self.eh_constante_semantica(direita)
+            }
+            ExpressaoTipo::Lista(itens) => {
+                itens.iter().all(|item| self.eh_constante_semantica(item))
+            }
+            _ => false,
         }
     }
 
