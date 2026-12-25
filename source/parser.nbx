@@ -472,9 +472,9 @@ funcao parser_lista_ou_leitura() -> Expressao: {
         parser_esperar("(");
         var caminho: Expressao = parser_expressao();
         parser_esperar(")");
-        var leitura: Expressao = expressao_nova(TipoExpressao.LeituraArquivo, parser_intervalo_desde(abertura.intervalo.inicio));
-        leitura.filhos = [caminho];
-        retornar leitura;
+        var expressao_leitura: Expressao = expressao_nova(TipoExpressao.LeituraArquivo, parser_intervalo_desde(abertura.intervalo.inicio));
+        expressao_leitura.filhos = [caminho];
+        retornar expressao_leitura;
     };
     var itens: lista_Expressao = [];
     se (nao parser_eh("]")): {
