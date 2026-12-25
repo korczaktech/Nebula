@@ -1,4 +1,6 @@
 importar parser(parser_obter_programa);
+importar parser(parser_validar);
+importar parser(parser_erro_mensagem);
 importar interpretador(interpretador_executar);
 importar sistema(ResultadoExecucao);
 importar ast(Programa);
@@ -13,6 +15,11 @@ funcao principal(): {
         "se (caixa.valor == 2): { exibir(\"INTERPRETADOR_ESTRUTURA_OK\"); } senao: { exibir(\"INTERPRETADOR_ESTRUTURA_FALHOU\"); }\n" +
         "combinar EstadoTeste.Pronto: { caso EstadoTeste.Pronto: { exibir(\"INTERPRETADOR_ENUM_OK\"); }; padrao: { exibir(\"INTERPRETADOR_ENUM_FALHOU\"); }; };\n" +
         "};";
+    se (nao parser_validar(codigo)): {
+        exibir("PARSER_INTERPRETADOR_FALHOU");
+        exibir(parser_erro_mensagem());
+        retornar;
+    };
     var programa: Programa = parser_obter_programa(codigo);
     var resultado: ResultadoExecucao = interpretador_executar(programa, []);
 
