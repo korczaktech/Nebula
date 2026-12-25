@@ -73,13 +73,13 @@ importar lexer(lexer_tokenizar);
 importar runtime_texto(comeca_com);
 importar runtime_texto(remover_prefixo);
 
-publico estrutura ErroAnalise: {
+estrutura ErroAnalise: {
     mensagem: texto,
     linha: u64,
     coluna: u64;
 }
 
-publico estrutura ResultadoParser: {
+estrutura ResultadoParser: {
     ok: booleano,
     programa: Programa,
     erro: ErroAnalise;
@@ -564,7 +564,7 @@ funcao parser_atomo() -> Expressao: {
     retornar expressao_nova(TipoExpressao.Literal, token.intervalo);
 };
 
-publico funcao parser_analisar(codigo: texto) -> ResultadoParser: {
+funcao parser_analisar(codigo: texto) -> ResultadoParser: {
     var lexer: Lexer = lexer_novo(codigo);
     var resultado_lexico: ResultadoLexico = lexer_tokenizar(lexer);
     var intervalo_vazio_local: Intervalo = intervalo_vazio(posicao_nova(1, 1, 0));
@@ -1093,4 +1093,20 @@ funcao parser_instrucao_expressao() -> Instrucao: {
 
 publico funcao parser_validar(codigo: texto) -> booleano: {
     retornar parser_analisar(codigo).ok;
+};
+
+publico funcao parser_obter_programa(codigo: texto) -> Programa: {
+    retornar parser_analisar(codigo).programa;
+};
+
+publico funcao parser_erro_mensagem() -> texto: {
+    retornar parser_erro_atual.mensagem;
+};
+
+publico funcao parser_erro_linha() -> u64: {
+    retornar parser_erro_atual.linha;
+};
+
+publico funcao parser_erro_coluna() -> u64: {
+    retornar parser_erro_atual.coluna;
 };
