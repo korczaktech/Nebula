@@ -60,9 +60,9 @@ funcao principal(): {
         exibir("SISTEMA_ARGUMENTOS_FALHOU");
     }
 
-    var escrita: ResultadoExecucao = escrever_arquivo("/tmp/nebula_sistema_teste.txt", "Nebula sistema");
+    var resultado_escrita: ResultadoExecucao = escrever_arquivo("/tmp/nebula_sistema_teste.txt", "Nebula sistema");
     var leitura: texto = ler_arquivo("/tmp/nebula_sistema_teste.txt");
-    se (escrita.ok e leitura == "Nebula sistema"): {
+    se (resultado_escrita.ok e leitura == "Nebula sistema"): {
         exibir("SISTEMA_ARQUIVOS_OK");
     }
     senao: {
