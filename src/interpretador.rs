@@ -882,11 +882,6 @@ impl Interpretador {
                 self.argumentos.iter().cloned().map(Valor::Texto).collect(),
             ));
         }
-        if nome == "argumentos_cli" {
-            return Ok(Valor::Lista(
-                self.argumentos.iter().cloned().map(Valor::Texto).collect(),
-            ));
-        }
         if nome == "exibir"
             || nome == "mostrar"
             || nome == "escrever"
