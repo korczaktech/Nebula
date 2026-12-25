@@ -1006,7 +1006,7 @@ funcao executar_bloco(bloco: Bloco) -> vazio: {
     var profundidade_bloco: u64 = interpretador_profundidade;
     para (instrucao_atual em bloco.instrucoes): {
         se (interpretador_fluxo != FluxoRuntime.Normal ou interpretador_erro != ""): {
-            parar
+            parar;
         };
         executar_instrucao(instrucao_atual);
     };
@@ -1187,7 +1187,7 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
                 se (valores_iguais(valor_alvo, valor_caso)): {
                     encontrou_caso = verdadeiro;
                     executar_bloco(caso_atual.corpo);
-                    parar
+                    parar;
                 };
             };
             se (nao encontrou_caso e instrucao_atual.instrucao_combinar.tem_padrao): {
