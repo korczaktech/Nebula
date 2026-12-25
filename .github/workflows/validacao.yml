@@ -98,13 +98,20 @@ jobs:
         run: |
           mkdir -p source/projeto_limite_tmp
           trap 'rm -rf source/projeto_limite_tmp' EXIT
-          for indice in $(seq 0 512); do
-            nome="$(printf 'limite_%03d' "$indice")"
-            : > "source/projeto_limite_tmp/$nome.nbx"
-          done
-          for indice in $(seq 0 512); do
-            nome="$(printf 'limite_%03d' "$indice")"
-            printf 'importar %s(recurso);\n' "$nome" >> source/projeto_limite_tmp/entrada_513.nbx
+          for grupo in $(seq 0 7); do
+            nome_grupo="$(printf 'grupo_%03d' "$grupo")"
+            arquivo_grupo="source/projeto_limite_tmp/$nome_grupo.nbx"
+            : > "$arquivo_grupo"
+            quantidade=63
+            if [ "$grupo" -eq 7 ]; then
+              quantidade=64
+            fi
+            for indice in $(seq 0 $((quantidade - 1))); do
+              nome_folha="$(printf 'folha_%03d_%03d' "$grupo" "$indice")"
+              : > "source/projeto_limite_tmp/$nome_folha.nbx"
+              printf 'importar %s(recurso);\n' "$nome_folha" >> "$arquivo_grupo"
+            done
+            printf 'importar %s(recurso);\n' "$nome_grupo" >> source/projeto_limite_tmp/entrada_513.nbx
           done
           saida="$(timeout 300s cargo run -- run source/projeto_limite_teste.nbx)"
           printf '%s\\n' "$saida"
