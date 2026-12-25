@@ -117,6 +117,7 @@ pub struct Interpretador {
     passos: usize,
     profundidade: usize,
     retorno: Valor,
+    modulo_atual: Option<String>,
 }
 
 impl Interpretador {
@@ -133,6 +134,7 @@ impl Interpretador {
             passos: 0,
             profundidade: 0,
             retorno: Valor::Vazio,
+            modulo_atual: None,
         }
     }
 
@@ -702,29 +704,42 @@ impl Interpretador {
             .get(nome)
             .map(String::as_str)
             .unwrap_or(nome);
+        let nome_no_modulo = self
+            .modulo_atual
+            .as_ref()
+            .map(|modulo| format!("{modulo}.{nome_resolvido}"));
+        let nome_registrado = nome_resolvido
+            .to_string();
+        let nome_registrado = if self.funcoes.contains_key(&nome_registrado) {
+            Some(nome_registrado)
+        } else if let Some(nome_no_modulo) = nome_no_modulo
+            && self.funcoes.contains_key(&nome_no_modulo)
+        {
+            Some(nome_no_modulo)
+        } else {
+            let sufixo = format!(".{nome_resolvido}");
+            let mut correspondencias = self
+                .funcoes
+                .keys()
+                .filter(|nome_registrado| nome_registrado.ends_with(&sufixo));
+            let primeira = correspondencias.next().cloned();
+            if correspondencias.next().is_some() {
+                None
+            } else {
+                primeira
+            }
+        }
+        .ok_or_else(|| {
+            self.erro(
+                format!("Funcao '{nome}' nao encontrada ou ambigua entre modulos."),
+                intervalo,
+            )
+        })?;
         let registrada = self
             .funcoes
-            .get(nome_resolvido)
+            .get(&nome_registrado)
             .cloned()
-            .or_else(|| {
-                let sufixo = format!(".{nome_resolvido}");
-                let mut correspondencias = self
-                    .funcoes
-                    .iter()
-                    .filter(|(nome_registrado, _)| nome_registrado.ends_with(&sufixo));
-                let primeira = correspondencias.next().map(|(_, funcao)| funcao.clone());
-                if correspondencias.next().is_some() {
-                    None
-                } else {
-                    primeira
-                }
-            })
-            .ok_or_else(|| {
-                self.erro(
-                    format!("Funcao '{nome}' nao encontrada ou ambigua entre modulos."),
-                    intervalo,
-                )
-            })?;
+            .ok_or_else(|| self.erro("Registro de funcao inconsistente.", intervalo))?;
         if argumentos.len() != registrada.funcao.parametros.len() {
             return Err(self.erro(
                 format!(
@@ -741,12 +756,17 @@ impl Interpretador {
         self.profundidade += 1;
         self.abrir_escopo();
         let retorno_anterior = std::mem::replace(&mut self.retorno, Valor::Vazio);
+        let modulo_anterior = self.modulo_atual.clone();
+        self.modulo_atual = nome_registrado
+            .rsplit_once('.')
+            .map(|(modulo, _)| modulo.to_string());
         let execucao = (|| {
             for (parametro, valor) in registrada.funcao.parametros.iter().zip(argumentos) {
                 self.declarar(parametro.nome.clone(), valor, false, parametro.intervalo)?;
             }
             self.executar_bloco(&registrada.funcao.corpo)
         })();
+        self.modulo_atual = modulo_anterior;
         let resultado = std::mem::replace(&mut self.retorno, retorno_anterior);
         self.fechar_escopo();
         self.profundidade -= 1;
