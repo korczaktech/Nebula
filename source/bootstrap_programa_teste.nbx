@@ -8,7 +8,7 @@ funcao somar(a: i32, b: i32) -> i32: {
 funcao principal(): {
     variavel bootstrap_ok: booleano = verdadeiro;
     variavel total: i32 = somar(base, 0);
-    variavel decimal_valor: f64 = 1.5 + 2.5;
+    variavel decimal_valor: d64 = 1.5 + 2.5;
     variavel texto_valor: texto = "Nebula";
     variavel letra: caractere = 'N';
     variavel ativo: booleano = verdadeiro e nao falso;
