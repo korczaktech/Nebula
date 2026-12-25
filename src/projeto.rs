@@ -45,10 +45,13 @@ struct Carregador {
 impl Projeto {
     /// Carrega o arquivo de entrada e todos os módulos importados recursivamente.
     pub fn carregar(caminho: impl AsRef<Path>) -> Result<Self, ErroProjeto> {
-        let entrada = caminho.as_ref().canonicalize().map_err(|erro| ErroProjeto {
-            mensagem: format!("Nao foi possivel localizar o arquivo de entrada: {erro}"),
-            caminho: Some(caminho.as_ref().to_path_buf()),
-        })?;
+        let entrada = caminho
+            .as_ref()
+            .canonicalize()
+            .map_err(|erro| ErroProjeto {
+                mensagem: format!("Nao foi possivel localizar o arquivo de entrada: {erro}"),
+                caminho: Some(caminho.as_ref().to_path_buf()),
+            })?;
         if !entrada.is_file() {
             return Err(ErroProjeto {
                 mensagem: "O caminho de entrada nao e um arquivo regular.".into(),
@@ -91,7 +94,11 @@ impl Carregador {
     ) -> Result<Modulo, ErroProjeto> {
         let caminho = resolver_caminho(importador, &importacao.biblioteca)?;
         if self.em_carregamento.contains(&caminho) {
-            let mut ciclo = self.em_carregamento.iter().map(|p| p.display().to_string()).collect::<Vec<_>>();
+            let mut ciclo = self
+                .em_carregamento
+                .iter()
+                .map(|p| p.display().to_string())
+                .collect::<Vec<_>>();
             ciclo.push(caminho.display().to_string());
             return Err(ErroProjeto {
                 mensagem: format!("Ciclo de importacao detectado: {}", ciclo.join(" -> ")),
@@ -120,7 +127,10 @@ impl Carregador {
             caminho: Some(caminho.clone()),
         })?;
         let mut programa = parser::analisar(&codigo).map_err(|erro| ErroProjeto {
-            mensagem: format!("Erro ao analisar modulo '{}': {erro}", importacao.biblioteca),
+            mensagem: format!(
+                "Erro ao analisar modulo '{}': {erro}",
+                importacao.biblioteca
+            ),
             caminho: Some(caminho.clone()),
         })?;
 
@@ -186,7 +196,11 @@ fn resolver_caminho(importador: &Path, nome: &str) -> Result<PathBuf, ErroProjet
                 mensagem: format!("Nao foi possivel resolver o caminho do modulo: {erro}"),
                 caminho: Some(candidato.clone()),
             })?;
-            if !caminho.starts_with(diretorio.canonicalize().unwrap_or_else(|_| diretorio.to_path_buf())) {
+            if !caminho.starts_with(
+                diretorio
+                    .canonicalize()
+                    .unwrap_or_else(|_| diretorio.to_path_buf()),
+            ) {
                 return Err(ErroProjeto {
                     mensagem: "O modulo resolvido esta fora da arvore do projeto.".into(),
                     caminho: Some(caminho),
@@ -212,7 +226,10 @@ mod testes {
 
     impl DiretorioTemporario {
         fn novo() -> Self {
-            let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+            let nonce = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos();
             let caminho = std::env::temp_dir().join(format!("nebula-projeto-{nonce}"));
             fs::create_dir_all(&caminho).unwrap();
             Self(caminho)
