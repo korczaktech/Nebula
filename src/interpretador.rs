@@ -757,16 +757,21 @@ impl Interpretador {
         if matches!(nome, "caracteres_texto" | "tamanho_lista_car" | "tamanho_bytes_car" | "eh_espaco" | "eh_alfabetico" | "eh_digito_ascii" | "car_para_texto" | "juntar_caracteres" | "comeca_com" | "remover_prefixo" | "contem_texto" | "substituir_texto" | "converter_i128" | "converter_d64") {
             return match nome {
             "caracteres_texto" => match argumentos.as_slice() {
-                [Valor::Texto(valor)] => Ok(Valor::Lista(
-                    valor.chars().map(Valor::Caractere).collect(),
-                )),
+                [Valor::Texto(valor)] => {
+                    Ok(Valor::Lista(valor.chars().map(Valor::Caractere).collect()))
+                }
                 _ => Err(self.erro("caracteres_texto espera um argumento texto.", intervalo)),
             },
             "tamanho_lista_car" => match argumentos.as_slice() {
-                [Valor::Lista(valores)] if valores.iter().all(|v| matches!(v, Valor::Caractere(_))) => {
+                [Valor::Lista(valores)]
+                    if valores.iter().all(|v| matches!(v, Valor::Caractere(_))) =>
+                {
                     Ok(Valor::Inteiro(valores.len() as i128))
                 }
-                _ => Err(self.erro("tamanho_lista_car espera uma lista de caracteres.", intervalo)),
+                _ => Err(self.erro(
+                    "tamanho_lista_car espera uma lista de caracteres.",
+                    intervalo,
+                )),
             },
             "tamanho_bytes_car" => match argumentos.as_slice() {
                 [Valor::Caractere(valor)] => Ok(Valor::Inteiro(valor.len_utf8() as i128)),
@@ -795,12 +800,18 @@ impl Interpretador {
                         if let Valor::Caractere(caractere) = valor {
                             texto.push(*caractere);
                         } else {
-                            return Err(self.erro("juntar_caracteres recebeu um item que nao e caractere.", intervalo));
+                            return Err(self.erro(
+                                "juntar_caracteres recebeu um item que nao e caractere.",
+                                intervalo,
+                            ));
                         }
                     }
                     Ok(Valor::Texto(texto))
                 }
-                _ => Err(self.erro("juntar_caracteres espera uma lista de caracteres.", intervalo)),
+                _ => Err(self.erro(
+                    "juntar_caracteres espera uma lista de caracteres.",
+                    intervalo,
+                )),
             },
             "comeca_com" => match argumentos.as_slice() {
                 [Valor::Texto(valor), Valor::Texto(prefixo)] => {
@@ -821,9 +832,11 @@ impl Interpretador {
                 _ => Err(self.erro("contem_texto espera dois textos.", intervalo)),
             },
             "substituir_texto" => match argumentos.as_slice() {
-                [Valor::Texto(valor), Valor::Texto(origem), Valor::Texto(destino)] => {
-                    Ok(Valor::Texto(valor.replace(origem, destino)))
-                }
+                [
+                    Valor::Texto(valor),
+                    Valor::Texto(origem),
+                    Valor::Texto(destino),
+                ] => Ok(Valor::Texto(valor.replace(origem, destino))),
                 _ => Err(self.erro("substituir_texto espera tres textos.", intervalo)),
             },
             "converter_i128" => match argumentos.as_slice() {
@@ -850,7 +863,10 @@ impl Interpretador {
                     let mut campos = HashMap::new();
                     campos.insert("ok".to_string(), Valor::Booleano(ok));
                     campos.insert("valor".to_string(), Valor::Decimal(numero));
-                    campos.insert("finito".to_string(), Valor::Booleano(ok && numero.is_finite()));
+                    campos.insert(
+                        "finito".to_string(),
+                        Valor::Booleano(ok && numero.is_finite()),
+                    );
                     Ok(Valor::Estrutura {
                         tipo: "ResultadoDecimal".to_string(),
                         campos,
