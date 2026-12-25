@@ -122,11 +122,11 @@ funcao projeto_remover_em_carga(caminho: texto): {
     var caminhos_restantes: lista_texto = [];
     var removido: booleano = falso;
     para (caminho_atual em projeto_caminhos_em_carga): {
+        se (caminho_atual == caminho): {
+            removido = verdadeiro;
+        };
         se (caminho_atual != caminho): {
             caminhos_restantes = caminhos_restantes + [caminho_atual];
-        }
-        senao: {
-            removido = verdadeiro;
         };
     };
     projeto_caminhos_em_carga = caminhos_restantes;
