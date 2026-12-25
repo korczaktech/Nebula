@@ -4,7 +4,7 @@ funcao principal(): {
     var argumentos: lista_texto = argumentos_cli();
     se (tamanho_lista(argumentos) == 2 e argumentos[0] == "alpha" e argumentos[1] == "beta"): {
         exibir("MAIN_ARGUMENTOS_ENCAMINHADOS_OK");
-    }
+    };
     senao: {
         exibir("MAIN_ARGUMENTOS_ENCAMINHADOS_FALHOU");
     }
