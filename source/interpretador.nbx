@@ -508,14 +508,17 @@ funcao campo_runtime(nome: texto, valor: ValorRuntime) -> ValorRuntime: {
 };
 
 funcao estrutura_runtime(nome: texto, campos: lista_ValorRuntime) -> ValorRuntime: {
-    var estrutura: ValorRuntime = valor_vazio();
-    estrutura.tipo = TipoValorRuntime.Estrutura;
-    estrutura.texto_valor = nome;
-    estrutura.itens = campos;
-    retornar estrutura;
+    var valor_estrutura: ValorRuntime = valor_vazio();
+    valor_estrutura.tipo = TipoValorRuntime.Estrutura;
+    valor_estrutura.texto_valor = nome;
+    valor_estrutura.itens = campos;
+    retornar valor_estrutura;
 };
 
 funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
+    var argumento0: ValorRuntime = argumento_em(argumentos, 0);
+    var argumento1: ValorRuntime = argumento_em(argumentos, 1);
+    var argumento2: ValorRuntime = argumento_em(argumentos, 2);
     se (nome == "caracteres_texto"): {
         var caracteres: lista_ValorRuntime = [];
         var texto_entrada: ValorRuntime = argumento_em(argumentos, 0);
@@ -528,23 +531,23 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         retornar lista_caracteres;
     };
     se (nome == "tamanho_lista_car"): {
-        retornar valor_inteiro(texto_de_u64(tamanho_valores(argumento_em(argumentos, 0).itens)));
+        retornar valor_inteiro(texto_de_u64(tamanho_valores(argumento0.itens)));
     };
     se (nome == "tamanho_bytes_car"): {
-        var caracteres: lista_car = caracteres_texto(argumento_em(argumentos, 0).texto_valor);
+        var caracteres: lista_car = caracteres_texto(argumento0.texto_valor);
         se (tamanho_lista_car(caracteres) == 0): { retornar valor_inteiro("0"); };
         retornar valor_inteiro(texto_de_u64(tamanho_bytes_car(caracteres[0])));
     };
     se (nome == "eh_espaco"): {
-        var caracteres: lista_car = caracteres_texto(argumento_em(argumentos, 0).texto_valor);
+        var caracteres: lista_car = caracteres_texto(argumento0.texto_valor);
         retornar valor_booleano(tamanho_lista_car(caracteres) > 0 e eh_espaco(caracteres[0]));
     };
     se (nome == "eh_alfabetico"): {
-        var caracteres: lista_car = caracteres_texto(argumento_em(argumentos, 0).texto_valor);
+        var caracteres: lista_car = caracteres_texto(argumento0.texto_valor);
         retornar valor_booleano(tamanho_lista_car(caracteres) > 0 e eh_alfabetico(caracteres[0]));
     };
     se (nome == "eh_digito_ascii"): {
-        var caracteres: lista_car = caracteres_texto(argumento_em(argumentos, 0).texto_valor);
+        var caracteres: lista_car = caracteres_texto(argumento0.texto_valor);
         retornar valor_booleano(tamanho_lista_car(caracteres) > 0 e eh_digito_ascii(caracteres[0]));
     };
     se (nome == "car_para_texto"): {
@@ -559,59 +562,59 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         retornar valor_texto(juntar_caracteres(caracteres));
     };
     se (nome == "comeca_com"): {
-        retornar valor_booleano(comeca_com(argumento_em(argumentos, 0).texto_valor, argumento_em(argumentos, 1).texto_valor));
+        retornar valor_booleano(comeca_com(argumento0.texto_valor, argumento1.texto_valor));
     };
     se (nome == "remover_prefixo"): {
-        retornar valor_texto(remover_prefixo(argumento_em(argumentos, 0).texto_valor, argumento_em(argumentos, 1).texto_valor));
+        retornar valor_texto(remover_prefixo(argumento0.texto_valor, argumento1.texto_valor));
     };
     se (nome == "contem_texto"): {
-        retornar valor_booleano(contem_texto(argumento_em(argumentos, 0).texto_valor, argumento_em(argumentos, 1).texto_valor));
+        retornar valor_booleano(contem_texto(argumento0.texto_valor, argumento1.texto_valor));
     };
     se (nome == "substituir_texto"): {
-        retornar valor_texto(substituir_texto(argumento_em(argumentos, 0).texto_valor, argumento_em(argumentos, 1).texto_valor, argumento_em(argumentos, 2).texto_valor));
+        retornar valor_texto(substituir_texto(argumento0.texto_valor, argumento1.texto_valor, argumento2.texto_valor));
     };
     se (nome == "converter_i128"): {
-        var resultado: ResultadoInteiro = converter_i128(argumento_em(argumentos, 0).texto_valor);
+        var resultado: ResultadoInteiro = converter_i128(argumento0.texto_valor);
         retornar estrutura_runtime("ResultadoInteiro", [
             campo_runtime("ok", valor_booleano(resultado.ok)),
             campo_runtime("valor", valor_texto(resultado.valor))
         ]);
     };
     se (nome == "operar_i128"): {
-        var resultado: ResultadoInteiro = operar_i128(argumento_em(argumentos, 0).texto_valor, argumento_em(argumentos, 1).texto_valor, argumento_em(argumentos, 2).texto_valor);
+        var resultado: ResultadoInteiro = operar_i128(argumento0.texto_valor, argumento1.texto_valor, argumento2.texto_valor);
         retornar estrutura_runtime("ResultadoInteiro", [
             campo_runtime("ok", valor_booleano(resultado.ok)),
             campo_runtime("valor", valor_texto(resultado.valor))
         ]);
     };
     se (nome == "comparar_i128"): {
-        retornar valor_booleano(comparar_i128(argumento_em(argumentos, 0).texto_valor, argumento_em(argumentos, 1).texto_valor, argumento_em(argumentos, 2).texto_valor));
+        retornar valor_booleano(comparar_i128(argumento0.texto_valor, argumento1.texto_valor, argumento2.texto_valor));
     };
     se (nome == "texto_de_d64"): {
-        retornar valor_texto(texto_de_d64(argumento_em(argumentos, 0).decimal));
+        retornar valor_texto(texto_de_d64(argumento0.decimal));
     };
     se (nome == "converter_d64"): {
-        var resultado: ResultadoDecimal = converter_d64(argumento_em(argumentos, 0).texto_valor);
-        return estrutura_runtime("ResultadoDecimal", [
+        var resultado: ResultadoDecimal = converter_d64(argumento0.texto_valor);
+        retornar estrutura_runtime("ResultadoDecimal", [
             campo_runtime("ok", valor_booleano(resultado.ok)),
             campo_runtime("valor", ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = resultado.valor, booleano_valor = falso, texto_valor = "", itens = [])),
             campo_runtime("finito", valor_booleano(resultado.finito))
         ]);
     };
     se (nome == "arquivo_existe"): {
-        retornar valor_booleano(arquivo_existe(argumento_em(argumentos, 0).texto_valor));
+        retornar valor_booleano(arquivo_existe(argumento0.texto_valor));
     };
     se (nome == "diretorio_de"): {
-        retornar valor_texto(diretorio_de(argumento_em(argumentos, 0).texto_valor));
+        retornar valor_texto(diretorio_de(argumento0.texto_valor));
     };
     se (nome == "juntar_caminho"): {
-        retornar valor_texto(juntar_caminho(argumento_em(argumentos, 0).texto_valor, argumento_em(argumentos, 1).texto_valor));
+        retornar valor_texto(juntar_caminho(argumento0.texto_valor, argumento1.texto_valor));
     };
     se (nome == "caminho_canonico"): {
-        retornar valor_texto(caminho_canonico(argumento_em(argumentos, 0).texto_valor));
+        retornar valor_texto(caminho_canonico(argumento0.texto_valor));
     };
     se (nome == "caminho_dentro_de"): {
-        retornar valor_booleano(caminho_dentro_de(argumento_em(argumentos, 0).texto_valor, argumento_em(argumentos, 1).texto_valor));
+        retornar valor_booleano(caminho_dentro_de(argumento0.texto_valor, argumento1.texto_valor));
     };
     se (nome == "exibir" ou nome == "mostrar" ou nome == "escrever" ou nome == "emitir" ou nome == "saida"): {
         se (tamanho_valores(argumentos) > 0): { exibir(valor_para_texto(argumento_em(argumentos, 0))); };
