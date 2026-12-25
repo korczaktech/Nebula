@@ -398,7 +398,11 @@ impl Analisador {
 
     fn analisar_declaracao(&mut self, declaracao: &Declaracao) {
         match declaracao {
-            Declaracao::Importacao(_) => {}
+            Declaracao::Importacao(importacao) => {
+                if let Some(simbolo) = self.buscar(&importacao.recurso).cloned() {
+                    self.validar_simbolo_importado(&simbolo, importacao.intervalo);
+                }
+            }
             Declaracao::Modulo(modulo) => {
                 self.escopos.push(HashMap::new());
                 self.predeclarar(&modulo.itens);
@@ -759,6 +763,34 @@ impl Analisador {
                 format!("Tipo incompativel: esperado {esperado}, encontrado {obtido}."),
                 intervalo,
             );
+        }
+    }
+
+    fn validar_simbolo_importado(&mut self, simbolo: &Simbolo, intervalo: Intervalo) {
+        match simbolo {
+            Simbolo::Variavel { tipo, .. } => self.validar_tipo(tipo, intervalo),
+            Simbolo::Funcao {
+                parametros,
+                retorno,
+                externa,
+            } => {
+                if !externa {
+                    for tipo in parametros {
+                        self.validar_tipo(tipo, intervalo);
+                    }
+                    if let Some(tipo) = retorno
+                        && tipo != &Tipo::Vazio
+                    {
+                        self.validar_tipo(tipo, intervalo);
+                    }
+                }
+            }
+            Simbolo::Estrutura { campos } => {
+                for tipo in campos.values() {
+                    self.validar_tipo(tipo, intervalo);
+                }
+            }
+            Simbolo::Enumeracao { .. } | Simbolo::Modulo { .. } => {}
         }
     }
 
