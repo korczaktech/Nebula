@@ -207,72 +207,72 @@ impl Analisador {
                 continue;
             };
             match declaracao {
-                Declaracao::Importacao(_) => {},
-            Declaracao::Modulo(modulo) => {
-                self.escopos.push(HashMap::new());
-                self.predeclarar(&modulo.itens);
-                self.analisar_itens(&modulo.itens, false);
-                let _ = self.escopos.pop();
-            }
-            Declaracao::Variavel(v) => {
-                self.validar_tipo(&v.tipo, v.intervalo);
-                self.inicializando.insert(v.nome.clone());
-                let encontrado = self.tipo_expressao(&v.inicializador, Some(&v.tipo));
-                self.inicializando.remove(&v.nome);
-                if let Some(tipo) = encontrado {
-                    self.exigir_compativel(&v.tipo, &tipo, v.inicializador.intervalo);
+                Declaracao::Importacao(_) => {}
+                Declaracao::Modulo(modulo) => {
+                    self.escopos.push(HashMap::new());
+                    self.predeclarar(&modulo.itens);
+                    self.analisar_itens(&modulo.itens, false);
+                    let _ = self.escopos.pop();
                 }
-            }
-            Declaracao::Constante(c) => {
-                self.validar_tipo(&c.tipo, c.intervalo);
-                self.inicializando.insert(c.nome.clone());
-                let encontrado = self.tipo_expressao(&c.valor, Some(&c.tipo));
-                self.inicializando.remove(&c.nome);
-                if let Some(tipo) = encontrado {
-                    self.exigir_compativel(&c.tipo, &tipo, c.valor.intervalo);
-                }
-                if !self.eh_constante_semantica(&c.valor) {
-                    self.erro(
-                        "SEM021",
-                        "O inicializador de uma constante deve ser uma expressao constante.",
-                        c.valor.intervalo,
-                    );
-                }
-            }
-            Declaracao::Estrutura(e) => {
-                let mut nomes = HashSet::new();
-                for campo in &e.campos {
-                    if !nomes.insert(campo.nome.as_str()) {
-                        self.erro(
-                            "SEM018",
-                            format!(
-                                "Campo '{}' declarado mais de uma vez em '{}'.",
-                                campo.nome, e.nome
-                            ),
-                            campo.intervalo,
-                        );
+                Declaracao::Variavel(v) => {
+                    self.validar_tipo(&v.tipo, v.intervalo);
+                    self.inicializando.insert(v.nome.clone());
+                    let encontrado = self.tipo_expressao(&v.inicializador, Some(&v.tipo));
+                    self.inicializando.remove(&v.nome);
+                    if let Some(tipo) = encontrado {
+                        self.exigir_compativel(&v.tipo, &tipo, v.inicializador.intervalo);
                     }
-                    self.validar_tipo(&campo.tipo, campo.intervalo);
                 }
-            }
-            Declaracao::Enumeracao(e) => {
-                let mut nomes = HashSet::new();
-                for variante in &e.variantes {
-                    if !nomes.insert(variante.nome.as_str()) {
+                Declaracao::Constante(c) => {
+                    self.validar_tipo(&c.tipo, c.intervalo);
+                    self.inicializando.insert(c.nome.clone());
+                    let encontrado = self.tipo_expressao(&c.valor, Some(&c.tipo));
+                    self.inicializando.remove(&c.nome);
+                    if let Some(tipo) = encontrado {
+                        self.exigir_compativel(&c.tipo, &tipo, c.valor.intervalo);
+                    }
+                    if !self.eh_constante_semantica(&c.valor) {
                         self.erro(
-                            "SEM019",
-                            format!(
-                                "Variante '{}' duplicada na enumeracao '{}'.",
-                                variante.nome, e.nome
-                            ),
-                            variante.intervalo,
+                            "SEM021",
+                            "O inicializador de uma constante deve ser uma expressao constante.",
+                            c.valor.intervalo,
                         );
                     }
                 }
+                Declaracao::Estrutura(e) => {
+                    let mut nomes = HashSet::new();
+                    for campo in &e.campos {
+                        if !nomes.insert(campo.nome.as_str()) {
+                            self.erro(
+                                "SEM018",
+                                format!(
+                                    "Campo '{}' declarado mais de uma vez em '{}'.",
+                                    campo.nome, e.nome
+                                ),
+                                campo.intervalo,
+                            );
+                        }
+                        self.validar_tipo(&campo.tipo, campo.intervalo);
+                    }
+                }
+                Declaracao::Enumeracao(e) => {
+                    let mut nomes = HashSet::new();
+                    for variante in &e.variantes {
+                        if !nomes.insert(variante.nome.as_str()) {
+                            self.erro(
+                                "SEM019",
+                                format!(
+                                    "Variante '{}' duplicada na enumeracao '{}'.",
+                                    variante.nome, e.nome
+                                ),
+                                variante.intervalo,
+                            );
+                        }
+                    }
+                }
+                Declaracao::Funcao(f) => self.analisar_funcao(f),
             }
-            Declaracao::Funcao(f) => self.analisar_funcao(f),
         }
-    }
     }
 
     fn analisar_funcao(&mut self, funcao: &Funcao) {
