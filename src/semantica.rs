@@ -1,0 +1,677 @@
+use crate::ast::*;
+use std::collections::{HashMap, HashSet};
+use std::fmt;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ErroSemantico {
+    pub codigo: &'static str,
+    pub mensagem: String,
+    pub intervalo: Intervalo,
+}
+
+impl fmt::Display for ErroSemantico {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}: {} na linha {}, coluna {}",
+            self.codigo, self.mensagem, self.intervalo.inicio.linha,
+            self.intervalo.inicio.coluna
+        )
+    }
+}
+
+impl std::error::Error for ErroSemantico {}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ResultadoSemantico {
+    pub erros: Vec<ErroSemantico>,
+}
+
+impl ResultadoSemantico {
+    pub fn valido(&self) -> bool {
+        self.erros.is_empty()
+    }
+}
+
+#[derive(Clone, Debug)]
+enum Simbolo {
+    Variavel { tipo: Tipo, constante: bool },
+    Funcao { parametros: Vec<Tipo>, retorno: Option<Tipo>, externa: bool },
+    Estrutura { campos: HashMap<String, Tipo> },
+    Enumeracao { variantes: HashSet<String> },
+    Modulo,
+    Variante { tipo: Tipo },
+}
+
+#[derive(Default)]
+struct Analisador {
+    escopos: Vec<HashMap<String, Simbolo>>,
+    erros: Vec<ErroSemantico>,
+    retorno_atual: Option<Tipo>,
+    dentro_funcao: bool,
+    profundidade_lacos: usize,
+    tipos_declarados: HashSet<String>,
+}
+
+pub fn analisar(programa: &Programa) -> ResultadoSemantico {
+    let mut analisador = Analisador::default();
+    analisador.escopos.push(HashMap::new());
+    analisador.predeclarar(&programa.itens);
+    analisador.analisar_itens(&programa.itens, false);
+    ResultadoSemantico { erros: analisador.erros }
+}
+
+impl Analisador {
+    fn erro(&mut self, codigo: &'static str, mensagem: impl Into<String>, intervalo: Intervalo) {
+        self.erros.push(ErroSemantico { codigo, mensagem: mensagem.into(), intervalo });
+    }
+
+    fn declarar(&mut self, nome: &str, simbolo: Simbolo, intervalo: Intervalo) {
+        let escopo = self.escopos.last_mut().expect("escopo global existente");
+        if escopo.contains_key(nome) {
+            self.erro("SEM001", format!("'{nome}' ja foi declarado neste escopo."), intervalo);
+        } else {
+            escopo.insert(nome.to_string(), simbolo);
+        }
+    }
+
+    fn buscar(&self, nome: &str) -> Option<&Simbolo> {
+        self.escopos.iter().rev().find_map(|escopo| escopo.get(nome))
+    }
+
+    fn predeclarar(&mut self, itens: &[Item]) {
+        for item in itens {
+            let Item::Declaracao(declaracao) = item else { continue };
+            match declaracao {
+                Declaracao::Importacao(importacao) => {
+                    self.declarar(
+                        &importacao.recurso,
+                        Simbolo::Funcao { parametros: Vec::new(), retorno: None, externa: true },
+                        importacao.intervalo,
+                    );
+                }
+                Declaracao::Modulo(modulo) => {
+                    self.declarar(&modulo.nome, Simbolo::Modulo, modulo.intervalo);
+                }
+                Declaracao::Variavel(variavel) => {
+                    self.declarar(
+                        &variavel.nome,
+                        Simbolo::Variavel { tipo: variavel.tipo.clone(), constante: false },
+                        variavel.intervalo,
+                    );
+                }
+                Declaracao::Constante(constante) => {
+                    self.declarar(
+                        &constante.nome,
+                        Simbolo::Variavel { tipo: constante.tipo.clone(), constante: true },
+                        constante.intervalo,
+                    );
+                }
+                Declaracao::Funcao(funcao) => {
+                    self.declarar(
+                        &funcao.nome,
+                        Simbolo::Funcao {
+                            parametros: funcao.parametros.iter().map(|p| p.tipo.clone()).collect(),
+                            retorno: Some(funcao.retorno.clone().unwrap_or(Tipo::Vazio)),
+                            externa: false,
+                        },
+                        funcao.intervalo,
+                    );
+                }
+                Declaracao::Estrutura(estrutura) => {
+                    self.tipos_declarados.insert(estrutura.nome.clone());
+                    let campos = estrutura.campos.iter().map(|c| (c.nome.clone(), c.tipo.clone())).collect();
+                    self.declarar(&estrutura.nome, Simbolo::Estrutura { campos }, estrutura.intervalo);
+                }
+                Declaracao::Enumeracao(enumeracao) => {
+                    self.tipos_declarados.insert(enumeracao.nome.clone());
+                    let variantes = enumeracao.variantes.iter().map(|v| v.nome.clone()).collect();
+                    self.declarar(&enumeracao.nome, Simbolo::Enumeracao { variantes }, enumeracao.intervalo);
+                }
+            }
+        }
+    }
+
+    fn analisar_itens(&mut self, itens: &[Item], criar_escopo: bool) {
+        if criar_escopo { self.escopos.push(HashMap::new()); }
+        for item in itens {
+            match item {
+                Item::Declaracao(d) => self.analisar_declaracao(d),
+                Item::Instrucao(i) => { self.analisar_instrucao(i); }
+            }
+        }
+        if criar_escopo { self.escopos.pop(); }
+    }
+
+    fn analisar_declaracao(&mut self, declaracao: &Declaracao) {
+        match declaracao {
+            Declaracao::Importacao(_) => {}
+            Declaracao::Modulo(modulo) => {
+                self.escopos.push(HashMap::new());
+                self.predeclarar(&modulo.itens);
+                self.analisar_itens(&modulo.itens, false);
+                self.escopos.pop();
+            }
+            Declaracao::Variavel(v) => {
+                self.validar_tipo(&v.tipo, v.intervalo);
+                let encontrado = self.tipo_expressao(&v.inicializador, Some(&v.tipo));
+                if let Some(tipo) = encontrado { self.exigir_compativel(&v.tipo, &tipo, v.inicializador.intervalo); }
+            }
+            Declaracao::Constante(c) => {
+                self.validar_tipo(&c.tipo, c.intervalo);
+                let encontrado = self.tipo_expressao(&c.valor, Some(&c.tipo));
+                if let Some(tipo) = encontrado { self.exigir_compativel(&c.tipo, &tipo, c.valor.intervalo); }
+                if !self.eh_constante(&c.valor) {
+                    self.erro("SEM021", "O inicializador de uma constante deve ser uma expressao constante.", c.valor.intervalo);
+                }
+            }
+            Declaracao::Estrutura(e) => {
+                for campo in &e.campos { self.validar_tipo(&campo.tipo, campo.intervalo); }
+            }
+            Declaracao::Enumeracao(_) => {}
+            Declaracao::Funcao(f) => self.analisar_funcao(f),
+        }
+    }
+
+    fn analisar_funcao(&mut self, funcao: &Funcao) {
+        let retorno = funcao.retorno.clone().unwrap_or(Tipo::Vazio);
+        self.validar_tipo(&retorno, funcao.intervalo);
+        let retorno_anterior = self.retorno_atual.replace(retorno.clone());
+        let funcao_anterior = self.dentro_funcao;
+        self.dentro_funcao = true;
+        self.escopos.push(HashMap::new());
+        for parametro in &funcao.parametros {
+            self.validar_tipo(&parametro.tipo, parametro.intervalo);
+            self.declarar(&parametro.nome, Simbolo::Variavel { tipo: parametro.tipo.clone(), constante: false }, parametro.intervalo);
+        }
+        let retorna = self.analisar_bloco(&funcao.corpo, false);
+        if retorno != Tipo::Vazio && !retorna {
+            self.erro("SEM030", format!("A funcao '{}' pode terminar sem retornar {retorno}.", funcao.nome), funcao.corpo.intervalo);
+        }
+        self.escopos.pop();
+        self.dentro_funcao = funcao_anterior;
+        self.retorno_atual = retorno_anterior;
+    }
+
+    fn analisar_bloco(&mut self, bloco: &Bloco, novo_escopo: bool) -> bool {
+        if novo_escopo { self.escopos.push(HashMap::new()); }
+        let mut retorna = false;
+        for instrucao in &bloco.instrucoes {
+            let fluxo = self.analisar_instrucao(instrucao);
+            if !retorna { retorna = fluxo; }
+        }
+        if novo_escopo { self.escopos.pop(); }
+        retorna
+    }
+
+    fn analisar_instrucao(&mut self, instrucao: &Instrucao) -> bool {
+        match instrucao {
+            Instrucao::Declaracao(d) => {
+                match d {
+                    Declaracao::Variavel(v) => {
+                        self.validar_tipo(&v.tipo, v.intervalo);
+                        let tipo = self.tipo_expressao(&v.inicializador, Some(&v.tipo));
+                        if let Some(tipo) = tipo { self.exigir_compativel(&v.tipo, &tipo, v.inicializador.intervalo); }
+                        self.declarar(&v.nome, Simbolo::Variavel { tipo: v.tipo.clone(), constante: false }, v.intervalo);
+                    }
+                    Declaracao::Constante(c) => {
+                        self.validar_tipo(&c.tipo, c.intervalo);
+                        let tipo = self.tipo_expressao(&c.valor, Some(&c.tipo));
+                        if let Some(tipo) = tipo { self.exigir_compativel(&c.tipo, &tipo, c.valor.intervalo); }
+                        if !self.eh_constante(&c.valor) { self.erro("SEM021", "O inicializador de uma constante deve ser uma expressao constante.", c.valor.intervalo); }
+                        self.declarar(&c.nome, Simbolo::Variavel { tipo: c.tipo.clone(), constante: true }, c.intervalo);
+                    }
+                    _ => self.erro("SEM002", "Esta declaracao nao e permitida neste bloco.", match d {
+                        Declaracao::Modulo(x) => x.intervalo,
+                        Declaracao::Funcao(x) => x.intervalo,
+                        Declaracao::Estrutura(x) => x.intervalo,
+                        Declaracao::Enumeracao(x) => x.intervalo,
+                        Declaracao::Importacao(x) => x.intervalo,
+                        _ => Intervalo::default(),
+                    }),
+                }
+                false
+            }
+            Instrucao::Atribuicao(a) => {
+                let destino = self.tipo_alvo(&a.alvo);
+                let valor = self.tipo_expressao(&a.valor, destino.as_ref());
+                if let (Some(destino), Some(valor)) = (destino, valor) {
+                    self.exigir_compativel(&destino, &valor, a.valor.intervalo);
+                }
+                false
+            }
+            Instrucao::Retorno(r) => {
+                if !self.dentro_funcao {
+                    self.erro("SEM003", "retornar so pode ser usado dentro de uma funcao.", r.intervalo);
+                    return true;
+                }
+                let esperado = self.retorno_atual.clone().unwrap_or(Tipo::Vazio);
+                match (&r.valor, esperado) {
+                    (None, Tipo::Vazio) => {}
+                    (None, tipo) => self.erro("SEM031", format!("Retorno ausente; a funcao exige {tipo}."), r.intervalo),
+                    (Some(_), Tipo::Vazio) => self.erro("SEM032", "Funcao vazia nao pode retornar um valor.", r.intervalo),
+                    (Some(expr), tipo) => {
+                        if let Some(obtido) = self.tipo_expressao(expr, Some(&tipo)) {
+                            self.exigir_compativel(&tipo, &obtido, expr.intervalo);
+                        }
+                    }
+                }
+                true
+            }
+            Instrucao::Exibicao(e) => { self.tipo_expressao(&e.valor, None); false }
+            Instrucao::EscritaArquivo(e) => {
+                let caminho = self.tipo_expressao(&e.caminho, None);
+                let conteudo = self.tipo_expressao(&e.conteudo, None);
+                if caminho.is_some_and(|t| t != Tipo::Texto) { self.erro("SEM040", "O caminho de escrita deve ser texto.", e.caminho.intervalo); }
+                if conteudo.is_some_and(|t| t != Tipo::Texto) { self.erro("SEM041", "O conteudo escrito deve ser texto.", e.conteudo.intervalo); }
+                false
+            }
+            Instrucao::Condicional(c) => {
+                self.exigir_booleano(&c.condicao);
+                let sim = self.analisar_bloco(&c.corpo, true);
+                let nao = c.alternativa.as_ref().is_some_and(|b| self.analisar_bloco(b, true));
+                sim && nao && c.alternativa.is_some()
+            }
+            Instrucao::Enquanto(l) => {
+                self.exigir_booleano(&l.condicao);
+                self.profundidade_lacos += 1;
+                self.analisar_bloco(&l.corpo, true);
+                self.profundidade_lacos -= 1;
+                false
+            }
+            Instrucao::Para(l) => {
+                let iteravel = self.tipo_expressao(&l.iteravel, None);
+                let tipo_item = match iteravel {
+                    Some(Tipo::Lista(elemento)) => Some(Self::tipo_de_elemento_lista(&elemento)),
+                    Some(Tipo::Texto) => Some(Tipo::Caractere),
+                    Some(outro) => {
+                        self.erro("SEM050", format!("O valor de 'para' nao e iteravel: {outro}."), l.iteravel.intervalo);
+                        None
+                    }
+                    None => None,
+                };
+                self.profundidade_lacos += 1;
+                self.escopos.push(HashMap::new());
+                if let Some(tipo) = tipo_item {
+                    self.declarar(&l.variavel, Simbolo::Variavel { tipo, constante: true }, l.intervalo);
+                }
+                self.analisar_bloco(&l.corpo, false);
+                self.escopos.pop();
+                self.profundidade_lacos -= 1;
+                false
+            }
+            Instrucao::Combinar(c) => {
+                let tipo_base = self.tipo_expressao(&c.valor, None);
+                let mut vistos = HashSet::new();
+                for caso in &c.casos {
+                    if let Some(tipo_caso) = self.tipo_expressao(&caso.valor, tipo_base.as_ref()) {
+                        if let Some(base) = &tipo_base { self.exigir_compativel(base, &tipo_caso, caso.valor.intervalo); }
+                    }
+                    let chave = format!("{:?}", caso.valor.tipo);
+                    if !vistos.insert(chave) { self.erro("SEM060", "Caso duplicado em combinar.", caso.intervalo); }
+                    self.analisar_bloco(&caso.corpo, true);
+                }
+                if let Some(padrao) = &c.padrao { self.analisar_bloco(padrao, true); }
+                false
+            }
+            Instrucao::Parar(i) | Instrucao::Continuar(i) => {
+                if self.profundidade_lacos == 0 { self.erro("SEM004", "Controle de laco fora de um laco.", *i); }
+                false
+            }
+            Instrucao::Bloco(b) => self.analisar_bloco(b, true),
+            Instrucao::Expressao(e) => { self.tipo_expressao(e, None); false }
+        }
+    }
+
+    fn exigir_booleano(&mut self, expressao: &Expressao) {
+        if let Some(tipo) = self.tipo_expressao(expressao, Some(&Tipo::Booleano)) {
+            self.exigir_compativel(&Tipo::Booleano, &tipo, expressao.intervalo);
+        }
+    }
+
+    fn exigir_compativel(&mut self, esperado: &Tipo, obtido: &Tipo, intervalo: Intervalo) {
+        if esperado != obtido {
+            self.erro("SEM010", format!("Tipo incompativel: esperado {esperado}, encontrado {obtido}."), intervalo);
+        }
+    }
+
+    fn validar_tipo(&mut self, tipo: &Tipo, intervalo: Intervalo) {
+        match tipo {
+            Tipo::Nomeado(nome) => {
+                if !self.tipos_declarados.contains(nome) && !matches!(self.buscar(nome), Some(Simbolo::Estrutura { .. } | Simbolo::Enumeracao { .. })) {
+                    self.erro("SEM011", format!("Tipo '{nome}' nao declarado."), intervalo);
+                }
+            }
+            Tipo::Lista(elemento) => self.validar_elemento_lista(elemento, intervalo),
+            _ => {}
+        }
+    }
+
+    fn validar_elemento_lista(&mut self, elemento: &TipoElementoLista, intervalo: Intervalo) {
+        match elemento {
+            TipoElementoLista::Nomeado(nome) => {
+                if !self.tipos_declarados.contains(nome) && !matches!(self.buscar(nome), Some(Simbolo::Estrutura { .. } | Simbolo::Enumeracao { .. })) {
+                    self.erro("SEM011", format!("Tipo de elemento '{nome}' nao declarado."), intervalo);
+                }
+            }
+            TipoElementoLista::Lista(interno) => self.validar_elemento_lista(interno, intervalo),
+            _ => {}
+        }
+    }
+
+    fn tipo_de_elemento_lista(elemento: &TipoElementoLista) -> Tipo {
+        match elemento {
+            TipoElementoLista::Inteiro { sinalizado, largura } => Tipo::Inteiro { sinalizado: *sinalizado, largura: *largura },
+            TipoElementoLista::Decimal { largura } => Tipo::Decimal { largura: *largura },
+            TipoElementoLista::Booleano => Tipo::Booleano,
+            TipoElementoLista::Caractere => Tipo::Caractere,
+            TipoElementoLista::Texto => Tipo::Texto,
+            TipoElementoLista::Lista(interno) => Tipo::Lista((**interno).clone()),
+            TipoElementoLista::Nomeado(nome) => Tipo::Nomeado(nome.clone()),
+        }
+    }
+
+    fn tipo_para_elemento_lista(tipo: &Tipo) -> Option<TipoElementoLista> {
+        match tipo {
+            Tipo::Inteiro { sinalizado, largura } => Some(TipoElementoLista::Inteiro { sinalizado: *sinalizado, largura: *largura }),
+            Tipo::Decimal { largura } => Some(TipoElementoLista::Decimal { largura: *largura }),
+            Tipo::Booleano => Some(TipoElementoLista::Booleano),
+            Tipo::Caractere => Some(TipoElementoLista::Caractere),
+            Tipo::Texto => Some(TipoElementoLista::Texto),
+            Tipo::Lista(elemento) => Some(TipoElementoLista::Lista(Box::new(elemento.clone()))),
+            Tipo::Nomeado(nome) => Some(TipoElementoLista::Nomeado(nome.clone())),
+            _ => None,
+        }
+    }
+
+    fn tipo_alvo(&mut self, alvo: &Expressao) -> Option<Tipo> {
+        match &alvo.tipo {
+            ExpressaoTipo::Identificador(nome) => match self.buscar(nome).cloned() {
+                Some(Simbolo::Variavel { tipo, constante }) => {
+                    if constante { self.erro("SEM020", format!("Nao e permitido alterar a constante '{nome}'."), alvo.intervalo); }
+                    Some(tipo)
+                }
+                Some(_) => { self.erro("SEM012", format!("'{nome}' nao e uma variavel atribuivel."), alvo.intervalo); None }
+                None => { self.erro("SEM013", format!("Identificador '{nome}' nao declarado."), alvo.intervalo); None }
+            },
+            ExpressaoTipo::AcessoMembro { objeto, membro } => {
+                let tipo_objeto = self.tipo_expressao(objeto, None)?;
+                match self.buscar_tipo_estrutura(&tipo_objeto, membro) {
+                    Some(tipo) => Some(tipo),
+                    None => { self.erro("SEM014", format!("Membro '{membro}' inexistente em {tipo_objeto}."), alvo.intervalo); None }
+                }
+            }
+            ExpressaoTipo::AcessoIndice { objeto, indice } => {
+                let tipo_objeto = self.tipo_expressao(objeto, None)?;
+                let tipo_indice = self.tipo_expressao(indice, None);
+                if !matches!(tipo_indice, Some(Tipo::Inteiro { .. })) {
+                    self.erro("SEM015", "Indice deve ser um inteiro.", indice.intervalo);
+                }
+                match tipo_objeto {
+                    Tipo::Lista(elemento) => Some(Self::tipo_de_elemento_lista(&elemento)),
+                    Tipo::Texto => Some(Tipo::Caractere),
+                    _ => { self.erro("SEM016", format!("{tipo_objeto} nao aceita indexacao."), alvo.intervalo); None }
+                }
+            }
+            _ => { self.erro("SEM017", "Destino de atribuicao invalido.", alvo.intervalo); None }
+        }
+    }
+
+    fn buscar_tipo_estrutura(&self, tipo: &Tipo, membro: &str) -> Option<Tipo> {
+        match tipo {
+            Tipo::Nomeado(nome) => match self.buscar(nome) {
+                Some(Simbolo::Estrutura { campos }) => campos.get(membro).cloned(),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    fn tipo_expressao(&mut self, expressao: &Expressao, esperado: Option<&Tipo>) -> Option<Tipo> {
+        match &expressao.tipo {
+            ExpressaoTipo::Literal(l) => Some(match l {
+                Literal::Inteiro(_) => Tipo::inteiro(true, LarguraInteiro::Bits64),
+                Literal::Decimal(_) => Tipo::decimal(LarguraDecimal::Bits64),
+                Literal::Texto(_) => Tipo::Texto,
+                Literal::Caractere(_) => Tipo::Caractere,
+                Literal::Booleano(_) => Tipo::Booleano,
+                Literal::Nulo => Tipo::Nulo,
+            }),
+            ExpressaoTipo::Identificador(nome) => match self.buscar(nome).cloned() {
+                Some(Simbolo::Variavel { tipo, .. }) => Some(tipo),
+                Some(Simbolo::Variante { tipo }) => Some(tipo),
+                Some(Simbolo::Funcao { .. }) => { self.erro("SEM070", format!("Funcao '{nome}' precisa ser chamada."), expressao.intervalo); None }
+                Some(_) => { self.erro("SEM071", format!("'{nome}' nao representa um valor."), expressao.intervalo); None }
+                None => { self.erro("SEM013", format!("Identificador '{nome}' nao declarado."), expressao.intervalo); None }
+            },
+            ExpressaoTipo::Unaria { operador, operando } => {
+                let tipo = self.tipo_expressao(operando, esperado)?;
+                match operador {
+                    OperadorUnario::Nao if tipo == Tipo::Booleano => Some(Tipo::Booleano),
+                    OperadorUnario::Negativo | OperadorUnario::Positivo if Self::numerico(&tipo) => Some(tipo),
+                    _ => { self.erro("SEM072", format!("Operador unario invalido para {tipo}."), expressao.intervalo); None }
+                }
+            }
+            ExpressaoTipo::Binaria { esquerda, operador, direita } => {
+                let esq = self.tipo_expressao(esquerda, esperado)?;
+                let dir = self.tipo_expressao(direita, Some(&esq))?;
+                use OperadorBinario::*;
+                match operador {
+                    Soma if esq == Tipo::Texto && dir == Tipo::Texto => Some(Tipo::Texto),
+                    Soma | Subtracao | Multiplicacao | Divisao | Modulo if Self::numerico(&esq) && esq == dir => Some(esq),
+                    Igual | Diferente if esq == dir && esq != Tipo::Vazio => Some(Tipo::Booleano),
+                    Menor | Maior | MenorOuIgual | MaiorOuIgual if esq == dir && Self::numerico(&esq) => Some(Tipo::Booleano),
+                    E | Ou if esq == Tipo::Booleano && dir == Tipo::Booleano => Some(Tipo::Booleano),
+                    _ => { self.erro("SEM073", format!("Operacao binaria incompativel entre {esq} e {dir}."), expressao.intervalo); None }
+                }
+            }
+            ExpressaoTipo::Chamada { chamada, argumentos } => {
+                let nome = Self::nome_chamada(chamada);
+                let Some(nome) = nome else {
+                    self.erro("SEM074", "Expressao chamada nao possui funcao identificavel.", chamada.intervalo);
+                    return None;
+                };
+                match self.buscar(&nome).cloned() {
+                    Some(Simbolo::Funcao { parametros, retorno, externa }) => {
+                        if !externa && parametros.len() != argumentos.len() {
+                            self.erro("SEM075", format!("Funcao '{nome}' espera {} argumento(s), recebeu {}.", parametros.len(), argumentos.len()), expressao.intervalo);
+                        }
+                        for (indice, argumento) in argumentos.iter().enumerate() {
+                            let tipo_esperado = parametros.get(indice);
+                            let tipo = self.tipo_expressao(argumento, tipo_esperado);
+                            if let (Some(e), Some(o)) = (tipo_esperado, tipo) { self.exigir_compativel(e, &o, argumento.intervalo); }
+                        }
+                        retorno
+                    }
+                    Some(_) => { self.erro("SEM076", format!("'{nome}' nao e uma funcao."), chamada.intervalo); None }
+                    None => { self.erro("SEM013", format!("Funcao '{nome}' nao declarada."), chamada.intervalo); None }
+                }
+            }
+            ExpressaoTipo::AcessoMembro { objeto, membro } => {
+                if let ExpressaoTipo::Identificador(nome_enum) = &objeto.tipo {
+                    if let Some(Simbolo::Enumeracao { variantes }) = self.buscar(nome_enum) {
+                        if variantes.contains(membro) { return Some(Tipo::Nomeado(nome_enum.clone())); }
+                        self.erro("SEM077", format!("Variante '{membro}' nao existe em '{nome_enum}'."), expressao.intervalo);
+                        return None;
+                    }
+                }
+                let tipo = self.tipo_expressao(objeto, None)?;
+                match self.buscar_tipo_estrutura(&tipo, membro) {
+                    Some(tipo) => Some(tipo),
+                    None => { self.erro("SEM014", format!("Membro '{membro}' inexistente em {tipo}."), expressao.intervalo); None }
+                }
+            }
+            ExpressaoTipo::AcessoIndice { objeto, indice } => {
+                let tipo = self.tipo_expressao(objeto, None)?;
+                let indice_tipo = self.tipo_expressao(indice, None);
+                if !matches!(indice_tipo, Some(Tipo::Inteiro { .. })) { self.erro("SEM015", "Indice deve ser um inteiro.", indice.intervalo); }
+                match tipo {
+                    Tipo::Lista(elemento) => Some(Self::tipo_de_elemento_lista(&elemento)),
+                    Tipo::Texto => Some(Tipo::Caractere),
+                    _ => { self.erro("SEM016", format!("{tipo} nao aceita indexacao."), expressao.intervalo); None }
+                }
+            }
+            ExpressaoTipo::Lista(itens) => {
+                if itens.is_empty() {
+                    if let Some(Tipo::Lista(elemento)) = esperado { return Some(Tipo::Lista(elemento.clone())); }
+                    self.erro("SEM078", "Lista vazia exige tipo contextual declarado.", expressao.intervalo);
+                    return None;
+                }
+                let primeiro = self.tipo_expressao(&itens[0], None)?;
+                let Some(elemento) = Self::tipo_para_elemento_lista(&primeiro) else {
+                    self.erro("SEM079", format!("Tipo {primeiro} nao pode ser elemento de lista."), itens[0].intervalo);
+                    return None;
+                };
+                for item in itens.iter().skip(1) {
+                    if let Some(tipo) = self.tipo_expressao(item, Some(&primeiro)) { self.exigir_compativel(&primeiro, &tipo, item.intervalo); }
+                }
+                Some(Tipo::Lista(elemento))
+            }
+            ExpressaoTipo::ConstrutorEstrutura { nome, campos } => {
+                let definicao = match self.buscar(nome).cloned() {
+                    Some(Simbolo::Estrutura { campos }) => campos,
+                    Some(_) => { self.erro("SEM080", format!("'{nome}' nao e uma estrutura."), expressao.intervalo); return None; }
+                    None => { self.erro("SEM011", format!("Estrutura '{nome}' nao declarada."), expressao.intervalo); return None; }
+                };
+                let mut recebidos = HashSet::new();
+                for campo in campos {
+                    if !recebidos.insert(campo.nome.as_str()) { self.erro("SEM081", format!("Campo '{}' repetido no construtor.", campo.nome), campo.intervalo); }
+                    match definicao.get(&campo.nome) {
+                        Some(tipo_esperado) => {
+                            if let Some(tipo) = self.tipo_expressao(&campo.valor, Some(tipo_esperado)) { self.exigir_compativel(tipo_esperado, &tipo, campo.valor.intervalo); }
+                        }
+                        None => self.erro("SEM082", format!("Campo '{}' nao existe em '{nome}'.", campo.nome), campo.intervalo),
+                    }
+                }
+                for campo in definicao.keys() {
+                    if !recebidos.contains(campo.as_str()) { self.erro("SEM083", format!("Campo '{campo}' ausente no construtor de '{nome}'."), expressao.intervalo); }
+                }
+                Some(Tipo::Nomeado(nome.clone()))
+            }
+            ExpressaoTipo::LeituraArquivo { caminho } => {
+                if let Some(tipo) = self.tipo_expressao(caminho, None) {
+                    if tipo != Tipo::Texto { self.erro("SEM040", "O caminho de leitura deve ser texto.", caminho.intervalo); }
+                }
+                Some(Tipo::Texto)
+            }
+            ExpressaoTipo::ArgumentosCli => Some(Tipo::Lista(TipoElementoLista::Texto)),
+            ExpressaoTipo::Agrupada(interna) => self.tipo_expressao(interna, esperado),
+        }
+    }
+
+    fn nome_chamada(expressao: &Expressao) -> Option<String> {
+        match &expressao.tipo {
+            ExpressaoTipo::Identificador(nome) => Some(nome.clone()),
+            ExpressaoTipo::AcessoMembro { objeto, membro } => Self::nome_chamada(objeto).map(|nome| format!("{nome}.{membro}")),
+            _ => None,
+        }
+    }
+
+    fn numerico(tipo: &Tipo) -> bool {
+        matches!(tipo, Tipo::Inteiro { .. } | Tipo::Decimal { .. })
+    }
+
+    fn eh_constante(expressao: &Expressao) -> bool {
+        match &expressao.tipo {
+            ExpressaoTipo::Literal(_) => true,
+            ExpressaoTipo::Unaria { operando, .. } | ExpressaoTipo::Agrupada(operando) => Self::eh_constante(operando),
+            ExpressaoTipo::Binaria { esquerda, direita, .. } => Self::eh_constante(esquerda) && Self::eh_constante(direita),
+            ExpressaoTipo::Lista(itens) => itens.iter().all(Self::eh_constante),
+            _ => false,
+        }
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    use crate::parser;
+
+    fn erros(codigo: &str) -> Vec<ErroSemantico> {
+        let programa = parser::analisar(codigo).expect("programa sintaticamente valido");
+        analisar(&programa).erros
+    }
+
+    #[test]
+    fn aceita_programa_tipado_e_chamadas_antecipadas() {
+        let codigo = r#"
+            funcao principal(): {
+                variavel resultado: i64 = somar(10, 20);
+                exibir(resultado);
+            };
+            funcao somar(a: i64, b: i64) -> i64: {
+                retornar a + b;
+            };
+        "#;
+        assert!(erros(codigo).is_empty(), "{:?}", erros(codigo));
+    }
+
+    #[test]
+    fn rejeita_identificador_nao_declarado() {
+        assert!(erros("funcao f(): { exibir(naoExiste); };").iter().any(|e| e.codigo == "SEM013"));
+    }
+
+    #[test]
+    fn rejeita_atribuicao_a_constante() {
+        assert!(erros("funcao f(): { constante X: i32 = 1; X = 2; };").iter().any(|e| e.codigo == "SEM020"));
+    }
+
+    #[test]
+    fn rejeita_condicao_nao_booleana() {
+        assert!(erros("funcao f(): { se (1): {}; };").iter().any(|e| e.codigo == "SEM010"));
+    }
+
+    #[test]
+    fn rejeita_argumentos_e_retornos_incompativeis() {
+        let codigo = "funcao f(x: texto) -> i32: { retornar x; };";
+        assert!(erros(codigo).iter().any(|e| e.codigo == "SEM010"));
+    }
+
+    #[test]
+    fn valida_campos_de_estrutura_e_construtores() {
+        let codigo = r#"
+            estrutura Pessoa: { nome: texto, idade: i32; }
+            funcao f(): {
+                variavel p: Pessoa = Pessoa(nome = "Ana", idade = 20);
+                exibir(p.idade);
+            };
+        "#;
+        assert!(erros(codigo).is_empty(), "{:?}", erros(codigo));
+    }
+
+    #[test]
+    fn rejeita_campo_ausente_e_campo_desconhecido() {
+        let codigo = r#"
+            estrutura Pessoa: { nome: texto, idade: i32; }
+            funcao f(): { variavel p: Pessoa = Pessoa(nome = "Ana", outro = 3); };
+        "#;
+        let encontrados = erros(codigo);
+        assert!(encontrados.iter().any(|e| e.codigo == "SEM082"));
+        assert!(encontrados.iter().any(|e| e.codigo == "SEM083"));
+    }
+
+    #[test]
+    fn valida_variantes_de_enumeracao() {
+        assert!(erros("sin Estado: { Ativo, Inativo }; funcao f(): { exibir(Estado.Ativo); };").is_empty());
+        assert!(erros("sin Estado: { Ativo, Inativo }; funcao f(): { exibir(Estado.Fantasma); };").iter().any(|e| e.codigo == "SEM077"));
+    }
+
+    #[test]
+    fn valida_listas_homogeneas_e_indices() {
+        assert!(erros("funcao f(): { variavel xs: lista_i32 = [1, 2, 3]; exibir(xs[0]); };").is_empty());
+        assert!(erros("funcao f(): { variavel xs: lista_i32 = [1, verdadeiro]; };").iter().any(|e| e.codigo == "SEM010"));
+    }
+
+    #[test]
+    fn valida_retorno_obrigatorio_em_todos_os_caminhos_condicionais() {
+        let codigo = "funcao f(x: booleano) -> i32: { se (x): { retornar 1; } senao: { retornar 2; } };";
+        assert!(erros(codigo).is_empty(), "{:?}", erros(codigo));
+        assert!(erros("funcao f() -> i32: { se (verdadeiro): { retornar 1; }; };").iter().any(|e| e.codigo == "SEM030"));
+    }
+
+    #[test]
+    fn detecta_parar_fora_de_laco_e_tipo_nao_iteravel() {
+        assert!(erros("funcao f(): { parar };").iter().any(|e| e.codigo == "SEM004"));
+        assert!(erros("funcao f(): { para (x em 1): {}; };").iter().any(|e| e.codigo == "SEM050"));
+    }
+}
