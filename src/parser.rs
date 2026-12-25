@@ -426,6 +426,7 @@ impl Parser {
 
         self.esperar(";")?;
         self.esperar("}")?;
+        self.esperar(";")?;
         Ok(Estrutura {
             nome,
             campos,
@@ -487,9 +488,7 @@ impl Parser {
         }
 
         self.esperar("}")?;
-        if !sinonimo {
-            self.esperar(";")?;
-        }
+        self.esperar(";")?;
         Ok(Enumeracao {
             nome,
             variantes,
@@ -819,11 +818,13 @@ impl Parser {
         self.esperar(")")?;
         self.esperar(":")?;
         let corpo = self.bloco()?;
+        self.esperar(";")?;
         let alternativa = if self.conferir("senao") {
             self.esperar(":")?;
-            Some(self.bloco()?)
-        } else {
+            let bloco = self.bloco()?;
             self.esperar(";")?;
+            Some(bloco)
+        } else {
             None
         };
         Ok(Instrucao::Condicional(Condicional {
