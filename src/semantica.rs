@@ -435,9 +435,9 @@ impl Analisador {
                         Some(Tipo::Inteiro { sinalizado, largura }) => Tipo::Inteiro { sinalizado: *sinalizado, largura: *largura },
                         _ => Tipo::inteiro(true, LarguraInteiro::Bits64),
                     };
-                    if let Tipo::Inteiro { sinalizado, largura } = tipo {
+                    if let Tipo::Inteiro { sinalizado, largura } = &tipo {
                         let bits = largura.bits();
-                        let valido = if sinalizado {
+                        let valido = if *sinalizado {
                             let limite = 1i128 << (bits - 1);
                             *valor >= -limite && *valor < limite
                         } else {
