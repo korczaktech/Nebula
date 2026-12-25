@@ -79,6 +79,7 @@ jobs:
           grep -Fq "INTERPRETADOR_ENUM_OK" <<<"$saida"
           grep -Fq "INTERPRETADOR_EXECUCAO_OK" <<<"$saida"
           ! grep -Fq "FALHOU" <<<"$saida"
+          ! grep -Fq "PARSER_INTERPRETADOR_FALHOU" <<<"$saida"
 
       - name: Testar CLI e bootstrap em Nebula
         run: |
