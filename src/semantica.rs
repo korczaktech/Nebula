@@ -381,6 +381,14 @@ impl Analisador {
     }
 
     fn tipo_alvo(&mut self, alvo: &Expressao) -> Option<Tipo> {
+        if !matches!(alvo.tipo, ExpressaoTipo::Identificador(_)) {
+            if let Some(raiz) = Self::raiz_identificador(alvo) {
+                if matches!(self.buscar(raiz), Some(Simbolo::Variavel { constante: true, .. })) {
+                    self.erro("SEM020", format!("Nao e permitido alterar o valor da constante '{raiz}'."), alvo.intervalo);
+                    return None;
+                }
+            }
+        }
         match &alvo.tipo {
             ExpressaoTipo::Identificador(nome) => match self.buscar(nome).cloned() {
                 Some(Simbolo::Variavel { tipo, constante }) => {
@@ -410,6 +418,14 @@ impl Analisador {
                 }
             }
             _ => { self.erro("SEM017", "Destino de atribuicao invalido.", alvo.intervalo); None }
+        }
+    }
+
+    fn raiz_identificador(expressao: &Expressao) -> Option<&str> {
+        match &expressao.tipo {
+            ExpressaoTipo::Identificador(nome) => Some(nome),
+            ExpressaoTipo::AcessoMembro { objeto, .. } | ExpressaoTipo::AcessoIndice { objeto, .. } => Self::raiz_identificador(objeto),
+            _ => None,
         }
     }
 
