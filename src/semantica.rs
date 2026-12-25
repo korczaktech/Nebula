@@ -855,16 +855,7 @@ impl Analisador {
             );
             return None;
         }
-        if !matches!(&alvo.tipo, ExpressaoTipo::Identificador(_))
-            && let Some(raiz) = Self::raiz_identificador(alvo)
-            && matches!(
-                self.buscar(raiz),
-                Some(Simbolo::Variavel {
-                    constante: true,
-                    ..
-                })
-            )
-        {
+        if let Some(raiz) = self.raiz_constante(alvo) {
             self.erro(
                 "SEM020",
                 format!("Nao e permitido alterar o valor da constante '{raiz}'."),
@@ -902,6 +893,42 @@ impl Analisador {
                 }
             },
             ExpressaoTipo::AcessoMembro { objeto, membro } => {
+                if let ExpressaoTipo::Identificador(nome_modulo) = &objeto.tipo
+                    && let Some(Simbolo::Modulo { exportacoes }) = self.buscar(nome_modulo)
+                {
+                    return match exportacoes.get(membro) {
+                        Some(Simbolo::Variavel {
+                            tipo,
+                            constante: false,
+                        }) => Some(tipo.clone()),
+                        Some(Simbolo::Variavel {
+                            constante: true, ..
+                        }) => {
+                            self.erro(
+                                "SEM020",
+                                format!("Nao e permitido alterar a constante '{nome_modulo}.{membro}'."),
+                                alvo.intervalo,
+                            );
+                            None
+                        }
+                        Some(_) => {
+                            self.erro(
+                                "SEM012",
+                                format!("'{nome_modulo}.{membro}' nao e uma variavel atribuivel."),
+                                alvo.intervalo,
+                            );
+                            None
+                        }
+                        None => {
+                            self.erro(
+                                "SEM014",
+                                format!("Membro '{membro}' nao existe no modulo '{nome_modulo}'."),
+                                alvo.intervalo,
+                            );
+                            None
+                        }
+                    };
+                }
                 let tipo_objeto = self.tipo_expressao(objeto, None)?;
                 match self.buscar_tipo_estrutura(&tipo_objeto, membro) {
                     Some(tipo) => Some(tipo),
@@ -938,6 +965,33 @@ impl Analisador {
                 self.erro("SEM017", "Destino de atribuicao invalido.", alvo.intervalo);
                 None
             }
+        }
+    }
+
+    fn raiz_constante(&self, expressao: &Expressao) -> Option<String> {
+        match &expressao.tipo {
+            ExpressaoTipo::Identificador(nome) => match self.buscar(nome) {
+                Some(Simbolo::Variavel {
+                    constante: true, ..
+                }) => Some(nome.clone()),
+                _ => None,
+            },
+            ExpressaoTipo::AcessoMembro { objeto, membro } => {
+                if let ExpressaoTipo::Identificador(nome_modulo) = &objeto.tipo
+                    && let Some(Simbolo::Modulo { exportacoes }) = self.buscar(nome_modulo)
+                    && matches!(
+                        exportacoes.get(membro),
+                        Some(Simbolo::Variavel {
+                            constante: true, ..
+                        })
+                    )
+                {
+                    return Some(format!("{nome_modulo}.{membro}"));
+                }
+                self.raiz_constante(objeto)
+            }
+            ExpressaoTipo::AcessoIndice { objeto, .. } => self.raiz_constante(objeto),
+            _ => None,
         }
     }
 
@@ -1550,6 +1604,28 @@ mod testes {
                 .iter()
                 .any(|e| e.codigo == "SEM010")
         );
+    }
+
+    #[test]
+    fn permite_atribuicao_a_variavel_publica_de_modulo() {
+        let codigo = r#"
+            modulo dados: {
+                publico variavel contador: i32 = 0;
+            };
+            funcao atualizar(): { dados.contador = 1; };
+        "#;
+        assert!(erros(codigo).is_empty(), "{:?}", erros(codigo));
+    }
+
+    #[test]
+    fn impede_atribuicao_a_constante_publica_de_modulo() {
+        let codigo = r#"
+            modulo dados: {
+                publico constante limite: i32 = 10;
+            };
+            funcao atualizar(): { dados.limite = 1; };
+        "#;
+        assert!(erros(codigo).iter().any(|e| e.codigo == "SEM020"));
     }
 
     #[test]
