@@ -55,7 +55,10 @@ pub struct Parser {
 
 impl Parser {
     pub fn novo(mut tokens: Vec<Token>) -> Self {
-        if tokens.last().is_none_or(|token| token.tipo != TipoToken::FimArquivo) {
+        if tokens
+            .last()
+            .is_none_or(|token| token.tipo != TipoToken::FimArquivo)
+        {
             let posicao = tokens
                 .last()
                 .map(|token| token.intervalo.fim)
@@ -185,25 +188,25 @@ impl Parser {
     fn inicia_declaracao(&self) -> bool {
         self.eh_tipo(TipoToken::PalavraReservada)
             && matches!(
-            self.atual().valor.as_str(),
-            "variavel"
-                | "var"
-                | "constante"
-                | "const"
-                | "modulo"
-                | "estrutura"
-                | "sinonimo"
-                | "sin"
-                | "funcao"
-        )
+                self.atual().valor.as_str(),
+                "variavel"
+                    | "var"
+                    | "constante"
+                    | "const"
+                    | "modulo"
+                    | "estrutura"
+                    | "sinonimo"
+                    | "sin"
+                    | "funcao"
+            )
     }
 
     fn eh_visibilidade(&self) -> bool {
         self.eh_tipo(TipoToken::PalavraReservada)
             && matches!(
-            self.atual().valor.as_str(),
-            "publico" | "pub" | "privado" | "priv"
-        )
+                self.atual().valor.as_str(),
+                "publico" | "pub" | "privado" | "priv"
+            )
     }
 
     fn modificadores(&mut self, permite_global: bool) -> Result<Modificadores, ErroAnalise> {
@@ -748,9 +751,9 @@ impl Parser {
     }
 
     fn proximo_eh_palavra(&self, valor: &str) -> bool {
-        self.tokens.get(self.indice + 1).is_some_and(|token| {
-            token.tipo == TipoToken::PalavraReservada && token.valor == valor
-        })
+        self.tokens
+            .get(self.indice + 1)
+            .is_some_and(|token| token.tipo == TipoToken::PalavraReservada && token.valor == valor)
     }
 
     fn retorno(&mut self) -> Result<Instrucao, ErroAnalise> {
@@ -1008,7 +1011,10 @@ impl Parser {
     }
 
     fn operador_atual(&self) -> Option<(OperadorBinario, u8)> {
-        if !matches!(self.atual().tipo, TipoToken::Operador | TipoToken::PalavraReservada) {
+        if !matches!(
+            self.atual().tipo,
+            TipoToken::Operador | TipoToken::PalavraReservada
+        ) {
             return None;
         }
         match self.atual().valor.as_str() {
@@ -1030,11 +1036,14 @@ impl Parser {
     }
 
     fn unaria(&mut self) -> Result<Expressao, ErroAnalise> {
-        let operador = if matches!(self.atual().tipo, TipoToken::Operador | TipoToken::PalavraReservada) {
+        let operador = if matches!(
+            self.atual().tipo,
+            TipoToken::Operador | TipoToken::PalavraReservada
+        ) {
             match self.atual().valor.as_str() {
-            "nao" => Some(OperadorUnario::Nao),
-            "-" => Some(OperadorUnario::Negativo),
-            "+" => Some(OperadorUnario::Positivo),
+                "nao" => Some(OperadorUnario::Nao),
+                "-" => Some(OperadorUnario::Negativo),
+                "+" => Some(OperadorUnario::Positivo),
                 _ => None,
             }
         } else {
