@@ -654,6 +654,14 @@ pub mod baixar {
                         .unwrap_or(TipoIr::Desconhecido)
                 }
                 ExpressaoTipo::AcessoMembro { objeto, membro } => {
+                    if let ExpressaoTipo::Identificador(nome_enum) = &objeto.tipo {
+                        let qualificado = self.resolver_nome(nome_enum);
+                        if self.simbolos.enumeracoes.get(&qualificado)
+                            .is_some_and(|variantes| variantes.iter().any(|variante| variante == membro))
+                        {
+                            return TipoIr::Nomeado(qualificado);
+                        }
+                    }
                     let nome_tipo = self.inferir_tipo(objeto);
                     match nome_tipo {
                         TipoIr::Nomeado(nome) => {
