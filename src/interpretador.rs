@@ -708,14 +708,12 @@ impl Interpretador {
             .modulo_atual
             .as_ref()
             .map(|modulo| format!("{modulo}.{nome_resolvido}"));
-        let nome_registrado = nome_resolvido
-            .to_string();
-        let nome_registrado = if self.funcoes.contains_key(&nome_registrado) {
-            Some(nome_registrado)
-        } else if let Some(nome_no_modulo) = nome_no_modulo
+        let nome_registrado = if let Some(nome_no_modulo) = nome_no_modulo
             && self.funcoes.contains_key(&nome_no_modulo)
         {
             Some(nome_no_modulo)
+        } else if self.funcoes.contains_key(nome_resolvido) {
+            Some(nome_resolvido.to_string())
         } else {
             let sufixo = format!(".{nome_resolvido}");
             let mut correspondencias = self
