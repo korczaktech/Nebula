@@ -1528,6 +1528,54 @@ mod testes {
     }
 
     #[test]
+    fn exige_ponto_e_virgula_em_todas_as_instrucoes_simples() {
+        let validos = [
+            "var x: i32 = 1;",
+            "x = 2;",
+            "exibir(1);",
+            "executar();",
+            "retornar;",
+            "funcao executar(): { enquanto (verdadeiro): { parar; }; };",
+            "funcao executar(): { enquanto (verdadeiro): { continuar; }; };",
+        ];
+        for codigo in validos {
+            assert!(parse(codigo).is_ok(), "deveria aceitar: {codigo}");
+        }
+
+        let invalidos = [
+            "var x: i32 = 1",
+            "x = 2",
+            "exibir(1)",
+            "executar()",
+            "retornar",
+            "funcao executar(): { enquanto (verdadeiro): { parar }; };",
+            "funcao executar(): { enquanto (verdadeiro): { continuar }; };",
+        ];
+        for codigo in invalidos {
+            assert!(parse(codigo).is_err(), "deveria rejeitar: {codigo}");
+        }
+    }
+
+    #[test]
+    fn preserva_excecoes_de_terminacao_de_declaracoes_e_blocos() {
+        let validos = [
+            "estrutura Pessoa: { idade: i32; }",
+            "sinonimo Estado: { Ativo, Inativo, }",
+            "sin Estado: { Ativo, Inativo };",
+            "se (verdadeiro): {};",
+            "se (verdadeiro): {} senao: {}",
+            "enquanto (falso): {};",
+            "para (item em argumentos_cli()): {};",
+            "combinar 1: {};",
+            "modulo sistema: {};",
+            "funcao executar(): {};",
+        ];
+        for codigo in validos {
+            assert!(parse(codigo).is_ok(), "deveria aceitar: {codigo}");
+        }
+    }
+
+    #[test]
     fn rejeita_modificadores_e_controle_invalidos() {
         for codigo in [
             "global publico var x: i32 = 0;",
