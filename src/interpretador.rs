@@ -813,7 +813,11 @@ impl Interpretador {
         intervalo: Intervalo,
     ) -> Result<(), ErroExecucao> {
         let (mut nome, caminho) = self.caminho_alvo(alvo, intervalo)?;
-        if !self.escopos.iter().rev().any(|escopo| escopo.contains_key(&nome))
+        if !self
+            .escopos
+            .iter()
+            .rev()
+            .any(|escopo| escopo.contains_key(&nome))
             && let Some(modulo) = &self.modulo_atual
         {
             let qualificado = format!("{modulo}.{nome}");
