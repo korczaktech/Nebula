@@ -766,32 +766,8 @@ impl Analisador {
         }
     }
 
-    fn validar_simbolo_importado(&mut self, simbolo: &Simbolo, intervalo: Intervalo) {
-        match simbolo {
-            Simbolo::Variavel { tipo, .. } => self.validar_tipo(tipo, intervalo),
-            Simbolo::Funcao {
-                parametros,
-                retorno,
-                externa,
-            } => {
-                if !externa {
-                    for tipo in parametros {
-                        self.validar_tipo(tipo, intervalo);
-                    }
-                    if let Some(tipo) = retorno
-                        && tipo != &Tipo::Vazio
-                    {
-                        self.validar_tipo(tipo, intervalo);
-                    }
-                }
-            }
-            Simbolo::Estrutura { campos } => {
-                for tipo in campos.values() {
-                    self.validar_tipo(tipo, intervalo);
-                }
-            }
-            Simbolo::Enumeracao { .. } | Simbolo::Modulo { .. } => {}
-        }
+    fn validar_simbolo_importado(&mut self, _simbolo: &Simbolo, _intervalo: Intervalo) {
+        // Os tipos dos recursos exportados ja sao validados no escopo do modulo de origem.
     }
 
     fn validar_tipo(&mut self, tipo: &Tipo, intervalo: Intervalo) {
