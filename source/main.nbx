@@ -80,14 +80,14 @@ funcao executar() -> ResultadoExecucao: {
         };
 
         caso "check": {
-            se (total_args < 3): {
+            se (total_args < 2): {
                 retornar ResultadoExecucao(ok = falso, mensagem = "Uso: nebula check <arquivo.nbx>");
             };
-            se (total_args > 3): {
+            se (total_args > 2): {
                 retornar ResultadoExecucao(ok = falso, mensagem = "Informe apenas um arquivo por execucao.");
             };
 
-            var caminho: texto = args[2];
+            var caminho: texto = args[1];
             var proj: Projeto = projeto_carregar(caminho);
             se (nao proj.ok): {
                 retornar ResultadoExecucao(ok = falso, mensagem = proj.erro);
@@ -112,14 +112,14 @@ funcao executar() -> ResultadoExecucao: {
         };
 
         caso "tokens": {
-            se (total_args < 3): {
+            se (total_args < 2): {
                 retornar ResultadoExecucao(ok = falso, mensagem = "Uso: nebula tokens <arquivo.nbx>");
             };
-            se (total_args > 3): {
+            se (total_args > 2): {
                 retornar ResultadoExecucao(ok = falso, mensagem = "Informe apenas um arquivo por execucao.");
             };
 
-            var caminho: texto = args[2];
+            var caminho: texto = args[1];
             var codigo: texto = [leitura](caminho);
             var lex: Lexer = lexer_novo(codigo);
             var resultado_lexico: ResultadoLexico = lexer_tokenizar(lex);
