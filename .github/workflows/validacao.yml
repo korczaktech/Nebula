@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 jobs:
-  testes:
-    name: Testes Rust
+  qualidade:
+    name: Qualidade e testes Rust
     runs-on: ubuntu-latest
     steps:
       - name: Baixar repositorio
@@ -20,6 +20,14 @@ jobs:
 
       - name: Instalar Rust estavel
         uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
 
-      - name: Validar compilacao e testes
-        run: cargo test --all-targets
+      - name: Verificar formatacao
+        run: cargo fmt --all -- --check
+
+      - name: Analisar com Clippy
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+      - name: Executar testes
+        run: cargo test --workspace --all-targets --all-features
