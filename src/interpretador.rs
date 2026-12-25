@@ -155,7 +155,7 @@ impl Interpretador {
     }
 
     fn itens_executaveis<'a>(&self, itens: &'a [Item]) -> Vec<&'a Item> {
-        itens.iter().filter(|item| matches!(item, Item::Instrucao(_) | Item::Declaracao(Declaracao::Variavel(_)) | Item::Declaracao(Declaracao::Constante(_)) | Item::Declaracao(Declaracao::Modulo(_)))).collect()
+        itens.iter().filter(|item| matches!(item, Item::Instrucao(_) | Item::Declaracao(Declaracao::Variavel(_) | Declaracao::Constante(_) | Declaracao::Modulo(_) | Declaracao::Importacao(_)))).collect()
     }
 
     fn executar_item(&mut self, item: &Item) -> Result<Fluxo, ErroExecucao> {
@@ -176,16 +176,27 @@ impl Interpretador {
                 self.declarar(c.nome.clone(), valor, true, c.intervalo)?;
             }
             Declaracao::Modulo(m) => {
-                let mut exportados = Vec::new();
                 for item in &m.itens {
-                    if let Item::Instrucao(_) = item { exportados.push(item); }
-                    if let Item::Declaracao(Declaracao::Variavel(_) | Declaracao::Constante(_)) = item { exportados.push(item); }
+                    match item {
+                        Item::Declaracao(Declaracao::Variavel(v)) => {
+                            let valor = self.avaliar(&v.inicializador)?;
+                            self.declarar_qualificado(format!("{}.{}", m.nome, v.nome), valor, false, v.intervalo)?;
+                        }
+                        Item::Declaracao(Declaracao::Constante(c)) => {
+                            let valor = self.avaliar(&c.valor)?;
+                            self.declarar_qualificado(format!("{}.{}", m.nome, c.nome), valor, true, c.intervalo)?;
+                        }
+                        _ => {}
+                    }
                 }
-                self.abrir_escopo();
-                for item in exportados { let _ = self.executar_item(item)?; }
-                self.fechar_escopo();
             }
-            Declaracao::Importacao(i) => return Err(self.erro(format!("Importacao '{}({})' nao possui provedor de runtime no V0.", i.biblioteca, i.recurso), i.intervalo)),
+            Declaracao::Importacao(i) => {
+                let qualificado = format!("{}.{}", i.biblioteca, i.recurso);
+                if !self.funcoes.contains_key(&qualificado) {
+                    return Err(self.erro(format!("Recurso importado '{}({})' nao possui implementacao local no V0.", i.biblioteca, i.recurso), i.intervalo));
+                }
+                self.importacoes.insert(i.recurso.clone(), qualificado);
+            }
             _ => {}
         }
         Ok(Fluxo::Normal)
@@ -245,10 +256,16 @@ impl Interpretador {
                 };
                 for item in itens {
                     self.abrir_escopo();
-                    self.declarar(l.variavel.clone(), item, false, l.intervalo)?;
-                    let fluxo = self.executar_bloco(&l.corpo)?;
+                    let execucao = (|| {
+                        self.declarar(l.variavel.clone(), item, false, l.intervalo)?;
+                        self.executar_bloco(&l.corpo)
+                    })();
                     self.fechar_escopo();
-                    match fluxo { Fluxo::Normal | Fluxo::Continuar => {}, Fluxo::Parar => break, Fluxo::Retorno => return Ok(Fluxo::Retorno) }
+                    match execucao? {
+                        Fluxo::Normal | Fluxo::Continuar => {}
+                        Fluxo::Parar => break,
+                        Fluxo::Retorno => return Ok(Fluxo::Retorno),
+                    }
                 }
             }
             Instrucao::Combinar(c) => {
@@ -468,6 +485,18 @@ impl Interpretador {
                 Err(self.erro(format!("Variavel '{nome}' nao declarada."), intervalo))
             }
             ExpressaoTipo::AcessoMembro { objeto, membro } => {
+                if let ExpressaoTipo::Identificador(modulo) = &objeto.tipo {
+                    let qualificado = format!("{modulo}.{membro}");
+                    for indice in (0..self.escopos.len()).rev() {
+                        if self.escopos[indice].contains_key(&qualificado) {
+                            if self.constantes[indice].get(&qualificado).copied().unwrap_or(false) {
+                                return Err(self.erro(format!("Nao e permitido alterar a constante '{qualificado}'."), intervalo));
+                            }
+                            self.escopos[indice].insert(qualificado, valor);
+                            return Ok(());
+                        }
+                    }
+                }
                 let ExpressaoTipo::Identificador(nome) = &objeto.tipo else { return Err(self.erro("Atribuicao a campo exige variavel de estrutura.", intervalo)); };
                 for escopo in self.escopos.iter_mut().rev() {
                     if let Some(Valor::Estrutura { campos, .. }) = escopo.get_mut(nome) {
