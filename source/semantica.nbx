@@ -1,6 +1,8 @@
 importar ast(Posicao);
 importar ast(Intervalo);
 importar ast(TipoVisibilidade);
+importar ast(TipoItem);
+importar ast(Modificadores);
 importar ast(TipoDeclaracao);
 importar ast(ClasseTipo);
 importar ast(TipoInstrucao);
@@ -129,7 +131,7 @@ funcao semantica_tipo_igual(a: Tipo, b: Tipo) -> booleano: {
         retornar a.nome == b.nome;
     };
     se (a.classe == ClasseTipo.Lista): {
-        se (a.elementos == [] ou b.elementos == []): {
+        se (semantica_tamanho_tipos(a.elementos) == 0 ou semantica_tamanho_tipos(b.elementos) == 0): {
             retornar falso;
         };
         retornar semantica_tipo_igual(a.elementos[0], b.elementos[0]);
@@ -207,7 +209,7 @@ funcao semantica_criar_simbolo(declaracao: Declaracao) -> SimboloSemantico: {
             simbolo.nome = declaracao.declaracao_constante.nome;
             simbolo.categoria = CategoriaSimbolo.Variavel;
             simbolo.tipo = declaracao.declaracao_constante.tipo;
-            simbolo.eh_eh_constante = verdadeiro;
+            simbolo.eh_constante = verdadeiro;
             simbolo.visibilidade = declaracao.declaracao_constante.modificadores.visibilidade;
         };
         caso TipoDeclaracao.Funcao: {
@@ -305,7 +307,7 @@ funcao semantica_validar_tipo(tipo: Tipo, intervalo: Intervalo, permite_vazio: b
         semantica_erro("SEM031", "O tipo 'vazio' nao pode ser usado nesta declaracao.", intervalo);
     };
     se (tipo.classe == ClasseTipo.Lista): {
-        se (tipo.elementos == []): {
+        se (semantica_tamanho_tipos(tipo.elementos) == 0): {
             semantica_erro("SEM032", "Tipo de lista sem tipo de elemento.", intervalo);
         }
         senao: {
@@ -369,7 +371,7 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
         retornar semantica_tipo_expressao(expressao.filhos[0]);
     };
     se (expressao.tipo == TipoExpressao.Lista): {
-        se (expressao.filhos == []): {
+        se (semantica_tamanho_expressoes(expressao.filhos) == 0): {
             semantica_erro("SEM051", "Lista vazia nao permite inferir o tipo do elemento.", expressao.intervalo);
             retornar tipo_lista(tipo_simples(ClasseTipo.Vazio));
         };
@@ -394,7 +396,7 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
         se (indice.classe != ClasseTipo.Inteiro): {
             semantica_erro("SEM053", "O indice de uma lista deve ser inteiro.", expressao.filhos[1].intervalo);
         };
-        se (objeto.classe != ClasseTipo.Lista ou objeto.elementos == []): {
+        se (objeto.classe != ClasseTipo.Lista ou semantica_tamanho_tipos(objeto.elementos) == 0): {
             semantica_erro("SEM054", "Acesso por indice exige uma lista.", expressao.intervalo);
             retornar tipo_simples(ClasseTipo.Vazio);
         };
@@ -687,7 +689,7 @@ funcao semantica_analisar_instrucao(instrucao_atual: Instrucao) -> vazio: {
         };
         caso TipoInstrucao.Para: {
             var iteravel: Tipo = semantica_tipo_expressao(instrucao_atual.instrucao_para.iteravel);
-            se (iteravel.classe != ClasseTipo.Lista ou iteravel.elementos == []): {
+            se (iteravel.classe != ClasseTipo.Lista ou semantica_tamanho_tipos(iteravel.elementos) == 0): {
                 semantica_erro("SEM086", "'para' exige uma lista iteravel.", instrucao_atual.intervalo);
             }
             senao: {
@@ -743,6 +745,14 @@ funcao semantica_analisar_itens(itens: lista_Item) -> vazio: {
     };
 };
 
+funcao semantica_tamanho_textos(valores: lista_texto) -> u64: {
+    var total: u64 = 0;
+    para (valor_atual em valores): {
+        total = total + 1;
+    };
+    retornar total;
+};
+
 publico funcao analisar(programa: Programa) -> ResultadoSemantica: {
     semantica_erros = [];
     semantica_simbolos = [];
@@ -753,5 +763,5 @@ publico funcao analisar(programa: Programa) -> ResultadoSemantica: {
     semantica_profundidade_lacos = 0;
     semantica_predeclarar(programa.itens);
     semantica_analisar_itens(programa.itens);
-    retornar ResultadoSemantica(valido = semantica_erros == [], erros = semantica_erros);
+    retornar ResultadoSemantica(valido = semantica_tamanho_textos(semantica_erros) == 0, erros = semantica_erros);
 };
