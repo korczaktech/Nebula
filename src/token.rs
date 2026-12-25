@@ -77,15 +77,8 @@ mod testes {
 
     #[test]
     fn token_preserva_intervalo_com_deslocamento_em_bytes() {
-        let intervalo = Intervalo::novo(
-            Posicao::nova(2, 3, 5),
-            Posicao::nova(2, 6, 9),
-        );
-        let token = Token::novo_com_intervalo(
-            TipoToken::Identificador,
-            "nome",
-            intervalo,
-        );
+        let intervalo = Intervalo::novo(Posicao::nova(2, 3, 5), Posicao::nova(2, 6, 9));
+        let token = Token::novo_com_intervalo(TipoToken::Identificador, "nome", intervalo);
         assert_eq!(token.linha, 2);
         assert_eq!(token.coluna, 3);
         assert_eq!(token.intervalo, intervalo);
