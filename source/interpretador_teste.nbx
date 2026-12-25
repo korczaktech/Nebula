@@ -1,8 +1,11 @@
 importar parser(parser_obter_programa);
 importar parser(parser_validar);
 importar parser(parser_erro_mensagem);
+importar parser(parser_erro_linha);
+importar parser(parser_erro_coluna);
 importar interpretador(interpretador_executar);
 importar sistema(ResultadoExecucao);
+importar sistema(texto_de_u64);
 importar ast(Programa);
 
 funcao principal(): {
@@ -17,7 +20,7 @@ funcao principal(): {
         "};";
     se (nao parser_validar(codigo)): {
         exibir("PARSER_INTERPRETADOR_FALHOU");
-        exibir(parser_erro_mensagem());
+        exibir(parser_erro_mensagem() + " na linha " + texto_de_u64(parser_erro_linha()) + ", coluna " + texto_de_u64(parser_erro_coluna()));
         retornar;
     };
     var programa: Programa = parser_obter_programa(codigo);
