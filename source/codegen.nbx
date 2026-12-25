@@ -384,7 +384,18 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
         caso TipoExpressao.AcessoMembro: {
             resultado.tipo = TipoExpressaoIr.AcessoCampo;
             resultado.nome = expressao.nome;
-            resultado.filhos = [codegen_baixar_expressao(expressao.filhos[0])];
+            var objeto_ir: ExpressaoIr = codegen_baixar_expressao(expressao.filhos[0]);
+            se (expressao.filhos[0].tipo == TipoExpressao.Identificador e
+                codegen_enum_contem_variante(expressao.filhos[0].nome, expressao.nome)): {
+                objeto_ir.tipo_valor = TipoIr(
+                    classe = ClasseTipoIr.Nomeado,
+                    sinalizado = falso,
+                    largura = 0,
+                    nome = codegen_resolver_nome(expressao.filhos[0].nome),
+                    elementos = []
+                );
+            };
+            resultado.filhos = [objeto_ir];
         };
         caso TipoExpressao.AcessoIndice: {
             resultado.tipo = TipoExpressaoIr.AcessoIndice;

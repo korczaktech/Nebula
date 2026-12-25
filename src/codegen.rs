@@ -595,9 +595,20 @@ pub mod baixar {
                         argumentos: argumentos.iter().map(|a| self.baixar_expressao(a)).collect(),
                     }
                 }
-                ExpressaoTipo::AcessoMembro { objeto, membro } => ExpressaoIrTipo::AcessoCampo {
-                    objeto: Box::new(self.baixar_expressao(objeto)),
-                    campo: membro.clone(),
+                ExpressaoTipo::AcessoMembro { objeto, membro } => {
+                    let mut objeto_ir = self.baixar_expressao(objeto);
+                    if let ExpressaoTipo::Identificador(nome_enum) = &objeto.tipo {
+                        let qualificado = self.resolver_nome(nome_enum);
+                        if self.simbolos.enumeracoes.get(&qualificado)
+                            .is_some_and(|variantes| variantes.iter().any(|variante| variante == membro))
+                        {
+                            objeto_ir.tipo = TipoIr::Nomeado(qualificado);
+                        }
+                    }
+                    ExpressaoIrTipo::AcessoCampo {
+                        objeto: Box::new(objeto_ir),
+                        campo: membro.clone(),
+                    }
                 },
                 ExpressaoTipo::AcessoIndice { objeto, indice } => ExpressaoIrTipo::AcessoIndice {
                     objeto: Box::new(self.baixar_expressao(objeto)),

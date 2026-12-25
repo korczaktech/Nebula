@@ -120,7 +120,9 @@ funcao principal(): {
             para (instrucao_atual em funcao_atual.corpo.instrucoes): {
                 se (instrucao_atual.tipo == TipoInstrucaoIr.DeclaracaoLocal e
                     instrucao_atual.valor.tipo_valor.classe == ClasseTipoIr.Nomeado e
-                    instrucao_atual.valor.tipo_valor.nome == "Estado"): {
+                    instrucao_atual.valor.tipo_valor.nome == "Estado" e
+                    instrucao_atual.valor.filhos[0].tipo_valor.classe == ClasseTipoIr.Nomeado e
+                    instrucao_atual.valor.filhos[0].tipo_valor.nome == "Estado"): {
                     enumeracao_ok = verdadeiro;
                 };
             };
