@@ -2,6 +2,7 @@ importar lexer(Lexer);
 importar lexer(ResultadoLexico);
 importar lexer(lexer_novo);
 importar lexer(lexer_tokenizar);
+importar lexer(formatar_erro_lexico);
 importar projeto(Projeto);
 importar projeto(projeto_carregar);
 importar sistema(ResultadoExecucao);
@@ -16,6 +17,7 @@ importar sistema(exibir_linha);
 importar lib(ResultadoCompilacao);
 importar lib(compilar_arquivo);
 importar lib(executar_arquivo);
+importar token(Token);
 importar token(tipo_token_texto);
 
 funcao principal() -> ResultadoExecucao: {
@@ -106,11 +108,7 @@ funcao comando_tokens(argumentos: lista_texto) -> ResultadoExecucao: {
     var resultado: ResultadoLexico = lexer_tokenizar(lexer);
 
     se (nao resultado.ok): {
-        retornar resultado_execucao_erro(
-            resultado.erro.mensagem + " na linha " +
-            texto_de_u64(resultado.erro.linha) + ", coluna " +
-            texto_de_u64(resultado.erro.coluna)
-        );
+        retornar resultado_execucao_erro(formatar_erro_lexico(resultado.erro));
     };
 
     para (token_atual em resultado.tokens): {
@@ -142,7 +140,7 @@ funcao comando_parse(argumentos: lista_texto) -> ResultadoExecucao: {
         retornar resultado_execucao_erro(projeto_carregado.erro);
     };
 
-    exibir_linha(projeto_carregado.programa);
+    exibir(projeto_carregado.programa);
     var quantidade: texto = texto_de_u64(tamanho_lista(projeto_carregado.arquivos) + 1);
     exibir_linha("Projeto analisado: " + quantidade + " arquivo(s), incluindo a entrada.");
 
