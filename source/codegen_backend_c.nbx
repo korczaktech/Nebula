@@ -168,11 +168,7 @@ funcao backend_literal_texto(valor: texto) -> texto: {
                         se (parte == "\t"): {
                             resultado = resultado + "\\t";
                         } senao: {
-                            se (parte == "\0"): {
-                                resultado = resultado + "\\000";
-                            } senao: {
-                                resultado = resultado + parte;
-                            };
+                            resultado = resultado + parte;
                         };
                     };
                 };
