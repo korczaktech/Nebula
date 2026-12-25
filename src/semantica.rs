@@ -1722,7 +1722,7 @@ mod testes {
     #[test]
     fn valida_campos_de_estrutura_e_construtores() {
         let codigo = r#"
-            estrutura Pessoa: { nome: texto, idade: i32; };;
+            estrutura Pessoa: { nome: texto, idade: i32; };
             funcao f(): {
                 variavel p: Pessoa = Pessoa(nome = "Ana", idade = 20);
                 exibir(p.idade);
