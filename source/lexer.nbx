@@ -136,12 +136,12 @@ funcao lexer_avancar(lex: Lexer) -> car: {
             };
             senao: {
                 lexer_estado.coluna = lexer_estado.coluna + 1;
-            }
+            };
         };
         senao: {
             lexer_estado.coluna = lexer_estado.coluna + 1;
-        }
-    }
+        };
+    };
 
     retornar c;
 };
@@ -271,7 +271,7 @@ funcao lexer_identificador(lex: Lexer) -> ResultadoInterno: {
         };
         senao: {
             parar;
-        }
+        };
     };
 
     var valor: texto = juntar_caracteres(acumulador);
@@ -290,9 +290,9 @@ funcao lexer_identificador(lex: Lexer) -> ResultadoInterno: {
             };
             senao: {
                 retornar falha_interna(lexer_erro_em("Tipo de lista incompleto ou invalido", linha, coluna));
-            }
+            };
         };
-    }
+    };
 
     var literal: ValorLiteral = valor_literal_nenhum();
     combinar valor: {
@@ -358,7 +358,7 @@ funcao lexer_consumir_digitos(lex: Lexer, linha: u64, coluna: u64) -> ResultadoI
         };
         senao: {
             parar;
-        }
+        };
     };
 
     var qtd: u64 = tamanho_lista_car(digitos);
@@ -456,7 +456,7 @@ funcao lexer_numero(lex: Lexer) -> ResultadoInterno: {
             deslocamento_inicio,
             valor_literal_inteiro(normalizado)
         );
-    }
+    };
 
     retornar ok_interno();
 };
@@ -567,8 +567,8 @@ funcao lexer_caractere(lex: Lexer) -> ResultadoInterno: {
         senao: {
             valor_car = c;
             lexer_avancar(lex);
-        }
-    }
+        };
+    };
 
     se (nao lexer_atual_existe(lex) ou lexer_atual(lex) != '\''): {
         retornar falha_interna(lexer_erro_em(
@@ -623,7 +623,7 @@ funcao lexer_operador_ou_seta(lex: Lexer) -> ResultadoInterno: {
             lexer_avancar(lex);
             valor = car_para_texto(primeiro) + "=";
         };
-    }
+    };
 
     se (valor == "!"): {
         retornar falha_interna(lexer_erro_em(
