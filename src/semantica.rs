@@ -1088,8 +1088,17 @@ impl Analisador {
                 operador,
                 direita,
             } => {
-                let esq = self.tipo_expressao(esquerda, esperado)?;
-                let dir = self.tipo_expressao(direita, Some(&esq))?;
+                let (esq, dir) = if esperado.is_none()
+                    && Self::literal_numerico_contextual(esquerda)
+                {
+                    let dir = self.tipo_expressao(direita, None)?;
+                    let esq = self.tipo_expressao(esquerda, Some(&dir))?;
+                    (esq, dir)
+                } else {
+                    let esq = self.tipo_expressao(esquerda, esperado)?;
+                    let dir = self.tipo_expressao(direita, Some(&esq))?;
+                    (esq, dir)
+                };
                 use OperadorBinario::*;
                 match operador {
                     Soma if esq == Tipo::Texto && dir == Tipo::Texto => Some(Tipo::Texto),
@@ -1438,6 +1447,20 @@ impl Analisador {
         }
     }
 
+    fn literal_numerico_contextual(expressao: &Expressao) -> bool {
+        match &expressao.tipo {
+            ExpressaoTipo::Literal(Literal::Inteiro(_) | Literal::Decimal(_)) => true,
+            ExpressaoTipo::Unaria {
+                operador: OperadorUnario::Negativo | OperadorUnario::Positivo,
+                operando,
+            }
+            | ExpressaoTipo::Agrupada(operando) => {
+                Self::literal_numerico_contextual(operando)
+            }
+            _ => false,
+        }
+    }
+
     fn tipo_comparavel(&self, tipo: &Tipo) -> bool {
         match tipo {
             Tipo::Inteiro { .. }
@@ -1507,6 +1530,16 @@ mod testes {
                 .iter()
                 .any(|e| e.codigo == "SEM010")
         );
+    }
+
+    #[test]
+    fn infere_tipo_do_literal_numerico_pelo_operando_direito() {
+        let codigo = r#"
+            funcao somar(x: i32) -> i32: {
+                retornar 1 + x;
+            };
+        "#;
+        assert!(erros(codigo).is_empty(), "{:?}", erros(codigo));
     }
 
     #[test]
