@@ -32,7 +32,7 @@ funcao principal(): {
 
     se (total == 3 e soma_lista == 4 e contador == 3 e decimal_valor == 4.0 e texto_valor == "Nebula" e letra == 'N' e ativo): {
         exibir("BOOTSTRAP_TIPOS_E_LOOPS_OK");
-    }
+    };
     senao: {
         exibir("BOOTSTRAP_TIPOS_E_LOOPS_FALHOU");
         bootstrap_ok = falso;
@@ -42,7 +42,7 @@ funcao principal(): {
     variavel conteudo: texto = [leitura]("/tmp/nebula_bootstrap_teste.txt");
     se (conteudo == "Nebula"): {
         exibir("BOOTSTRAP_IO_OK");
-    }
+    };
     senao: {
         exibir("BOOTSTRAP_IO_FALHOU");
         bootstrap_ok = falso;
@@ -50,7 +50,7 @@ funcao principal(): {
 
     se (bootstrap_ok): {
         exibir("BOOTSTRAP_EXECUCAO_OK");
-    }
+    };
     senao: {
         exibir("BOOTSTRAP_EXECUCAO_FALHOU");
     }
