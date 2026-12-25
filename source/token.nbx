@@ -28,9 +28,9 @@ publico estrutura ValorLiteral: {
     tipo: TipoValorLiteral,
     inteiro_texto: texto,
     decimal: d64,
-    texto: texto,
-    caractere: car,
-    booleano: booleano;
+    texto_valor: texto,
+    caractere_valor: car,
+    booleano_valor: booleano;
 }
 
 publico estrutura Token: {
@@ -47,9 +47,9 @@ publico funcao valor_literal_nenhum() -> ValorLiteral: {
         tipo = TipoValorLiteral.Nenhum,
         inteiro_texto = "",
         decimal = 0.0,
-        texto = "",
+        texto_valor = "",
         caractere = '\0',
-        booleano = falso
+        booleano_valor = falso
     );
 };
 
@@ -80,7 +80,7 @@ publico funcao valor_literal_texto(valor: texto) -> ValorLiteral: {
         tipo = TipoValorLiteral.Texto,
         inteiro_texto = "",
         decimal = 0.0,
-        texto = valor,
+        texto_valor = valor,
         caractere = '\0',
         booleano = falso
     );
@@ -92,7 +92,7 @@ publico funcao valor_literal_caractere(valor: car) -> ValorLiteral: {
         inteiro_texto = "",
         decimal = 0.0,
         texto = "",
-        caractere = valor,
+        caractere_valor = valor,
         booleano = falso
     );
 };
@@ -104,7 +104,7 @@ publico funcao valor_literal_booleano(valor: booleano) -> ValorLiteral: {
         decimal = 0.0,
         texto = "",
         caractere = '\0',
-        booleano = valor
+        booleano_valor = valor
     );
 };
 
