@@ -273,6 +273,7 @@ impl Analisador {
             Declaracao::Funcao(f) => self.analisar_funcao(f),
         }
     }
+    }
 
     fn analisar_funcao(&mut self, funcao: &Funcao) {
         let retorno = funcao.retorno.clone().unwrap_or(Tipo::Vazio);
