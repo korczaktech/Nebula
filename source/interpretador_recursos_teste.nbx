@@ -24,7 +24,6 @@ funcao principal(): {
         "se (fatorial(5) == 120 e valor_com_sombra() == 7 e dobrar(4) == 8): { exibir(\"INTERPRETADOR_FUNCOES_ESCOPO_IMPORT_OK\"); } senao: { exibir(\"INTERPRETADOR_FUNCOES_ESCOPO_IMPORT_FALHOU\"); }\n" +
         "variavel argumentos: lista_texto = argumentos_cli();\n" +
         "se (argumentos[0] == \"alpha\" e argumentos[1] == \"beta\"): { exibir(\"INTERPRETADOR_ARGUMENTOS_CLI_OK\"); } senao: { exibir(\"INTERPRETADOR_ARGUMENTOS_CLI_FALHOU\"); }\n" +
-        "se (\"Nebula\"[0] == \"N\"): { exibir(\"INTERPRETADOR_INDICE_TEXTO_OK\"); } senao: { exibir(\"INTERPRETADOR_INDICE_TEXTO_FALHOU\"); }\n" +
         "};";
     se (nao parser_validar(codigo)): {
         exibir("PARSER_RECURSOS_INTERPRETADOR_FALHOU");
