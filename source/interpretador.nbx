@@ -560,7 +560,7 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
         var primeiro: booleano = verdadeiro;
         para (filho_atual em expressao.filhos): {
             se (primeiro): { primeiro = falso; };
-            senao: { argumentos = argumentos + [avaliar(filho_atual)]; }
+            senao: { argumentos = argumentos + [avaliar(filho_atual)]; };
         };
         retornar chamar(nome, argumentos);
     };
@@ -995,7 +995,7 @@ funcao inicializar_itens(itens: lista_Item, nome_modulo: texto) -> vazio: {
                 definir_erro("Instrucao de controle de fluxo nao permitida no escopo global.");
                 interpretador_fluxo = FluxoRuntime.Normal;
             };
-        }
+        };
         se (interpretador_erro != ""): { parar; };
     };
     interpretador_modulo_atual = modulo_anterior;
@@ -1114,7 +1114,7 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
         };
         caso TipoInstrucao.Retorno: {
             se (instrucao_atual.retorno.tem_valor): { interpretador_retorno = avaliar(instrucao_atual.retorno.valor); };
-            senao: { interpretador_retorno = valor_vazio(); }
+            senao: { interpretador_retorno = valor_vazio(); };
             interpretador_fluxo = FluxoRuntime.Retorno;
         };
         caso TipoInstrucao.Exibicao: { exibir(valor_para_texto(avaliar(instrucao_atual.exibicao.valor))); };
@@ -1126,7 +1126,7 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             };
             senao: {
                 definir_erro("Caminho de escrita deve ser texto.");
-            }
+            };
         };
         caso TipoInstrucao.Condicional: {
             var condicao: ValorRuntime = avaliar(instrucao_atual.condicional.condicao);
@@ -1134,8 +1134,8 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             se (condicao.tipo != TipoValorRuntime.Booleano): { definir_erro("Condicao de 'se' deve ser booleana."); };
             senao: {
                 se (condicao.booleano_valor): { executar_bloco(instrucao_atual.condicional.corpo); };
-                senao: { se (instrucao_atual.condicional.tem_alternativa): { executar_bloco(instrucao_atual.condicional.alternativa); }; }
-            }
+                senao: { se (instrucao_atual.condicional.tem_alternativa): { executar_bloco(instrucao_atual.condicional.alternativa); }; };
+            };
         };
         caso TipoInstrucao.Enquanto: {
             enquanto (verdadeiro): {
@@ -1164,8 +1164,8 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
                 };
                 senao: {
                     definir_erro("'para' exige uma lista ou texto.");
-                }
-            }
+                };
+            };
             para (item_iteracao em itens_iteracao): {
                 interpretador_profundidade = interpretador_profundidade + 1;
                 var profundidade_iteracao: u64 = interpretador_profundidade;
@@ -1254,8 +1254,8 @@ publico funcao interpretador_executar(programa: Programa, argumentos: lista_text
         };
         senao: {
             definir_erro("Ponto de entrada 'principal' ou 'main' nao encontrado.");
-        }
-    }
+        };
+    };
     se (interpretador_erro != ""): { retornar ResultadoExecucao(ok = falso, mensagem = interpretador_erro); };
     retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
 };
