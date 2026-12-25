@@ -1,6 +1,7 @@
 importar parser(parser_analisar);
 importar ast(Programa);
 importar codegen_simbolos(TabelaSimbolosIr);
+importar codegen_simbolos(AssinaturaFuncaoIr);
 importar codegen_simbolos(ResultadoBuscaTipoIr);
 importar codegen_simbolos(ResultadoBuscaFuncaoIr);
 importar codegen_simbolos(codegen_simbolos_coletar);
@@ -9,6 +10,7 @@ importar codegen_simbolos(codegen_simbolos_buscar_funcao);
 importar codegen_simbolos(codegen_simbolos_buscar_campo);
 importar codegen_simbolos(codegen_simbolos_resolver_nome);
 importar codegen_ir(ClasseTipoIr);
+importar codegen_ir(TipoIr);
 
 funcao principal(): {
     var ast: Programa = parser_analisar(
