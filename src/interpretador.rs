@@ -898,7 +898,11 @@ impl Interpretador {
                     )),
                 },
                 "comparar_i128" => match argumentos.as_slice() {
-                    [Valor::Texto(esquerda), Valor::Texto(operador), Valor::Texto(direita)] => {
+                    [
+                        Valor::Texto(esquerda),
+                        Valor::Texto(operador),
+                        Valor::Texto(direita),
+                    ] => {
                         let a = esquerda.parse::<i128>();
                         let b = direita.parse::<i128>();
                         match (a, b) {
