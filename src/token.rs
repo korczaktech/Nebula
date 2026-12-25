@@ -1,6 +1,6 @@
 use crate::ast::{Intervalo, Posicao};
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TipoToken {
     Identificador,
     TipoLista,
