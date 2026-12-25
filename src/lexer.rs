@@ -60,7 +60,7 @@ impl Lexer {
             }
 
             if Self::inicio_identificador(caractere) {
-                self.identificador();
+                self.identificador()?;
                 continue;
             }
 
@@ -160,7 +160,7 @@ impl Lexer {
         caractere.is_alphabetic() || caractere == '_'
     }
 
-    fn identificador(&mut self) {
+    fn identificador(&mut self) -> Result<(), ErroLexico> {
         let linha = self.linha;
         let coluna = self.coluna;
         let deslocamento_inicio = self.deslocamento_bytes;
@@ -177,6 +177,20 @@ impl Lexer {
         let valor: String = self.caracteres[inicio..self.posicao].iter().collect();
         let tipo = if Self::eh_palavra_reservada(&valor) {
             TipoToken::PalavraReservada
+        } else if let Some(sufixo) = valor.strip_prefix("lista_") {
+            if sufixo
+                .chars()
+                .next()
+                .is_some_and(Self::inicio_identificador)
+            {
+                TipoToken::TipoLista
+            } else {
+                return Err(self.erro_em(
+                    "Tipo de lista incompleto ou invalido",
+                    linha,
+                    coluna,
+                ));
+            }
         } else {
             TipoToken::Identificador
         };
@@ -189,6 +203,7 @@ impl Lexer {
         };
 
         self.adicionar(tipo, valor, linha, coluna, deslocamento_inicio, literal);
+        Ok(())
     }
 
     fn eh_palavra_reservada(valor: &str) -> bool {
@@ -626,6 +641,27 @@ mod testes {
                 .take_while(|token| token.tipo != TipoToken::FimArquivo)
                 .all(|token| token.tipo == TipoToken::PalavraReservada)
         );
+    }
+
+    #[test]
+    fn reconhece_tipos_de_lista_com_token_dedicado() {
+        let tokens = Lexer::novo("lista_i32 lista_texto lista_lista_i32 lista_Pessoa")
+            .tokenizar()
+            .expect("tipos de lista validos");
+
+        for token in tokens.iter().take(4) {
+            assert_eq!(token.tipo, TipoToken::TipoLista);
+        }
+        assert_eq!(tokens[0].valor, "lista_i32");
+        assert_eq!(tokens[2].valor, "lista_lista_i32");
+    }
+
+    #[test]
+    fn rejeita_prefixo_de_lista_sem_tipo() {
+        for codigo in ["lista_", "lista_1"] {
+            let erro = erro(codigo);
+            assert!(erro.mensagem.contains("Tipo de lista"));
+        }
     }
 
     #[test]
