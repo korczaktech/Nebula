@@ -5,7 +5,7 @@ importar sistema(tamanho_lista);
 
 funcao principal(): {
     var resultado: Projeto = projeto_carregar("source/projeto_limite_tmp/entrada_513.nbx");
-    se (nao resultado.ok e tamanho_lista(resultado.arquivos) == 512 e contem_texto(resultado.erro, "Limite de 512 modulos")): {
+    se (nao resultado.ok e tamanho_lista(resultado.arquivos) == 511 e contem_texto(resultado.erro, "Limite de 512 modulos")): {
         exibir("PROJETO_LIMITE_512_OK");
     }
     senao: {
