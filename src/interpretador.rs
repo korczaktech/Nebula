@@ -792,7 +792,20 @@ impl Interpretador {
         valor: Valor,
         intervalo: Intervalo,
     ) -> Result<(), ErroExecucao> {
-        let (nome, caminho) = self.caminho_alvo(alvo, intervalo)?;
+        let (mut nome, caminho) = self.caminho_alvo(alvo, intervalo)?;
+        if !self.escopos.iter().rev().any(|escopo| escopo.contains_key(&nome))
+            && let Some(modulo) = &self.modulo_atual
+        {
+            let qualificado = format!("{modulo}.{nome}");
+            if self
+                .escopos
+                .iter()
+                .rev()
+                .any(|escopo| escopo.contains_key(&qualificado))
+            {
+                nome = qualificado;
+            }
+        }
         if caminho.len() == 1
             && let SegmentoAcesso::Campo(campo) = &caminho[0]
         {
@@ -936,7 +949,19 @@ impl Interpretador {
         Ok(())
     }
     fn buscar(&self, nome: &str) -> Option<&Valor> {
-        self.escopos.iter().rev().find_map(|e| e.get(nome))
+        self.escopos
+            .iter()
+            .rev()
+            .find_map(|escopo| escopo.get(nome))
+            .or_else(|| {
+                self.modulo_atual.as_ref().and_then(|modulo| {
+                    let qualificado = format!("{modulo}.{nome}");
+                    self.escopos
+                        .iter()
+                        .rev()
+                        .find_map(|escopo| escopo.get(&qualificado))
+                })
+            })
     }
     fn abrir_escopo(&mut self) {
         self.escopos.push(HashMap::new());
