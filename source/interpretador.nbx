@@ -687,7 +687,7 @@ funcao funcao_principal_existe(nome: texto) -> booleano: {
 funcao erros_semanticos_texto(resultado: ResultadoSemantica) -> texto: {
     var mensagem: texto = "Programa reprovado na analise semantica.";
     para (erro_atual em resultado.erros): {
-        mensagem = mensagem + "\\n" + erro_atual;
+        mensagem = mensagem + "\n" + erro_atual;
     };
     retornar mensagem;
 };
@@ -722,8 +722,8 @@ publico funcao interpretador_executar(programa: Programa, argumentos: lista_text
         }
         senao: {
             definir_erro("Ponto de entrada 'principal' ou 'main' nao encontrado.");
-        };
-    };
+        }
+    }
     se (interpretador_erro != ""): { retornar ResultadoExecucao(ok = falso, mensagem = interpretador_erro); };
     retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
 };
