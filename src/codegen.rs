@@ -900,20 +900,20 @@ pub mod otimizacao {
                 InstrucaoIr::Bloco(bloco) => otimizar_bloco(bloco),
                 InstrucaoIr::Retorno(None) | InstrucaoIr::Parar | InstrucaoIr::Continuar => {}
             }
-            if let InstrucaoIr::Se { condicao, corpo, alternativa } = &instrucao {
-                if let ExpressaoIrTipo::Constante(ConstanteIr::Booleano(valor)) = &condicao.valor {
-                    if *valor {
-                        resultado.extend(corpo.instrucoes.clone());
-                    } else if let Some(bloco) = alternativa {
-                        resultado.extend(bloco.instrucoes.clone());
-                    }
-                    continue;
+            if let InstrucaoIr::Se { condicao, corpo, alternativa } = &instrucao
+                && let ExpressaoIrTipo::Constante(ConstanteIr::Booleano(valor)) = &condicao.valor
+            {
+                if *valor {
+                    resultado.extend(corpo.instrucoes.clone());
+                } else if let Some(bloco) = alternativa {
+                    resultado.extend(bloco.instrucoes.clone());
                 }
+                continue;
             }
-            if let InstrucaoIr::Enquanto { condicao, .. } = &instrucao {
-                if matches!(&condicao.valor, ExpressaoIrTipo::Constante(ConstanteIr::Booleano(false))) {
-                    continue;
-                }
+            if let InstrucaoIr::Enquanto { condicao, .. } = &instrucao
+                && matches!(&condicao.valor, ExpressaoIrTipo::Constante(ConstanteIr::Booleano(false)))
+            {
+                continue;
             }
             if matches!(&instrucao, InstrucaoIr::Expressao(e) if expressao_pura(e)) {
                 continue;
@@ -943,10 +943,10 @@ pub mod otimizacao {
             ExpressaoIrTipo::Binaria { esquerda, direita, operador } => {
                 otimizar_expressao(esquerda);
                 otimizar_expressao(direita);
-                if let (ExpressaoIrTipo::Constante(a), ExpressaoIrTipo::Constante(b)) = (&esquerda.valor, &direita.valor) {
-                    if let Some(valor) = calcular_constante(a, operador, b) {
-                        expressao.valor = ExpressaoIrTipo::Constante(valor);
-                    }
+                if let (ExpressaoIrTipo::Constante(a), ExpressaoIrTipo::Constante(b)) = (&esquerda.valor, &direita.valor)
+                    && let Some(valor) = calcular_constante(a, operador, b)
+                {
+                    expressao.valor = ExpressaoIrTipo::Constante(valor);
                 }
             }
             ExpressaoIrTipo::Chamada { argumentos, .. } | ExpressaoIrTipo::Lista(argumentos) => {
