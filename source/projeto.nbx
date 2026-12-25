@@ -179,7 +179,7 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
         };
     };
     dependencias = dependencias + programa_modulo.itens;
-    var modulo: Modulo = Modulo(
+    var modulo_carregado: Modulo = Modulo(
         nome = importacao.biblioteca,
         modificadores = modificadores_padrao(),
         itens = dependencias,
@@ -192,9 +192,9 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
     };
     projeto_caminhos_em_carga = em_carga_atualizada;
     projeto_caminhos_carregados = projeto_caminhos_carregados + [caminho];
-    projeto_modulos_carregados = projeto_modulos_carregados + [modulo];
+    projeto_modulos_carregados = projeto_modulos_carregados + [modulo_carregado];
     projeto_arquivos = projeto_arquivos + [caminho];
-    retornar modulo;
+    retornar modulo_carregado;
 };
 
 publico funcao projeto_carregar(caminho: texto) -> Projeto: {
@@ -230,13 +230,13 @@ publico funcao projeto_carregar(caminho: texto) -> Projeto: {
             var nome_modulo: texto = item_atual.declaracao.importacao.biblioteca;
             se (nao projeto_lista_contem(importacoes_processadas, nome_modulo)): {
                 importacoes_processadas = importacoes_processadas + [nome_modulo];
-                var modulo: Modulo = projeto_carregar_modulo(caminho, item_atual.declaracao.importacao);
+                var modulo_carregado: Modulo = projeto_carregar_modulo(caminho, item_atual.declaracao.importacao);
                 se (projeto_erro_atual != ""): {
                     retornar Projeto(ok = falso, erro = projeto_erro_atual, entrada = caminho, programa = programa, arquivos = projeto_arquivos);
                 };
                 var declaracao_modulo: Declaracao = declaracao_vazia(item_atual.intervalo);
                 declaracao_modulo.tipo = TipoDeclaracao.Modulo;
-                declaracao_modulo.declaracao_modulo = modulo;
+                declaracao_modulo.declaracao_modulo = modulo_carregado;
                 modulos = modulos + [item_declaracao_novo(declaracao_modulo)];
             };
         };
