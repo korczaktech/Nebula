@@ -569,6 +569,75 @@ funcao executar_bloco(bloco: Bloco) -> vazio: {
     interpretador_profundidade = interpretador_profundidade - 1;
 };
 
+funcao atribuir_expressao(alvo: Expressao, valor: ValorRuntime) -> vazio: {
+    se (alvo.tipo == TipoExpressao.Identificador): {
+        var busca: ResultadoBuscaValor = buscar_variavel(alvo.nome);
+        se (nao busca.encontrado): {
+            definir_erro("Variavel '" + alvo.nome + "' nao encontrada.");
+            retornar;
+        };
+        se (busca.eh_constante): {
+            definir_erro("Nao e permitido atribuir a uma constante.");
+            retornar;
+        };
+        atribuir_variavel(alvo.nome, valor);
+        retornar;
+    };
+    se (alvo.tipo == TipoExpressao.AcessoMembro): {
+        var objeto_expr: Expressao = alvo.filhos[0];
+        var objeto: ValorRuntime = avaliar(objeto_expr);
+        se (objeto.tipo != TipoValorRuntime.Estrutura): {
+            definir_erro("Atribuicao de membro exige estrutura.");
+            retornar;
+        };
+        var novos_campos: lista_ValorRuntime = [];
+        var encontrou_campo: booleano = falso;
+        para (campo_atual em objeto.itens): {
+            var campo_novo: ValorRuntime = campo_atual;
+            se (campo_atual.texto_valor == alvo.nome): {
+                campo_novo.itens = [valor];
+                encontrou_campo = verdadeiro;
+            };
+            novos_campos = novos_campos + [campo_novo];
+        };
+        se (nao encontrou_campo): {
+            definir_erro("Campo '" + alvo.nome + "' nao encontrado.");
+            retornar;
+        };
+        objeto.itens = novos_campos;
+        atribuir_expressao(objeto_expr, objeto);
+        retornar;
+    };
+    se (alvo.tipo == TipoExpressao.AcessoIndice): {
+        var objeto_lista: ValorRuntime = avaliar(alvo.filhos[0]);
+        var indice: ValorRuntime = avaliar(alvo.filhos[1]);
+        se (objeto_lista.tipo != TipoValorRuntime.Lista ou indice.tipo != TipoValorRuntime.Inteiro): {
+            definir_erro("Atribuicao por indice exige lista e indice inteiro.");
+            retornar;
+        };
+        var novos_itens: lista_ValorRuntime = [];
+        var indice_atual: u64 = 0;
+        var encontrou_indice: booleano = falso;
+        para (item_atual em objeto_lista.itens): {
+            var item_novo: ValorRuntime = item_atual;
+            se (comparar_i128(texto_de_u64(indice_atual), "==", indice.inteiro_texto)): {
+                item_novo = valor;
+                encontrou_indice = verdadeiro;
+            };
+            novos_itens = novos_itens + [item_novo];
+            indice_atual = indice_atual + 1;
+        };
+        se (nao encontrou_indice): {
+            definir_erro("Indice fora dos limites.");
+            retornar;
+        };
+        objeto_lista.itens = novos_itens;
+        atribuir_expressao(alvo.filhos[0], objeto_lista);
+        retornar;
+    };
+    definir_erro("Alvo de atribuicao invalido.");
+};
+
 funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
     interpretador_passos = interpretador_passos + 1;
     se (interpretador_passos > 1000000): { definir_erro("Limite de passos excedido."); retornar; };
@@ -584,12 +653,7 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
         caso TipoInstrucao.Atribuicao: {
             var alvo: Expressao = instrucao_atual.atribuicao.alvo;
             var valor: ValorRuntime = avaliar(instrucao_atual.atribuicao.valor);
-            se (alvo.tipo == TipoExpressao.Identificador): {
-                var busca: ResultadoBuscaValor = buscar_variavel(alvo.nome);
-                se (busca.eh_constante): { definir_erro("Nao e permitido atribuir a uma constante."); }
-                senao: { atribuir_variavel(alvo.nome, valor); }
-            }
-            senao: { definir_erro("Alvo de atribuicao nao suportado."); }
+            atribuir_expressao(alvo, valor);
         };
         caso TipoInstrucao.Retorno: {
             se (instrucao_atual.retorno.tem_valor): { interpretador_retorno = avaliar(instrucao_atual.retorno.valor); }
