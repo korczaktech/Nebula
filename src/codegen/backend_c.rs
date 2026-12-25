@@ -658,12 +658,12 @@ mod testes {
 
     #[test]
     fn emite_estruturas_enums_e_listas() {
-        let ir = programa(r#"funcao principal(): { variavel valores: lista_i32 = [1, 2, 3]; variavel total: i32 = 0; para (valor em valores): { total = total + valor; }; exibir(total); variavel palavra: texto = "á"; para (letra em palavra): { exibir(letra); }; };"#);
+        let ir = programa(r#"estrutura Ponto: { x: i32; y: i32; }; sinonimo Estado: { Ativo, Inativo, }; funcao principal(): { variavel ponto: Ponto = Ponto { x: 2, y: 3 }; variavel valores: lista_i64 = [1, 2, 3]; exibir(ponto.x); exibir(valores[1]); };"#);
         let c = gerar_c(&ir).unwrap();
         assert!(c.contains("struct nb_Ponto"));
         assert!(c.contains("typedef enum nb_Estado"));
         assert!(c.contains("nebula_lista_criar"));
-        assert!(c.contains("nb_ponto.x"));
+        assert!(c.contains("nb_ponto).nb_x"));
     }
 
     #[test]
@@ -686,13 +686,28 @@ mod testes {
         if Command::new(std::env::var_os("CC").unwrap_or_else(|| "cc".into())).arg("--version").output().is_err() {
             return;
         }
-        let ir = programa(r#"funcao principal(): { variavel texto: texto = "olá" + " mundo"; exibir(texto); exibir(texto[1]); se (texto == "olá mundo"): { exibir("texto_ok"); }; };"#);
+        let ir = programa(r#"funcao principal(): { variavel mensagem: texto = "olá" + " mundo"; exibir(mensagem); exibir(mensagem[1]); se (mensagem == "olá mundo"): { exibir("texto_ok"); }; };"#);
         let diretorio = diretorio_temporario();
         let executavel = diretorio.join("texto");
         compilar(&ir, &executavel).unwrap();
         let saida = Command::new(&executavel).output().unwrap();
         assert!(saida.status.success());
         assert_eq!(String::from_utf8_lossy(&saida.stdout), "olá mundo\nl\ntexto_ok\n");
+        fs::remove_dir_all(diretorio).unwrap();
+    }
+
+    #[test]
+    fn compila_iteracao_de_lista_e_texto() {
+        if Command::new(std::env::var_os("CC").unwrap_or_else(|| "cc".into())).arg("--version").output().is_err() {
+            return;
+        }
+        let ir = programa(r#"funcao principal(): { variavel valores: lista_i64 = [1, 2, 3]; variavel total: i64 = 0; para (valor em valores): { total = total + valor; }; exibir(total); variavel palavra: texto = "á"; para (letra em palavra): { exibir(letra); }; };"#);
+        let diretorio = diretorio_temporario();
+        let executavel = diretorio.join("listas");
+        compilar(&ir, &executavel).unwrap();
+        let saida = Command::new(&executavel).output().unwrap();
+        assert!(saida.status.success());
+        assert_eq!(String::from_utf8_lossy(&saida.stdout), "6\ná\n");
         fs::remove_dir_all(diretorio).unwrap();
     }
 
