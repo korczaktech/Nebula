@@ -48,4 +48,9 @@ jobs:
         run: cargo run -- check source/parser.nbx
 
       - name: Executar testes do parser escrito em Nebula
-        run: cargo run -- run source/parser_teste.nbx
+        run: |
+          saida="$(cargo run -- run source/parser_teste.nbx)"
+          printf '%s\\n' "$saida"
+          grep -Fq "PARSER_VALIDO_OK" <<<"$saida"
+          grep -Fq "PARSER_ERRO_OK" <<<"$saida"
+          ! grep -Fq "FALHOU" <<<"$saida"
