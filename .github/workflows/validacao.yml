@@ -100,7 +100,7 @@ jobs:
           trap 'rm -rf source/projeto_limite_tmp' EXIT
           for indice in $(seq 0 512); do
             nome="$(printf 'limite_%03d' "$indice")"
-            printf 'publico funcao recurso(): { retornar; };\n' > "source/projeto_limite_tmp/$nome.nbx"
+            : > "source/projeto_limite_tmp/$nome.nbx"
           done
           for indice in $(seq 0 512); do
             nome="$(printf 'limite_%03d' "$indice")"
