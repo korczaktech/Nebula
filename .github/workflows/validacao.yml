@@ -90,6 +90,8 @@ jobs:
           ! grep -Fq "CODEGEN_OTIMIZACAO_FALHOU" <<<"$saida"
           grep -Fq "CODEGEN_REFERENCIAS_OK" <<<"$saida"
           ! grep -Fq "CODEGEN_REFERENCIAS_FALHOU" <<<"$saida"
+          grep -Fq "CODEGEN_ENUMERACAO_OK" <<<"$saida"
+          ! grep -Fq "CODEGEN_ENUMERACAO_FALHOU" <<<"$saida"
 
       - name: Validar tokens escritos em Nebula
         run: cargo run -- check source/token.nbx
