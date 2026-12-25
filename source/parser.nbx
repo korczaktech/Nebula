@@ -478,7 +478,8 @@ funcao parser_proximo_inicia_construtor() -> booleano: {
     se (primeiro.tipo != TipoToken.Identificador): {
         retornar falso;
     };
-    retornar parser_tokens[parser_indice + 2].valor == "=";
+    var segundo: Token = parser_tokens[parser_indice + 2];
+    retornar segundo.valor == "=";
 };
 
 funcao parser_construtor(nome: Token) -> Expressao: {
@@ -917,8 +918,11 @@ funcao parser_instrucao() -> Instrucao: {
     se (parser_eh("continuar") ou parser_eh("continue") ou parser_eh("continua") ou parser_eh("prossiga")): {
         retornar parser_continuar();
     };
-    se (parser_eh("[") e parser_tokens[parser_indice + 1].valor == "escrita"): {
-        retornar parser_escrita_arquivo();
+    se (parser_eh("[")): {
+        var proximo: Token = parser_tokens[parser_indice + 1];
+        se (proximo.valor == "escrita"): {
+            retornar parser_escrita_arquivo();
+        };
     };
     se (parser_eh("{")): {
         var bloco: Bloco = parser_bloco();
