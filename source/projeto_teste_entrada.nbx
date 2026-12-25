@@ -1,4 +1,5 @@
 importar projeto_teste_modulo(iniciar);
+importar projeto_teste_submodulo(valor);
 
 funcao principal(): {
     retornar;
