@@ -29,6 +29,7 @@ importar ast(Caso);
 importar ast(ValorCampo);
 importar ast(Literal);
 importar ast(Item);
+importar ast(Declaracao);
 importar ast(TipoItem);
 importar ast(TipoDeclaracao);
 importar ast(Funcao);
