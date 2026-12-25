@@ -39,4 +39,19 @@ funcao principal(): {
         exibir("INTERPRETADOR_RECURSOS_EXECUCAO_FALHOU");
         exibir(resultado.mensagem);
     }
+
+    var codigo_invalido: texto = "funcao principal(): { variavel numero: i32 = 1 / 0; };";
+    se (parser_validar(codigo_invalido)): {
+        var programa_invalido: Programa = parser_obter_programa(codigo_invalido);
+        var resultado_invalido: ResultadoExecucao = interpretador_executar(programa_invalido, []);
+        se (nao resultado_invalido.ok): {
+            exibir("INTERPRETADOR_ERRO_DIVISAO_ZERO_OK");
+        }
+        senao: {
+            exibir("INTERPRETADOR_ERRO_DIVISAO_ZERO_FALHOU");
+        }
+    }
+    senao: {
+        exibir("PARSER_ERRO_DIVISAO_ZERO_FALHOU");
+    }
 };
