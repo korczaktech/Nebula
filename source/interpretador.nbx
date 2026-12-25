@@ -591,17 +591,28 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
         };
         caso TipoInstrucao.Para: {
             var iteravel: ValorRuntime = avaliar(instrucao_atual.instrucao_para.iteravel);
-            se (iteravel.tipo != TipoValorRuntime.Lista): { definir_erro("'para' exige lista nesta versao do interpretador."); }
+            var itens_iteracao: lista_ValorRuntime = [];
+            se (iteravel.tipo == TipoValorRuntime.Lista): {
+                itens_iteracao = iteravel.itens;
+            }
             senao: {
-                para (item_iteracao em iteravel.itens): {
-                    interpretador_profundidade = interpretador_profundidade + 1;
-                    declarar_variavel(instrucao_atual.instrucao_para.nome_variavel, item_iteracao, falso);
-                    executar_bloco(instrucao_atual.instrucao_para.corpo);
-                    interpretador_profundidade = interpretador_profundidade - 1;
-                    se (interpretador_fluxo == FluxoRuntime.Parar): { interpretador_fluxo = FluxoRuntime.Normal; parar; };
-                    se (interpretador_fluxo == FluxoRuntime.Continuar): { interpretador_fluxo = FluxoRuntime.Normal; };
-                    se (interpretador_fluxo == FluxoRuntime.Retorno ou interpretador_erro != ""): { parar; };
+                se (iteravel.tipo == TipoValorRuntime.Texto): {
+                    para (car_atual em caracteres_texto(iteravel.texto_valor)): {
+                        itens_iteracao = itens_iteracao + [valor_texto(car_para_texto(car_atual))];
+                    };
+                }
+                senao: {
+                    definir_erro("'para' exige uma lista ou texto.");
                 };
+            };
+            para (item_iteracao em itens_iteracao): {
+                interpretador_profundidade = interpretador_profundidade + 1;
+                declarar_variavel(instrucao_atual.instrucao_para.nome_variavel, item_iteracao, falso);
+                executar_bloco(instrucao_atual.instrucao_para.corpo);
+                interpretador_profundidade = interpretador_profundidade - 1;
+                se (interpretador_fluxo == FluxoRuntime.Parar): { interpretador_fluxo = FluxoRuntime.Normal; parar; };
+                se (interpretador_fluxo == FluxoRuntime.Continuar): { interpretador_fluxo = FluxoRuntime.Normal; };
+                se (interpretador_fluxo == FluxoRuntime.Retorno ou interpretador_erro != ""): { parar; };
             };
         };
         caso TipoInstrucao.Combinar: {
