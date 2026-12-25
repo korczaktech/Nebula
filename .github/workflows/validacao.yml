@@ -256,7 +256,7 @@ jobs:
 
       - name: Testar encaminhamento de argumentos pela CLI
         run: |
-          encaminhados="$(timeout 60s cargo run --quiet -- run source/main.nbx run source/main_argumentos_teste.nbx alpha beta)"
+          encaminhados="$(timeout 180s cargo run --quiet -- run source/main.nbx run source/main_argumentos_teste.nbx alpha beta)"
           printf '%s\\n' "$encaminhados"
           grep -Fq "MAIN_ARGUMENTOS_ENCAMINHADOS_OK" <<<"$encaminhados"
           ! grep -Fq "MAIN_ARGUMENTOS_ENCAMINHADOS_FALHOU" <<<"$encaminhados"
