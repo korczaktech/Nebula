@@ -225,7 +225,7 @@ funcao parser_modificadores(permite_global: booleano) -> Modificadores: {
         var token: Token = parser_avancar();
         se (token.valor == "publico" ou token.valor == "pub"): {
             modificadores.visibilidade = TipoVisibilidade.Publica;
-        }
+        };
         senao: {
             modificadores.visibilidade = TipoVisibilidade.Privada;
         }
@@ -236,7 +236,7 @@ funcao parser_modificadores(permite_global: booleano) -> Modificadores: {
     se (parser_conferir("global")): {
         se (nao permite_global): {
             parser_definir_erro("'global' so pode modificar variaveis e constantes globais.");
-        }
+        };
         senao: {
             modificadores.armazenamento = TipoArmazenamento.Global;
         }
@@ -397,11 +397,11 @@ funcao parser_unaria() -> Expressao: {
     var possui_operador: booleano = verdadeiro;
     se (valor == "nao"): {
         operador = OperadorUnario.Nao;
-    }
+    };
     senao: {
         se (valor == "-"): {
             operador = OperadorUnario.Negativo;
-        }
+        };
         senao: {
             se (valor != "+"): {
                 possui_operador = falso;
@@ -430,7 +430,7 @@ funcao parser_posfixa() -> Expressao: {
             nova.nome = membro.valor;
             nova.filhos = [expressao];
             expressao = nova;
-        }
+        };
         senao: {
             se (parser_conferir("[")): {
                 var indice: Expressao = parser_expressao();
@@ -439,7 +439,7 @@ funcao parser_posfixa() -> Expressao: {
                 var nova_indice: Expressao = expressao_nova(TipoExpressao.AcessoIndice, intervalo_novo(expressao.intervalo.inicio, anterior_indice.intervalo.fim));
                 nova_indice.filhos = [expressao, indice];
                 expressao = nova_indice;
-            }
+            };
             senao: {
                 se (parser_conferir("(")): {
                     var argumentos: lista_Expressao = parser_argumentos_fechamento();
@@ -448,7 +448,7 @@ funcao parser_posfixa() -> Expressao: {
                     var nova_chamada: Expressao = expressao_nova(TipoExpressao.Chamada, intervalo_novo(expressao.intervalo.inicio, anterior_chamada.intervalo.fim));
                     nova_chamada.filhos = [expressao] + argumentos;
                     expressao = nova_chamada;
-                }
+                };
                 senao: {
                     continuar_posfixo = falso;
                 }
@@ -632,11 +632,11 @@ publico funcao parser_analisar(codigo: texto) -> Programa: {
         var antes: u64 = parser_indice;
         se (parser_eh("importar")): {
             itens = itens + [item_declaracao_novo(parser_importacao())];
-        }
+        };
         senao: {
             se (parser_inicia_declaracao() ou parser_eh("global") ou parser_eh_visibilidade()): {
                 itens = itens + [item_declaracao_novo(parser_declaracao(verdadeiro))];
-            }
+            };
             senao: {
                 itens = itens + [item_instrucao_novo(parser_instrucao())];
             }
@@ -696,11 +696,11 @@ funcao parser_modulo(modificadores: Modificadores, inicio: Posicao) -> Modulo: {
         var antes: u64 = parser_indice;
         se (parser_eh("importar")): {
             itens = itens + [item_declaracao_novo(parser_importacao())];
-        }
+        };
         senao: {
             se (parser_eh("modulo")): {
                 parser_definir_erro("Modulos nao podem ser declarados dentro de outro modulo.");
-            }
+            };
             senao: {
                 itens = itens + [item_declaracao_novo(parser_declaracao(verdadeiro))];
             }
@@ -734,7 +734,7 @@ funcao parser_estrutura(modificadores: Modificadores, inicio: Posicao) -> Estrut
             se (parser_eh(";")): {
                 parser_definir_erro("O ultimo campo nao pode ter virgula antes de ';'.");
             };
-        }
+        };
         senao: {
             se (nao parser_eh(";")): {
                 parser_definir_erro("Esperada ',' entre campos ou ';' antes do fechamento da estrutura.");
@@ -767,11 +767,11 @@ funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enume
             se (parser_eh("}") e nao eh_sinonimo): {
                 parser_definir_erro("A forma 'sin' nao aceita virgula apos a ultima variante.");
             };
-        }
+        };
         senao: {
             se (nao parser_eh("}")): {
                 parser_definir_erro("Esperada ',' entre variantes de enumeracao.");
-            }
+            };
             senao: {
                 se (eh_sinonimo): {
                     parser_definir_erro("A forma 'sinonimo' exige virgula apos a ultima variante.");
@@ -829,32 +829,32 @@ funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
         };
         declaracao.tipo = TipoDeclaracao.Variavel;
         declaracao.declaracao_variavel = parser_declaracao_variavel(modificadores, inicio);
-    }
+    };
     senao: {
         se (parser_eh("constante") ou parser_eh("const")): {
             declaracao.tipo = TipoDeclaracao.Constante;
             declaracao.declaracao_constante = parser_declaracao_constante(modificadores, inicio);
-        }
+        };
         senao: {
             se (parser_eh("modulo")): {
                 declaracao.tipo = TipoDeclaracao.Modulo;
                 declaracao.declaracao_modulo = parser_modulo(modificadores, inicio);
-            }
+            };
             senao: {
                 se (parser_eh("estrutura")): {
                     declaracao.tipo = TipoDeclaracao.Estrutura;
                     declaracao.declaracao_estrutura = parser_estrutura(modificadores, inicio);
-                }
+                };
                 senao: {
                     se (parser_eh("sinonimo") ou parser_eh("sin")): {
                         declaracao.tipo = TipoDeclaracao.Enumeracao;
                         declaracao.enumeracao = parser_enumeracao(modificadores, inicio);
-                    }
+                    };
                     senao: {
                         se (parser_eh("funcao")): {
                             declaracao.tipo = TipoDeclaracao.Funcao;
                             declaracao.declaracao_funcao = parser_funcao(modificadores, inicio);
-                        }
+                        };
                         senao: {
                             parser_definir_erro("Esperada uma declaracao valida apos os modificadores.");
                         }
@@ -1057,7 +1057,7 @@ funcao parser_combinar() -> Instrucao: {
             var corpo_caso: Bloco = parser_bloco();
             parser_esperar(";");
             casos = casos + [Caso(valor = valor_caso, corpo = corpo_caso, intervalo = parser_intervalo_desde(inicio_caso))];
-        }
+        };
         senao: {
             se (parser_conferir("padrao")): {
                 se (tem_padrao): {
@@ -1070,7 +1070,7 @@ funcao parser_combinar() -> Instrucao: {
                 se (nao parser_eh("}")): {
                     parser_definir_erro("'padrao' deve ser o ultimo ramo de 'combinar'.");
                 };
-            }
+            };
             senao: {
                 parser_definir_erro("Esperado 'caso', 'padrao' ou '}' em 'combinar'.");
             }
