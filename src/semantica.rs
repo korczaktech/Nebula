@@ -217,7 +217,7 @@ impl Analisador {
                 if let Some(tipo) = encontrado {
                     self.exigir_compativel(&c.tipo, &tipo, c.valor.intervalo);
                 }
-                if !Self::eh_constante(&c.valor) {
+                if !self.eh_constante_semantica(&c.valor) {
                     self.erro(
                         "SEM021",
                         "O inicializador de uma constante deve ser uma expressao constante.",
@@ -338,7 +338,7 @@ impl Analisador {
                         if let Some(tipo) = tipo {
                             self.exigir_compativel(&c.tipo, &tipo, c.valor.intervalo);
                         }
-                        if !Self::eh_constante(&c.valor) {
+                        if !self.eh_constante_semantica(&c.valor) {
                             self.erro("SEM021", "O inicializador de uma constante deve ser uma expressao constante.", c.valor.intervalo);
                         }
                         self.declarar(
@@ -1141,19 +1141,6 @@ impl Analisador {
         matches!(tipo, Tipo::Inteiro { .. } | Tipo::Decimal { .. })
     }
 
-    fn eh_constante(expressao: &Expressao) -> bool {
-        match &expressao.tipo {
-            ExpressaoTipo::Literal(_) => true,
-            ExpressaoTipo::Unaria { operando, .. } | ExpressaoTipo::Agrupada(operando) => {
-                Self::eh_constante(operando)
-            }
-            ExpressaoTipo::Binaria {
-                esquerda, direita, ..
-            } => Self::eh_constante(esquerda) && Self::eh_constante(direita),
-            ExpressaoTipo::Lista(itens) => itens.iter().all(Self::eh_constante),
-            _ => false,
-        }
-    }
 }
 
 #[cfg(test)]
