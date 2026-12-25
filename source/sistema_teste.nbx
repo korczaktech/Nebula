@@ -1,0 +1,71 @@
+importar sistema(ResultadoExecucao);
+importar sistema(resultado_execucao_sucesso);
+importar sistema(resultado_execucao_erro);
+importar sistema(resultado_execucao_de_booleano);
+importar sistema(tamanho_lista);
+importar sistema(texto_de_u64);
+importar sistema(texto_de_booleano);
+importar sistema(juntar_textos);
+importar sistema(juntar_textos_com_separador);
+importar sistema(obter_argumentos_cli);
+importar sistema(ler_arquivo);
+importar sistema(escrever_arquivo);
+
+funcao principal(): {
+    var valores: lista_texto = ["Nebula", " ", "OS"];
+    var vazios: lista_texto = [];
+    var total: u64 = tamanho_lista(valores);
+    var total_vazio: u64 = tamanho_lista(vazios);
+    var concatenado: texto = juntar_textos(valores);
+    var separado: texto = juntar_textos_com_separador(valores, "-");
+
+    se (total == 3 e total_vazio == 0 e concatenado == "Nebula OS" e separado == "Nebula- -OS"): {
+        exibir("SISTEMA_LISTAS_OK");
+    }
+    senao: {
+        exibir("SISTEMA_LISTAS_FALHOU");
+    }
+
+    se (texto_de_u64(0) == "0" e texto_de_u64(42) == "42" e texto_de_u64(18446744073709551615) == "18446744073709551615"): {
+        exibir("SISTEMA_CONVERSAO_OK");
+    }
+    senao: {
+        exibir("SISTEMA_CONVERSAO_FALHOU");
+    }
+
+    se (texto_de_booleano(verdadeiro) == "verdadeiro" e texto_de_booleano(falso) == "falso"): {
+        exibir("SISTEMA_BOOLEANO_OK");
+    }
+    senao: {
+        exibir("SISTEMA_BOOLEANO_FALHOU");
+    }
+
+    var sucesso: ResultadoExecucao = resultado_execucao_sucesso();
+    var falha: ResultadoExecucao = resultado_execucao_erro("falha de teste");
+    var sucesso_condicional: ResultadoExecucao = resultado_execucao_de_booleano(verdadeiro, "nao deveria ocorrer");
+    var falha_condicional: ResultadoExecucao = resultado_execucao_de_booleano(falso, "falha esperada");
+
+    se (sucesso.ok e sucesso.mensagem == "" e nao falha.ok e falha.mensagem == "falha de teste" e sucesso_condicional.ok e nao falha_condicional.ok): {
+        exibir("SISTEMA_RESULTADOS_OK");
+    }
+    senao: {
+        exibir("SISTEMA_RESULTADOS_FALHOU");
+    }
+
+    var argumentos: lista_texto = obter_argumentos_cli();
+    se (tamanho_lista(argumentos) == 0): {
+        exibir("SISTEMA_ARGUMENTOS_OK");
+    }
+    senao: {
+        exibir("SISTEMA_ARGUMENTOS_FALHOU");
+    }
+
+    var escrita: ResultadoExecucao = escrever_arquivo("/tmp/nebula_sistema_teste.txt", "Nebula sistema");
+    var leitura: texto = ler_arquivo("/tmp/nebula_sistema_teste.txt");
+    se (escrita.ok e leitura == "Nebula sistema"): {
+        exibir("SISTEMA_ARQUIVOS_OK");
+    }
+    senao: {
+        exibir("SISTEMA_ARQUIVOS_FALHOU");
+    }
+};
