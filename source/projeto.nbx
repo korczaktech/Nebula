@@ -102,6 +102,16 @@ funcao projeto_candidato_valido(candidato: texto, raiz: texto) -> texto: {
     retornar canonico;
 };
 
+funcao projeto_remover_em_carga(caminho: texto): {
+    var caminhos_restantes: lista_texto = [];
+    para (caminho_atual em projeto_caminhos_em_carga): {
+        se (caminho_atual != caminho): {
+            caminhos_restantes = caminhos_restantes + [caminho_atual];
+        };
+    };
+    projeto_caminhos_em_carga = caminhos_restantes;
+};
+
 funcao projeto_resolver_caminho(importador: texto, nome: texto) -> texto: {
     se (nome == "" ou contem_texto(nome, "..") ou contem_texto(nome, "/") ou contem_texto(nome, "\\\\")): {
         projeto_erro_atual = "Nome de modulo invalido: '" + nome + "'.";
@@ -195,6 +205,7 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
         projeto_erro_atual = "Erro ao analisar modulo '" + importacao.biblioteca + "': " +
             parser_erro_mensagem() + " na linha " + texto_de_u64(parser_erro_linha()) +
             ", coluna " + texto_de_u64(parser_erro_coluna());
+        projeto_remover_em_carga(caminho);
         retornar projeto_modulo_vazio();
     };
     var programa_modulo: Programa = parser_obter_programa(codigo);
@@ -206,7 +217,10 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
             se (nao projeto_lista_contem(importacoes_processadas, nome_dependencia)): {
                 importacoes_processadas = importacoes_processadas + [nome_dependencia];
                 var dependencia: Modulo = projeto_carregar_modulo(caminho, item_atual.declaracao.importacao);
-                se (projeto_erro_atual != ""): { retornar projeto_modulo_vazio(); };
+                se (projeto_erro_atual != ""): {
+                    projeto_remover_em_carga(caminho);
+                    retornar projeto_modulo_vazio();
+                };
                 var declaracao_modulo: Declaracao = declaracao_vazia(item_atual.intervalo);
                 declaracao_modulo.tipo = TipoDeclaracao.Modulo;
                 declaracao_modulo.declaracao_modulo = dependencia;
@@ -222,11 +236,7 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
         intervalo = programa_modulo.intervalo
     );
 
-    var em_carga_atualizada: lista_texto = [];
-    para (caminho_atual em projeto_caminhos_em_carga): {
-        se (caminho_atual != caminho): { em_carga_atualizada = em_carga_atualizada + [caminho_atual]; };
-    };
-    projeto_caminhos_em_carga = em_carga_atualizada;
+    projeto_remover_em_carga(caminho);
     projeto_caminhos_carregados = projeto_caminhos_carregados + [caminho];
     projeto_modulos_carregados = projeto_modulos_carregados + [modulo_carregado];
     projeto_arquivos = projeto_arquivos + [caminho];
