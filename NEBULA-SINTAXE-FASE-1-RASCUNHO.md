@@ -22,7 +22,14 @@ variavel idade: i32 = 20
 **Sintaxe definitiva:**
 
 ```nebula
-
+variavel nome: texto = "valor";
+variavel idade: inteiro_u32 = valor;
+var nome: texto = "valor";
+var idade: u32 = valor;
+pub var: tipo = valor;
+pub variavel: tipo = valor;
+publico var: tipo = valor;
+publico variavel: tipo = valor;
 ```
 
 ### 1.2 Constantes
@@ -37,7 +44,12 @@ constante LIMITE: u32 = 100
 **Sintaxe definitiva:**
 
 ```nebula
-
+constante nome: tipo = valor(se texto, necessario aspas);
+const nome: tipo = valor;
+pub constante: tipo = valor;
+pub const: tipo = valor;
+publico constante: tipo = valor;
+publico const: tipo = valor;
 ```
 
 ### 1.3 Variáveis globais
@@ -51,7 +63,10 @@ global contador: i64 = 0
 **Sintaxe definitiva:**
 
 ```nebula
-
+global var: tipo = valor;
+global variavel: tipo = valor;
+global const: tipo = valor;
+global constante: tipo = valor;
 ```
 
 ### 1.4 Visibilidade pública
@@ -66,7 +81,7 @@ fim
 **Sintaxe definitiva:**
 
 ```nebula
-
+Qualquer tipo de palavra chave publica, inicia-se com publico no inicio.
 ```
 
 ### 1.5 Visibilidade privada
@@ -81,7 +96,9 @@ fim
 **Sintaxe definitiva:**
 
 ```nebula
-
+qualquer palavra chave que nao tiver publico na frente, é declarada privada, para especificar:
+privado palavra-chave;
+priv palavra-chave;
 ```
 
 ### 1.6 Módulos
@@ -99,7 +116,11 @@ fim
 **Sintaxe definitiva:**
 
 ```nebula
-
+modulo nome: {
+    funcao iniciar(): {
+    exibir("")
+    };
+};
 ```
 
 ### 1.7 Importações
@@ -114,7 +135,8 @@ importar sistema::iniciar
 **Sintaxe definitiva:**
 
 ```nebula
-
+importar nomeDaBiblioteca(nomeDoRecurso);
+importar nomeDoModulo(nomeDoRecurso);
 ```
 
 ---
@@ -136,7 +158,11 @@ variavel idade: i32 = 20
 **Sintaxe definitiva:**
 
 ```nebula
-
+funcionará de forma comum. mas podendo ser por extenso(inteiro_i32) ou simplificado(i32). mantendo os dois como certo.
+variavel idade: i32 = 20
+variavel idade: inteiro_i32 = 20
+funciona com abreviacoes como var, const, constante.
+cabe publico, privado, e global.
 ```
 
 ### 2.2 Inteiros sem sinal
@@ -152,7 +178,11 @@ variavel quantidade: u32 = 100
 **Sintaxe definitiva:**
 
 ```nebula
-
+mesma proposta dos com sinal.
+variavel idade: u32 = 20
+variavel idade: inteiro_u32 = 20
+funciona com abreviacoes var, const, constante.
+cabe para publico, global, privado, 
 ```
 
 ### 2.3 Decimais
@@ -168,7 +198,10 @@ variavel preco: f64 = 19.90
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem a estrutura, cabe publico, privado, e global
+mantem a estrutura var, variavel, const, constante.
+nao se usa mais f, usa-se d:
+var preco: d64 = 10.99;
 ```
 
 ### 2.4 Booleanos
@@ -185,7 +218,8 @@ variavel encerrado: booleano = falso
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem estrutura, cabe privado, publico e global.
+mantem estrutura, cabe variavel, var, const e constante.
 ```
 
 ### 2.5 Caractere
@@ -199,7 +233,8 @@ variavel inicial: caractere = 'N'
 **Sintaxe definitiva:**
 
 ```nebula
-
+var inicial: caractere = 'N'
+var inicial: car = 'n'
 ```
 
 ### 2.6 Texto
@@ -213,7 +248,7 @@ variavel mensagem: texto = "Olá, Nebula"
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem a estrutura ja definida como ilustrativa
 ```
 
 ### 2.7 Vazio
@@ -224,14 +259,13 @@ Exemplo ilustrativo:
 
 ```nebula
 funcao executar() -> vazio:
-    exibir("Executando")
-fim
+    exibir("Executando");
 ```
 
 **Sintaxe definitiva:**
 
 ```nebula
-
+mantem a sintaxe definida como ilustrativa
 ```
 
 ### 2.8 Nulo
