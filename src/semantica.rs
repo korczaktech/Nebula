@@ -1099,11 +1099,7 @@ impl Analisador {
                     {
                         Some(esq)
                     }
-                    Modulo
-                        if matches!(&esq, Tipo::Inteiro { .. }) && esq == dir =>
-                    {
-                        Some(esq)
-                    }
+                    Modulo if matches!(&esq, Tipo::Inteiro { .. }) && esq == dir => Some(esq),
                     Igual | Diferente if esq == dir && self.tipo_comparavel(&esq) => {
                         Some(Tipo::Booleano)
                     }
