@@ -37,24 +37,24 @@ publico estrutura ErroLexico: {
     mensagem: texto,
     linha: u64,
     coluna: u64;
-}
+};
 
 publico estrutura ResultadoLexico: {
     ok: booleano,
     tokens: lista_Token,
     erro: ErroLexico;
-}
+};
 
 estrutura ResultadoInterno: {
     ok: booleano,
     erro: ErroLexico;
-}
+};
 
 estrutura ResultadoCaractere: {
     ok: booleano,
     valor: car,
     erro: ErroLexico;
-}
+};
 
 publico estrutura Lexer: {
     caracteres: lista_car,
@@ -63,7 +63,7 @@ publico estrutura Lexer: {
     coluna: u64,
     deslocamento_bytes: u64,
     tokens: lista_Token;
-}
+};
 
 global variavel lexer_estado: Lexer = Lexer(
     caracteres = [],
