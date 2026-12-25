@@ -1,4 +1,5 @@
-global variavel limite: i32 = 5;
+constante base: i32 = 5;
+global variavel limite: i32 = base;
 
 estrutura Pessoa: {
     nome: texto,
@@ -19,6 +20,7 @@ funcao principal(): {
     variavel estado: Estado = Estado.Ativo;
     variavel valores: lista_i32 = [1, 2, 3];
     variavel total: i32 = 0;
+    constante incremento: i32 = 1;
 
     para (valor em valores): {
         se (valor == 2): {
@@ -34,7 +36,7 @@ funcao principal(): {
     };
 
     enquanto (total < limite): {
-        total = total + 1;
+        total = total + incremento;
     };
 
     combinar estado: {
