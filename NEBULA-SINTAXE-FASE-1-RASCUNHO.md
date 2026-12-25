@@ -1,0 +1,1171 @@
+# Nebula — Caderno de Sintaxe da Fase 1
+
+**Status:** Rascunho para definição da sintaxe  
+**Linguagem:** Nebula (`.nbx`)  
+**Objetivo:** reunir todas as construções necessárias à Fase 1 e reservar um espaço para Raphael definir a sintaxe normativa.
+
+> **Importante:** os exemplos deste documento são apenas ilustrativos. Eles não definem a sintaxe oficial. A sintaxe oficial será aquela preenchida nas seções **Sintaxe definitiva**. Nenhuma implementação do Lexer ou Parser deve tratar os exemplos como regras antes da aprovação da especificação.
+
+---
+
+## 1. Declarações e escopo
+
+### 1.1 Variáveis
+
+Exemplo ilustrativo:
+
+```nebula
+variavel nome: texto = "Nebula"
+variavel idade: i32 = 20
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 1.2 Constantes
+
+Exemplo ilustrativo:
+
+```nebula
+constante VERSAO: texto = "1.0.0"
+constante LIMITE: u32 = 100
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 1.3 Variáveis globais
+
+Exemplo ilustrativo:
+
+```nebula
+global contador: i64 = 0
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 1.4 Visibilidade pública
+
+Exemplo ilustrativo:
+
+```nebula
+publico funcao iniciar():
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 1.5 Visibilidade privada
+
+Exemplo ilustrativo:
+
+```nebula
+privado funcao auxiliar():
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 1.6 Módulos
+
+Exemplo ilustrativo:
+
+```nebula
+modulo sistema:
+    funcao iniciar():
+        exibir("Sistema iniciado")
+    fim
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 1.7 Importações
+
+Exemplo ilustrativo:
+
+```nebula
+importar sistema
+importar sistema::iniciar
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+---
+
+## 2. Tipos básicos
+
+A Fase 1 precisa representar os seguintes tipos. Os nomes abaixo são os nomes técnicos previstos; a forma como serão escritos na linguagem deve ser definida nas seções correspondentes.
+
+### 2.1 Inteiros com sinal
+
+Tipos previstos: `i8`, `i16`, `i32`, `i64`.
+
+Exemplo ilustrativo:
+
+```nebula
+variavel idade: i32 = 20
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 2.2 Inteiros sem sinal
+
+Tipos previstos: `u8`, `u16`, `u32`, `u64`.
+
+Exemplo ilustrativo:
+
+```nebula
+variavel quantidade: u32 = 100
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 2.3 Decimais
+
+Tipos previstos: `f32`, `f64`.
+
+Exemplo ilustrativo:
+
+```nebula
+variavel preco: f64 = 19.90
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 2.4 Booleanos
+
+Valores previstos: verdadeiro e falso. Nome técnico previsto: `booleano`.
+
+Exemplo ilustrativo:
+
+```nebula
+variavel ativo: booleano = verdadeiro
+variavel encerrado: booleano = falso
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 2.5 Caractere
+
+Exemplo ilustrativo:
+
+```nebula
+variavel inicial: caractere = 'N'
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 2.6 Texto
+
+Exemplo ilustrativo:
+
+```nebula
+variavel mensagem: texto = "Olá, Nebula"
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 2.7 Vazio
+
+Representa ausência de valor de retorno.
+
+Exemplo ilustrativo:
+
+```nebula
+funcao executar() -> vazio:
+    exibir("Executando")
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 2.8 Nulo
+
+Representa ausência de um valor.
+
+Exemplo ilustrativo:
+
+```nebula
+variavel valor: texto = nulo
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+---
+
+## 3. Estruturas de dados
+
+### 3.1 Listas e vetores
+
+Exemplo ilustrativo:
+
+```nebula
+variavel numeros: lista<i32> = [10, 20, 30]
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 3.2 Acesso a elementos de listas e vetores
+
+Exemplo ilustrativo:
+
+```nebula
+variavel primeiro: i32 = numeros[0]
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 3.3 Estruturas (struct)
+
+Exemplo ilustrativo:
+
+```nebula
+publico estrutura Pessoa:
+    nome: texto
+    idade: i32
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 3.4 Criação e acesso a estruturas
+
+Exemplo ilustrativo:
+
+```nebula
+variavel pessoa: Pessoa = Pessoa(
+    nome = "Ana",
+    idade = 25
+)
+exibir(pessoa.nome)
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 3.5 Enumerações (enum)
+
+Exemplo ilustrativo:
+
+```nebula
+publico enumeracao Estado:
+    Ativo
+    Inativo
+    Encerrado
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 3.6 Valores de enumeração
+
+Exemplo ilustrativo:
+
+```nebula
+variavel estado: Estado = Estado.Ativo
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+---
+
+## 4. Funções
+
+### 4.1 Declaração de função
+
+Exemplo ilustrativo:
+
+```nebula
+funcao iniciar():
+    exibir("Iniciado")
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 4.2 Parâmetros
+
+Exemplo ilustrativo:
+
+```nebula
+funcao somar(a: i32, b: i32):
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 4.3 Tipo de retorno
+
+Exemplo ilustrativo:
+
+```nebula
+funcao somar(a: i32, b: i32) -> i32:
+    retornar a + b
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 4.4 Retorno
+
+Exemplo ilustrativo:
+
+```nebula
+retornar resultado
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 4.5 Chamada de função
+
+Exemplo ilustrativo:
+
+```nebula
+variavel resultado: i32 = somar(10, 20)
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 4.6 Função sem parâmetros e sem retorno
+
+Exemplo ilustrativo:
+
+```nebula
+funcao mostrar():
+    exibir("Nebula")
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+---
+
+## 5. Controle de fluxo
+
+### 5.1 Condicional `se`
+
+Exemplo ilustrativo:
+
+```nebula
+se idade >= 18:
+    exibir("Maior de idade")
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 5.2 Alternativa `senao`
+
+Exemplo ilustrativo:
+
+```nebula
+se idade >= 18:
+    exibir("Maior de idade")
+senao:
+    exibir("Menor de idade")
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 5.3 Laço `enquanto`
+
+Exemplo ilustrativo:
+
+```nebula
+enquanto contador < 10:
+    contador = contador + 1
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 5.4 Laço `para`
+
+Exemplo ilustrativo:
+
+```nebula
+para numero em numeros:
+    exibir(numero)
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 5.5 Interromper laço (`parar`)
+
+Exemplo ilustrativo:
+
+```nebula
+enquanto verdadeiro:
+    parar
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 5.6 Continuar laço (`continuar`)
+
+Exemplo ilustrativo:
+
+```nebula
+para numero em numeros:
+    continuar
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 5.7 Seleção de casos (`combinar`)
+
+Exemplo ilustrativo:
+
+```nebula
+combinar estado:
+    caso Ativo:
+        exibir("Ativo")
+    caso Inativo:
+        exibir("Inativo")
+    padrao:
+        exibir("Desconhecido")
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+---
+
+## 6. Operadores e expressões
+
+### 6.1 Atribuição
+
+Operador previsto: `=`.
+
+Exemplo ilustrativo:
+
+```nebula
+idade = 21
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 6.2 Operadores aritméticos
+
+Operadores previstos: `+`, `-`, `*`, `/`, `%`.
+
+Exemplo ilustrativo:
+
+```nebula
+variavel resultado: i32 = (10 + 5) * 2 - 3
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 6.3 Operadores de comparação
+
+Operadores previstos: `==`, `!=`, `<`, `>`, `<=`, `>=`.
+
+Exemplo ilustrativo:
+
+```nebula
+se idade >= 18:
+    exibir("Permitido")
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 6.4 Operador lógico E
+
+Palavra prevista: `e`.
+
+Exemplo ilustrativo:
+
+```nebula
+se idade >= 18 e ativo:
+    exibir("Permitido")
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 6.5 Operador lógico OU
+
+Palavra prevista: `ou`.
+
+Exemplo ilustrativo:
+
+```nebula
+se administrador ou proprietario:
+    exibir("Acesso")
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 6.6 Operador lógico NÃO
+
+Palavra prevista: `nao`.
+
+Exemplo ilustrativo:
+
+```nebula
+se nao ativo:
+    exibir("Inativo")
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 6.7 Agrupamento de expressões
+
+Exemplo ilustrativo:
+
+```nebula
+variavel resultado: booleano = (idade >= 18) e (ativo ou administrador)
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+---
+
+## 7. Entrada e saída nativa
+
+### 7.1 Exibir
+
+Exemplo ilustrativo:
+
+```nebula
+exibir("Olá, Nebula")
+exibir(42)
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 7.2 Ler arquivo
+
+Exemplo ilustrativo:
+
+```nebula
+variavel conteudo: texto = ler_arquivo("dados.txt")
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 7.3 Escrever arquivo
+
+Exemplo ilustrativo:
+
+```nebula
+escrever_arquivo("dados.txt", "Conteúdo")
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 7.4 Argumentos da linha de comando
+
+Exemplo ilustrativo:
+
+```nebula
+variavel argumentos: lista<texto> = argumentos_cli()
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+---
+
+## 8. Literais
+
+### 8.1 Literal inteiro
+
+Exemplo ilustrativo:
+
+```nebula
+variavel numero: i32 = 123
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 8.2 Literal decimal
+
+Exemplo ilustrativo:
+
+```nebula
+variavel numero: f64 = 12.50
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 8.3 Literal de texto
+
+Exemplo ilustrativo:
+
+```nebula
+variavel texto: texto = "Nebula"
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 8.4 Literal de caractere
+
+Exemplo ilustrativo:
+
+```nebula
+variavel letra: caractere = 'N'
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 8.5 Literais booleanos
+
+Exemplo ilustrativo:
+
+```nebula
+variavel ligado: booleano = verdadeiro
+variavel desligado: booleano = falso
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 8.6 Literal nulo
+
+Exemplo ilustrativo:
+
+```nebula
+variavel ausencia: texto = nulo
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+---
+
+## 9. Pontuação e delimitadores
+
+Os símbolos abaixo são candidatos a tokens da Fase 1. A necessidade e o significado definitivo de cada um devem ser confirmados.
+
+| Símbolo | Uso ilustrativo |
+|---|---|
+| `:` | Separar cabeçalho e bloco; introduzir tipo |
+| `,` | Separar parâmetros e argumentos |
+| `.` | Acessar membro de estrutura ou enum |
+| `::` | Separar componentes de caminho de módulo |
+| `(` e `)` | Agrupar expressões e chamadas |
+| `[` e `]` | Listas e acesso por índice |
+| `->` | Indicar tipo de retorno |
+| `=` | Atribuição |
+| `//` | Comentário de linha |
+
+### 9.1 Dois-pontos
+
+Exemplo ilustrativo:
+
+```nebula
+funcao iniciar():
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 9.2 Vírgula
+
+Exemplo ilustrativo:
+
+```nebula
+funcao somar(a: i32, b: i32):
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 9.3 Ponto e acesso a membros
+
+Exemplo ilustrativo:
+
+```nebula
+pessoa.nome
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 9.4 Caminho de módulo
+
+Exemplo ilustrativo:
+
+```nebula
+sistema::iniciar
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 9.5 Parênteses
+
+Exemplo ilustrativo:
+
+```nebula
+somar(10, 20)
+(10 + 20) * 2
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 9.6 Colchetes
+
+Exemplo ilustrativo:
+
+```nebula
+[10, 20, 30]
+numeros[0]
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 9.7 Seta de retorno
+
+Exemplo ilustrativo:
+
+```nebula
+funcao obter() -> texto:
+    retornar "Nebula"
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 9.8 Comentários
+
+Exemplo ilustrativo:
+
+```nebula
+// Este é um comentário
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+---
+
+## 10. Identificadores e regras léxicas
+
+### 10.1 Identificadores
+
+Nomes de variáveis, constantes, funções, parâmetros, módulos, estruturas e enumerações.
+
+Exemplo ilustrativo:
+
+```nebula
+variavel nome_usuario: texto = "Ana"
+funcao calcular_total():
+fim
+```
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 10.2 Palavras reservadas
+
+Lista inicial de palavras que aparecem nos exemplos deste documento. A lista final depende das decisões de sintaxe:
+
+`variavel`, `constante`, `global`, `publico`, `privado`, `modulo`, `importar`, `estrutura`, `enumeracao`, `funcao`, `retornar`, `se`, `senao`, `enquanto`, `para`, `em`, `parar`, `continuar`, `combinar`, `caso`, `padrao`, `verdadeiro`, `falso`, `nulo`, `e`, `ou`, `nao`, `exibir`, `ler_arquivo`, `escrever_arquivo`, `argumentos_cli`.
+
+**Sintaxe definitiva / lista aprovada:**
+
+```nebula
+
+```
+
+### 10.3 Espaços, tabulações e quebras de linha
+
+Definir como espaços, tabulações e quebras de linha se comportam entre tokens e dentro dos blocos.
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 10.4 Fim de instrução
+
+Definir se instruções terminam por quebra de linha, ponto e vírgula ou outra regra.
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 10.5 Delimitação de blocos
+
+Definir como blocos começam, terminam e podem ser aninhados.
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 10.6 Comentários
+
+Definir se haverá comentários de linha, de bloco ou ambos, e como serão delimitados.
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 10.7 Escape em textos e caracteres
+
+Definir como representar aspas, barras invertidas, quebras de linha, tabulações e caracteres especiais.
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+---
+
+## 11. Regras gramaticais gerais
+
+Preencher depois de decidir a sintaxe concreta.
+
+### 11.1 Ordem das declarações
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 11.2 Escopo e aninhamento
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 11.3 Precedência e associatividade dos operadores
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 11.4 Conversões e compatibilidade entre tipos
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 11.5 Expressões válidas
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+### 11.6 Instruções válidas
+
+**Sintaxe definitiva:**
+
+```nebula
+
+```
+
+---
+
+## 12. Programa completo de referência
+
+Exemplo ilustrativo, ainda não normativo:
+
+```nebula
+modulo principal:
+    publico funcao iniciar() -> vazio:
+        variavel nome: texto = "Nebula"
+        variavel versao: texto = "1.0.0"
+
+        exibir(nome)
+        exibir(versao)
+    fim
+fim
+```
+
+**Sintaxe definitiva de um programa completo:**
+
+```nebula
+
+```
+
+---
+
+## 13. Registro de decisões
+
+Use esta seção para registrar decisões que afetem mais de uma construção da linguagem.
+
+| Assunto | Decisão | Estado |
+|---|---|---|
+| Delimitação de blocos |  | Pendente |
+| Fim de instrução |  | Pendente |
+| Tipagem |  | Pendente |
+| Visibilidade padrão |  | Pendente |
+| Escopo de variáveis |  | Pendente |
+| Sintaxe de módulos |  | Pendente |
+| Comentários |  | Pendente |
+| Precedência de operadores |  | Pendente |
+| Conversões de tipos |  | Pendente |
+| Palavras reservadas definitivas |  | Pendente |
+
+---
+
+## 14. Critério para aprovação
+
+Este documento poderá ser considerado especificação sintática da Fase 1 quando:
+
+- Todas as seções **Sintaxe definitiva** estiverem preenchidas ou explicitamente marcadas como não aplicáveis.
+- As palavras reservadas estiverem aprovadas.
+- As regras de blocos, expressões, tipos e declarações estiverem sem ambiguidades.
+- Os exemplos de programa completo forem atualizados para usar exclusivamente a sintaxe aprovada.
+- A gramática puder ser implementada sem precisar inferir decisões ausentes.
+
+**Atenção:** preencher este documento define a linguagem. A implementação do compilador deve seguir a especificação aprovada, e não o contrário.
