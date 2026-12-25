@@ -58,7 +58,9 @@ jobs:
           saida="$(timeout 300s cargo run -- run source/projeto_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "PROJETO_MODULOS_OK" <<<"$saida"
-          ! grep -Fq "PROJETO_MODULOS_FALHOU" <<<"$saida"
+          grep -Fq "PROJETO_CICLO_OK" <<<"$saida"
+          grep -Fq "PROJETO_AUSENTE_OK" <<<"$saida"
+          ! grep -Fq "FALHOU" <<<"$saida"
 
       - name: Validar interpretador escrito em Nebula
         run: cargo run -- check source/interpretador.nbx
