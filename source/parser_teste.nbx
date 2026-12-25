@@ -1,10 +1,6 @@
-importar parser(ResultadoParser);
-importar parser(parser_analisar);
+importar parser(parser_validar);
 
 funcao principal(): {
-    variavel valido: ResultadoParser = parser_analisar("funcao principal(): { variavel a: i32 = 1; exibir(a + 2); };");
-    exibir(valido.ok);
-
-    variavel invalido: ResultadoParser = parser_analisar("funcao principal(): { variavel a: i32 = ; };");
-    exibir(invalido.ok);
+    exibir(parser_validar("funcao principal(): { variavel a: i32 = 1; exibir(a + 2); };"));
+    exibir(parser_validar("funcao principal(): { variavel a: i32 = ; };"));
 };
