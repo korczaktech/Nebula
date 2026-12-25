@@ -276,17 +276,18 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
             retornar tipo_ir_desconhecido();
         };
         caso TipoExpressao.AcessoMembro: {
-            se (expressao.filhos[0].tipo == TipoExpressao.Identificador e
-                codegen_enum_contem_variante(expressao.filhos[0].nome, expressao.nome)): {
+            var objeto_ast: Expressao = expressao.filhos[0];
+            se (objeto_ast.tipo == TipoExpressao.Identificador e
+                codegen_enum_contem_variante(objeto_ast.nome, expressao.nome)): {
                 retornar TipoIr(
                     classe = ClasseTipoIr.Nomeado,
                     sinalizado = falso,
                     largura = 0,
-                    nome = codegen_resolver_nome(expressao.filhos[0].nome),
+                    nome = codegen_resolver_nome(objeto_ast.nome),
                     elementos = []
                 );
             };
-            var tipo_objeto: TipoIr = codegen_tipo_expressao_ir(expressao.filhos[0]);
+            var tipo_objeto: TipoIr = codegen_tipo_expressao_ir(objeto_ast);
             se (tipo_objeto.classe == ClasseTipoIr.Nomeado): {
                 var campo: ResultadoBuscaTipoIr = codegen_simbolos_buscar_campo(
                     codegen_tabela_atual,
@@ -385,14 +386,15 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
         caso TipoExpressao.AcessoMembro: {
             resultado.tipo = TipoExpressaoIr.AcessoCampo;
             resultado.nome = expressao.nome;
-            var objeto_ir: ExpressaoIr = codegen_baixar_expressao(expressao.filhos[0]);
-            se (expressao.filhos[0].tipo == TipoExpressao.Identificador e
-                codegen_enum_contem_variante(expressao.filhos[0].nome, expressao.nome)): {
+            var objeto_ast: Expressao = expressao.filhos[0];
+            var objeto_ir: ExpressaoIr = codegen_baixar_expressao(objeto_ast);
+            se (objeto_ast.tipo == TipoExpressao.Identificador e
+                codegen_enum_contem_variante(objeto_ast.nome, expressao.nome)): {
                 objeto_ir.tipo_valor = TipoIr(
                     classe = ClasseTipoIr.Nomeado,
                     sinalizado = falso,
                     largura = 0,
-                    nome = codegen_resolver_nome(expressao.filhos[0].nome),
+                    nome = codegen_resolver_nome(objeto_ast.nome),
                     elementos = []
                 );
             };
