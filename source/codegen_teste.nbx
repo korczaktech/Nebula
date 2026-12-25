@@ -19,12 +19,32 @@ funcao principal(): {
     );
     var programa_ir: ProgramaIr = codegen_baixar_programa(ast);
     var validacao: ResultadoValidacaoIr = codegen_validar_programa(programa_ir);
+    var lowering_ok: booleano = falso;
 
-    se (programa_ir.funcoes[0].nome == "somar" e
-        programa_ir.funcoes[0].parametros[0].tipo.classe == ClasseTipoIr.Inteiro e
-        programa_ir.funcoes[0].parametros[1].tipo.classe == ClasseTipoIr.Inteiro e
-        programa_ir.funcoes[0].corpo.instrucoes[0].tipo == TipoInstrucaoIr.Retorno e
-        validacao.valido): {
+    para (funcao_atual em programa_ir.funcoes): {
+        se (funcao_atual.nome == "somar"): {
+            var parametros_ok: booleano = falso;
+            var retorno_ok: booleano = falso;
+            var quantidade_parametros: u64 = 0;
+
+            para (parametro_atual em funcao_atual.parametros): {
+                se (parametro_atual.tipo.classe == ClasseTipoIr.Inteiro): {
+                    quantidade_parametros = quantidade_parametros + 1;
+                };
+            };
+
+            para (instrucao_atual em funcao_atual.corpo.instrucoes): {
+                se (instrucao_atual.tipo == TipoInstrucaoIr.Retorno): {
+                    retorno_ok = verdadeiro;
+                };
+            };
+
+            parametros_ok = quantidade_parametros == 2;
+            lowering_ok = parametros_ok e retorno_ok;
+        };
+    };
+
+    se (lowering_ok e validacao.valido): {
         exibir("CODEGEN_AST_IR_OK");
     };
     senao: {
@@ -36,9 +56,27 @@ funcao principal(): {
     );
     var antes: ProgramaIr = codegen_baixar_programa(ast_otimizacao);
     var depois: ProgramaIr = codegen_otimizar_programa(antes);
+    var otimizacao_ok: booleano = falso;
 
-    se (depois.funcoes[0].corpo.instrucoes[0].tipo == TipoInstrucaoIr.Exibir e
-        depois.funcoes[0].corpo.instrucoes[1].tipo == TipoInstrucaoIr.Retorno): {
+    para (funcao_atual em depois.funcoes): {
+        se (funcao_atual.nome == "principal"): {
+            var indice: u64 = 0;
+            var primeiro_exibir: booleano = falso;
+            var segundo_retorno: booleano = falso;
+            para (instrucao_atual em funcao_atual.corpo.instrucoes): {
+                se (indice == 0 e instrucao_atual.tipo == TipoInstrucaoIr.Exibir): {
+                    primeiro_exibir = verdadeiro;
+                };
+                se (indice == 1 e instrucao_atual.tipo == TipoInstrucaoIr.Retorno): {
+                    segundo_retorno = verdadeiro;
+                };
+                indice = indice + 1;
+            };
+            otimizacao_ok = primeiro_exibir e segundo_retorno e indice == 2;
+        };
+    };
+
+    se (otimizacao_ok): {
         exibir("CODEGEN_OTIMIZACAO_OK");
     };
     senao: {
