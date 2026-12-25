@@ -103,7 +103,10 @@ pub fn analisar_com_importacoes(
     let mut analisador = Analisador::default();
     for importacao in importacoes {
         let simbolo = match &importacao.simbolo {
-            TipoSimboloImportado::Funcao { parametros, retorno } => Simbolo::Funcao {
+            TipoSimboloImportado::Funcao {
+                parametros,
+                retorno,
+            } => Simbolo::Funcao {
                 parametros: parametros.clone(),
                 retorno: Some(retorno.clone()),
                 externa: false,
@@ -184,7 +187,10 @@ impl Analisador {
                     if exportacoes.insert(nome.clone(), simbolo).is_some() {
                         self.erro(
                             "SEM001",
-                            format!("'{nome}' foi exportado mais de uma vez pelo modulo '{}'.", modulo.nome),
+                            format!(
+                                "'{nome}' foi exportado mais de uma vez pelo modulo '{}'.",
+                                modulo.nome
+                            ),
                             intervalo,
                         );
                     }
@@ -431,7 +437,10 @@ impl Analisador {
                     if !nomes.insert(campo.nome.as_str()) {
                         self.erro(
                             "SEM018",
-                            format!("Campo '{}' declarado mais de uma vez em '{}'.", campo.nome, e.nome),
+                            format!(
+                                "Campo '{}' declarado mais de uma vez em '{}'.",
+                                campo.nome, e.nome
+                            ),
                             campo.intervalo,
                         );
                     }
@@ -444,7 +453,10 @@ impl Analisador {
                     if !nomes.insert(variante.nome.as_str()) {
                         self.erro(
                             "SEM019",
-                            format!("Variante '{}' duplicada na enumeracao '{}'.", variante.nome, e.nome),
+                            format!(
+                                "Variante '{}' duplicada na enumeracao '{}'.",
+                                variante.nome, e.nome
+                            ),
                             variante.intervalo,
                         );
                     }
@@ -697,23 +709,23 @@ impl Analisador {
                     let retorna = self.analisar_bloco(&caso.corpo, true);
                     todos_os_casos_retornam &= retorna;
                 }
-                let padrao_retorna = c.padrao.as_ref().is_some_and(|padrao| {
-                    self.analisar_bloco(padrao, true)
-                });
+                let padrao_retorna = c
+                    .padrao
+                    .as_ref()
+                    .is_some_and(|padrao| self.analisar_bloco(padrao, true));
                 let exaustivo = if c.padrao.is_some() {
                     true
                 } else if let Some(Tipo::Nomeado(nome)) = &tipo_base {
                     match self.buscar(nome) {
-                        Some(Simbolo::Enumeracao { variantes }) => {
-                            variantes.iter().all(|variante| variantes_cobertas.contains(variante))
-                        }
+                        Some(Simbolo::Enumeracao { variantes }) => variantes
+                            .iter()
+                            .all(|variante| variantes_cobertas.contains(variante)),
                         _ => false,
                     }
                 } else {
                     false
                 };
-                todos_os_casos_retornam && exaustivo
-                    && (c.padrao.is_none() || padrao_retorna)
+                todos_os_casos_retornam && exaustivo && (c.padrao.is_none() || padrao_retorna)
             }
             Instrucao::Parar(i) | Instrucao::Continuar(i) => {
                 if self.profundidade_lacos == 0 {
@@ -1000,40 +1012,42 @@ impl Analisador {
                     return None;
                 }
                 match self.buscar(nome).cloned() {
-                Some(Simbolo::Variavel { tipo, .. }) => Some(tipo),
-                Some(Simbolo::Funcao { .. }) => {
-                    self.erro(
-                        "SEM070",
-                        format!("Funcao '{nome}' precisa ser chamada."),
-                        expressao.intervalo,
-                    );
-                    None
+                    Some(Simbolo::Variavel { tipo, .. }) => Some(tipo),
+                    Some(Simbolo::Funcao { .. }) => {
+                        self.erro(
+                            "SEM070",
+                            format!("Funcao '{nome}' precisa ser chamada."),
+                            expressao.intervalo,
+                        );
+                        None
+                    }
+                    Some(_) => {
+                        self.erro(
+                            "SEM071",
+                            format!("'{nome}' nao representa um valor."),
+                            expressao.intervalo,
+                        );
+                        None
+                    }
+                    None => {
+                        self.erro(
+                            "SEM013",
+                            format!("Identificador '{nome}' nao declarado."),
+                            expressao.intervalo,
+                        );
+                        None
+                    }
                 }
-                Some(_) => {
-                    self.erro(
-                        "SEM071",
-                        format!("'{nome}' nao representa um valor."),
-                        expressao.intervalo,
-                    );
-                    None
-                }
-                None => {
-                    self.erro(
-                        "SEM013",
-                        format!("Identificador '{nome}' nao declarado."),
-                        expressao.intervalo,
-                    );
-                    None
-                }
-            }},
+            }
             ExpressaoTipo::Unaria { operador, operando } => {
                 if *operador == OperadorUnario::Negativo
                     && let ExpressaoTipo::Literal(Literal::Inteiro(valor)) = &operando.tipo
                 {
                     let tipo = match esperado {
-                        Some(Tipo::Inteiro { sinalizado: true, largura }) => {
-                            Some(Tipo::inteiro(true, *largura))
-                        }
+                        Some(Tipo::Inteiro {
+                            sinalizado: true,
+                            largura,
+                        }) => Some(Tipo::inteiro(true, *largura)),
                         None => Some(Tipo::inteiro(true, LarguraInteiro::Bits64)),
                         _ => None,
                     };
@@ -1365,10 +1379,15 @@ impl Analisador {
             ExpressaoTipo::AcessoMembro { objeto, membro } => {
                 Some(format!("M:{}:{membro}", Self::chave_constante(objeto)?))
             }
-            ExpressaoTipo::Unaria { operador, operando } => {
-                Some(format!("U:{operador:?}:{}", Self::chave_constante(operando)?))
-            }
-            ExpressaoTipo::Binaria { esquerda, operador, direita } => Some(format!(
+            ExpressaoTipo::Unaria { operador, operando } => Some(format!(
+                "U:{operador:?}:{}",
+                Self::chave_constante(operando)?
+            )),
+            ExpressaoTipo::Binaria {
+                esquerda,
+                operador,
+                direita,
+            } => Some(format!(
                 "B:{}:{operador:?}:{}",
                 Self::chave_constante(esquerda)?,
                 Self::chave_constante(direita)?
@@ -1383,7 +1402,10 @@ impl Analisador {
             ExpressaoTipo::Literal(_) => true,
             ExpressaoTipo::Identificador(nome) => matches!(
                 self.buscar(nome),
-                Some(Simbolo::Variavel { constante: true, .. })
+                Some(Simbolo::Variavel {
+                    constante: true,
+                    ..
+                })
             ),
             ExpressaoTipo::AcessoMembro { objeto, membro } => {
                 if let ExpressaoTipo::Identificador(nome) = &objeto.tipo {
@@ -1395,12 +1417,12 @@ impl Analisador {
                     false
                 }
             }
-            ExpressaoTipo::Unaria { operando, .. }
-            | ExpressaoTipo::Agrupada(operando) => self.eh_constante_semantica(operando),
-            ExpressaoTipo::Binaria { esquerda, direita, .. } => {
-                self.eh_constante_semantica(esquerda)
-                    && self.eh_constante_semantica(direita)
+            ExpressaoTipo::Unaria { operando, .. } | ExpressaoTipo::Agrupada(operando) => {
+                self.eh_constante_semantica(operando)
             }
+            ExpressaoTipo::Binaria {
+                esquerda, direita, ..
+            } => self.eh_constante_semantica(esquerda) && self.eh_constante_semantica(direita),
             ExpressaoTipo::Lista(itens) => {
                 itens.iter().all(|item| self.eh_constante_semantica(item))
             }
@@ -1426,7 +1448,6 @@ impl Analisador {
     fn numerico(tipo: &Tipo) -> bool {
         matches!(tipo, Tipo::Inteiro { .. } | Tipo::Decimal { .. })
     }
-
 }
 
 #[cfg(test)]
