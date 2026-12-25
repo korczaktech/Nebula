@@ -1543,7 +1543,7 @@ mod testes {
 
     #[test]
     fn executa_atribuicoes_em_campos_e_indices() {
-        let codigo = "estrutura Caixa: { valor: i32; } funcao principal(): { var caixa: Caixa = Caixa(valor = 1); var numeros: lista_i32 = [2, 3]; caixa.valor = 8; numeros[1] = 9; exibir(caixa.valor + numeros[1]); };";
+        let codigo = "estrutura Caixa: { valor: i32; }; funcao principal(): { var caixa: Caixa = Caixa(valor = 1); var numeros: lista_i32 = [2, 3]; caixa.valor = 8; numeros[1] = 9; exibir(caixa.valor + numeros[1]); };";
         let resultado = executar(codigo).unwrap();
         assert_eq!(resultado.saida, "17\n");
     }
