@@ -1,14 +1,12 @@
 publico estrutura ResultadoInteiro: {
     ok: booleano,
     valor: texto;
-}
-
+};
 publico estrutura ResultadoDecimal: {
     ok: booleano,
     valor: d64,
     finito: booleano;
-}
-
+};
 funcao caractere_digito(valor: u64) -> car: {
     combinar valor: {
         caso 0: { retornar '0'; };
