@@ -773,6 +773,8 @@ impl Interpretador {
                 | "contem_texto"
                 | "substituir_texto"
                 | "converter_i128"
+                | "operar_i128"
+                | "comparar_i128"
                 | "converter_d64"
         ) {
             return match nome {
@@ -858,6 +860,53 @@ impl Interpretador {
                         Valor::Texto(destino),
                     ] => Ok(Valor::Texto(valor.replace(origem, destino))),
                     _ => Err(self.erro("substituir_texto espera tres textos.", intervalo)),
+                },
+                "operar_i128" => match argumentos.as_slice() {
+                    [Valor::Texto(esquerda), Valor::Texto(operador), Valor::Texto(direita)] => {
+                        let a = esquerda.parse::<i128>();
+                        let b = direita.parse::<i128>();
+                        let resultado = match (a, b) {
+                            (Ok(a), Ok(b)) => match operador.as_str() {
+                                "+" => a.checked_add(b),
+                                "-" => a.checked_sub(b),
+                                "*" => a.checked_mul(b),
+                                "/" if b != 0 => a.checked_div(b),
+                                "%" if b != 0 => a.checked_rem(b),
+                                _ => None,
+                            },
+                            _ => None,
+                        };
+                        let mut campos = HashMap::new();
+                        campos.insert("ok".to_string(), Valor::Booleano(resultado.is_some()));
+                        campos.insert(
+                            "valor".to_string(),
+                            Valor::Texto(resultado.map(|v| v.to_string()).unwrap_or_default()),
+                        );
+                        Ok(Valor::Estrutura {
+                            tipo: "ResultadoInteiro".to_string(),
+                            campos,
+                        })
+                    }
+                    _ => Err(self.erro("operar_i128 espera dois inteiros em texto e um operador.", intervalo)),
+                },
+                "comparar_i128" => match argumentos.as_slice() {
+                    [Valor::Texto(esquerda), Valor::Texto(operador), Valor::Texto(direita)] => {
+                        let a = esquerda.parse::<i128>();
+                        let b = direita.parse::<i128>();
+                        match (a, b) {
+                            (Ok(a), Ok(b)) => match operador.as_str() {
+                                "==" => Ok(Valor::Booleano(a == b)),
+                                "!=" => Ok(Valor::Booleano(a != b)),
+                                "<" => Ok(Valor::Booleano(a < b)),
+                                ">" => Ok(Valor::Booleano(a > b)),
+                                "<=" => Ok(Valor::Booleano(a <= b)),
+                                ">=" => Ok(Valor::Booleano(a >= b)),
+                                _ => Err(self.erro("Operador de comparacao inteira invalido.", intervalo)),
+                            },
+                            _ => Err(self.erro("Operando inteiro invalido.", intervalo)),
+                        }
+                    }
+                    _ => Err(self.erro("comparar_i128 espera dois inteiros em texto e um operador.", intervalo)),
                 },
                 "converter_i128" => match argumentos.as_slice() {
                     [Valor::Texto(valor)] => {
