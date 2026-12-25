@@ -106,13 +106,15 @@ funcao parser_avancar() -> Token: {
 };
 
 funcao parser_fim() -> booleano: {
-    retornar parser_atual().tipo == TipoToken.FimArquivo;
+    var token: Token = parser_atual();
+    retornar token.tipo == TipoToken.FimArquivo;
 };
 
 funcao parser_eh(valor: texto) -> booleano: {
     parser_passos = parser_passos + 1;
     se (parser_passos > 5000): {
-        parser_definir_erro("Limite interno de passos do parser no token '" + parser_atual().valor + "'.");
+        var token: Token = parser_atual();
+        parser_definir_erro("Limite interno de passos do parser no token '" + token.valor + "'.");
         retornar falso;
     };
     var token: Token = parser_atual();
@@ -125,7 +127,8 @@ funcao parser_eh(valor: texto) -> booleano: {
 };
 
 funcao parser_eh_tipo(tipo: TipoToken) -> booleano: {
-    retornar parser_atual().tipo == tipo;
+    var token: Token = parser_atual();
+    retornar token.tipo == tipo;
 };
 
 funcao parser_conferir(valor: texto) -> booleano: {
@@ -140,7 +143,8 @@ funcao parser_descricao_atual() -> texto: {
     se (parser_fim()): {
         retornar "fim do arquivo";
     };
-    retornar "'" + parser_atual().valor + "'";
+    var token: Token = parser_atual();
+    retornar "'" + token.valor + "'";
 };
 
 funcao parser_definir_erro(mensagem: texto) -> vazio: {
@@ -168,7 +172,8 @@ funcao parser_esperar_identificador() -> Token: {
 };
 
 funcao parser_intervalo_desde(inicio: Posicao) -> Intervalo: {
-    retornar intervalo_novo(inicio, parser_anterior().intervalo.fim);
+    var anterior: Token = parser_anterior();
+    retornar intervalo_novo(inicio, anterior.intervalo.fim);
 };
 
 funcao parser_inicia_declaracao() -> booleano: {
@@ -361,7 +366,8 @@ funcao parser_expressao_precedencia(minima: u64) -> Expressao: {
 };
 
 funcao parser_unaria() -> Expressao: {
-    var valor: texto = parser_atual().valor;
+    var token_atual: Token = parser_atual();
+    var valor: texto = token_atual.valor;
     var operador: OperadorUnario = OperadorUnario.Positivo;
     var possui_operador: booleano = verdadeiro;
     se (valor == "nao"): {
@@ -394,7 +400,8 @@ funcao parser_posfixa() -> Expressao: {
     enquanto (continuar_posfixo): {
         se (parser_conferir(".")): {
             var membro: Token = parser_esperar_identificador();
-            var nova: Expressao = expressao_nova(TipoExpressao.AcessoMembro, intervalo_novo(expressao.intervalo.inicio, parser_anterior().intervalo.fim));
+            var anterior_membro: Token = parser_anterior();
+            var nova: Expressao = expressao_nova(TipoExpressao.AcessoMembro, intervalo_novo(expressao.intervalo.inicio, anterior_membro.intervalo.fim));
             nova.nome = membro.valor;
             nova.filhos = [expressao];
             expressao = nova;
@@ -403,7 +410,8 @@ funcao parser_posfixa() -> Expressao: {
             se (parser_conferir("[")): {
                 var indice: Expressao = parser_expressao();
                 parser_esperar("]");
-                var nova_indice: Expressao = expressao_nova(TipoExpressao.AcessoIndice, intervalo_novo(expressao.intervalo.inicio, parser_anterior().intervalo.fim));
+                var anterior_indice: Token = parser_anterior();
+                var nova_indice: Expressao = expressao_nova(TipoExpressao.AcessoIndice, intervalo_novo(expressao.intervalo.inicio, anterior_indice.intervalo.fim));
                 nova_indice.filhos = [expressao, indice];
                 expressao = nova_indice;
             }
@@ -411,7 +419,8 @@ funcao parser_posfixa() -> Expressao: {
                 se (parser_conferir("(")): {
                     var argumentos: lista_Expressao = parser_argumentos_fechamento();
                     parser_esperar(")");
-                    var nova_chamada: Expressao = expressao_nova(TipoExpressao.Chamada, intervalo_novo(expressao.intervalo.inicio, parser_anterior().intervalo.fim));
+                    var anterior_chamada: Token = parser_anterior();
+                    var nova_chamada: Expressao = expressao_nova(TipoExpressao.Chamada, intervalo_novo(expressao.intervalo.inicio, anterior_chamada.intervalo.fim));
                     nova_chamada.filhos = [expressao] + argumentos;
                     expressao = nova_chamada;
                 }
@@ -451,7 +460,8 @@ funcao parser_construtor(nome: Token) -> Expressao: {
     parser_esperar("(");
     var campos: lista_ValorCampo = [];
     enquanto (nao parser_eh(")") e nao parser_fim()): {
-        var inicio: Posicao = parser_atual().intervalo.inicio;
+        var token_inicio_campo: Token = parser_atual();
+        var inicio: Posicao = token_inicio_campo.intervalo.inicio;
         var campo: Token = parser_esperar_identificador();
         parser_esperar("=");
         var valor: Expressao = parser_expressao();
@@ -582,7 +592,8 @@ publico funcao parser_analisar(codigo: texto) -> Programa: {
     parser_passos = 0;
     parser_profundidade_lacos = 0;
     var itens: lista_Item = [];
-    var inicio: Posicao = parser_atual().intervalo.inicio;
+    var token_inicio_analise: Token = parser_atual();
+    var inicio: Posicao = token_inicio_analise.intervalo.inicio;
     enquanto (nao parser_fim() e nao parser_falhou): {
         var antes: u64 = parser_indice;
         se (parser_eh("importar")): {
@@ -600,7 +611,8 @@ publico funcao parser_analisar(codigo: texto) -> Programa: {
             parser_definir_erro("O Parser nao conseguiu avancar nesta construcao.");
         };
     };
-    var fim: Posicao = parser_atual().intervalo.fim;
+    var token_fim_analise: Token = parser_atual();
+    var fim: Posicao = token_fim_analise.intervalo.fim;
     retornar programa_novo(itens, intervalo_novo(inicio, fim));
 };
 
@@ -746,7 +758,8 @@ funcao parser_funcao(modificadores: Modificadores, inicio: Posicao) -> Funcao: {
     var parametros: lista_Parametro = [];
     se (nao parser_eh(")")): {
         enquanto (verdadeiro): {
-            var inicio_parametro: Posicao = parser_atual().intervalo.inicio;
+            var token_inicio_parametro: Token = parser_atual();
+            var inicio_parametro: Posicao = token_inicio_parametro.intervalo.inicio;
             var nome_parametro: texto = parser_esperar_identificador().valor;
             parser_esperar(":");
             var tipo_parametro: Tipo = parser_tipo();
@@ -846,7 +859,8 @@ funcao parser_instrucao() -> Instrucao: {
         retornar instrucao;
     };
     se (parser_eh("constante") ou parser_eh("const")): {
-        var inicio_constante: Posicao = parser_atual().intervalo.inicio;
+        var token_inicio_constante: Token = parser_atual();
+        var inicio_constante: Posicao = token_inicio_constante.intervalo.inicio;
         var declaracao_constante: Declaracao = declaracao_vazia(intervalo_vazio(inicio_constante));
         declaracao_constante.tipo = TipoDeclaracao.Constante;
         declaracao_constante.declaracao_constante = parser_declaracao_constante(modificadores_padrao(), inicio_constante);
@@ -934,7 +948,8 @@ funcao parser_condicional() -> Instrucao: {
     parser_esperar(")");
     parser_esperar(":");
     var corpo: Bloco = parser_bloco();
-    var alternativa: Bloco = bloco_novo([], intervalo_vazio(parser_anterior().intervalo.fim));
+    var token_anterior_condicional: Token = parser_anterior();
+    var alternativa: Bloco = bloco_novo([], intervalo_vazio(token_anterior_condicional.intervalo.fim));
     var tem_alternativa: booleano = parser_conferir("senao");
     se (tem_alternativa): {
         parser_esperar(":");
@@ -992,11 +1007,13 @@ funcao parser_combinar() -> Instrucao: {
     parser_esperar(":");
     parser_esperar("{");
     var casos: lista_Caso = [];
-    var bloco_padrao: Bloco = bloco_novo([], intervalo_vazio(parser_atual().intervalo.inicio));
+    var token_inicio_padrao: Token = parser_atual();
+    var bloco_padrao: Bloco = bloco_novo([], intervalo_vazio(token_inicio_padrao.intervalo.inicio));
     var tem_padrao: booleano = falso;
     enquanto (nao parser_eh("}") e nao parser_fim() e nao parser_falhou): {
         se (parser_conferir("caso")): {
-            var inicio_caso: Posicao = parser_anterior().intervalo.inicio;
+            var token_anterior_caso: Token = parser_anterior();
+            var inicio_caso: Posicao = token_anterior_caso.intervalo.inicio;
             var valor_caso: Expressao = parser_expressao();
             parser_esperar(":");
             var corpo_caso: Bloco = parser_bloco();
