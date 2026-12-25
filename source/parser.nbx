@@ -81,11 +81,18 @@ estrutura ErroAnalise: {
 
 global variavel parser_tokens: lista_Token = [];
 global variavel parser_indice: u64 = 0;
+global variavel parser_passos: u64 = 0;
+global variavel parser_total_tokens: u64 = 0;
 global variavel parser_profundidade_lacos: u64 = 0;
 global variavel parser_falhou: booleano = falso;
 global variavel parser_erro_atual: ErroAnalise = ErroAnalise(mensagem = "", linha = 0, coluna = 0);
 
 funcao parser_atual() -> Token: {
+    parser_passos = parser_passos + 1;
+    se (parser_passos > 1000000): {
+        parser_falhou = verdadeiro;
+        parser_indice = parser_total_tokens - 1;
+    };
     retornar parser_tokens[parser_indice];
 };
 
@@ -599,6 +606,11 @@ publico funcao parser_analisar(codigo: texto) -> Programa: {
         retornar programa_novo([], intervalo_vazio_local);
     };
     parser_tokens = resultado_lexico.tokens;
+    parser_total_tokens = 0;
+    para (token_atual em parser_tokens): {
+        parser_total_tokens = parser_total_tokens + 1;
+    };
+    parser_passos = 0;
     parser_indice = 0;
     parser_profundidade_lacos = 0;
     var itens: lista_Item = [];
