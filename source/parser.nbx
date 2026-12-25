@@ -77,7 +77,7 @@ estrutura ErroAnalise: {
     mensagem: texto,
     linha: u64,
     coluna: u64;
-}
+};
 
 global variavel parser_tokens: lista_Token = [];
 global variavel parser_indice: u64 = 0;
