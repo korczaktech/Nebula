@@ -61,6 +61,7 @@ importar codegen_simbolos(SimboloIr);
 importar codegen_simbolos(ResultadoBuscaTipoIr);
 importar codegen_simbolos(ResultadoBuscaFuncaoIr);
 importar codegen_simbolos(AssinaturaFuncaoIr);
+importar codegen_simbolos(EnumeracaoSimbolosIr);
 importar codegen_simbolos(codegen_tabela_simbolos_vazia);
 importar codegen_simbolos(codegen_simbolos_coletar);
 importar codegen_simbolos(codegen_simbolos_resolver_nome);
