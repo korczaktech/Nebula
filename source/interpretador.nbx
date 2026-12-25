@@ -190,7 +190,7 @@ funcao declarar_variavel(nome: texto, valor: ValorRuntime, eh_constante: boolean
 funcao atribuir_variavel(nome: texto, valor: ValorRuntime) -> vazio: {
     var local: texto = nome;
     se (interpretador_modulo_atual != ""): { local = interpretador_modulo_atual + "." + nome; };
-    var encontrou: booleano_valor = falso;
+    var encontrou: booleano = falso;
     var melhor: u64 = 0;
     para (variavel_atual em interpretador_variaveis): {
         se ((variavel_atual.nome == local ou variavel_atual.nome == nome) e variavel_atual.profundidade <= interpretador_profundidade): {
@@ -352,7 +352,7 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
     se (expressao.tipo == TipoExpressao.Chamada): {
         var nome: texto = expressao.filhos[0].nome;
         var argumentos: lista_ValorRuntime = [];
-        var primeiro: booleano_valor = verdadeiro;
+        var primeiro: booleano = verdadeiro;
         para (filho_atual em expressao.filhos): {
             se (primeiro): { primeiro = falso; }
             senao: { argumentos = argumentos + [avaliar(filho_atual)]; };
@@ -453,8 +453,8 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         se (tamanho_valores(argumentos) > 0): { exibir(valor_para_texto(argumento_em(argumentos, 0))); };
         retornar valor_vazio();
     };
-    var encontrou: booleano_valor = falso;
-    var ambiguo: booleano_valor = falso;
+    var encontrou: booleano = falso;
+    var ambiguo: booleano = falso;
     var indice_selecionado: u64 = 0;
     var indice_atual: u64 = 0;
     para (funcao_atual em interpretador_funcoes): {
@@ -628,7 +628,7 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
         };
         caso TipoInstrucao.Combinar: {
             var valor_alvo: ValorRuntime = avaliar(instrucao_atual.instrucao_combinar.valor);
-            var encontrou_caso: booleano_valor = falso;
+            var encontrou_caso: booleano = falso;
             para (caso_atual em instrucao_atual.instrucao_combinar.casos): {
                 var valor_caso: ValorRuntime = avaliar(caso_atual.valor);
                 se (valores_iguais(valor_alvo, valor_caso)): {
