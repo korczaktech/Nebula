@@ -85,6 +85,14 @@ publico funcao converter_i128(valor: texto) -> ResultadoInteiro: {
     retornar converter_i128(valor);
 };
 
+publico funcao operar_i128(esquerda: texto, operador: texto, direita: texto) -> ResultadoInteiro: {
+    retornar operar_i128(esquerda, operador, direita);
+};
+
+publico funcao comparar_i128(esquerda: texto, operador: texto, direita: texto) -> booleano: {
+    retornar comparar_i128(esquerda, operador, direita);
+};
+
 publico funcao converter_d64(valor: texto) -> ResultadoDecimal: {
     retornar converter_d64(valor);
 };
