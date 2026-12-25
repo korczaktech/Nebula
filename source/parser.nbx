@@ -199,7 +199,7 @@ funcao parser_modificadores(permite_global: booleano) -> Modificadores: {
         senao: {
             modificadores.visibilidade = TipoVisibilidade.Privada;
         }
-    };
+    }
     se (parser_eh_visibilidade()): {
         parser_definir_erro("Uma declaracao aceita apenas um modificador de visibilidade.");
     };
@@ -418,7 +418,7 @@ funcao parser_posfixa() -> Expressao: {
                 }
             }
         }
-    };
+    }
     retornar expressao;
 };
 
@@ -590,7 +590,7 @@ publico funcao parser_analisar(codigo: texto) -> ResultadoParser: {
             senao: {
                 itens = itens + [item_instrucao_novo(parser_instrucao())];
             }
-        };
+        }
         se (parser_indice == antes): {
             parser_definir_erro("O Parser nao conseguiu avancar nesta construcao.");
         };
@@ -657,7 +657,7 @@ funcao parser_modulo(modificadores: Modificadores, inicio: Posicao) -> Modulo: {
             senao: {
                 itens = itens + [item_declaracao_novo(parser_declaracao(verdadeiro))];
             }
-        };
+        }
         se (parser_indice == antes): {
             parser_definir_erro("Declaracao de modulo sem progresso.");
         };
@@ -692,7 +692,7 @@ funcao parser_estrutura(modificadores: Modificadores, inicio: Posicao) -> Estrut
                 parser_definir_erro("Esperada ',' entre campos ou ';' antes do fechamento da estrutura.");
             };
             parar
-        };
+        }
     };
     parser_esperar(";");
     parser_esperar("}");
@@ -726,10 +726,10 @@ funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enume
             senao: {
                 se (sinonimo): {
                     parser_definir_erro("A forma 'sinonimo' exige virgula apos a ultima variante.");
-                };
-            };
+                }
+            }
             parar
-        };
+        }
     };
     parser_esperar("}");
     se (nao sinonimo): {
@@ -813,7 +813,7 @@ funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
                 }
             }
         }
-    };
+    }
     declaracao.intervalo = parser_intervalo_desde(inicio);
     retornar declaracao;
 };
@@ -941,7 +941,7 @@ funcao parser_condicional() -> Instrucao: {
     }
     senao: {
         parser_esperar(";");
-    };
+    }
     var instrucao: Instrucao = instrucao_vazia(parser_intervalo_desde(inicio));
     instrucao.tipo = TipoInstrucao.Condicional;
     instrucao.condicional = Condicional(condicao = condicao, corpo = corpo, alternativa = alternativa, tem_alternativa = tem_alternativa, intervalo = parser_intervalo_desde(inicio));
@@ -1018,7 +1018,7 @@ funcao parser_combinar() -> Instrucao: {
             senao: {
                 parser_definir_erro("Esperado 'caso', 'padrao' ou '}' em 'combinar'.");
             }
-        };
+        }
     };
     parser_esperar("}");
     parser_esperar(";");
