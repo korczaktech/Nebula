@@ -111,7 +111,7 @@ impl Lexer {
                 self.linha += 1;
                 self.coluna = 1;
             }
-            '\r' if self.proximo() != Some('\n') => {
+            '\r' if self.atual() != Some('\n') => {
                 self.linha += 1;
                 self.coluna = 1;
             }
