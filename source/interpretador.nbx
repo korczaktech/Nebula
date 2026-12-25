@@ -412,10 +412,14 @@ funcao inicializar_itens(itens: lista_Item, nome_modulo: texto) -> vazio: {
 };
 
 funcao executar_bloco(bloco: Bloco) -> vazio: {
+    interpretador_profundidade = interpretador_profundidade + 1;
     para (instrucao_atual em bloco.instrucoes): {
-        se (interpretador_fluxo != FluxoRuntime.Normal ou interpretador_erro != ""): { retornar; };
+        se (interpretador_fluxo != FluxoRuntime.Normal ou interpretador_erro != ""): {
+            parar;
+        };
         executar_instrucao(instrucao_atual);
     };
+    interpretador_profundidade = interpretador_profundidade - 1;
 };
 
 funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
