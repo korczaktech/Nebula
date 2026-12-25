@@ -329,11 +329,11 @@ CHAMADA             = IDENTIFICADOR,
                       { (".", IDENTIFICADOR) | ("[", EXPRESSAO, "]") |
                         ("(", [LISTA_ARGUMENTOS], ")") } ;
 INSTRUCAO_RETORNO   = ("retornar" | "retorne" | "volte" | "voltar"), [EXPRESSAO], ";" ;
-INSTRUCAO_PARAR     = ("parar" | "pare") ;
+INSTRUCAO_PARAR     = ("parar" | "pare"), ";" ;
 INSTRUCAO_CONTINUAR = ("continuar" | "continue" | "continua" | "prossiga"), ";" ;
 ```
 
-Toda instrução simples termina com ponto e vírgula, exceto `parar` e `pare`, que são instruções de controle sem terminador próprio. A quebra de linha não substitui o ponto e vírgula.
+Toda instrução simples, inclusive `parar` e `pare`, termina obrigatoriamente com ponto e vírgula. A quebra de linha não substitui o ponto e vírgula.
 
 ### 5.3 Condicionais e laços
 
@@ -367,7 +367,7 @@ para (numero em numeros): {
 ```
 
 - `se` sem `senao` exige `};`; `se` com `senao` encerra-se na chave do bloco alternativo, sem `;` final.
-- `parar` e `pare` não recebem `;`; `continuar`, `continue`, `continua` e `prossiga` são instruções simples e recebem `;`.
+- `parar`, `pare`, `continuar`, `continue`, `continua` e `prossiga` são instruções simples e recebem `;`.
 - `parar` (ou `pare`) e as formas de `continuar` só são válidos dentro de laços.
 
 ### 5.4 Combinação de casos
