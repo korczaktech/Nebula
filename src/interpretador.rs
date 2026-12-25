@@ -255,7 +255,11 @@ impl Interpretador {
             }
             Instrucao::Enquanto(l) => {
                 let mut iteracoes = 0usize;
-                while self.como_booleano(self.avaliar(&l.condicao)?, l.intervalo)? {
+                loop {
+                    let valor_condicao = self.avaliar(&l.condicao)?;
+                    if !self.como_booleano(valor_condicao, l.intervalo)? {
+                        break;
+                    }
                     iteracoes += 1;
                     if iteracoes > LIMITE_PASSOS { return Err(self.erro("Limite de iteracoes do laco excedido.", l.intervalo)); }
                     match self.executar_bloco(&l.corpo)? {
@@ -288,15 +292,15 @@ impl Interpretador {
             }
             Instrucao::Combinar(c) => {
                 let alvo = self.avaliar(&c.valor)?;
-                let mut executado = false;
                 for caso in &c.casos {
                     let valor = self.avaliar(&caso.valor)?;
                     if valor == alvo {
-                        executado = true;
                         return self.executar_bloco(&caso.corpo);
                     }
                 }
-                if !executado { if let Some(padrao) = &c.padrao { return self.executar_bloco(padrao); } }
+                if let Some(padrao) = &c.padrao {
+                    return self.executar_bloco(padrao);
+                }
             }
             Instrucao::Parar(_) => return Ok(Fluxo::Parar),
             Instrucao::Continuar(_) => return Ok(Fluxo::Continuar),
