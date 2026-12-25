@@ -945,7 +945,7 @@ impl Interpretador {
                     _ => Err(self.erro("converter_i128 espera um texto.", intervalo)),
                 },
                 "arquivo_existe" => match argumentos.as_slice() {
-                    [Valor::Texto(caminho)] => Ok(Valor::Booleano(Path::new(caminho).is_file()))
+                    [Valor::Texto(caminho)] => Ok(Valor::Booleano(Path::new(caminho).is_file())),
                     _ => Err(self.erro("arquivo_existe espera um caminho texto.", intervalo)),
                 },
                 "diretorio_de" => match argumentos.as_slice() {
@@ -963,7 +963,7 @@ impl Interpretador {
                             .join(parte)
                             .to_string_lossy()
                             .into_owned(),
-                    ))
+                    )),
                     _ => Err(self.erro("juntar_caminho espera dois textos.", intervalo)),
                 },
                 "texto_de_d64" => match argumentos.as_slice() {
