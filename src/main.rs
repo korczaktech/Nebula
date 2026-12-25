@@ -30,6 +30,8 @@ fn executar() -> Result<(), String> {
             );
             Ok(())
         }
+        Some("build") => comando_build(argumentos.collect()),
+        Some("emit-c") => comando_emitir_c(argumentos.collect()),
         Some("run") => {
             let caminho = argumentos
                 .next()
@@ -105,10 +107,73 @@ fn executar() -> Result<(), String> {
             Ok(())
         }
         _ => Err(
-            "Uso: nebula tokens <arquivo.nbx> | nebula parse <arquivo.nbx> | nebula check <arquivo.nbx> | nebula run <arquivo.nbx> [argumentos...] | nebula --version | nebula --help"
+            "Uso: nebula tokens <arquivo.nbx> | nebula parse <arquivo.nbx> | nebula check <arquivo.nbx> | nebula emit-c <arquivo.nbx> | nebula build <arquivo.nbx> | nebula run <arquivo.nbx> [argumentos...] | nebula --version | nebula --help"
                 .to_string(),
         ),
     }
+}
+
+fn preparar_programa_ir(caminho: &str) -> Result<nebula::codegen::ir::ProgramaIr, String> {
+    let projeto = nebula::projeto::Projeto::carregar(caminho)
+        .map_err(|erro| erro.to_string())?;
+    let semantica = nebula::semantica::analisar(&projeto.programa);
+    if !semantica.valido() {
+        return Err(semantica.erros.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n"));
+    }
+    let resultado = nebula::codegen::baixar::baixar(&projeto.programa);
+    if !resultado.valido() {
+        return Err(resultado.erros.iter().map(|erro| format!("{}: {}", erro.codigo, erro.mensagem)).collect::<Vec<_>>().join("\n"));
+    }
+    let mut programa = resultado.programa.expect("resultado valido possui IR");
+    let erros = nebula::codegen::validacao::validar(&programa);
+    if !erros.is_empty() {
+        return Err(erros.iter().map(|erro| format!("{}: {}", erro.codigo, erro.mensagem)).collect::<Vec<_>>().join("\n"));
+    }
+    nebula::codegen::otimizacao::otimizar(&mut programa);
+    let erros = nebula::codegen::validacao::validar(&programa);
+    if !erros.is_empty() {
+        return Err(erros.iter().map(|erro| format!("{}: {}", erro.codigo, erro.mensagem)).collect::<Vec<_>>().join("\n"));
+    }
+    Ok(programa)
+}
+
+fn caminho_saida_padrao(caminho: &str, extensao: &str) -> std::path::PathBuf {
+    let origem = std::path::Path::new(caminho);
+    let nome = origem.file_stem().unwrap_or_default();
+    let mut destino = origem.parent().unwrap_or_else(|| std::path::Path::new(".")).join(nome);
+    if !extensao.is_empty() {
+        destino.set_extension(extensao);
+    }
+    destino
+}
+
+fn obter_saida(argumentos: &[String], caminho: &str, extensao: &str) -> Result<std::path::PathBuf, String> {
+    match argumentos {
+        [] => Ok(caminho_saida_padrao(caminho, extensao)),
+        [opcao, destino] if opcao == "-o" && !destino.is_empty() => Ok(std::path::PathBuf::from(destino.as_str())),
+        _ => Err("Uso: <comando> <arquivo.nbx> [-o arquivo-de-saida]".into()),
+    }
+}
+
+fn comando_build(argumentos: Vec<String>) -> Result<(), String> {
+    let caminho = argumentos.first().ok_or_else(|| "Uso: nebula build <arquivo.nbx> [-o executavel]".to_string())?;
+    let destino = obter_saida(&argumentos[1..], caminho, "")?;
+    let programa = preparar_programa_ir(caminho)?;
+    let executavel = nebula::codegen::backend_c::compilar(&programa, &destino)
+        .map_err(|erro| erro.to_string())?;
+    println!("Executavel gerado: {}", executavel.display());
+    println!("Codigo C intermediario: {}", executavel.with_extension("c").display());
+    Ok(())
+}
+
+fn comando_emitir_c(argumentos: Vec<String>) -> Result<(), String> {
+    let caminho = argumentos.first().ok_or_else(|| "Uso: nebula emit-c <arquivo.nbx> [-o arquivo.c]".to_string())?;
+    let destino = obter_saida(&argumentos[1..], caminho, "c")?;
+    let programa = preparar_programa_ir(caminho)?;
+    let fonte = nebula::codegen::backend_c::escrever_c(&programa, &destino)
+        .map_err(|erro| erro.to_string())?;
+    println!("Codigo C gerado: {}", fonte.display());
+    Ok(())
 }
 
 fn validar_resultado_programa(valor: &Valor) -> Result<(), String> {

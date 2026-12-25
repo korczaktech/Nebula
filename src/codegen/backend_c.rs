@@ -282,12 +282,13 @@ static void nebula_exibir_caractere(uint32_t valor) {
     }
 
     fn emitir_tipo_declaracoes(&mut self) -> Result<(), ErroBackend> {
-        for declaracao in &self.programa.declaracoes {
+        let declaracoes = self.programa.declaracoes.clone();
+        for declaracao in &declaracoes {
             if let DeclaracaoIr::Estrutura { nome, .. } = declaracao {
                 self.linha(format!("typedef struct {} {};", Self::identificador(nome), Self::identificador(nome)));
             }
         }
-        for declaracao in &self.programa.declaracoes {
+        for declaracao in &declaracoes {
             match declaracao {
                 DeclaracaoIr::Estrutura { nome, campos, .. } => {
                     self.linha(format!("struct {} {{", Self::identificador(nome)));
@@ -314,14 +315,15 @@ static void nebula_exibir_caractere(uint32_t valor) {
     }
 
     fn emitir_globais(&mut self) -> Result<(), ErroBackend> {
-        for declaracao in &self.programa.declaracoes {
+        let declaracoes = self.programa.declaracoes.clone();
+        for declaracao in &declaracoes {
             if let DeclaracaoIr::VariavelGlobal { nome, tipo, .. } = declaracao {
                 self.linha(format!("static {} {};", Self::tipo(tipo)?, Self::identificador(nome)));
             }
         }
         self.linha("static void nebula_inicializar_globais(void) {");
         self.nivel += 1;
-        for declaracao in &self.programa.declaracoes {
+        for declaracao in &declaracoes {
             if let DeclaracaoIr::VariavelGlobal { nome, valor, .. } = declaracao {
                 let nome = Self::identificador(nome);
                 let valor = self.expressao(valor)?;
@@ -346,7 +348,8 @@ static void nebula_exibir_caractere(uint32_t valor) {
     }
 
     fn emitir_prototipos(&mut self) -> Result<(), ErroBackend> {
-        for funcao in &self.programa.funcoes {
+        let funcoes = self.programa.funcoes.clone();
+        for funcao in &funcoes {
             self.linha(format!("{};", Self::assinatura(funcao)?));
         }
         if !self.programa.funcoes.is_empty() { self.linha(""); }
@@ -408,18 +411,27 @@ static void nebula_exibir_caractere(uint32_t valor) {
                 self.linha(format!("{tipo} {} = {valor};", Self::identificador(nome)));
             }
             InstrucaoIr::Atribuicao { alvo, valor } => {
-                self.linha(format!("{} = {};", self.expressao(alvo)?, self.expressao(valor)?));
+                let alvo = self.expressao(alvo)?;
+                let valor = self.expressao(valor)?;
+                self.linha(format!("{alvo} = {valor};"));
             }
             InstrucaoIr::Retorno(valor) => {
-                if let Some(valor) = valor { self.linha(format!("return {};", self.expressao(valor)?)); }
-                else { self.linha("return;"); }
+                if let Some(valor) = valor {
+                    let valor = self.expressao(valor)?;
+                    self.linha(format!("return {valor};"));
+                } else {
+                    self.linha("return;");
+                }
             }
             InstrucaoIr::Exibir(valor) => self.emitir_exibicao(valor)?,
             InstrucaoIr::EscreverArquivo { caminho, conteudo } => {
-                self.linha(format!("nebula_escrever_arquivo({}, {});", self.expressao(caminho)?, self.expressao(conteudo)?));
+                let caminho = self.expressao(caminho)?;
+                let conteudo = self.expressao(conteudo)?;
+                self.linha(format!("nebula_escrever_arquivo({caminho}, {conteudo});"));
             }
             InstrucaoIr::Se { condicao, corpo, alternativa } => {
-                self.linha(format!("if ({})", self.expressao(condicao)?));
+                let condicao = self.expressao(condicao)?;
+                self.linha(format!("if ({condicao})"));
                 self.emitir_bloco(corpo)?;
                 if let Some(alternativa) = alternativa {
                     self.linha("else");
@@ -427,7 +439,8 @@ static void nebula_exibir_caractere(uint32_t valor) {
                 }
             }
             InstrucaoIr::Enquanto { condicao, corpo } => {
-                self.linha(format!("while ({})", self.expressao(condicao)?));
+                let condicao = self.expressao(condicao)?;
+                self.linha(format!("while ({condicao})"));
                 self.emitir_bloco(corpo)?;
             }
             InstrucaoIr::Para { variavel, tipo_variavel, iteravel, corpo } => {
@@ -455,7 +468,8 @@ static void nebula_exibir_caractere(uint32_t valor) {
             InstrucaoIr::Combinar { valor, casos, padrao } => {
                 let temporario = self.temporario("combinar");
                 let tipo = Self::tipo(&valor.tipo)?;
-                self.linha(format!("{{ {tipo} {temporario} = {}; ", self.expressao(valor)?));
+                let valor = self.expressao(valor)?;
+                self.linha(format!("{{ {tipo} {temporario} = {valor}; "));
                 self.nivel += 1;
                 for (indice, caso) in casos.iter().enumerate() {
                     let comparacao = if matches!(&valor.tipo, TipoIr::Texto) {
@@ -476,13 +490,17 @@ static void nebula_exibir_caractere(uint32_t valor) {
             InstrucaoIr::Parar => self.linha("break;"),
             InstrucaoIr::Continuar => self.linha("continue;"),
             InstrucaoIr::Bloco(bloco) => self.emitir_bloco(bloco)?,
-            InstrucaoIr::Expressao(valor) => self.linha(format!("{};", self.expressao(valor)?)),
+            InstrucaoIr::Expressao(valor) => {
+                let valor = self.expressao(valor)?;
+                self.linha(format!("{valor};"));
+            }
         }
         Ok(())
     }
 
     fn emitir_funcoes(&mut self) -> Result<(), ErroBackend> {
-        for funcao in &self.programa.funcoes {
+        let funcoes = self.programa.funcoes.clone();
+        for funcao in &funcoes {
             self.linha(format!("{} ", Self::assinatura(funcao)?));
             self.emitir_bloco(&funcao.corpo)?;
             self.linha("");
@@ -504,13 +522,8 @@ static void nebula_exibir_caractere(uint32_t valor) {
         self.linha("nebula_argc = argc;");
         self.linha("nebula_argv = argv;");
         self.linha("nebula_inicializar_globais();");
-        if let Some(principal) = self.programa.funcoes.iter().find(|f| f.nome == "principal") {
-            if matches!(principal.retorno, TipoIr::Vazio) {
-                self.linha("nb_principal();");
-                self.linha("return 0;");
-            } else {
-                self.linha("return (int)nb_principal();");
-            }
+        if self.programa.funcoes.iter().any(|f| f.nome == "principal") {
+            self.linha("nb_principal();");
         } else {
             self.linha("fputs(\"Nebula: funcao principal nao encontrada.\\n\", stderr);");
             self.linha("return 2;");
@@ -523,10 +536,13 @@ static void nebula_exibir_caractere(uint32_t valor) {
 }
 
 pub fn gerar_c(programa: &ProgramaIr) -> Result<String, ErroBackend> {
-    super::validacao::validar(programa).map_err(|erros| ErroBackend {
-        codigo: "CGN008",
-        mensagem: erros.into_iter().map(|erro| erro.mensagem).collect::<Vec<_>>().join("\n"),
-    })?;
+    let erros = super::validacao::validar(programa);
+    if !erros.is_empty() {
+        return Err(ErroBackend {
+            codigo: "CGN008",
+            mensagem: erros.into_iter().map(|erro| erro.mensagem).collect::<Vec<_>>().join("\n"),
+        });
+    }
     Gerador::novo(programa).gerar()
 }
 
