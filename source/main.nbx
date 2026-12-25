@@ -17,6 +17,10 @@ importar sistema(exibir_linha);
 importar lib(ResultadoCompilacao);
 importar lib(compilar_arquivo);
 importar lib(executar_arquivo);
+importar codegen_ir(ProgramaIr);
+importar codegen(codegen_baixar_programa);
+importar codegen_backend_c(ResultadoBackendC);
+importar codegen_backend_c(backend_c_escrever);
 importar token(Token);
 importar token(tipo_token_texto);
 
@@ -31,6 +35,7 @@ funcao texto_ajuda() -> texto: {
         "  nebula parse <arquivo.nbx>\n" +
         "  nebula check <arquivo.nbx>\n" +
         "  nebula run <arquivo.nbx> [argumentos...]\n" +
+        "  nebula emit-c <arquivo.nbx> [-o arquivo.c]\n" +
         "  nebula --version | -V\n" +
         "  nebula --help | -h | help\n\n" +
         "Comandos:\n" +
@@ -38,6 +43,7 @@ funcao texto_ajuda() -> texto: {
         "  parse    Analisa e exibe a arvore sintatica do projeto.\n" +
         "  check    Carrega o projeto e executa a analise semantica.\n" +
         "  run      Executa o programa principal do projeto.\n" +
+        "  emit-c   Gera codigo C11 a partir da IR do projeto.\n" +
         "  help     Exibe esta ajuda.";
 };
 
@@ -64,6 +70,9 @@ funcao executar() -> ResultadoExecucao: {
         };
         caso "run": {
             retornar comando_run(argumentos);
+        };
+        caso "emit-c": {
+            retornar comando_emitir_c(argumentos);
         };
         caso "--version": {
             retornar comando_versao(argumentos);
@@ -169,6 +178,37 @@ funcao comando_check(argumentos: lista_texto) -> ResultadoExecucao: {
         quantidade + " arquivo(s)."
     );
 
+    retornar resultado_execucao_sucesso();
+};
+
+funcao comando_emitir_c(argumentos: lista_texto) -> ResultadoExecucao: {
+    var total: u64 = tamanho_lista(argumentos);
+    se (total < 2): {
+        retornar resultado_execucao_erro("Uso: nebula emit-c <arquivo.nbx> [-o arquivo.c]");
+    };
+
+    var caminho: texto = argumentos[1];
+    var destino: texto = caminho + ".c";
+    se (total == 4 e argumentos[2] == "-o"): {
+        destino = argumentos[3];
+    } senao: {
+        se (total != 2): {
+            retornar resultado_execucao_erro("Uso: nebula emit-c <arquivo.nbx> [-o arquivo.c]");
+        };
+    };
+
+    var compilacao: ResultadoCompilacao = compilar_arquivo(caminho);
+    se (nao compilacao.ok): {
+        retornar resultado_execucao_erro(compilacao.mensagem);
+    };
+
+    var programa: ProgramaIr = codegen_baixar_programa(compilacao.programa);
+    var resultado: ResultadoBackendC = backend_c_escrever(programa, destino);
+    se (nao resultado.ok): {
+        retornar resultado_execucao_erro(resultado.mensagem);
+    };
+
+    exibir_linha("Codigo C11 gerado: " + destino);
     retornar resultado_execucao_sucesso();
 };
 
