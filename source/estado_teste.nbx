@@ -1,0 +1,9 @@
+global variavel contador: u64 = 0;
+
+publico funcao incrementar() -> vazio: {
+    contador = contador + 1;
+};
+
+publico funcao obter() -> u64: {
+    retornar contador;
+};
