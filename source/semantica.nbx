@@ -401,9 +401,10 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
     };
     se (expressao.tipo == TipoExpressao.AcessoIndice): {
         var objeto: Tipo = semantica_tipo_expressao(expressao.filhos[0]);
-        var indice: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+        var expressao_indice: Expressao = expressao.filhos[1];
+        var indice: Tipo = semantica_tipo_expressao(expressao_indice);
         se (indice.classe != ClasseTipo.Inteiro): {
-            semantica_erro("SEM053", "O indice de uma lista deve ser inteiro.", expressao.filhos[1].intervalo);
+            semantica_erro("SEM053", "O indice de uma lista deve ser inteiro.", expressao_indice.intervalo);
         };
         se (objeto.classe != ClasseTipo.Lista ou semantica_tamanho_tipos(objeto.elementos) == 0): {
             semantica_erro("SEM054", "Acesso por indice exige uma lista.", expressao.intervalo);
@@ -482,7 +483,9 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             semantica_erro("SEM061", "Operacao aritmetica exige operandos numericos compativeis.", expressao.intervalo);
             retornar tipo_simples(ClasseTipo.Vazio);
         };
-        se (nao semantica_tipo_igual(esquerda, direita) e expressao.filhos[0].tipo != TipoExpressao.Literal e expressao.filhos[1].tipo != TipoExpressao.Literal): {
+        var expressao_esquerda: Expressao = expressao.filhos[0];
+        var expressao_direita: Expressao = expressao.filhos[1];
+        se (nao semantica_tipo_igual(esquerda, direita) e expressao_esquerda.tipo != TipoExpressao.Literal e expressao_direita.tipo != TipoExpressao.Literal): {
             semantica_erro("SEM062", "Operacao aritmetica entre tipos numericos incompativeis.", expressao.intervalo);
         };
         retornar esquerda;
