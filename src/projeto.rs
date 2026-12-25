@@ -39,7 +39,7 @@ struct Carregador {
     carregados: HashMap<PathBuf, Modulo>,
     em_carregamento: Vec<PathBuf>,
     arquivos: Vec<PathBuf>,
-    nomes: HashSet<String>,
+    nomes: HashMap<String, PathBuf>,
 }
 
 impl Projeto {
@@ -114,11 +114,19 @@ impl Carregador {
                 caminho: Some(caminho),
             });
         }
-        if !self.nomes.insert(importacao.biblioteca.clone()) {
-            // O mesmo nome pode ser importado repetidamente quando aponta ao mesmo arquivo.
-            if self.carregados.contains_key(&caminho) {
-                return Ok(self.carregados[&caminho].clone());
+        if let Some(caminho_existente) = self.nomes.get(&importacao.biblioteca) {
+            if caminho_existente != &caminho {
+                return Err(ErroProjeto {
+                    mensagem: format!(
+                        "O nome de modulo '{}' resolve para mais de um arquivo no mesmo projeto.",
+                        importacao.biblioteca
+                    ),
+                    caminho: Some(caminho),
+                });
             }
+        } else {
+            self.nomes
+                .insert(importacao.biblioteca.clone(), caminho.clone());
         }
 
         self.em_carregamento.push(caminho.clone());
