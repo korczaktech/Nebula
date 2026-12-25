@@ -1,0 +1,5 @@
+importar compartilhado(valor);
+
+publico funcao iniciar(): {
+    retornar;
+};
