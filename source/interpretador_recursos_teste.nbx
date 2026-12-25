@@ -24,6 +24,8 @@ funcao principal(): {
         "se (fatorial(5) == 120 e valor_com_sombra() == 7 e dobrar(4) == 8): { exibir(\"INTERPRETADOR_FUNCOES_ESCOPO_IMPORT_OK\"); } senao: { exibir(\"INTERPRETADOR_FUNCOES_ESCOPO_IMPORT_FALHOU\"); }\n" +
         "variavel argumentos: lista_texto = argumentos_cli();\n" +
         "se (argumentos[0] == \"alpha\" e argumentos[1] == \"beta\"): { exibir(\"INTERPRETADOR_ARGUMENTOS_CLI_OK\"); } senao: { exibir(\"INTERPRETADOR_ARGUMENTOS_CLI_FALHOU\"); }\n" +
+        "variavel caracteres: lista_car = caracteres_texto(\"ação\");\n" +
+        "se (caracteres[1] == 'ç' e eh_alfabetico(caracteres[1]) e tamanho_bytes_car(caracteres[1]) == 2 e car_para_texto(caracteres[1]) == \"ç\" e juntar_caracteres(caracteres) == \"ação\" e eh_espaco(' ') e eh_digito_ascii('7') e 'a' < 'b'): { exibir(\"INTERPRETADOR_CARACTERE_UNICODE_OK\"); } senao: { exibir(\"INTERPRETADOR_CARACTERE_UNICODE_FALHOU\"); }\n" +
         "};";
     se (nao parser_validar(codigo)): {
         exibir("PARSER_RECURSOS_INTERPRETADOR_FALHOU");
