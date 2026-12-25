@@ -116,6 +116,18 @@ funcao codegen_resolver_nome(nome: texto) -> texto: {
     retornar codegen_simbolos_resolver_nome(codegen_tabela_atual, nome, codegen_prefixo_atual);
 };
 
+funcao codegen_enum_contem_variante(nome_enum: texto, variante: texto) -> booleano: {
+    var nome_qualificado: texto = codegen_resolver_nome(nome_enum);
+    para (enumeracao_atual em codegen_tabela_atual.enumeracoes): {
+        se (enumeracao_atual.nome == nome_qualificado): {
+            para (variante_atual em enumeracao_atual.variantes): {
+                se (variante_atual == variante): { retornar verdadeiro; };
+            };
+        };
+    };
+    retornar falso;
+};
+
 funcao codegen_tamanho_tipos(valores: lista_Tipo) -> u64: {
     var total: u64 = 0;
     para (valor em valores): { total = total + 1; };
@@ -263,6 +275,16 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
             retornar tipo_ir_desconhecido();
         };
         caso TipoExpressao.AcessoMembro: {
+            se (expressao.filhos[0].tipo == TipoExpressao.Identificador e
+                codegen_enum_contem_variante(expressao.filhos[0].nome, expressao.nome)): {
+                retornar TipoIr(
+                    classe = ClasseTipoIr.Nomeado,
+                    sinalizado = falso,
+                    largura = 0,
+                    nome = codegen_resolver_nome(expressao.filhos[0].nome),
+                    elementos = []
+                );
+            };
             var tipo_objeto: TipoIr = codegen_tipo_expressao_ir(expressao.filhos[0]);
             se (tipo_objeto.classe == ClasseTipoIr.Nomeado): {
                 var campo: ResultadoBuscaTipoIr = codegen_simbolos_buscar_campo(

@@ -110,4 +110,27 @@ funcao principal(): {
     senao: {
         exibir("CODEGEN_REFERENCIAS_FALHOU");
     };
+    var ast_enumeracao: Programa = parser_analisar(
+        "sinonimo Estado: { Ativo, Inativo, }; funcao principal(): { variavel estado: Estado = Estado.Ativo; exibir(estado); };"
+    );
+    var programa_enumeracao: ProgramaIr = codegen_baixar_programa(ast_enumeracao);
+    var enumeracao_ok: booleano = falso;
+    para (funcao_atual em programa_enumeracao.funcoes): {
+        se (funcao_atual.nome == "principal"): {
+            para (instrucao_atual em funcao_atual.corpo.instrucoes): {
+                se (instrucao_atual.tipo == TipoInstrucaoIr.DeclaracaoLocal e
+                    instrucao_atual.valor.tipo_valor.classe == ClasseTipoIr.Nomeado e
+                    instrucao_atual.valor.tipo_valor.nome == "Estado"): {
+                    enumeracao_ok = verdadeiro;
+                };
+            };
+        };
+    };
+    se (enumeracao_ok): {
+        exibir("CODEGEN_ENUMERACAO_OK");
+    };
+    senao: {
+        exibir("CODEGEN_ENUMERACAO_FALHOU");
+    };
+
 };

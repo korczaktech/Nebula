@@ -220,6 +220,9 @@ publico funcao codegen_simbolos_resolver_nome(tabela: TabelaSimbolosIr, nome: te
     para (estrutura_atual em tabela.estruturas): {
         se (estrutura_atual.nome == nome): { retornar nome; };
     };
+    para (enumeracao_atual em tabela.enumeracoes): {
+        se (enumeracao_atual.nome == nome): { retornar nome; };
+    };
     retornar codegen_nome_qualificado(prefixo, nome);
 };
 
