@@ -78,6 +78,14 @@ global variavel projeto_arquivos: lista_texto = [];
 global variavel projeto_total_modulos_carregados: u64 = 0;
 global variavel projeto_total_modulos_em_carga: u64 = 0;
 
+publico funcao projeto_limite_modulos_disponivel(carregados: u64, em_carga: u64) -> booleano: {
+    retornar carregados + em_carga < 512;
+};
+
+publico funcao projeto_limite_profundidade_disponivel(em_carga: u64) -> booleano: {
+    retornar em_carga < 200;
+};
+
 funcao projeto_lista_contem(valores: lista_texto, procurado: texto) -> booleano: {
     para (valor_atual em valores): {
         se (valor_atual == procurado): { retornar verdadeiro; };
@@ -211,12 +219,12 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
         projeto_caminhos_nomes = projeto_caminhos_nomes + [caminho];
     };
 
-    se (projeto_total_modulos_em_carga >= 200): {
+    se (nao projeto_limite_profundidade_disponivel(projeto_total_modulos_em_carga)): {
         projeto_erro_atual = "Limite de profundidade de 200 modulos por projeto excedido.";
         retornar projeto_modulo_vazio();
     };
 
-    se (projeto_total_modulos_carregados + projeto_total_modulos_em_carga >= 512): {
+    se (nao projeto_limite_modulos_disponivel(projeto_total_modulos_carregados, projeto_total_modulos_em_carga)): {
         projeto_erro_atual = "Limite de 512 modulos por projeto excedido.";
         retornar projeto_modulo_vazio();
     };
