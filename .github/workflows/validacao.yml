@@ -50,6 +50,9 @@ jobs:
       - name: Validar semantica escrita em Nebula
         run: cargo run -- check source/semantica.nbx
 
+      - name: Validar carregador de projeto escrito em Nebula
+        run: cargo run -- check source/projeto.nbx
+
       - name: Verificar estado global entre funcoes Nebula
         run: |
           saida="$(cargo run -- run source/estado_teste_main.nbx)"
