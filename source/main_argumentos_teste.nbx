@@ -7,5 +7,5 @@ funcao principal(): {
     };
     senao: {
         exibir("MAIN_ARGUMENTOS_ENCAMINHADOS_FALHOU");
-    }
+    };
 };
