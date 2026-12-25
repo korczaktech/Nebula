@@ -23,7 +23,7 @@ Os nomes em maiúsculas, como `IDENTIFICADOR`, representam classes de tokens rec
 
 ### 2.1 Caracteres e espaços
 
-A origem do arquivo é interpretada como texto Unicode UTF-8. Espaços, tabulações (`\t`) e quebras de linha (`\n`, `\r\n`) separam tokens, mas não encerram instruções. O encerramento de instruções simples e declarações de bloco que exigem terminador é sempre o token `;`.
+A origem do arquivo é interpretada como texto Unicode UTF-8. Espaços, tabulações (`\t`) e quebras de linha (`\n`, `\r\n`, `\r`) separam tokens, mas não encerram instruções. O encerramento de instruções simples e declarações de bloco que exigem terminador é sempre o token `;`.
 
 Identificadores aceitam letras Unicode, números depois do primeiro caractere e sublinhado. O primeiro caractere deve ser uma letra ou sublinhado. São aceitos os estilos camelCase, PascalCase e snake_case.
 
@@ -185,14 +185,14 @@ importar bibliotecaTexto(converter);
 
 ```ebnf
 DECLARACAO_ESTRUTURA = [VISIBILIDADE], "estrutura", IDENTIFICADOR, ":", "{",
-                       CAMPO, { ",", CAMPO }, ["," | ";"], "}" ;
+                       CAMPO, { ",", CAMPO }, ";", "}" ;
 CAMPO                = IDENTIFICADOR, ":", TIPO ;
 
 DECLARACAO_ENUM      = DECLARACAO_ENUM_SINONIMO | DECLARACAO_ENUM_SIN ;
 DECLARACAO_ENUM_SINONIMO = [VISIBILIDADE], "sinonimo", IDENTIFICADOR, ":",
-                           "{", IDENTIFICADOR, { ",", IDENTIFICADOR }, [","], "}" ;
+                           "{", IDENTIFICADOR, { ",", IDENTIFICADOR }, ",", "}" ;
 DECLARACAO_ENUM_SIN   = [VISIBILIDADE], "sin", IDENTIFICADOR, ":",
-                        "{", IDENTIFICADOR, { ",", IDENTIFICADOR }, [","], "}", ";" ;
+                        "{", IDENTIFICADOR, { ",", IDENTIFICADOR }, "}", ";" ;
 ```
 
 Exemplos:
@@ -217,7 +217,7 @@ publico sin Situacao: {
 ```
 
 - **Terminador de `estrutura`:** encerra-se exclusivamente com `}` (sem `;` após a chave de fechamento), conforme o caderno normativo.
-- **Separadores de campos:** campos consecutivos devem ser separados obrigatoriamente por `,`; após o último campo, é aceito `,`, `;` ou nenhum separador antes de `}`.
+- **Separadores de campos:** campos consecutivos devem ser separados por `,` e o último campo deve terminar obrigatoriamente com `;` antes de `}`.
 - **Terminadores de enumeração:** a forma `sinonimo` encerra-se somente com `}`; a forma abreviada `sin` encerra-se com `};`. Não são terminadores intercambiáveis.
 - O tipo declarado pode ser usado como tipo de variável e seus valores podem ser acessados com ponto (`Estado.Ativo`).
 
