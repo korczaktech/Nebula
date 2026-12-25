@@ -608,7 +608,10 @@ mod testes {
             "u64"
         );
         assert_eq!(Tipo::decimal(LarguraDecimal::Bits64).to_string(), "d64");
-        assert_eq!(Tipo::lista(TipoElementoLista::Texto).to_string(), "lista_texto");
+        assert_eq!(
+            Tipo::lista(TipoElementoLista::Texto).to_string(),
+            "lista_texto"
+        );
         assert_eq!(Tipo::nomeado("Pessoa").to_string(), "Pessoa");
     }
 
