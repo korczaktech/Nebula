@@ -19,6 +19,7 @@ importar lib(compilar_arquivo);
 importar lib(executar_arquivo);
 importar codegen_ir(ProgramaIr);
 importar codegen(codegen_baixar_programa);
+importar codegen_otimizacao(codegen_otimizar_programa);
 importar codegen_backend_c(ResultadoBackendC);
 importar codegen_backend_c(backend_c_escrever);
 importar token(Token);
@@ -203,7 +204,8 @@ funcao comando_emitir_c(argumentos: lista_texto) -> ResultadoExecucao: {
     };
 
     var programa: ProgramaIr = codegen_baixar_programa(compilacao.programa);
-    var resultado: ResultadoBackendC = backend_c_escrever(programa, destino);
+    var programa_otimizado: ProgramaIr = codegen_otimizar_programa(programa);
+    var resultado: ResultadoBackendC = backend_c_escrever(programa_otimizado, destino);
     se (nao resultado.ok): {
         retornar resultado_execucao_erro(resultado.mensagem);
     };
