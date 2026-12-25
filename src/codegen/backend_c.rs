@@ -104,8 +104,8 @@ impl<'a> Gerador<'a> {
                 '\n' => saida.push_str("\\n"),
                 '\r' => saida.push_str("\\r"),
                 '\t' => saida.push_str("\\t"),
-                '\0' => saida.push_str("\\0"),
-                c if c.is_control() => { let _ = write!(saida, "\\x{:02x}", c as u32); }
+                '\0' => saida.push_str("\\000"),
+                c if c.is_control() => { let _ = write!(saida, "\\{:03o}", c as u32); },
                 c => saida.push(c),
             }
         }
@@ -579,13 +579,16 @@ static void nebula_exibir_caractere(uint32_t valor) {
         self.linha("nebula_argc = argc;");
         self.linha("nebula_argv = argv;");
         self.linha("nebula_inicializar_globais();");
-        if self.programa.funcoes.iter().any(|f| f.nome == "principal") {
-            self.linha("nb_principal();");
-        } else {
-            self.linha("fputs(\"Nebula: funcao principal nao encontrada.\\n\", stderr);");
-            self.linha("return 2;");
+        match principal.retorno {
+            TipoIr::Vazio => {
+                self.linha("nb_principal();");
+                self.linha("return 0;");
+            }
+            TipoIr::Booleano | TipoIr::Inteiro { .. } => {
+                self.linha("return (int)nb_principal();");
+            }
+            _ => unreachable!("tipo de retorno principal validado antes da emissao"),
         }
-        self.linha("return 0;");
         self.nivel -= 1;
         self.linha("}");
         Ok(self.saida)
@@ -769,6 +772,40 @@ mod testes {
         assert!(saida.status.success());
         assert_eq!(String::from_utf8_lossy(&saida.stdout), "6\ná\n");
         fs::remove_dir_all(diretorio).unwrap();
+    }
+
+    #[test]
+    fn preserva_codigo_de_saida_da_funcao_principal_inteira() {
+        if Command::new(std::env::var_os("CC").unwrap_or_else(|| "cc".into())).arg("--version").output().is_err() {
+            return;
+        }
+        let ir = programa("funcao principal() -> i32: { retornar 7; };");
+        let diretorio = diretorio_temporario();
+        let executavel = diretorio.join("codigo_saida");
+        compilar(&ir, &executavel).unwrap();
+        let saida = Command::new(&executavel).status().unwrap();
+        assert_eq!(saida.code(), Some(7));
+        fs::remove_dir_all(diretorio).unwrap();
+    }
+
+    #[test]
+    fn preserva_codigo_de_saida_da_funcao_principal_booleana() {
+        if Command::new(std::env::var_os("CC").unwrap_or_else(|| "cc".into())).arg("--version").output().is_err() {
+            return;
+        }
+        let ir = programa("funcao principal() -> booleano: { retornar verdadeiro; };");
+        let diretorio = diretorio_temporario();
+        let executavel = diretorio.join("codigo_saida_booleano");
+        compilar(&ir, &executavel).unwrap();
+        let saida = Command::new(&executavel).status().unwrap();
+        assert_eq!(saida.code(), Some(1));
+        fs::remove_dir_all(diretorio).unwrap();
+    }
+
+    #[test]
+    fn escapa_controles_sem_ambiguidades_de_sequencia_hexadecimal() {
+        assert_eq!(Gerador::literal_texto("\u{0001}a"), "\"\\001a\"");
+        assert_eq!(Gerador::literal_texto("\0"), "\"\\000\"");
     }
 
     #[test]
