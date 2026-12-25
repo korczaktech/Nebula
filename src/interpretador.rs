@@ -1,0 +1,494 @@
+//! Interpretador de bootstrap da linguagem Nebula (V0).
+
+use crate::ast::*;
+use crate::semantica;
+use std::collections::HashMap;
+use std::fmt;
+use std::fs;
+use std::io::{self, Write};
+
+const LIMITE_PASSOS: usize = 1_000_000;
+const LIMITE_RECURSAO: usize = 256;
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Valor {
+    Inteiro(i128),
+    Decimal(f64),
+    Booleano(bool),
+    Caractere(char),
+    Texto(String),
+    Lista(Vec<Valor>),
+    Estrutura { tipo: String, campos: HashMap<String, Valor> },
+    Enumeracao { tipo: String, variante: String },
+    Nulo,
+    Vazio,
+}
+
+impl fmt::Display for Valor {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Inteiro(v) => write!(f, "{v}"),
+            Self::Decimal(v) => write!(f, "{v}"),
+            Self::Booleano(v) => write!(f, "{}", if *v { "verdadeiro" } else { "falso" }),
+            Self::Caractere(v) => write!(f, "{v}"),
+            Self::Texto(v) => f.write_str(v),
+            Self::Lista(v) => {
+                let itens = v.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ");
+                write!(f, "[{itens}]")
+            }
+            Self::Estrutura { tipo, campos } => {
+                let mut nomes = campos.keys().cloned().collect::<Vec<_>>();
+                nomes.sort();
+                let itens = nomes.iter().map(|n| format!("{n} = {}", campos[n])).collect::<Vec<_>>().join(", ");
+                write!(f, "{tipo}({itens})")
+            }
+            Self::Enumeracao { tipo, variante } => write!(f, "{tipo}.{variante}"),
+            Self::Nulo => f.write_str("nulo"),
+            Self::Vazio => f.write_str(""),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ErroExecucao {
+    pub mensagem: String,
+    pub intervalo: Intervalo,
+}
+
+impl fmt::Display for ErroExecucao {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} na linha {}, coluna {}", self.mensagem, self.intervalo.inicio.linha, self.intervalo.inicio.coluna)
+    }
+}
+impl std::error::Error for ErroExecucao {}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ResultadoExecucao {
+    pub valor: Valor,
+    pub saida: String,
+}
+
+#[derive(Clone)]
+struct FuncaoRegistrada {
+    funcao: Funcao,
+    modulo: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Fluxo {
+    Normal,
+    Retorno,
+    Parar,
+    Continuar,
+}
+
+pub struct Interpretador {
+    escopos: Vec<HashMap<String, Valor>>,
+    constantes: Vec<HashMap<String, bool>>,
+    funcoes: HashMap<String, FuncaoRegistrada>,
+    estruturas: HashMap<String, Vec<String>>,
+    enumeracoes: HashMap<String, Vec<String>>,
+    argumentos: Vec<String>,
+    saida: String,
+    passos: usize,
+    profundidade: usize,
+    retorno: Valor,
+}
+
+impl Interpretador {
+    pub fn novo(argumentos: Vec<String>) -> Self {
+        Self {
+            escopos: vec![HashMap::new()],
+            constantes: vec![HashMap::new()],
+            funcoes: HashMap::new(),
+            estruturas: HashMap::new(),
+            enumeracoes: HashMap::new(),
+            argumentos,
+            saida: String::new(),
+            passos: 0,
+            profundidade: 0,
+            retorno: Valor::Vazio,
+        }
+    }
+
+    pub fn executar(programa: &Programa, argumentos: Vec<String>) -> Result<ResultadoExecucao, ErroExecucao> {
+        let semantica = semantica::analisar(programa);
+        if !semantica.valido() {
+            let mensagens = semantica.erros.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n");
+            return Err(ErroExecucao { mensagem: format!("Programa reprovado na análise semântica:\n{mensagens}"), intervalo: programa.intervalo });
+        }
+        let mut interpretador = Self::novo(argumentos);
+        interpretador.registrar_itens(&programa.itens, None);
+        let itens = interpretador.itens_executaveis(&programa.itens);
+        for item in itens {
+            match interpretador.executar_item(item)? {
+                Fluxo::Normal => {}
+                _ => return Err(interpretador.erro("Fluxo de controle invalido no escopo global.", programa.intervalo)),
+            }
+        }
+        Ok(ResultadoExecucao { valor: interpretador.retorno, saida: interpretador.saida })
+    }
+
+    fn erro(&self, mensagem: impl Into<String>, intervalo: Intervalo) -> ErroExecucao {
+        ErroExecucao { mensagem: mensagem.into(), intervalo }
+    }
+
+    fn registrar_itens(&mut self, itens: &[Item], modulo: Option<&str>) {
+        for item in itens {
+            let Item::Declaracao(declaracao) = item else { continue };
+            match declaracao {
+                Declaracao::Funcao(funcao) => {
+                    let nome = modulo.map(|m| format!("{m}.{}", funcao.nome)).unwrap_or_else(|| funcao.nome.clone());
+                    self.funcoes.insert(nome, FuncaoRegistrada { funcao: funcao.clone(), modulo: modulo.map(str::to_string) });
+                }
+                Declaracao::Estrutura(estrutura) => {
+                    self.estruturas.insert(estrutura.nome.clone(), estrutura.campos.iter().map(|c| c.nome.clone()).collect());
+                }
+                Declaracao::Enumeracao(enumeracao) => {
+                    self.enumeracoes.insert(enumeracao.nome.clone(), enumeracao.variantes.iter().map(|v| v.nome.clone()).collect());
+                }
+                Declaracao::Modulo(m) => self.registrar_itens(&m.itens, Some(&m.nome)),
+                _ => {}
+            }
+        }
+    }
+
+    fn itens_executaveis<'a>(&self, itens: &'a [Item]) -> Vec<&'a Item> {
+        itens.iter().filter(|item| matches!(item, Item::Instrucao(_) | Item::Declaracao(Declaracao::Variavel(_)) | Item::Declaracao(Declaracao::Constante(_)) | Item::Declaracao(Declaracao::Modulo(_)))).collect()
+    }
+
+    fn executar_item(&mut self, item: &Item) -> Result<Fluxo, ErroExecucao> {
+        match item {
+            Item::Instrucao(i) => self.executar_instrucao(i),
+            Item::Declaracao(d) => self.executar_declaracao(d),
+        }
+    }
+
+    fn executar_declaracao(&mut self, declaracao: &Declaracao) -> Result<Fluxo, ErroExecucao> {
+        match declaracao {
+            Declaracao::Variavel(v) => {
+                let valor = self.avaliar(&v.inicializador)?;
+                self.declarar(v.nome.clone(), valor, false, v.intervalo)?;
+            }
+            Declaracao::Constante(c) => {
+                let valor = self.avaliar(&c.valor)?;
+                self.declarar(c.nome.clone(), valor, true, c.intervalo)?;
+            }
+            Declaracao::Modulo(m) => {
+                let mut exportados = Vec::new();
+                for item in &m.itens {
+                    if let Item::Instrucao(_) = item { exportados.push(item); }
+                    if let Item::Declaracao(Declaracao::Variavel(_) | Declaracao::Constante(_)) = item { exportados.push(item); }
+                }
+                self.abrir_escopo();
+                for item in exportados { let _ = self.executar_item(item)?; }
+                self.fechar_escopo();
+            }
+            Declaracao::Importacao(i) => return Err(self.erro(format!("Importacao '{}({})' nao possui provedor de runtime no V0.", i.biblioteca, i.recurso), i.intervalo)),
+            _ => {}
+        }
+        Ok(Fluxo::Normal)
+    }
+
+    fn executar_instrucao(&mut self, instrucao: &Instrucao) -> Result<Fluxo, ErroExecucao> {
+        self.passo(instrucao.intervalo())?;
+        match instrucao {
+            Instrucao::Declaracao(d) => self.executar_declaracao(d),
+            Instrucao::Atribuicao(a) => {
+                let valor = self.avaliar(&a.valor)?;
+                self.atribuir(&a.alvo, valor, a.intervalo)?;
+            }
+            Instrucao::Retorno(r) => {
+                self.retorno = if let Some(v) = &r.valor { self.avaliar(v)? } else { Valor::Vazio };
+                return Ok(Fluxo::Retorno);
+            }
+            Instrucao::Exibicao(e) => {
+                let valor = self.avaliar(&e.valor)?;
+                self.saida.push_str(&valor.to_string());
+                self.saida.push('\n');
+                print!("{valor}\n");
+                io::stdout().flush().map_err(|e| self.erro(format!("Falha ao escrever saida: {e}"), e_intervalo(e.to_string().len())))?;
+            }
+            Instrucao::EscritaArquivo(e) => {
+                let caminho = self.avaliar(&e.caminho)?;
+                let conteudo = self.avaliar(&e.conteudo)?;
+                let caminho = self.como_texto(caminho, e.intervalo)?;
+                fs::write(&caminho, conteudo.to_string()).map_err(|erro| self.erro(format!("Falha ao escrever '{caminho}': {erro}"), e.intervalo))?;
+            }
+            Instrucao::Condicional(c) => {
+                if self.como_booleano(self.avaliar(&c.condicao)?, c.intervalo)? {
+                    return self.executar_bloco(&c.corpo);
+                } else if let Some(alternativa) = &c.alternativa {
+                    return self.executar_bloco(alternativa);
+                }
+            }
+            Instrucao::Enquanto(l) => {
+                let mut iteracoes = 0usize;
+                while self.como_booleano(self.avaliar(&l.condicao)?, l.intervalo)? {
+                    iteracoes += 1;
+                    if iteracoes > LIMITE_PASSOS { return Err(self.erro("Limite de iteracoes do laco excedido.", l.intervalo)); }
+                    match self.executar_bloco(&l.corpo)? {
+                        Fluxo::Normal | Fluxo::Continuar => {}
+                        Fluxo::Parar => break,
+                        fluxo @ Fluxo::Retorno => return Ok(fluxo),
+                    }
+                }
+            }
+            Instrucao::Para(l) => {
+                let iteravel = self.avaliar(&l.iteravel)?;
+                let itens = match iteravel {
+                    Valor::Lista(v) => v,
+                    Valor::Texto(v) => v.chars().map(Valor::Caractere).collect(),
+                    _ => return Err(self.erro("A expressao de 'para' precisa ser uma lista ou texto.", l.intervalo)),
+                };
+                for item in itens {
+                    self.abrir_escopo();
+                    self.declarar(l.variavel.clone(), item, false, l.intervalo)?;
+                    let fluxo = self.executar_bloco(&l.corpo)?;
+                    self.fechar_escopo();
+                    match fluxo { Fluxo::Normal | Fluxo::Continuar => {}, Fluxo::Parar => break, Fluxo::Retorno => return Ok(Fluxo::Retorno) }
+                }
+            }
+            Instrucao::Combinar(c) => {
+                let alvo = self.avaliar(&c.valor)?;
+                let mut executado = false;
+                for caso in &c.casos {
+                    let valor = self.avaliar(&caso.valor)?;
+                    if valor == alvo {
+                        executado = true;
+                        return self.executar_bloco(&caso.corpo);
+                    }
+                }
+                if !executado { if let Some(padrao) = &c.padrao { return self.executar_bloco(padrao); } }
+            }
+            Instrucao::Parar(_) => return Ok(Fluxo::Parar),
+            Instrucao::Continuar(_) => return Ok(Fluxo::Continuar),
+            Instrucao::Bloco(b) => return self.executar_bloco(b),
+            Instrucao::Expressao(e) => { let _ = self.avaliar(e)?; }
+        }
+        Ok(Fluxo::Normal)
+    }
+
+    fn executar_bloco(&mut self, bloco: &Bloco) -> Result<Fluxo, ErroExecucao> {
+        self.abrir_escopo();
+        for instrucao in &bloco.instrucoes {
+            let fluxo = self.executar_instrucao(instrucao)?;
+            if fluxo != Fluxo::Normal { self.fechar_escopo(); return Ok(fluxo); }
+        }
+        self.fechar_escopo();
+        Ok(Fluxo::Normal)
+    }
+
+    fn avaliar(&mut self, expressao: &Expressao) -> Result<Valor, ErroExecucao> {
+        self.passo(expressao.intervalo)?;
+        match &expressao.tipo {
+            ExpressaoTipo::Literal(l) => Ok(match l {
+                Literal::Inteiro(v) => Valor::Inteiro(*v),
+                Literal::Decimal(v) => Valor::Decimal(*v),
+                Literal::Texto(v) => Valor::Texto(v.clone()),
+                Literal::Caractere(v) => Valor::Caractere(*v),
+                Literal::Booleano(v) => Valor::Booleano(*v),
+                Literal::Nulo => Valor::Nulo,
+            }),
+            ExpressaoTipo::Identificador(nome) => self.buscar(nome).cloned().ok_or_else(|| self.erro(format!("Identificador '{nome}' nao encontrado em runtime."), expressao.intervalo)),
+            ExpressaoTipo::Unaria { operador, operando } => {
+                let valor = self.avaliar(operando)?;
+                match (operador, valor) {
+                    (OperadorUnario::Nao, Valor::Booleano(v)) => Ok(Valor::Booleano(!v)),
+                    (OperadorUnario::Negativo, Valor::Inteiro(v)) => v.checked_neg().map(Valor::Inteiro).ok_or_else(|| self.erro("Overflow em negacao inteira.", expressao.intervalo)),
+                    (OperadorUnario::Negativo, Valor::Decimal(v)) => Ok(Valor::Decimal(-v)),
+                    (OperadorUnario::Positivo, v @ (Valor::Inteiro(_) | Valor::Decimal(_))) => Ok(v),
+                    _ => Err(self.erro("Operador unario aplicado a tipo invalido.", expressao.intervalo)),
+                }
+            }
+            ExpressaoTipo::Binaria { esquerda, operador, direita } => {
+                let a = self.avaliar(esquerda)?;
+                if *operador == OperadorBinario::E && a == Valor::Booleano(false) { return Ok(Valor::Booleano(false)); }
+                if *operador == OperadorBinario::Ou && a == Valor::Booleano(true) { return Ok(Valor::Booleano(true)); }
+                let b = self.avaliar(direita)?;
+                self.operar(a, *operador, b, expressao.intervalo)
+            }
+            ExpressaoTipo::Chamada { chamada, argumentos } => {
+                let nome = self.nome_chamada(chamada)?;
+                let mut valores = Vec::new();
+                for argumento in argumentos { valores.push(self.avaliar(argumento)?); }
+                self.chamar(&nome, valores, expressao.intervalo)
+            }
+            ExpressaoTipo::AcessoMembro { objeto, membro } => {
+                if let ExpressaoTipo::Identificador(tipo) = &objeto.tipo {
+                    if self.enumeracoes.get(tipo).is_some_and(|v| v.contains(membro)) {
+                        return Ok(Valor::Enumeracao { tipo: tipo.clone(), variante: membro.clone() });
+                    }
+                }
+                match self.avaliar(objeto)? {
+                    Valor::Estrutura { campos, .. } => campos.get(membro).cloned().ok_or_else(|| self.erro(format!("Campo '{membro}' inexistente."), expressao.intervalo)),
+                    Valor::Texto(texto) if membro == "tamanho" => Ok(Valor::Inteiro(texto.chars().count() as i128)),
+                    _ => Err(self.erro(format!("Acesso ao membro '{membro}' invalido."), expressao.intervalo)),
+                }
+            }
+            ExpressaoTipo::AcessoIndice { objeto, indice } => {
+                let objeto = self.avaliar(objeto)?;
+                let indice = self.como_indice(self.avaliar(indice)?, expressao.intervalo)?;
+                match objeto {
+                    Valor::Lista(v) => v.get(indice).cloned().ok_or_else(|| self.erro("Indice fora dos limites da lista.", expressao.intervalo)),
+                    Valor::Texto(v) => v.chars().nth(indice).map(Valor::Caractere).ok_or_else(|| self.erro("Indice fora dos limites do texto.", expressao.intervalo)),
+                    _ => Err(self.erro("Somente listas e textos aceitam indice.", expressao.intervalo)),
+                }
+            }
+            ExpressaoTipo::Lista(itens) => {
+                let mut valores = Vec::new();
+                for item in itens { valores.push(self.avaliar(item)?); }
+                Ok(Valor::Lista(valores))
+            }
+            ExpressaoTipo::ConstrutorEstrutura { nome, campos } => {
+                let mut valores = HashMap::new();
+                for campo in campos { valores.insert(campo.nome.clone(), self.avaliar(&campo.valor)?); }
+                Ok(Valor::Estrutura { tipo: nome.clone(), campos: valores })
+            }
+            ExpressaoTipo::LeituraArquivo { caminho } => {
+                let caminho = self.como_texto(self.avaliar(caminho)?, expressao.intervalo)?;
+                fs::read_to_string(&caminho).map(Valor::Texto).map_err(|e| self.erro(format!("Falha ao ler '{caminho}': {e}"), expressao.intervalo))
+            }
+            ExpressaoTipo::ArgumentosCli => Ok(Valor::Lista(self.argumentos.iter().cloned().map(Valor::Texto).collect())),
+            ExpressaoTipo::Agrupada(e) => self.avaliar(e),
+        }
+    }
+
+    fn operar(&self, a: Valor, op: OperadorBinario, b: Valor, intervalo: Intervalo) -> Result<Valor, ErroExecucao> {
+        use OperadorBinario::*;
+        let erro = || self.erro("Operandos incompativeis para o operador.", intervalo);
+        match (a, op, b) {
+            (Valor::Inteiro(a), Soma, Valor::Inteiro(b)) => a.checked_add(b).map(Valor::Inteiro).ok_or_else(|| self.erro("Overflow em soma.", intervalo)),
+            (Valor::Inteiro(a), Subtracao, Valor::Inteiro(b)) => a.checked_sub(b).map(Valor::Inteiro).ok_or_else(|| self.erro("Overflow em subtracao.", intervalo)),
+            (Valor::Inteiro(a), Multiplicacao, Valor::Inteiro(b)) => a.checked_mul(b).map(Valor::Inteiro).ok_or_else(|| self.erro("Overflow em multiplicacao.", intervalo)),
+            (Valor::Inteiro(_), Divisao, Valor::Inteiro(0)) | (Valor::Inteiro(_), Modulo, Valor::Inteiro(0)) => Err(self.erro("Divisao ou modulo por zero.", intervalo)),
+            (Valor::Inteiro(a), Divisao, Valor::Inteiro(b)) => a.checked_div(b).map(Valor::Inteiro).ok_or_else(|| self.erro("Overflow em divisao.", intervalo)),
+            (Valor::Inteiro(a), Modulo, Valor::Inteiro(b)) => a.checked_rem(b).map(Valor::Inteiro).ok_or_else(|| self.erro("Overflow em modulo.", intervalo)),
+            (Valor::Decimal(a), Soma, Valor::Decimal(b)) => Ok(Valor::Decimal(a + b)),
+            (Valor::Decimal(a), Subtracao, Valor::Decimal(b)) => Ok(Valor::Decimal(a - b)),
+            (Valor::Decimal(a), Multiplicacao, Valor::Decimal(b)) => Ok(Valor::Decimal(a * b)),
+            (Valor::Decimal(_), Divisao, Valor::Decimal(b)) if b == 0.0 => Err(self.erro("Divisao por zero.", intervalo)),
+            (Valor::Decimal(a), Divisao, Valor::Decimal(b)) => Ok(Valor::Decimal(a / b)),
+            (Valor::Texto(a), Soma, Valor::Texto(b)) => Ok(Valor::Texto(a + &b)),
+            (a, Igual, b) => Ok(Valor::Booleano(a == b)),
+            (a, Diferente, b) => Ok(Valor::Booleano(a != b)),
+            (Valor::Inteiro(a), Menor, Valor::Inteiro(b)) => Ok(Valor::Booleano(a < b)),
+            (Valor::Inteiro(a), Maior, Valor::Inteiro(b)) => Ok(Valor::Booleano(a > b)),
+            (Valor::Inteiro(a), MenorOuIgual, Valor::Inteiro(b)) => Ok(Valor::Booleano(a <= b)),
+            (Valor::Inteiro(a), MaiorOuIgual, Valor::Inteiro(b)) => Ok(Valor::Booleano(a >= b)),
+            (Valor::Decimal(a), Menor, Valor::Decimal(b)) => Ok(Valor::Booleano(a < b)),
+            (Valor::Decimal(a), Maior, Valor::Decimal(b)) => Ok(Valor::Booleano(a > b)),
+            (Valor::Decimal(a), MenorOuIgual, Valor::Decimal(b)) => Ok(Valor::Booleano(a <= b)),
+            (Valor::Decimal(a), MaiorOuIgual, Valor::Decimal(b)) => Ok(Valor::Booleano(a >= b)),
+            (Valor::Caractere(a), Menor, Valor::Caractere(b)) => Ok(Valor::Booleano(a < b)),
+            (Valor::Caractere(a), Maior, Valor::Caractere(b)) => Ok(Valor::Booleano(a > b)),
+            (Valor::Booleano(a), E, Valor::Booleano(b)) => Ok(Valor::Booleano(a && b)),
+            (Valor::Booleano(a), Ou, Valor::Booleano(b)) => Ok(Valor::Booleano(a || b)),
+            _ => Err(erro()),
+        }
+    }
+
+    fn chamar(&mut self, nome: &str, argumentos: Vec<Valor>, intervalo: Intervalo) -> Result<Valor, ErroExecucao> {
+        if nome == "argumentos_cli" { return Ok(Valor::Lista(self.argumentos.iter().cloned().map(Valor::Texto).collect())); }
+        if nome == "exibir" || nome == "mostrar" || nome == "escrever" || nome == "emitir" || nome == "saida" {
+            let valor = argumentos.first().cloned().unwrap_or(Valor::Vazio);
+            self.saida.push_str(&valor.to_string()); self.saida.push('\n'); println!("{valor}");
+            return Ok(Valor::Vazio);
+        }
+        let registrada = self.funcoes.get(nome).cloned().ok_or_else(|| self.erro(format!("Funcao '{nome}' nao encontrada."), intervalo))?;
+        if argumentos.len() != registrada.funcao.parametros.len() {
+            return Err(self.erro(format!("Funcao '{nome}' espera {} argumento(s), recebeu {}.", registrada.funcao.parametros.len(), argumentos.len()), intervalo));
+        }
+        if self.profundidade >= LIMITE_RECURSAO { return Err(self.erro("Limite de recursao excedido.", intervalo)); }
+        self.profundidade += 1;
+        self.abrir_escopo();
+        for (parametro, valor) in registrada.funcao.parametros.iter().zip(argumentos) {
+            self.declarar(parametro.nome.clone(), valor, false, parametro.intervalo)?;
+        }
+        let anterior = std::mem::replace(&mut self.retorno, Valor::Vazio);
+        let fluxo = self.executar_bloco(&registrada.funcao.corpo)?;
+        let resultado = std::mem::replace(&mut self.retorno, anterior);
+        self.fechar_escopo();
+        self.profundidade -= 1;
+        if fluxo == Fluxo::Parar || fluxo == Fluxo::Continuar { return Err(self.erro("Controle de laco escapou de uma funcao.", intervalo)); }
+        Ok(resultado)
+    }
+
+    fn nome_chamada(&self, expressao: &Expressao) -> Result<String, ErroExecucao> {
+        match &expressao.tipo {
+            ExpressaoTipo::Identificador(n) => Ok(n.clone()),
+            ExpressaoTipo::AcessoMembro { objeto, membro } => {
+                let prefixo = self.nome_chamada(objeto)?;
+                Ok(format!("{prefixo}.{membro}"))
+            }
+            _ => Err(self.erro("Alvo de chamada invalido.", expressao.intervalo)),
+        }
+    }
+
+    fn atribuir(&mut self, alvo: &Expressao, valor: Valor, intervalo: Intervalo) -> Result<(), ErroExecucao> {
+        match &alvo.tipo {
+            ExpressaoTipo::Identificador(nome) => {
+                for indice in (0..self.escopos.len()).rev() {
+                    if self.escopos[indice].contains_key(nome) {
+                        if self.constantes[indice].get(nome).copied().unwrap_or(false) { return Err(self.erro(format!("Nao e permitido alterar a constante '{nome}'."), intervalo)); }
+                        self.escopos[indice].insert(nome.clone(), valor);
+                        return Ok(());
+                    }
+                }
+                Err(self.erro(format!("Variavel '{nome}' nao declarada."), intervalo))
+            }
+            ExpressaoTipo::AcessoMembro { objeto, membro } => {
+                let ExpressaoTipo::Identificador(nome) = &objeto.tipo else { return Err(self.erro("Atribuicao a campo exige variavel de estrutura.", intervalo)); };
+                for escopo in self.escopos.iter_mut().rev() {
+                    if let Some(Valor::Estrutura { campos, .. }) = escopo.get_mut(nome) {
+                        if campos.contains_key(membro) { campos.insert(membro.clone(), valor); return Ok(()); }
+                    }
+                }
+                Err(self.erro(format!("Campo '{membro}' nao encontrado no alvo."), intervalo))
+            }
+            ExpressaoTipo::AcessoIndice { objeto, indice } => {
+                let ExpressaoTipo::Identificador(nome) = &objeto.tipo else { return Err(self.erro("Atribuicao por indice exige variavel lista.", intervalo)); };
+                let indice = self.como_indice(self.avaliar(indice)?, intervalo)?;
+                for escopo in self.escopos.iter_mut().rev() {
+                    if let Some(Valor::Lista(itens)) = escopo.get_mut(nome) {
+                        let Some(slot) = itens.get_mut(indice) else { return Err(self.erro("Indice fora dos limites.", intervalo)); };
+                        *slot = valor; return Ok(());
+                    }
+                }
+                Err(self.erro(format!("Lista '{nome}' nao encontrada."), intervalo))
+            }
+            _ => Err(self.erro("Alvo de atribuicao nao suportado.", intervalo)),
+        }
+    }
+
+    fn declarar(&mut self, nome: String, valor: Valor, constante: bool, intervalo: Intervalo) -> Result<(), ErroExecucao> {
+        let escopo = self.escopos.last_mut().ok_or_else(|| ErroExecucao { mensagem: "Escopo ausente.".into(), intervalo })?;
+        if escopo.contains_key(&nome) { return Err(ErroExecucao { mensagem: format!("'{nome}' ja declarado neste escopo."), intervalo }); }
+        escopo.insert(nome.clone(), valor);
+        self.constantes.last_mut().unwrap().insert(nome, constante);
+        Ok(())
+    }
+    fn buscar(&self, nome: &str) -> Option<&Valor> { self.escopos.iter().rev().find_map(|e| e.get(nome)) }
+    fn abrir_escopo(&mut self) { self.escopos.push(HashMap::new()); self.constantes.push(HashMap::new()); }
+    fn fechar_escopo(&mut self) { if self.escopos.len() > 1 { self.escopos.pop(); self.constantes.pop(); } }
+    fn passo(&mut self, intervalo: Intervalo) -> Result<(), ErroExecucao> {
+        self.passos += 1;
+        if self.passos > LIMITE_PASSOS { return Err(self.erro("Limite de execucao excedido.", intervalo)); }
+        Ok(())
+    }
+    fn como_booleano(&self, v: Valor, i: Intervalo) -> Result<bool, ErroExecucao> { if let Valor::Booleano(b)=v { Ok(b) } else { Err(self.erro("Condicao precisa ser booleano.", i)) } }
+    fn como_indice(&self, v: Valor, i: Intervalo) -> Result<usize, ErroExecucao> { if let Valor::Inteiro(n)=v { usize::try_from(n).map_err(|_| self.erro("Indice negativo ou grande demais.", i)) } else { Err(self.erro("Indice precisa ser inteiro.", i)) } }
+    fn como_texto(&self, v: Valor, i: Intervalo) -> Result<String, ErroExecucao> { if let Valor::Texto(s)=v { Ok(s) } else { Err(self.erro("Caminho de arquivo precisa ser texto.", i)) } }
+}
+
+trait IntervaloInstrucao { fn intervalo(&self) -> Intervalo; }
+impl IntervaloInstrucao for Instrucao {
+    fn intervalo(&self) -> Intervalo {
+        match self {
+            Self::Declaracao(d) => match d { Declaracao::Variavel(v)=>v.intervalo, Declaracao::Constante(v)=>v.intervalo, Declaracao::Funcao(v)=>v.intervalo, Declaracao::Modulo(v)=>v.intervalo, Declaracao::Estrutura(v)=>v.intervalo, Declaracao::Enumeracao(v)=>v.intervalo, Declaracao::Importacao(v)=>v.intervalo },
+            Self::Atribuicao(v)=>v.intervalo, Self::Retorno(v)=>v.intervalo, Self::Exibicao(v)=>v.intervalo, Self::EscritaArquivo(v)=>v.intervalo, Self::Condicional(v)=>v.intervalo, Self::Enquanto(v)=>v.intervalo, Self::Para(v)=>v.intervalo, Self::Combinar(v)=>v.intervalo, Self::Parar(v)|Self::Continuar(v)=>*v, Self::Bloco(v)=>v.intervalo, Self::Expressao(v)=>v.intervalo
+        }
+    }
+}
+
+fn e_intervalo(texto: usize) -> Intervalo { Intervalo::vazio(Posicao::nova(1, texto + 1, texto)) }
