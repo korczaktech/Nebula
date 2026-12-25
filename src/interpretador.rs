@@ -863,7 +863,11 @@ impl Interpretador {
                     _ => Err(self.erro("substituir_texto espera tres textos.", intervalo)),
                 },
                 "operar_i128" => match argumentos.as_slice() {
-                    [Valor::Texto(esquerda), Valor::Texto(operador), Valor::Texto(direita)] => {
+                    [
+                        Valor::Texto(esquerda),
+                        Valor::Texto(operador),
+                        Valor::Texto(direita),
+                    ] => {
                         let a = esquerda.parse::<i128>();
                         let b = direita.parse::<i128>();
                         let resultado = match (a, b) {
@@ -888,7 +892,10 @@ impl Interpretador {
                             campos,
                         })
                     }
-                    _ => Err(self.erro("operar_i128 espera dois inteiros em texto e um operador.", intervalo)),
+                    _ => Err(self.erro(
+                        "operar_i128 espera dois inteiros em texto e um operador.",
+                        intervalo,
+                    )),
                 },
                 "comparar_i128" => match argumentos.as_slice() {
                     [Valor::Texto(esquerda), Valor::Texto(operador), Valor::Texto(direita)] => {
@@ -902,12 +909,16 @@ impl Interpretador {
                                 ">" => Ok(Valor::Booleano(a > b)),
                                 "<=" => Ok(Valor::Booleano(a <= b)),
                                 ">=" => Ok(Valor::Booleano(a >= b)),
-                                _ => Err(self.erro("Operador de comparacao inteira invalido.", intervalo)),
+                                _ => Err(self
+                                    .erro("Operador de comparacao inteira invalido.", intervalo)),
                             },
                             _ => Err(self.erro("Operando inteiro invalido.", intervalo)),
                         }
                     }
-                    _ => Err(self.erro("comparar_i128 espera dois inteiros em texto e um operador.", intervalo)),
+                    _ => Err(self.erro(
+                        "comparar_i128 espera dois inteiros em texto e um operador.",
+                        intervalo,
+                    )),
                 },
                 "converter_i128" => match argumentos.as_slice() {
                     [Valor::Texto(valor)] => {
