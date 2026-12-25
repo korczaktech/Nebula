@@ -14,9 +14,9 @@ funcao principal(): {
         "importar ConfigTeste(limite);\n" +
         "importar ConfigTeste(incrementar);\n" +
         "funcao principal(): {\n" +
-        "se (limite == 4): { exibir(\"INTERPRETADOR_GLOBAL_MODULO_LEITURA_OK\"); } senao: { exibir(\"INTERPRETADOR_GLOBAL_MODULO_LEITURA_FALHOU\"); }\n" +
-        "se (limite == 4): { exibir(\"INTERPRETADOR_GLOBAL_MODULO_IMPORT_OK\"); } senao: { exibir(\"INTERPRETADOR_GLOBAL_MODULO_IMPORT_FALHOU\"); }\n" +
-        "se (incrementar() == 5): { exibir(\"INTERPRETADOR_FUNCAO_MODULO_OK\"); } senao: { exibir(\"INTERPRETADOR_FUNCAO_MODULO_FALHOU\"); }\n" +
+        "se (limite == 4): { exibir(\"INTERPRETADOR_GLOBAL_MODULO_LEITURA_OK\"); }; senao: { exibir(\"INTERPRETADOR_GLOBAL_MODULO_LEITURA_FALHOU\"); };\n" +
+        "se (limite == 4): { exibir(\"INTERPRETADOR_GLOBAL_MODULO_IMPORT_OK\"); }; senao: { exibir(\"INTERPRETADOR_GLOBAL_MODULO_IMPORT_FALHOU\"); };\n" +
+        "se (incrementar() == 5): { exibir(\"INTERPRETADOR_FUNCAO_MODULO_OK\"); }; senao: { exibir(\"INTERPRETADOR_FUNCAO_MODULO_FALHOU\"); };\n" +
         "};";
     se (nao parser_validar(codigo)): {
         exibir("PARSER_MODULO_INTERPRETADOR_FALHOU");
