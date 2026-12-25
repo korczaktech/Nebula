@@ -374,7 +374,11 @@ impl Lexer {
 
         let valor = if matches!(
             (primeiro, self.atual()),
-            ('=', Some('='))\n                | ('!', Some('='))\n                | ('<', Some('='))\n                | ('>', Some('='))\n                | ('-', Some('>'))
+            ('=', Some('='))
+                | ('!', Some('='))
+                | ('<', Some('='))
+                | ('>', Some('='))
+                | ('-', Some('>'))
         ) {
             let segundo = self.avancar().unwrap();
             format!("{primeiro}{segundo}")
@@ -421,7 +425,10 @@ mod testes {
         assert_eq!(tokens[2].valor, ":");
         assert_eq!(tokens[3].valor, "texto");
         assert_eq!(tokens[4].valor, "=");
-        assert_eq!(\n            tokens[5].literal,\n            Some(ValorLiteral::Texto("Nebula".to_string()))\n        );
+        assert_eq!(
+            tokens[5].literal,
+            Some(ValorLiteral::Texto("Nebula".to_string()))
+        );
         assert_eq!(tokens[6].valor, ";");
         assert_eq!(tokens[7].tipo, TipoToken::FimArquivo);
     }
@@ -430,7 +437,11 @@ mod testes {
     fn reconhece_operadores_compostos() {
         let tokens = Lexer::novo("== != <= >= ->").tokenizar().unwrap();
 
-        let valores: Vec<&str> = tokens\n            .iter()\n            .take(5)\n            .map(|token| token.valor.as_str())\n            .collect();
+        let valores: Vec<&str> = tokens
+            .iter()
+            .take(5)
+            .map(|token| token.valor.as_str())
+            .collect();
         assert_eq!(valores, vec!["==", "!=", "<=", ">=", "->"]);
     }
 
