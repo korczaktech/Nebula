@@ -295,7 +295,7 @@ funcao semantica_predeclarar(itens: lista_Item) -> vazio: {
                     var simbolo_atual: SimboloSemantico = semantica_criar_simbolo(declaracao_atual);
                     semantica_declarar(simbolo_atual, declaracao_atual.intervalo);
                 };
-            };
+            }
         };
     };
 };
