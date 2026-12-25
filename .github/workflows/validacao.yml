@@ -75,7 +75,41 @@ jobs:
           grep -Fq "PROJETO_MODULOS_OK" <<<"$saida"
           grep -Fq "PROJETO_CICLO_OK" <<<"$saida"
           grep -Fq "PROJETO_AUSENTE_OK" <<<"$saida"
+          grep -Fq "PROJETO_FORMATOS_CAMINHO_OK" <<<"$saida"
+          grep -Fq "PROJETO_COLISAO_NOME_OK" <<<"$saida"
+          grep -Fq "PROJETO_ERRO_SINTAXE_MODULO_OK" <<<"$saida"
+          grep -Fq "PROJETO_ESTADO_REINICIADO_OK" <<<"$saida"
           ! grep -Fq "FALHOU" <<<"$saida"
+
+      - name: Testar bloqueio de modulo fora da arvore do projeto
+        run: |
+          destino="$(mktemp -d)"
+          trap 'rm -f source/projeto_symlink_escape.nbx; rm -rf "$destino"' EXIT
+          printf 'publico funcao recurso(): { retornar; };\n' > "$destino/projeto_symlink_escape.nbx"
+          ln -s "$destino/projeto_symlink_escape.nbx" source/projeto_symlink_escape.nbx
+          saida="$(timeout 300s cargo run -- run source/projeto_symlink_teste.nbx)"
+          printf '%s\\n' "$saida"
+          grep -Fq "PROJETO_CAMINHO_FORA_OK" <<<"$saida"
+          ! grep -Fq "PROJETO_CAMINHO_FORA_FALHOU" <<<"$saida"
+
+      - name: Testar limite de modulos por projeto
+        run: |
+          mkdir -p source/projeto_limite_tmp
+          trap 'rm -rf source/projeto_limite_tmp' EXIT
+          for indice in $(seq 0 512); do
+            nome="$(printf 'limite_%03d' "$indice")"
+            proximo="$(printf 'limite_%03d' "$((indice + 1))")"
+            if [ "$indice" -lt 512 ]; then
+              printf 'importar %s(recurso);\\npublico funcao recurso(): { retornar; };\\n' "$proximo" > "source/projeto_limite_tmp/$nome.nbx"
+            else
+              printf 'publico funcao recurso(): { retornar; };\\n' > "source/projeto_limite_tmp/$nome.nbx"
+            fi
+          done
+          printf 'importar limite_000(recurso);\\nfuncao principal(): { retornar; };\\n' > source/projeto_limite_tmp/entrada.nbx
+          saida="$(timeout 300s cargo run -- run source/projeto_limite_teste.nbx)"
+          printf '%s\\n' "$saida"
+          grep -Fq "PROJETO_LIMITE_MODULOS_OK" <<<"$saida"
+          ! grep -Fq "PROJETO_LIMITE_MODULOS_FALHOU" <<<"$saida"
 
       - name: Validar interpretador escrito em Nebula
         run: cargo run -- check source/interpretador.nbx
