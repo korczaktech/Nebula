@@ -200,7 +200,7 @@ funcao parser_modificadores(permite_global: booleano) -> Modificadores: {
         senao: {
             modificadores.visibilidade = TipoVisibilidade.Privada;
         }
-    }
+    };
     se (parser_eh_visibilidade()): {
         parser_definir_erro("Uma declaracao aceita apenas um modificador de visibilidade.");
     };
