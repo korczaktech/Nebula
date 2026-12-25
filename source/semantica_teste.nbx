@@ -9,7 +9,7 @@ funcao principal(): {
 
     se (resultado_valido.valido): {
         exibir("SEMANTICA_PROGRAMA_VALIDO_OK");
-    }
+    };
     senao: {
         exibir("SEMANTICA_PROGRAMA_VALIDO_FALHOU");
     }
@@ -19,7 +19,7 @@ funcao principal(): {
 
     se (nao resultado_invalido.valido): {
         exibir("SEMANTICA_TIPO_INVALIDO_OK");
-    }
+    };
     senao: {
         exibir("SEMANTICA_TIPO_INVALIDO_FALHOU");
     }
