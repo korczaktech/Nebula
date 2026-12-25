@@ -40,7 +40,7 @@ funcao principal(): {
     senao: {
         exibir("INTERPRETADOR_RECURSOS_EXECUCAO_FALHOU");
         exibir(resultado.mensagem);
-    }
+    };
 
     var codigo_invalido: texto = "funcao principal(): { variavel numero: i32 = 1 / 0; };";
     se (parser_validar(codigo_invalido)): {
@@ -51,9 +51,9 @@ funcao principal(): {
         };
         senao: {
             exibir("INTERPRETADOR_ERRO_DIVISAO_ZERO_FALHOU");
-        }
+        };
     };
     senao: {
         exibir("PARSER_ERRO_DIVISAO_ZERO_FALHOU");
-    }
+    };
 };
