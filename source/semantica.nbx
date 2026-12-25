@@ -194,7 +194,7 @@ funcao semantica_declarar(simbolo: SimboloSemantico, intervalo: Intervalo) -> va
         var novo: SimboloSemantico = simbolo;
         novo.profundidade = semantica_profundidade;
         semantica_simbolos = semantica_simbolos + [novo];
-    }
+    };
 };
 
 funcao semantica_criar_simbolo(declaracao: Declaracao) -> SimboloSemantico: {
@@ -268,7 +268,7 @@ funcao semantica_coletar_exportacoes(modulo_atual: Modulo) -> vazio: {
                         };
                     };
                 };
-            }
+            };
         };
     };
 };
@@ -306,7 +306,7 @@ funcao semantica_predeclarar(itens: lista_Item) -> vazio: {
                     var simbolo_atual: SimboloSemantico = semantica_criar_simbolo(declaracao_atual);
                     semantica_declarar(simbolo_atual, declaracao_atual.intervalo);
                 };
-            }
+            };
         };
     };
 };
@@ -321,7 +321,7 @@ funcao semantica_validar_tipo(tipo: Tipo, intervalo: Intervalo, permite_vazio: b
         };
         senao: {
             semantica_validar_tipo(tipo.elementos[0], intervalo, falso);
-        }
+        };
     };
     se (tipo.classe == ClasseTipo.Nomeado): {
         var busca: ResultadoBusca = semantica_buscar(tipo.nome);
@@ -513,7 +513,7 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             };
             senao: {
                 argumentos = argumentos + [filho_atual];
-            }
+            };
         };
         var total_argumentos: u64 = semantica_tamanho_expressoes(argumentos);
         var total_parametros: u64 = semantica_tamanho_tipos(busca_funcao.simbolo.parametros);
@@ -680,8 +680,8 @@ funcao semantica_analisar_instrucao(instrucao_atual: Instrucao) -> vazio: {
                     se (semantica_retorno_atual.classe != ClasseTipo.Vazio): {
                         semantica_erro("SEM082", "A funcao exige um valor de retorno.", instrucao_atual.intervalo);
                     };
-                }
-            }
+                };
+            };
         };
         caso TipoInstrucao.Exibicao: {
             semantica_tipo_expressao(instrucao_atual.exibicao.valor);
@@ -728,7 +728,7 @@ funcao semantica_analisar_instrucao(instrucao_atual: Instrucao) -> vazio: {
                 semantica_analisar_bloco(instrucao_atual.instrucao_para.corpo, falso);
                 semantica_profundidade_lacos = semantica_profundidade_lacos - 1;
                 semantica_profundidade = semantica_profundidade - 1;
-            }
+            };
         };
         caso TipoInstrucao.Combinar: {
             semantica_tipo_expressao(instrucao_atual.instrucao_combinar.valor);
@@ -766,7 +766,7 @@ funcao semantica_analisar_itens(itens: lista_Item) -> vazio: {
         };
         senao: {
             semantica_analisar_instrucao(item_atual.instrucao);
-        }
+        };
     };
 };
 
