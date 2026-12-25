@@ -395,12 +395,6 @@ funcao operar(a: ValorRuntime, operador: OperadorBinario, b: ValorRuntime) -> Va
         se (operador == OperadorBinario.MenorOuIgual): { retornar valor_booleano(a.decimal <= b.decimal); };
         se (operador == OperadorBinario.MaiorOuIgual): { retornar valor_booleano(a.decimal >= b.decimal); };
     };
-    se (a.tipo == TipoValorRuntime.Caractere e b.tipo == TipoValorRuntime.Caractere): {
-        se (operador == OperadorBinario.Menor): { retornar valor_booleano(a.texto_valor < b.texto_valor); };
-        se (operador == OperadorBinario.Maior): { retornar valor_booleano(a.texto_valor > b.texto_valor); };
-        se (operador == OperadorBinario.MenorOuIgual): { retornar valor_booleano(a.texto_valor <= b.texto_valor); };
-        se (operador == OperadorBinario.MaiorOuIgual): { retornar valor_booleano(a.texto_valor >= b.texto_valor); };
-    };
     se (a.tipo == TipoValorRuntime.Texto e b.tipo == TipoValorRuntime.Texto e operador == OperadorBinario.Soma): {
         retornar valor_texto(a.texto_valor + b.texto_valor);
     };
