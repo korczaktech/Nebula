@@ -260,6 +260,7 @@ Exemplo ilustrativo:
 ```nebula
 funcao executar() -> vazio: {
     exibir("Executando");
+};
 ```
 
 **Sintaxe definitiva:**
@@ -508,6 +509,7 @@ se idade >= 18: {
 senao: {
     exibir("Menor de idade")
 };
+};
 ```
 
 **Sintaxe definitiva:**
@@ -588,10 +590,13 @@ Exemplo ilustrativo:
 combinar estado: {
     caso Ativo: {
         exibir("Ativo")
+    };
     caso Inativo: {
         exibir("Inativo")
+    };
     padrao: {
         exibir("Desconhecido")
+    };
 };
 ```
 
