@@ -373,9 +373,9 @@ funcao parser_unaria() -> Expressao: {
         senao: {
             se (valor != "+"): {
                 possui_operador = falso;
-            }
+            };
         }
-    };
+    }
     se (possui_operador): {
         var inicio: Posicao = parser_avancar().intervalo.inicio;
         var operando: Expressao = parser_unaria();
