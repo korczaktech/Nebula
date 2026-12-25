@@ -1,22 +1,41 @@
 importar parser(parser_analisar);
 importar codegen(codegen_baixar_programa);
+importar codegen_validacao(codegen_validar_programa);
+importar codegen_validacao(ResultadoValidacaoIr);
+importar codegen_otimizacao(codegen_otimizar_programa);
+importar codegen_ir(ProgramaIr);
 importar codegen_ir(ClasseTipoIr);
 importar codegen_ir(TipoInstrucaoIr);
-importar sistema(tamanho_lista);
 
 funcao principal(): {
     var ast: Programa = parser_analisar(
         "funcao somar(a: i32, b: i32) -> i32: { retornar a + b; };"
     );
     var programa_ir: ProgramaIr = codegen_baixar_programa(ast);
+    var validacao: ResultadoValidacaoIr = codegen_validar_programa(programa_ir);
 
-    se (tamanho_lista(programa_ir.funcoes) == 1 e
-        tamanho_lista(programa_ir.funcoes[0].parametros) == 2 e
+    se (programa_ir.funcoes[0].nome == "somar" e
         programa_ir.funcoes[0].parametros[0].tipo.classe == ClasseTipoIr.Inteiro e
-        programa_ir.funcoes[0].corpo.instrucoes[0].tipo == TipoInstrucaoIr.Retorno): {
+        programa_ir.funcoes[0].parametros[1].tipo.classe == ClasseTipoIr.Inteiro e
+        programa_ir.funcoes[0].corpo.instrucoes[0].tipo == TipoInstrucaoIr.Retorno e
+        validacao.valido): {
         exibir("CODEGEN_AST_IR_OK");
     };
     senao: {
         exibir("CODEGEN_AST_IR_FALHOU");
+    };
+
+    var ast_otimizacao: Programa = parser_analisar(
+        "funcao principal(): { se (verdadeiro): { exibir 1; }; senao: { exibir 2; }; retornar; exibir 3; };"
+    );
+    var antes: ProgramaIr = codegen_baixar_programa(ast_otimizacao);
+    var depois: ProgramaIr = codegen_otimizar_programa(antes);
+
+    se (depois.funcoes[0].corpo.instrucoes[0].tipo == TipoInstrucaoIr.Exibir e
+        depois.funcoes[0].corpo.instrucoes[1].tipo == TipoInstrucaoIr.Retorno): {
+        exibir("CODEGEN_OTIMIZACAO_OK");
+    };
+    senao: {
+        exibir("CODEGEN_OTIMIZACAO_FALHOU");
     };
 };

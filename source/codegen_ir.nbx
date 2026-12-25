@@ -152,6 +152,7 @@ publico estrutura InstrucaoIr: {
     bloco_padrao: BlocoIr,
     tem_padrao: booleano,
     eh_constante: booleano,
+    tem_valor: booleano,
     intervalo: Intervalo;
 };
 
@@ -220,6 +221,7 @@ publico funcao instrucao_ir_vazia(intervalo: Intervalo) -> InstrucaoIr: {
         bloco_padrao = bloco_ir_vazio(),
         tem_padrao = falso,
         eh_constante = falso,
+        tem_valor = falso,
         intervalo = intervalo
     );
 };

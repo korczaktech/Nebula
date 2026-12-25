@@ -1,0 +1,261 @@
+importar codegen_ir(ClasseTipoIr);
+importar codegen_ir(TipoExpressaoIr);
+importar codegen_ir(TipoDeclaracaoIr);
+importar codegen_ir(TipoInstrucaoIr);
+importar codegen_ir(TipoIr);
+importar codegen_ir(ExpressaoIr);
+importar codegen_ir(ProgramaIr);
+importar codegen_ir(BlocoIr);
+importar codegen_ir(InstrucaoIr);
+
+publico estrutura ResultadoValidacaoIr: {
+    valido: booleano,
+    erros: lista_texto;
+};
+
+global variavel codegen_validacao_erros: lista_texto = [];
+
+funcao codegen_validacao_erro(codigo: texto, mensagem: texto) -> vazio: {
+    codegen_validacao_erros = codegen_validacao_erros + [codigo + ": " + mensagem];
+};
+
+funcao codegen_tamanho_tipos_ir(valores: lista_TipoIr) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao codegen_tamanho_textos(valores: lista_texto) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao codegen_validar_tipo(tipo_atual: TipoIr) -> vazio: {
+    se (tipo_atual.classe == ClasseTipoIr.Desconhecido): {
+        codegen_validacao_erro("IR001", "Tipo declarado nao resolvido.");
+    };
+    se (tipo_atual.classe == ClasseTipoIr.Lista): {
+        se (codegen_tamanho_tipos_ir(tipo_atual.elementos) != 1): {
+            codegen_validacao_erro("IR002", "Tipo de lista deve possuir exatamente um tipo de elemento.");
+        };
+        para (elemento em tipo_atual.elementos): {
+            codegen_validar_tipo(elemento);
+        };
+    };
+};
+
+funcao codegen_tipos_compativeis(a: TipoIr, b: TipoIr) -> booleano: {
+    se (a.classe == ClasseTipoIr.Desconhecido ou b.classe == ClasseTipoIr.Desconhecido): {
+        retornar verdadeiro;
+    };
+    se (a.classe != b.classe): { retornar falso; };
+    se (a.classe == ClasseTipoIr.Inteiro): {
+        retornar a.sinalizado == b.sinalizado e a.largura == b.largura;
+    };
+    se (a.classe == ClasseTipoIr.Decimal): { retornar a.largura == b.largura; };
+    se (a.classe == ClasseTipoIr.Nomeado): { retornar a.nome == b.nome; };
+    se (a.classe == ClasseTipoIr.Lista): {
+        se (codegen_tamanho_tipos_ir(a.elementos) != 1 ou codegen_tamanho_tipos_ir(b.elementos) != 1): {
+            retornar falso;
+        };
+        retornar codegen_tipos_compativeis(a.elementos[0], b.elementos[0]);
+    };
+    retornar verdadeiro;
+};
+
+funcao codegen_validar_expressao(expressao: ExpressaoIr) -> vazio: {
+    combinar expressao.tipo: {
+        caso TipoExpressaoIr.Unaria: {
+            para (filho em expressao.filhos): { codegen_validar_expressao(filho); };
+        };
+        caso TipoExpressaoIr.LerArquivo: {
+            para (filho em expressao.filhos): { codegen_validar_expressao(filho); };
+        };
+        caso TipoExpressaoIr.Binaria: {
+            para (filho em expressao.filhos): { codegen_validar_expressao(filho); };
+        };
+        caso TipoExpressaoIr.AcessoIndice: {
+            para (filho em expressao.filhos): { codegen_validar_expressao(filho); };
+        };
+        caso TipoExpressaoIr.Chamada: {
+            para (filho em expressao.filhos): { codegen_validar_expressao(filho); };
+        };
+        caso TipoExpressaoIr.Lista: {
+            para (filho em expressao.filhos): { codegen_validar_expressao(filho); };
+        };
+        caso TipoExpressaoIr.AcessoCampo: {
+            para (filho em expressao.filhos): { codegen_validar_expressao(filho); };
+        };
+        caso TipoExpressaoIr.Estrutura: {
+            para (campo em expressao.campos): { codegen_validar_expressao(campo.valor); };
+        };
+        padrao: {};
+    };
+};
+
+funcao codegen_validar_bloco(bloco: BlocoIr, profundidade_lacos: u64, retorno_esperado: TipoIr) -> vazio: {
+    para (instrucao_atual em bloco.instrucoes): {
+        combinar instrucao_atual.tipo: {
+            caso TipoInstrucaoIr.DeclaracaoLocal: {
+                codegen_validar_tipo(instrucao_atual.tipo_valor);
+                codegen_validar_expressao(instrucao_atual.valor);
+                se (nao codegen_tipos_compativeis(instrucao_atual.tipo_valor, instrucao_atual.valor.tipo_valor)): {
+                    codegen_validacao_erro("IR003", "Inicializador local possui tipo incompativel.");
+                };
+            };
+            caso TipoInstrucaoIr.Atribuicao: {
+                codegen_validar_expressao(instrucao_atual.alvo);
+                codegen_validar_expressao(instrucao_atual.valor);
+                se (nao codegen_tipos_compativeis(instrucao_atual.alvo.tipo_valor, instrucao_atual.valor.tipo_valor)): {
+                    codegen_validacao_erro("IR004", "Atribuicao possui tipos incompativeis.");
+                };
+            };
+            caso TipoInstrucaoIr.Retorno: {
+                se (instrucao_atual.tem_valor): {
+                    codegen_validar_expressao(instrucao_atual.valor);
+                    se (retorno_esperado.classe == ClasseTipoIr.Vazio): {
+                        codegen_validacao_erro("IR005", "Funcao vazia nao pode retornar um valor.");
+                    };
+                    se (nao codegen_tipos_compativeis(retorno_esperado, instrucao_atual.valor.tipo_valor)): {
+                        codegen_validacao_erro("IR006", "Valor de retorno possui tipo incompativel.");
+                    };
+                };
+                senao: {
+                    se (retorno_esperado.classe != ClasseTipoIr.Vazio): {
+                        codegen_validacao_erro("IR007", "Funcao com retorno exige valor de retorno.");
+                    };
+                };
+            };
+            caso TipoInstrucaoIr.Exibir: {
+                codegen_validar_expressao(instrucao_atual.valor);
+            };
+            caso TipoInstrucaoIr.Expressao: {
+                codegen_validar_expressao(instrucao_atual.valor);
+            };
+            caso TipoInstrucaoIr.EscreverArquivo: {
+                codegen_validar_expressao(instrucao_atual.alvo);
+                codegen_validar_expressao(instrucao_atual.valor);
+            };
+            caso TipoInstrucaoIr.Se: {
+                codegen_validar_expressao(instrucao_atual.condicao);
+                se (instrucao_atual.condicao.tipo_valor.classe != ClasseTipoIr.Booleano e
+                    instrucao_atual.condicao.tipo_valor.classe != ClasseTipoIr.Desconhecido): {
+                    codegen_validacao_erro("IR008", "Condicao de se nao e booleana.");
+                };
+                codegen_validar_bloco(instrucao_atual.corpo, profundidade_lacos, retorno_esperado);
+                se (instrucao_atual.tem_alternativa): {
+                    codegen_validar_bloco(instrucao_atual.alternativa, profundidade_lacos, retorno_esperado);
+                };
+            };
+            caso TipoInstrucaoIr.Enquanto: {
+                codegen_validar_expressao(instrucao_atual.condicao);
+                se (instrucao_atual.condicao.tipo_valor.classe != ClasseTipoIr.Booleano e
+                    instrucao_atual.condicao.tipo_valor.classe != ClasseTipoIr.Desconhecido): {
+                    codegen_validacao_erro("IR009", "Condicao de enquanto nao e booleana.");
+                };
+                codegen_validar_bloco(instrucao_atual.corpo, profundidade_lacos + 1, retorno_esperado);
+            };
+            caso TipoInstrucaoIr.Para: {
+                codegen_validar_expressao(instrucao_atual.iteravel);
+                codegen_validar_bloco(instrucao_atual.corpo, profundidade_lacos + 1, retorno_esperado);
+            };
+            caso TipoInstrucaoIr.Combinar: {
+                codegen_validar_expressao(instrucao_atual.valor);
+                para (caso_atual em instrucao_atual.casos): {
+                    codegen_validar_expressao(caso_atual.valor);
+                    codegen_validar_bloco(caso_atual.corpo, profundidade_lacos, retorno_esperado);
+                };
+                se (instrucao_atual.tem_padrao): {
+                    codegen_validar_bloco(instrucao_atual.bloco_padrao, profundidade_lacos, retorno_esperado);
+                };
+            };
+            caso TipoInstrucaoIr.Parar: {
+                se (profundidade_lacos == 0): {
+                    codegen_validacao_erro("IR010", "parar fora de um laco.");
+                };
+            };
+            caso TipoInstrucaoIr.Continuar: {
+                se (profundidade_lacos == 0): {
+                    codegen_validacao_erro("IR011", "continuar fora de um laco.");
+                };
+            };
+            caso TipoInstrucaoIr.Bloco: {
+                codegen_validar_bloco(instrucao_atual.corpo, profundidade_lacos, retorno_esperado);
+            };
+            padrao: {};
+        };
+    };
+};
+
+funcao codegen_nome_repetido(nomes: lista_texto, nome: texto) -> booleano: {
+    para (nome_atual em nomes): {
+        se (nome_atual == nome): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
+
+publico funcao codegen_validar_programa(programa: ProgramaIr) -> ResultadoValidacaoIr: {
+    codegen_validacao_erros = [];
+    var nomes: lista_texto = [];
+
+    para (declaracao_atual em programa.declaracoes): {
+        se (codegen_nome_repetido(nomes, declaracao_atual.nome)): {
+            codegen_validacao_erro("IR012", "Declaracao global duplicada: " + declaracao_atual.nome);
+        };
+        nomes = nomes + [declaracao_atual.nome];
+
+        combinar declaracao_atual.tipo: {
+            caso TipoDeclaracaoIr.VariavelGlobal: {
+                codegen_validar_tipo(declaracao_atual.tipo_valor);
+                codegen_validar_expressao(declaracao_atual.valor);
+                se (nao codegen_tipos_compativeis(declaracao_atual.tipo_valor, declaracao_atual.valor.tipo_valor)): {
+                    codegen_validacao_erro("IR013", "Inicializador global possui tipo incompativel: " + declaracao_atual.nome);
+                };
+            };
+            caso TipoDeclaracaoIr.Estrutura: {
+                var campos_vistos: lista_texto = [];
+                para (campo_atual em declaracao_atual.campos): {
+                    se (codegen_nome_repetido(campos_vistos, campo_atual.nome)): {
+                        codegen_validacao_erro("IR014", "Campo duplicado: " + campo_atual.nome);
+                    };
+                    campos_vistos = campos_vistos + [campo_atual.nome];
+                    codegen_validar_tipo(campo_atual.tipo);
+                };
+            };
+            caso TipoDeclaracaoIr.Enumeracao: {
+                var variantes_vistas: lista_texto = [];
+                para (variante_atual em declaracao_atual.variantes): {
+                    se (codegen_nome_repetido(variantes_vistas, variante_atual)): {
+                        codegen_validacao_erro("IR015", "Variante duplicada: " + variante_atual);
+                    };
+                    variantes_vistas = variantes_vistas + [variante_atual];
+                };
+            };
+            padrao: {};
+        };
+    };
+
+    para (funcao_atual em programa.funcoes): {
+        se (codegen_nome_repetido(nomes, funcao_atual.nome)): {
+            codegen_validacao_erro("IR016", "Simbolo global duplicado: " + funcao_atual.nome);
+        };
+        nomes = nomes + [funcao_atual.nome];
+
+        var parametros_vistos: lista_texto = [];
+        para (parametro_atual em funcao_atual.parametros): {
+            se (codegen_nome_repetido(parametros_vistos, parametro_atual.nome)): {
+                codegen_validacao_erro("IR017", "Parametro duplicado: " + parametro_atual.nome);
+            };
+            parametros_vistos = parametros_vistos + [parametro_atual.nome];
+            codegen_validar_tipo(parametro_atual.tipo);
+        };
+        codegen_validar_tipo(funcao_atual.retorno);
+        codegen_validar_bloco(funcao_atual.corpo, 0, funcao_atual.retorno);
+    };
+
+    retornar ResultadoValidacaoIr(
+        valido = codegen_tamanho_textos(codegen_validacao_erros) == 0,
+        erros = codegen_validacao_erros
+    );
+};

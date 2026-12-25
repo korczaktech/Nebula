@@ -1,0 +1,231 @@
+importar ast(OperadorBinario);
+importar ast(OperadorUnario);
+importar codegen_ir(TipoExpressaoIr);
+importar codegen_ir(TipoInstrucaoIr);
+importar codegen_ir(TipoConstanteIr);
+importar codegen_ir(ClasseTipoIr);
+importar codegen_ir(TipoIr);
+importar codegen_ir(ConstanteIr);
+importar codegen_ir(ExpressaoIr);
+importar codegen_ir(ProgramaIr);
+importar codegen_ir(FuncaoIr);
+importar codegen_ir(BlocoIr);
+importar codegen_ir(CasoIr);
+importar codegen_ir(ValorCampoIr);
+importar codegen_ir(InstrucaoIr);
+importar codegen_ir(DeclaracaoIr);
+
+funcao codegen_tamanho_expressoes_ir(valores: lista_ExpressaoIr) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao codegen_constante_booleano(valor: booleano) -> ConstanteIr: {
+    retornar ConstanteIr(
+        classe = TipoConstanteIr.Booleano,
+        inteiro_texto = "",
+        decimal = 0.0,
+        texto_valor = "",
+        caractere_valor = ' ',
+        booleano_valor = valor
+    );
+};
+
+funcao codegen_otimizar_expressao(expressao: ExpressaoIr) -> ExpressaoIr: {
+    var resultado: ExpressaoIr = expressao;
+    var filhos: lista_ExpressaoIr = [];
+
+    para (filho em expressao.filhos): {
+        filhos = filhos + [codegen_otimizar_expressao(filho)];
+    };
+    resultado.filhos = filhos;
+
+    var campos: lista_ValorCampoIr = [];
+    para (campo em expressao.campos): {
+        campos = campos + [
+            ValorCampoIr(nome = campo.nome, valor = codegen_otimizar_expressao(campo.valor))
+        ];
+    };
+    resultado.campos = campos;
+
+    se (resultado.tipo == TipoExpressaoIr.Unaria e
+        codegen_tamanho_expressoes_ir(resultado.filhos) == 1 e
+        resultado.operador_unario == OperadorUnario.Nao): {
+        var operando: ExpressaoIr = resultado.filhos[0];
+        se (operando.tipo == TipoExpressaoIr.Constante e
+            operando.valor_constante.classe == TipoConstanteIr.Booleano): {
+            resultado.tipo = TipoExpressaoIr.Constante;
+            resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []);
+            resultado.valor_constante = codegen_constante_booleano(nao operando.valor_constante.booleano_valor);
+            resultado.nome = "";
+            resultado.filhos = [];
+        };
+    };
+
+    se (resultado.tipo == TipoExpressaoIr.Binaria e
+        codegen_tamanho_expressoes_ir(resultado.filhos) == 2): {
+        var esquerda: ExpressaoIr = resultado.filhos[0];
+        var direita: ExpressaoIr = resultado.filhos[1];
+        se (esquerda.tipo == TipoExpressaoIr.Constante e
+            direita.tipo == TipoExpressaoIr.Constante e
+            esquerda.valor_constante.classe == TipoConstanteIr.Booleano e
+            direita.valor_constante.classe == TipoConstanteIr.Booleano): {
+            var valor: booleano = falso;
+            var pode_otimizar: booleano = verdadeiro;
+            combinar resultado.operador_binario: {
+                caso OperadorBinario.E: {
+                    valor = esquerda.valor_constante.booleano_valor e direita.valor_constante.booleano_valor;
+                };
+                caso OperadorBinario.Ou: {
+                    valor = esquerda.valor_constante.booleano_valor ou direita.valor_constante.booleano_valor;
+                };
+                caso OperadorBinario.Igual: {
+                    valor = esquerda.valor_constante.booleano_valor == direita.valor_constante.booleano_valor;
+                };
+                caso OperadorBinario.Diferente: {
+                    valor = esquerda.valor_constante.booleano_valor != direita.valor_constante.booleano_valor;
+                };
+                padrao: { pode_otimizar = falso; };
+            };
+            se (pode_otimizar): {
+                resultado.tipo = TipoExpressaoIr.Constante;
+                resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []);
+                resultado.valor_constante = codegen_constante_booleano(valor);
+                resultado.nome = "";
+                resultado.filhos = [];
+            };
+        };
+    };
+
+    retornar resultado;
+};
+
+funcao codegen_otimizar_bloco(bloco: BlocoIr) -> BlocoIr: {
+    var resultado: BlocoIr = BlocoIr(instrucoes = []);
+    var terminou: booleano = falso;
+
+    para (instrucao_original em bloco.instrucoes): {
+        se (terminou): { continuar; };
+        var instrucao_atual: InstrucaoIr = instrucao_original;
+
+        combinar instrucao_atual.tipo: {
+            caso TipoInstrucaoIr.DeclaracaoLocal: {
+                instrucao_atual.valor = codegen_otimizar_expressao(instrucao_atual.valor);
+            };
+            caso TipoInstrucaoIr.Atribuicao: {
+                instrucao_atual.alvo = codegen_otimizar_expressao(instrucao_atual.alvo);
+                instrucao_atual.valor = codegen_otimizar_expressao(instrucao_atual.valor);
+            };
+            caso TipoInstrucaoIr.Retorno: {
+                se (instrucao_atual.tem_valor): {
+                    instrucao_atual.valor = codegen_otimizar_expressao(instrucao_atual.valor);
+                };
+            };
+            caso TipoInstrucaoIr.Exibir: {
+                instrucao_atual.valor = codegen_otimizar_expressao(instrucao_atual.valor);
+            };
+            caso TipoInstrucaoIr.Expressao: {
+                instrucao_atual.valor = codegen_otimizar_expressao(instrucao_atual.valor);
+            };
+            caso TipoInstrucaoIr.EscreverArquivo: {
+                instrucao_atual.alvo = codegen_otimizar_expressao(instrucao_atual.alvo);
+                instrucao_atual.valor = codegen_otimizar_expressao(instrucao_atual.valor);
+            };
+            caso TipoInstrucaoIr.Se: {
+                instrucao_atual.condicao = codegen_otimizar_expressao(instrucao_atual.condicao);
+                instrucao_atual.corpo = codegen_otimizar_bloco(instrucao_atual.corpo);
+                se (instrucao_atual.tem_alternativa): {
+                    instrucao_atual.alternativa = codegen_otimizar_bloco(instrucao_atual.alternativa);
+                };
+            };
+            caso TipoInstrucaoIr.Enquanto: {
+                instrucao_atual.condicao = codegen_otimizar_expressao(instrucao_atual.condicao);
+                instrucao_atual.corpo = codegen_otimizar_bloco(instrucao_atual.corpo);
+            };
+            caso TipoInstrucaoIr.Para: {
+                instrucao_atual.iteravel = codegen_otimizar_expressao(instrucao_atual.iteravel);
+                instrucao_atual.corpo = codegen_otimizar_bloco(instrucao_atual.corpo);
+            };
+            caso TipoInstrucaoIr.Combinar: {
+                instrucao_atual.valor = codegen_otimizar_expressao(instrucao_atual.valor);
+                var casos_otimizados: lista_CasoIr = [];
+                para (caso_atual em instrucao_atual.casos): {
+                    casos_otimizados = casos_otimizados + [
+                        CasoIr(
+                            valor = codegen_otimizar_expressao(caso_atual.valor),
+                            corpo = codegen_otimizar_bloco(caso_atual.corpo)
+                        )
+                    ];
+                };
+                instrucao_atual.casos = casos_otimizados;
+                se (instrucao_atual.tem_padrao): {
+                    instrucao_atual.bloco_padrao = codegen_otimizar_bloco(instrucao_atual.bloco_padrao);
+                };
+            };
+            caso TipoInstrucaoIr.Bloco: {
+                instrucao_atual.corpo = codegen_otimizar_bloco(instrucao_atual.corpo);
+            };
+            padrao: {};
+        };
+
+        se (instrucao_atual.tipo == TipoInstrucaoIr.Se e
+            instrucao_atual.condicao.tipo == TipoExpressaoIr.Constante e
+            instrucao_atual.condicao.valor_constante.classe == TipoConstanteIr.Booleano): {
+            se (instrucao_atual.condicao.valor_constante.booleano_valor): {
+                para (instrucao_escolhida em instrucao_atual.corpo.instrucoes): {
+                    resultado.instrucoes = resultado.instrucoes + [instrucao_escolhida];
+                };
+            };
+            senao: {
+                se (instrucao_atual.tem_alternativa): {
+                    para (instrucao_escolhida em instrucao_atual.alternativa.instrucoes): {
+                        resultado.instrucoes = resultado.instrucoes + [instrucao_escolhida];
+                    };
+                };
+            };
+            continuar;
+        };
+
+        se (instrucao_atual.tipo == TipoInstrucaoIr.Enquanto e
+            instrucao_atual.condicao.tipo == TipoExpressaoIr.Constante e
+            instrucao_atual.condicao.valor_constante.classe == TipoConstanteIr.Booleano e
+            nao instrucao_atual.condicao.valor_constante.booleano_valor): {
+            continuar;
+        };
+
+        resultado.instrucoes = resultado.instrucoes + [instrucao_atual];
+
+        se (instrucao_atual.tipo == TipoInstrucaoIr.Retorno ou
+            instrucao_atual.tipo == TipoInstrucaoIr.Parar ou
+            instrucao_atual.tipo == TipoInstrucaoIr.Continuar): {
+            terminou = verdadeiro;
+        };
+    };
+
+    retornar resultado;
+};
+
+publico funcao codegen_otimizar_programa(programa: ProgramaIr) -> ProgramaIr: {
+    var resultado: ProgramaIr = programa;
+
+    var declaracoes: lista_DeclaracaoIr = [];
+    para (declaracao_atual em programa.declaracoes): {
+        var declaracao_nova: DeclaracaoIr = declaracao_atual;
+        se (declaracao_nova.tipo == TipoDeclaracaoIr.VariavelGlobal): {
+            declaracao_nova.valor = codegen_otimizar_expressao(declaracao_nova.valor);
+        };
+        declaracoes = declaracoes + [declaracao_nova];
+    };
+    resultado.declaracoes = declaracoes;
+
+    var funcoes: lista_FuncaoIr = [];
+    para (funcao_atual em programa.funcoes): {
+        var funcao_nova: FuncaoIr = funcao_atual;
+        funcao_nova.corpo = codegen_otimizar_bloco(funcao_nova.corpo);
+        funcoes = funcoes + [funcao_nova];
+    };
+    resultado.funcoes = funcoes;
+
+    retornar resultado;
+};

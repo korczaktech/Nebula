@@ -51,12 +51,20 @@ jobs:
       - name: Validar Codegen escrito em Nebula
         run: cargo run -- check source/codegen.nbx
 
+      - name: Validar validador da IR em Nebula
+        run: cargo run -- check source/codegen_validacao.nbx
+
+      - name: Validar otimizador da IR em Nebula
+        run: cargo run -- check source/codegen_otimizacao.nbx
+
       - name: Testar conversao AST para IR em Nebula
         run: |
           saida="$(timeout 60s cargo run -- run source/codegen_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "CODEGEN_AST_IR_OK" <<<"$saida"
           ! grep -Fq "CODEGEN_AST_IR_FALHOU" <<<"$saida"
+          grep -Fq "CODEGEN_OTIMIZACAO_OK" <<<"$saida"
+          ! grep -Fq "CODEGEN_OTIMIZACAO_FALHOU" <<<"$saida"
 
       - name: Validar tokens escritos em Nebula
         run: cargo run -- check source/token.nbx
