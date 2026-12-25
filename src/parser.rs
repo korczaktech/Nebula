@@ -170,16 +170,14 @@ impl Parser {
 
     fn modificadores(&mut self, permite_global: bool) -> Result<Modificadores, ErroAnalise> {
         let mut modificadores = Modificadores::default();
-        let mut encontrou_visibilidade = false;
         let mut encontrou_global = false;
 
         if self.eh_visibilidade() {
             let token = self.avancar();
-            encontrou_visibilidade = true;
             modificadores.visibilidade = match token.valor.as_str() {
                 "publico" | "pub" => Visibilidade::Publica,
                 "privado" | "priv" => Visibilidade::Privada,
-                _ => unreachable!(),
+                _ => return Err(ErroAnalise::novo("Modificador de visibilidade invalido.", &token)),
             };
         }
 
@@ -203,7 +201,6 @@ impl Parser {
             return Err(self.erro("Modificador 'global' invalido neste contexto."));
         }
 
-        let _ = encontrou_visibilidade;
         let _ = encontrou_global;
         Ok(modificadores)
     }
@@ -322,6 +319,9 @@ impl Parser {
             if self.eh("importar") {
                 itens.push(Item::Declaracao(self.importacao()?));
             } else {
+                if self.eh("modulo") {
+                    return Err(self.erro("Modulos nao podem ser declarados dentro de outro modulo."));
+                }
                 if self.eh("global") {
                     return Err(self.erro("'global' nao pode ser usado dentro de um modulo."));
                 }
@@ -1156,9 +1156,6 @@ impl Parser {
             loop {
                 itens.push(self.expressao()?);
                 if !self.conferir(",") {
-                    break;
-                }
-                if self.eh("]") {
                     break;
                 }
             }
