@@ -52,7 +52,3 @@ publico funcao texto_de_u64(valor: u64) -> texto: {
 
     retornar resultado;
 };
-
-publico funcao encerrar(codigo: i32) -> vazio: {
-    retornar;
-};
