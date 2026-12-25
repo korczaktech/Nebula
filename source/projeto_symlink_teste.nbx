@@ -1,0 +1,14 @@
+importar projeto(Projeto);
+importar projeto(projeto_carregar);
+importar runtime_texto(contem_texto);
+
+funcao principal(): {
+    var resultado: Projeto = projeto_carregar("source/projeto_symlink_entrada.nbx");
+    se (nao resultado.ok e contem_texto(resultado.erro, "fora da arvore")): {
+        exibir("PROJETO_CAMINHO_FORA_OK");
+    }
+    senao: {
+        exibir("PROJETO_CAMINHO_FORA_FALHOU");
+        exibir(resultado.erro);
+    }
+};
