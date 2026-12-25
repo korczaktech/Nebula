@@ -36,7 +36,7 @@ funcao principal(): {
     var resultado: ResultadoExecucao = interpretador_executar(programa, ["alpha", "beta"]);
     se (resultado.ok): {
         exibir("INTERPRETADOR_RECURSOS_EXECUCAO_OK");
-    }
+    };
     senao: {
         exibir("INTERPRETADOR_RECURSOS_EXECUCAO_FALHOU");
         exibir(resultado.mensagem);
@@ -48,11 +48,11 @@ funcao principal(): {
         var resultado_invalido: ResultadoExecucao = interpretador_executar(programa_invalido, []);
         se (nao resultado_invalido.ok): {
             exibir("INTERPRETADOR_ERRO_DIVISAO_ZERO_OK");
-        }
+        };
         senao: {
             exibir("INTERPRETADOR_ERRO_DIVISAO_ZERO_FALHOU");
         }
-    }
+    };
     senao: {
         exibir("PARSER_ERRO_DIVISAO_ZERO_FALHOU");
     }
