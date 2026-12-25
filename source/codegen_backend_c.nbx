@@ -20,6 +20,7 @@ importar ast(OperadorBinario);
 importar codegen_validacao(ResultadoValidacaoIr);
 importar codegen_validacao(codegen_validar_programa);
 importar sistema(escrever_arquivo);
+importar sistema(ResultadoExecucao);
 importar runtime_texto(caracteres_texto);
 importar runtime_texto(car_para_texto);
 importar runtime_texto(texto_de_d64);
@@ -257,9 +258,9 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
             var b: texto = backend_c_expressao(direita);
             var operador: OperadorBinario = expressao.operador_binario;
             se (esquerda.tipo_valor.classe == ClasseTipoIr.Texto e direita.tipo_valor.classe == ClasseTipoIr.Texto): {
-                se (operador == "Soma"): { retornar "nebula_texto_concat(" + a + ", " + b + ")"; };
-                se (operador == "Igual"): { retornar "(strcmp(" + a + ", " + b + ") == 0)"; };
-                se (operador == "Diferente"): { retornar "(strcmp(" + a + ", " + b + ") != 0)"; };
+                se (operador == OperadorBinario.Soma): { retornar "nebula_texto_concat(" + a + ", " + b + ")"; };
+                se (operador == OperadorBinario.Igual): { retornar "(strcmp(" + a + ", " + b + ") == 0)"; };
+                se (operador == OperadorBinario.Diferente): { retornar "(strcmp(" + a + ", " + b + ") != 0)"; };
             };
             retornar "((" + a + ") " + backend_operador_binario(operador) + " (" + b + "))";
         };
@@ -276,7 +277,7 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
         caso TipoExpressaoIr.AcessoCampo: {
             var objeto: ExpressaoIr = expressao.filhos[0];
             se (objeto.tipo == TipoExpressaoIr.Variavel e backend_enum_contem(objeto.nome, expressao.nome)): {
-                retornar backend_identificador(objeto.nome) + "_" + backend_identificador(expressao.nome);
+                retornar backend_identificador(objeto.nome) + "_" + substituir_texto(backend_identificador(expressao.nome), "nb_", "");
             };
             retornar "(" + backend_c_expressao(objeto) + ")." + backend_identificador(expressao.nome);
         };
@@ -392,8 +393,7 @@ funcao backend_emitir_exibicao_tipo(tipo: TipoIr, expressao: texto) -> vazio: {
                     backend_nivel = backend_nivel + 1;
                     var indice_enum: u64 = 0;
                     para (variante_atual em declaracao_atual.variantes): {
-                        var constante: texto = nome_enum + "_" + backend_identificador(variante_atual);
-                        constante = substituir_texto(constante, "nb_", "");
+                        var constante: texto = nome_enum + "_" + substituir_texto(backend_identificador(variante_atual), "nb_", "");
                         backend_linha("case " + constante + ": fputs(" + backend_literal_texto(tipo.nome + "." + variante_atual) + ", stdout); break;");
                         indice_enum = indice_enum + 1;
                     };
@@ -558,8 +558,7 @@ funcao backend_emitir_declaracoes() -> vazio: {
             backend_nivel = backend_nivel + 1;
             var indice: u64 = 0;
             para (variante_atual em declaracao_atual.variantes): {
-                var constante: texto = nome_enum + "_" + backend_identificador(variante_atual);
-                constante = substituir_texto(constante, "nb_", "");
+                var constante: texto = nome_enum + "_" + substituir_texto(backend_identificador(variante_atual), "nb_", "");
                 backend_linha(constante + " = " + texto_de_u64(indice) + ",");
                 indice = indice + 1;
             };
@@ -664,6 +663,9 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
 publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> ResultadoBackendC: {
     var resultado: ResultadoBackendC = backend_c_gerar(programa);
     se (nao resultado.ok): { retornar resultado; };
-    escrever_arquivo(destino, resultado.codigo);
+    var escrita: ResultadoExecucao = escrever_arquivo(destino, resultado.codigo);
+    se (nao escrita.ok): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = escrita.mensagem);
+    };
     retornar ResultadoBackendC(ok = verdadeiro, codigo = destino, mensagem = "");
 };
