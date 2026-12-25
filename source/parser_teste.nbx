@@ -1,10 +1,24 @@
 importar parser(parser_validar);
 
 funcao principal(): {
-    se (parser_validar("")): {
-        exibir("PARSER_VAZIO_OK");
+    se (parser_validar("funcao principal(): { };")): {
+        exibir("PARSER_FUNC_DECL_OK");
     }
     senao: {
-        exibir("PARSER_VAZIO_FALHOU");
+        exibir("PARSER_FUNC_DECL_FALHOU");
+    }
+
+    se (parser_validar("funcao principal(): { variavel a: i32 = 1; exibir(a + 2); };")): {
+        exibir("PARSER_EXPR_OK");
+    }
+    senao: {
+        exibir("PARSER_EXPR_FALHOU");
+    }
+
+    se (nao parser_validar("funcao principal(): { variavel a: i32 = ; };")): {
+        exibir("PARSER_ERRO_OK");
+    }
+    senao: {
+        exibir("PARSER_ERRO_FALHOU");
     }
 };
