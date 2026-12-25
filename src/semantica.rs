@@ -381,7 +381,7 @@ impl Analisador {
     }
 
     fn tipo_alvo(&mut self, alvo: &Expressao) -> Option<Tipo> {
-        if !matches!(alvo.tipo, ExpressaoTipo::Identificador(_)) {
+        if !matches!(&alvo.tipo, ExpressaoTipo::Identificador(_)) {
             if let Some(raiz) = Self::raiz_identificador(alvo) {
                 if matches!(self.buscar(raiz), Some(Simbolo::Variavel { constante: true, .. })) {
                     self.erro("SEM020", format!("Nao e permitido alterar o valor da constante '{raiz}'."), alvo.intervalo);
