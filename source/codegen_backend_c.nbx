@@ -15,6 +15,8 @@ importar codegen_ir(ProgramaIr);
 importar codegen_ir(BlocoIr);
 importar codegen_ir(CasoIr);
 importar codegen_ir(InstrucaoIr);
+importar ast(OperadorUnario);
+importar ast(OperadorBinario);
 importar codegen_validacao(ResultadoValidacaoIr);
 importar codegen_validacao(codegen_validar_programa);
 importar sistema(escrever_arquivo);
@@ -22,6 +24,8 @@ importar runtime_texto(caracteres_texto);
 importar runtime_texto(car_para_texto);
 importar runtime_texto(texto_de_d64);
 importar runtime_texto(tamanho_lista_car);
+importar runtime_texto(texto_de_u64);
+importar runtime_texto(substituir_texto);
 
 publico estrutura ResultadoBackendC: {
     ok: booleano,
@@ -59,6 +63,12 @@ funcao backend_quantidade_campos(valores: lista_CampoIr) -> u64: {
 };
 
 funcao backend_quantidade_funcoes(valores: lista_FuncaoIr) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao backend_quantidade_parametros(valores: lista_ParametroIr) -> u64: {
     var total: u64 = 0;
     para (valor em valores): { total = total + 1; };
     retornar total;
@@ -181,29 +191,29 @@ funcao backend_literal_caractere(valor: car) -> texto: {
     retornar "((uint32_t)L'" + parte + "')";
 };
 
-funcao backend_operador_binario(operador: texto) -> texto {
+funcao backend_operador_binario(operador: OperadorBinario) -> texto: {
     combinar operador: {
-        caso "Soma": { retornar "+"; };
-        caso "Subtracao": { retornar "-"; };
-        caso "Multiplicacao": { retornar "*"; };
-        caso "Divisao": { retornar "/"; };
-        caso "Modulo": { retornar "%"; };
-        caso "Igual": { retornar "=="; };
-        caso "Diferente": { retornar "!="; };
-        caso "Menor": { retornar "<"; };
-        caso "Maior": { retornar ">"; };
-        caso "MenorOuIgual": { retornar "<="; };
-        caso "MaiorOuIgual": { retornar ">="; };
-        caso "E": { retornar "&&"; };
-        caso "Ou": { retornar "||"; };
+        caso OperadorBinario.Soma: { retornar "+"; };
+        caso OperadorBinario.Subtracao: { retornar "-"; };
+        caso OperadorBinario.Multiplicacao: { retornar "*"; };
+        caso OperadorBinario.Divisao: { retornar "/"; };
+        caso OperadorBinario.Modulo: { retornar "%"; };
+        caso OperadorBinario.Igual: { retornar "=="; };
+        caso OperadorBinario.Diferente: { retornar "!="; };
+        caso OperadorBinario.Menor: { retornar "<"; };
+        caso OperadorBinario.Maior: { retornar ">"; };
+        caso OperadorBinario.MenorOuIgual: { retornar "<="; };
+        caso OperadorBinario.MaiorOuIgual: { retornar ">="; };
+        caso OperadorBinario.E: { retornar "&&"; };
+        caso OperadorBinario.Ou: { retornar "||"; };
         padrao: { retornar "+"; };
     };
 };
 
-funcao backend_operador_unario(operador: texto) -> texto {
+funcao backend_operador_unario(operador: OperadorUnario) -> texto: {
     combinar operador: {
-        caso "Nao": { retornar "!"; };
-        caso "Negativo": { retornar "-"; };
+        caso OperadorUnario.Nao: { retornar "!"; };
+        caso OperadorUnario.Negativo: { retornar "-"; };
         padrao: { retornar "+"; };
     };
 };
@@ -238,14 +248,14 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
             retornar backend_identificador(expressao.nome);
         };
         caso TipoExpressaoIr.Unaria: {
-            retornar "(" + backend_operador_unario(texto(expressao.operador_unario)) + backend_c_expressao(expressao.filhos[0]) + ")";
+            retornar "(" + backend_operador_unario(expressao.operador_unario) + backend_c_expressao(expressao.filhos[0]) + ")";
         };
         caso TipoExpressaoIr.Binaria: {
             var esquerda: ExpressaoIr = expressao.filhos[0];
             var direita: ExpressaoIr = expressao.filhos[1];
             var a: texto = backend_c_expressao(esquerda);
             var b: texto = backend_c_expressao(direita);
-            var operador: texto = texto(expressao.operador_binario);
+            var operador: OperadorBinario = expressao.operador_binario;
             se (esquerda.tipo_valor.classe == ClasseTipoIr.Texto e direita.tipo_valor.classe == ClasseTipoIr.Texto): {
                 se (operador == "Soma"): { retornar "nebula_texto_concat(" + a + ", " + b + ")"; };
                 se (operador == "Igual"): { retornar "(strcmp(" + a + ", " + b + ") == 0)"; };
@@ -420,8 +430,6 @@ funcao backend_emitir_exibicao(valor: ExpressaoIr) -> vazio: {
         backend_linha("putchar('\\n');");
     };
 };
-
-funcao backend_emitir_bloco(bloco: BlocoIr) -> vazio;
 
 funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
     combinar instrucao.tipo: {
@@ -619,7 +627,7 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
         se (funcao_atual.nome == "principal"): {
             principal_encontrada = verdadeiro;
             principal_retorno = funcao_atual.retorno;
-            se (backend_quantidade_funcoes(funcao_atual.parametros) > 0): {
+            se (backend_quantidade_parametros(funcao_atual.parametros) > 0): {
                 retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = "A funcao principal nao pode receber parametros.");
             };
         };
