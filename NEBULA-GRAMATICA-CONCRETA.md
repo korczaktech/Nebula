@@ -464,10 +464,10 @@ A ordem textual das declarações não deve impedir a referência a uma função
 1. `pub` é tratado como abreviação de `publico`; `priv` como abreviação de `privado`.
 2. `sinonimo` e `sin` são os introdutores de enumeração definidos no caderno.
 3. Os campos de estrutura exigem `,` entre campos e aceitam `,` ou `;` opcional no último campo, encerrando a estrutura com `}` sem `;`.
-4. O bloco do `senao` liga-se ao `se` sem terminador intermediário, e o bloco condicional completo encerra-se com `}` sem `;`.
+4. O bloco do `senao` liga-se ao `se` sem terminador intermediário; sem `senao`, o bloco de `se` exige `};`, e com `senao` o bloco alternativo termina apenas com `}`.
 5. `exibir` (e seus sinônimos) aceita chamadas com ou sem parênteses por meio de `EXPRESSAO`.
 6. `[leitura](caminho)` funciona como expressão que retorna `texto`, permitindo uso com `var`, `variavel`, `const` ou reatribuição.
-7. A palavra `saida` não é palavra reservada no Lexer, permanecendo livre como `IDENTIFICADOR`.
+7. A palavra `saida` é reservada e funciona como alias de `exibir`, conforme a lista definitiva do caderno normativo.
 
 ## 11. Critério de conformidade
 
