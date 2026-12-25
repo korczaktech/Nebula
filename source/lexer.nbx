@@ -29,13 +29,13 @@ importar runtime_texto(substituir_texto);
 importar runtime_texto(converter_i128);
 importar runtime_texto(converter_d64);
 
-estrutura ErroLexico: {
+publico estrutura ErroLexico: {
     mensagem: texto,
     linha: u64,
     coluna: u64;
 }
 
-estrutura ResultadoLexico: {
+publico estrutura ResultadoLexico: {
     ok: booleano,
     tokens: lista_Token,
     erro: ErroLexico;
@@ -52,7 +52,7 @@ estrutura ResultadoCaractere: {
     erro: ErroLexico;
 }
 
-estrutura Lexer: {
+publico estrutura Lexer: {
     caracteres: lista_car,
     posicao: u64,
     linha: u64,
@@ -61,7 +61,7 @@ estrutura Lexer: {
     tokens: lista_Token;
 }
 
-funcao formatar_erro_lexico(err: ErroLexico) -> texto: {
+publico funcao formatar_erro_lexico(err: ErroLexico) -> texto: {
     retornar err.mensagem + " na linha " + err.linha + ", coluna " + err.coluna;
 };
 
@@ -79,7 +79,7 @@ funcao falha_interna(err: ErroLexico) -> ResultadoInterno: {
     );
 };
 
-funcao lexer_novo(codigo: texto) -> Lexer: {
+publico funcao lexer_novo(codigo: texto) -> Lexer: {
     retornar Lexer(
         caracteres = caracteres_texto(codigo),
         posicao = 0,
@@ -667,7 +667,7 @@ funcao lexer_pontuacao(lex: Lexer) -> vazio: {
     };
 };
 
-funcao lexer_tokenizar(lex: Lexer) -> ResultadoLexico: {
+publico funcao lexer_tokenizar(lex: Lexer) -> ResultadoLexico: {
     enquanto (lexer_atual_existe(lex)): {
         var c: car = lexer_atual(lex);
 
