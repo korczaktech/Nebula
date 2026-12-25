@@ -1,0 +1,66 @@
+publico estrutura ResultadoInteiro: {
+    ok: booleano,
+    valor: texto;
+}
+
+publico estrutura ResultadoDecimal: {
+    ok: booleano,
+    valor: d64,
+    finito: booleano;
+}
+
+publico funcao caracteres_texto(valor: texto) -> lista_car: {
+    retornar caracteres_texto(valor);
+};
+
+publico funcao tamanho_lista_car(valores: lista_car) -> u64: {
+    retornar tamanho_lista_car(valores);
+};
+
+publico funcao tamanho_bytes_car(valor: car) -> u64: {
+    retornar tamanho_bytes_car(valor);
+};
+
+publico funcao eh_espaco(valor: car) -> booleano: {
+    retornar eh_espaco(valor);
+};
+
+publico funcao eh_alfabetico(valor: car) -> booleano: {
+    retornar eh_alfabetico(valor);
+};
+
+publico funcao eh_digito_ascii(valor: car) -> booleano: {
+    retornar eh_digito_ascii(valor);
+};
+
+publico funcao car_para_texto(valor: car) -> texto: {
+    retornar car_para_texto(valor);
+};
+
+publico funcao juntar_caracteres(valores: lista_car) -> texto: {
+    retornar juntar_caracteres(valores);
+};
+
+publico funcao comeca_com(valor: texto, prefixo: texto) -> booleano: {
+    retornar comeca_com(valor, prefixo);
+};
+
+publico funcao remover_prefixo(valor: texto, prefixo: texto) -> texto: {
+    retornar remover_prefixo(valor, prefixo);
+};
+
+publico funcao contem_texto(valor: texto, procurado: texto) -> booleano: {
+    retornar contem_texto(valor, procurado);
+};
+
+publico funcao substituir_texto(valor: texto, origem: texto, destino: texto) -> texto: {
+    retornar substituir_texto(valor, origem, destino);
+};
+
+publico funcao converter_i128(valor: texto) -> ResultadoInteiro: {
+    retornar converter_i128(valor);
+};
+
+publico funcao converter_d64(valor: texto) -> ResultadoDecimal: {
+    retornar converter_d64(valor);
+};
