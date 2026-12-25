@@ -3,9 +3,9 @@ importar projeto(Projeto);
 importar sistema(tamanho_lista);
 
 funcao principal(): {
-    var carregado: Projeto = projeto_carregar("source/parser_teste.nbx");
+    var carregado: Projeto = projeto_carregar("source/projeto_teste_entrada.nbx");
 
-    se (carregado.ok e tamanho_lista(carregado.arquivos) > 0): {
+    se (carregado.ok e tamanho_lista(carregado.arquivos) == 2): {
         exibir("PROJETO_MODULOS_OK");
     }
     senao: {
