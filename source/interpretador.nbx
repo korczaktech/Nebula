@@ -594,11 +594,11 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         retornar valor_texto(texto_de_d64(argumento0.decimal));
     };
     se (nome == "converter_d64"): {
-        var resultado: ResultadoDecimal = converter_d64(argumento0.texto_valor);
+        var conversao_decimal: ResultadoDecimal = converter_d64(argumento0.texto_valor);
         retornar estrutura_runtime("ResultadoDecimal", [
-            campo_runtime("ok", valor_booleano(resultado.ok)),
-            campo_runtime("valor", ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = resultado.valor, booleano_valor = falso, texto_valor = "", itens = [])),
-            campo_runtime("finito", valor_booleano(resultado.finito))
+            campo_runtime("ok", valor_booleano(conversao_decimal.ok)),
+            campo_runtime("valor", ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = conversao_decimal.valor, booleano_valor = falso, texto_valor = "", itens = [])),
+            campo_runtime("finito", valor_booleano(conversao_decimal.finito))
         ]);
     };
     se (nome == "arquivo_existe"): {
