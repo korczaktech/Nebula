@@ -701,8 +701,8 @@ funcao parser_estrutura(modificadores: Modificadores, inicio: Posicao) -> Estrut
 };
 
 funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enumeracao: {
-    var sinonimo: booleano = parser_conferir("sinonimo");
-    se (nao sinonimo): {
+    var eh_sinonimo: booleano = parser_conferir("eh_sinonimo");
+    se (nao eh_sinonimo): {
         parser_esperar("sin");
     };
     var nome: texto = parser_esperar_identificador().valor;
@@ -716,7 +716,7 @@ funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enume
         var variante: Token = parser_esperar_identificador();
         variantes = variantes + [VarianteEnumeracao(nome = variante.valor, intervalo = variante.intervalo)];
         se (parser_conferir(",")): {
-            se (parser_eh("}") e nao sinonimo): {
+            se (parser_eh("}") e nao eh_sinonimo): {
                 parser_definir_erro("A forma 'sin' nao aceita virgula apos a ultima variante.");
             };
         }
@@ -725,15 +725,15 @@ funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enume
                 parser_definir_erro("Esperada ',' entre variantes de enumeracao.");
             }
             senao: {
-                se (sinonimo): {
-                    parser_definir_erro("A forma 'sinonimo' exige virgula apos a ultima variante.");
+                se (eh_sinonimo): {
+                    parser_definir_erro("A forma 'eh_sinonimo' exige virgula apos a ultima variante.");
                 }
             }
             parar
         }
     };
     parser_esperar("}");
-    se (nao sinonimo): {
+    se (nao eh_sinonimo): {
         parser_esperar(";");
     };
     retornar Enumeracao(nome = nome, variantes = variantes, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
