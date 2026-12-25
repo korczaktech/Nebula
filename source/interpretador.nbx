@@ -68,7 +68,7 @@ publico estrutura ValorRuntime: {
     tipo: TipoValorRuntime,
     inteiro_texto: texto,
     decimal: d64,
-    booleano: booleano,
+    booleano_valor: booleano,
     texto_valor: texto,
     itens: lista_ValorRuntime;
 }
@@ -106,22 +106,22 @@ global variavel interpretador_passos: u64 = 0;
 global variavel interpretador_modulo_atual: texto = "";
 global variavel interpretador_erro: texto = "";
 global variavel interpretador_fluxo: FluxoRuntime = FluxoRuntime.Normal;
-global variavel interpretador_retorno: ValorRuntime = ValorRuntime(tipo = TipoValorRuntime.Vazio, inteiro_texto = "", decimal = 0.0, booleano = falso, texto_valor = "", itens = []);
+global variavel interpretador_retorno: ValorRuntime = ValorRuntime(tipo = TipoValorRuntime.Vazio, inteiro_texto = "", decimal = 0.0, booleano_valor = falso, texto_valor = "", itens = []);
 
 funcao valor_vazio() -> ValorRuntime: {
-    retornar ValorRuntime(tipo = TipoValorRuntime.Vazio, inteiro_texto = "", decimal = 0.0, booleano = falso, texto_valor = "", itens = []);
+    retornar ValorRuntime(tipo = TipoValorRuntime.Vazio, inteiro_texto = "", decimal = 0.0, booleano_valor = falso, texto_valor = "", itens = []);
 };
 
 funcao valor_booleano(valor: booleano) -> ValorRuntime: {
-    retornar ValorRuntime(tipo = TipoValorRuntime.Booleano, inteiro_texto = "", decimal = 0.0, booleano = valor, texto_valor = "", itens = []);
+    retornar ValorRuntime(tipo = TipoValorRuntime.Booleano, inteiro_texto = "", decimal = 0.0, booleano_valor = valor, texto_valor = "", itens = []);
 };
 
 funcao valor_inteiro(valor: texto) -> ValorRuntime: {
-    retornar ValorRuntime(tipo = TipoValorRuntime.Inteiro, inteiro_texto = valor, decimal = 0.0, booleano = falso, texto_valor = "", itens = []);
+    retornar ValorRuntime(tipo = TipoValorRuntime.Inteiro, inteiro_texto = valor, decimal = 0.0, booleano_valor = falso, texto_valor = "", itens = []);
 };
 
 funcao valor_texto(valor: texto) -> ValorRuntime: {
-    retornar ValorRuntime(tipo = TipoValorRuntime.Texto, inteiro_texto = "", decimal = 0.0, booleano = falso, texto_valor = valor, itens = []);
+    retornar ValorRuntime(tipo = TipoValorRuntime.Texto, inteiro_texto = "", decimal = 0.0, booleano_valor = falso, texto_valor = valor, itens = []);
 };
 
 funcao definir_erro(mensagem: texto) -> vazio: {
@@ -135,7 +135,7 @@ funcao valor_para_texto(valor: ValorRuntime) -> texto: {
         caso TipoValorRuntime.Inteiro: { retornar valor.inteiro_texto; };
         caso TipoValorRuntime.Decimal: { retornar texto_de_d64(valor.decimal); };
         caso TipoValorRuntime.Booleano: {
-            se (valor.booleano): { retornar "verdadeiro"; };
+            se (valor.booleano_valor): { retornar "verdadeiro"; };
             retornar "falso";
         };
         caso TipoValorRuntime.Texto: { retornar valor.texto_valor; };
@@ -190,7 +190,7 @@ funcao declarar_variavel(nome: texto, valor: ValorRuntime, eh_constante: boolean
 funcao atribuir_variavel(nome: texto, valor: ValorRuntime) -> vazio: {
     var local: texto = nome;
     se (interpretador_modulo_atual != ""): { local = interpretador_modulo_atual + "." + nome; };
-    var encontrou: booleano = falso;
+    var encontrou: booleano_valor = falso;
     var melhor: u64 = 0;
     para (variavel_atual em interpretador_variaveis): {
         se ((variavel_atual.nome == local ou variavel_atual.nome == nome) e variavel_atual.profundidade <= interpretador_profundidade): {
@@ -245,12 +245,12 @@ funcao operar(a: ValorRuntime, operador: OperadorBinario, b: ValorRuntime) -> Va
         retornar valor_inteiro(resultado.valor);
     };
     se (a.tipo == TipoValorRuntime.Decimal e b.tipo == TipoValorRuntime.Decimal): {
-        se (operador == OperadorBinario.Soma): { retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = a.decimal + b.decimal, booleano = falso, texto_valor = "", itens = []); };
-        se (operador == OperadorBinario.Subtracao): { retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = a.decimal - b.decimal, booleano = falso, texto_valor = "", itens = []); };
-        se (operador == OperadorBinario.Multiplicacao): { retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = a.decimal * b.decimal, booleano = falso, texto_valor = "", itens = []); };
+        se (operador == OperadorBinario.Soma): { retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = a.decimal + b.decimal, booleano_valor = falso, texto_valor = "", itens = []); };
+        se (operador == OperadorBinario.Subtracao): { retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = a.decimal - b.decimal, booleano_valor = falso, texto_valor = "", itens = []); };
+        se (operador == OperadorBinario.Multiplicacao): { retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = a.decimal * b.decimal, booleano_valor = falso, texto_valor = "", itens = []); };
         se (operador == OperadorBinario.Divisao): {
             se (b.decimal == 0.0): { definir_erro("Divisao por zero."); retornar valor_vazio(); };
-            retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = a.decimal / b.decimal, booleano = falso, texto_valor = "", itens = []);
+            retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = a.decimal / b.decimal, booleano_valor = falso, texto_valor = "", itens = []);
         };
         se (operador == OperadorBinario.Igual): { retornar valor_booleano(a.decimal == b.decimal); };
         se (operador == OperadorBinario.Diferente): { retornar valor_booleano(a.decimal != b.decimal); };
@@ -263,7 +263,7 @@ funcao operar(a: ValorRuntime, operador: OperadorBinario, b: ValorRuntime) -> Va
         retornar valor_texto(a.texto_valor + b.texto_valor);
     };
     se (a.tipo == TipoValorRuntime.Lista e b.tipo == TipoValorRuntime.Lista e operador == OperadorBinario.Soma): {
-        retornar ValorRuntime(tipo = TipoValorRuntime.Lista, inteiro_texto = "", decimal = 0.0, booleano = falso, texto_valor = "", itens = a.itens + b.itens);
+        retornar ValorRuntime(tipo = TipoValorRuntime.Lista, inteiro_texto = "", decimal = 0.0, booleano_valor = falso, texto_valor = "", itens = a.itens + b.itens);
     };
     se (a.tipo == TipoValorRuntime.Texto e b.tipo == TipoValorRuntime.Texto): {
         se (operador == OperadorBinario.Igual): { retornar valor_booleano(a.texto_valor == b.texto_valor); };
@@ -274,10 +274,10 @@ funcao operar(a: ValorRuntime, operador: OperadorBinario, b: ValorRuntime) -> Va
         se (operador == OperadorBinario.MaiorOuIgual): { retornar valor_booleano(a.texto_valor >= b.texto_valor); };
     };
     se (a.tipo == TipoValorRuntime.Booleano e b.tipo == TipoValorRuntime.Booleano): {
-        se (operador == OperadorBinario.E): { retornar valor_booleano(a.booleano e b.booleano); };
-        se (operador == OperadorBinario.Ou): { retornar valor_booleano(a.booleano ou b.booleano); };
-        se (operador == OperadorBinario.Igual): { retornar valor_booleano(a.booleano == b.booleano); };
-        se (operador == OperadorBinario.Diferente): { retornar valor_booleano(a.booleano != b.booleano); };
+        se (operador == OperadorBinario.E): { retornar valor_booleano(a.booleano_valor e b.booleano_valor); };
+        se (operador == OperadorBinario.Ou): { retornar valor_booleano(a.booleano_valor ou b.booleano_valor); };
+        se (operador == OperadorBinario.Igual): { retornar valor_booleano(a.booleano_valor_valor == b.booleano_valor); };
+        se (operador == OperadorBinario.Diferente): { retornar valor_booleano(a.booleano_valor != b.booleano_valor); };
     };
     definir_erro("Operandos incompativeis para o operador '" + op + "'.");
     retornar valor_vazio();
@@ -288,7 +288,7 @@ funcao valores_iguais(a: ValorRuntime, b: ValorRuntime) -> booleano: {
     combinar a.tipo: {
         caso TipoValorRuntime.Inteiro: { retornar comparar_i128(a.inteiro_texto, "==", b.inteiro_texto); };
         caso TipoValorRuntime.Decimal: { retornar a.decimal == b.decimal; };
-        caso TipoValorRuntime.Booleano: { retornar a.booleano == b.booleano; };
+        caso TipoValorRuntime.Booleano: { retornar a.booleano_valor_valor == b.booleano_valor; };
         caso TipoValorRuntime.Texto: { retornar a.texto_valor == b.texto_valor; };
         caso TipoValorRuntime.Enumeracao: { retornar a.inteiro_texto == b.inteiro_texto e a.texto_valor == b.texto_valor; };
         caso TipoValorRuntime.Nulo: { retornar verdadeiro; };
@@ -310,12 +310,12 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
                 retornar valor_inteiro(convertido.valor);
             };
             caso TipoLiteral.Decimal: {
-                retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = expressao.literal.decimal, booleano = falso, texto_valor = "", itens = []);
+                retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = expressao.literal.decimal, booleano_valor = falso, texto_valor = "", itens = []);
             };
             caso TipoLiteral.Texto: { retornar valor_texto(expressao.literal.texto_valor); };
-            caso TipoLiteral.Booleano: { retornar valor_booleano(expressao.literal.booleano_valor); };
+            caso TipoLiteral.Booleano: { retornar valor_booleano(expressao.literal.booleano_valor_valor); };
             caso TipoLiteral.Caractere: { retornar valor_texto(car_para_texto(expressao.literal.caractere_valor)); };
-            caso TipoLiteral.Nulo: { retornar ValorRuntime(tipo = TipoValorRuntime.Nulo, inteiro_texto = "", decimal = 0.0, booleano = falso, texto_valor = "", itens = []); };
+            caso TipoLiteral.Nulo: { retornar ValorRuntime(tipo = TipoValorRuntime.Nulo, inteiro_texto = "", decimal = 0.0, booleano_valor = falso, texto_valor = "", itens = []); };
         };
     };
     se (expressao.tipo == TipoExpressao.Identificador): {
@@ -327,11 +327,11 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
     se (expressao.tipo == TipoExpressao.Lista): {
         var itens: lista_ValorRuntime = [];
         para (item_atual em expressao.filhos): { itens = itens + [avaliar(item_atual)]; };
-        retornar ValorRuntime(tipo = TipoValorRuntime.Lista, inteiro_texto = "", decimal = 0.0, booleano = falso, texto_valor = "", itens = itens);
+        retornar ValorRuntime(tipo = TipoValorRuntime.Lista, inteiro_texto = "", decimal = 0.0, booleano_valor = falso, texto_valor = "", itens = itens);
     };
     se (expressao.tipo == TipoExpressao.Unaria): {
         var valor: ValorRuntime = avaliar(expressao.filhos[0]);
-        se (expressao.operador_unario == OperadorUnario.Nao e valor.tipo == TipoValorRuntime.Booleano): { retornar valor_booleano(nao valor.booleano); };
+        se (expressao.operador_unario == OperadorUnario.Nao e valor.tipo == TipoValorRuntime.Booleano): { retornar valor_booleano(nao valor.booleano_valor); };
         se (expressao.operador_unario == OperadorUnario.Negativo e valor.tipo == TipoValorRuntime.Inteiro): {
             var negativo: ResultadoInteiro = operar_i128("0", "-", valor.inteiro_texto);
             se (nao negativo.ok): { definir_erro("Overflow em negacao inteira."); retornar valor_vazio(); };
@@ -345,14 +345,14 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
     };
     se (expressao.tipo == TipoExpressao.Binaria): {
         var esquerda: ValorRuntime = avaliar(expressao.filhos[0]);
-        se (expressao.operador_binario == OperadorBinario.E e esquerda.tipo == TipoValorRuntime.Booleano e nao esquerda.booleano): { retornar valor_booleano(falso); };
-        se (expressao.operador_binario == OperadorBinario.Ou e esquerda.tipo == TipoValorRuntime.Booleano e esquerda.booleano): { retornar valor_booleano(verdadeiro); };
+        se (expressao.operador_binario == OperadorBinario.E e esquerda.tipo == TipoValorRuntime.Booleano e nao esquerda.booleano_valor): { retornar valor_booleano(falso); };
+        se (expressao.operador_binario == OperadorBinario.Ou e esquerda.tipo == TipoValorRuntime.Booleano e esquerda.booleano_valor): { retornar valor_booleano(verdadeiro); };
         retornar operar(esquerda, expressao.operador_binario, avaliar(expressao.filhos[1]));
     };
     se (expressao.tipo == TipoExpressao.Chamada): {
         var nome: texto = expressao.filhos[0].nome;
         var argumentos: lista_ValorRuntime = [];
-        var primeiro: booleano = verdadeiro;
+        var primeiro: booleano_valor = verdadeiro;
         para (filho_atual em expressao.filhos): {
             se (primeiro): { primeiro = falso; }
             senao: { argumentos = argumentos + [avaliar(filho_atual)]; };
@@ -442,7 +442,7 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
     se (expressao.tipo == TipoExpressao.ArgumentosCli): {
         var argumentos: lista_ValorRuntime = [];
         para (argumento_atual em interpretador_argumentos): { argumentos = argumentos + [valor_texto(argumento_atual)]; };
-        retornar ValorRuntime(tipo = TipoValorRuntime.Lista, inteiro_texto = "", decimal = 0.0, booleano = falso, texto_valor = "", itens = argumentos);
+        retornar ValorRuntime(tipo = TipoValorRuntime.Lista, inteiro_texto = "", decimal = 0.0, booleano_valor = falso, texto_valor = "", itens = argumentos);
     };
     definir_erro("Expressao nao suportada pelo interpretador V0.");
     retornar valor_vazio();
@@ -453,8 +453,8 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         se (tamanho_valores(argumentos) > 0): { exibir(valor_para_texto(argumento_em(argumentos, 0))); };
         retornar valor_vazio();
     };
-    var encontrou: booleano = falso;
-    var ambiguo: booleano = falso;
+    var encontrou: booleano_valor = falso;
+    var ambiguo: booleano_valor = falso;
     var indice_selecionado: u64 = 0;
     var indice_atual: u64 = 0;
     para (funcao_atual em interpretador_funcoes): {
@@ -585,7 +585,7 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             var condicao: ValorRuntime = avaliar(instrucao_atual.condicional.condicao);
             se (condicao.tipo != TipoValorRuntime.Booleano): { definir_erro("Condicao de 'se' deve ser booleana."); }
             senao: {
-                se (condicao.booleano): { executar_bloco(instrucao_atual.condicional.corpo); }
+                se (condicao.booleano_valor): { executar_bloco(instrucao_atual.condicional.corpo); }
                 senao: { se (instrucao_atual.condicional.tem_alternativa): { executar_bloco(instrucao_atual.condicional.alternativa); }; };
             };
         };
@@ -593,7 +593,7 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             enquanto (verdadeiro): {
                 var condicao_laco: ValorRuntime = avaliar(instrucao_atual.instrucao_enquanto.condicao);
                 se (condicao_laco.tipo != TipoValorRuntime.Booleano ou interpretador_erro != ""): { definir_erro("Condicao de laco invalida."); parar; };
-                se (nao condicao_laco.booleano): { parar; };
+                se (nao condicao_laco.booleano_valor): { parar; };
                 executar_bloco(instrucao_atual.instrucao_enquanto.corpo);
                 se (interpretador_fluxo == FluxoRuntime.Parar): { interpretador_fluxo = FluxoRuntime.Normal; parar; };
                 se (interpretador_fluxo == FluxoRuntime.Continuar): { interpretador_fluxo = FluxoRuntime.Normal; };
@@ -628,7 +628,7 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
         };
         caso TipoInstrucao.Combinar: {
             var valor_alvo: ValorRuntime = avaliar(instrucao_atual.instrucao_combinar.valor);
-            var encontrou_caso: booleano = falso;
+            var encontrou_caso: booleano_valor = falso;
             para (caso_atual em instrucao_atual.instrucao_combinar.casos): {
                 var valor_caso: ValorRuntime = avaliar(caso_atual.valor);
                 se (valores_iguais(valor_alvo, valor_caso)): {
