@@ -1,0 +1,604 @@
+importar ast(Posicao);
+importar ast(Intervalo);
+importar ast(TipoItem);
+importar ast(TipoVisibilidade);
+importar ast(TipoArmazenamento);
+importar ast(TipoDeclaracao);
+importar ast(TipoLarguraInteiro);
+importar ast(TipoLarguraDecimal);
+importar ast(ClasseTipo);
+importar ast(TipoInstrucao);
+importar ast(TipoExpressao);
+importar ast(TipoLiteral);
+importar ast(OperadorUnario);
+importar ast(OperadorBinario);
+importar ast(Modificadores);
+importar ast(Programa);
+importar ast(Item);
+importar ast(Declaracao);
+importar ast(Importacao);
+importar ast(Modulo);
+importar ast(Variavel);
+importar ast(Constante);
+importar ast(Estrutura);
+importar ast(Campo);
+importar ast(Enumeracao);
+importar ast(VarianteEnumeracao);
+importar ast(Funcao);
+importar ast(Parametro);
+importar ast(Tipo);
+importar ast(Bloco);
+importar ast(Instrucao);
+importar ast(Atribuicao);
+importar ast(Retorno);
+importar ast(Exibicao);
+importar ast(EscritaArquivo);
+importar ast(Condicional);
+importar ast(Enquanto);
+importar ast(Para);
+importar ast(Combinar);
+importar ast(Caso);
+importar ast(Expressao);
+importar ast(ValorCampo);
+importar ast(Literal);
+importar ast(posicao_nova);
+importar ast(intervalo_novo);
+importar ast(intervalo_vazio);
+importar ast(intervalo_unir);
+importar ast(modificadores_padrao);
+importar ast(tipo_inteiro);
+importar ast(tipo_decimal);
+importar ast(tipo_simples);
+importar ast(tipo_lista);
+importar ast(tipo_nomeado);
+importar ast(programa_novo);
+importar ast(bloco_novo);
+importar ast(expressao_nova);
+importar ast(expressao_identificador);
+importar ast(expressao_literal);
+importar ast(expressao_binaria);
+importar ast(declaracao_vazia);
+importar ast(instrucao_vazia);
+importar ast(item_declaracao_novo);
+importar ast(item_instrucao_novo);
+importar token(TipoToken);
+importar token(TipoValorLiteral);
+importar token(Token);
+importar token(ValorLiteral);
+importar lexer(Lexer);
+importar lexer(ResultadoLexico);
+importar lexer(lexer_novo);
+importar lexer(lexer_tokenizar);
+importar runtime_texto(comeca_com);
+importar runtime_texto(remover_prefixo);
+
+publico estrutura ErroAnalise: {
+    mensagem: texto,
+    linha: u64,
+    coluna: u64;
+}
+
+publico estrutura ResultadoParser: {
+    ok: booleano,
+    programa: Programa,
+    erro: ErroAnalise;
+}
+
+global variavel parser_tokens: lista_Token = [];
+global variavel parser_indice: u64 = 0;
+global variavel parser_profundidade_lacos: u64 = 0;
+global variavel parser_falhou: booleano = falso;
+global variavel parser_erro_atual: ErroAnalise = ErroAnalise(mensagem = "", linha = 0, coluna = 0);
+
+funcao parser_atual() -> Token: {
+    retornar parser_tokens[parser_indice];
+};
+
+funcao parser_anterior() -> Token: {
+    se (parser_indice == 0): {
+        retornar parser_atual();
+    };
+    retornar parser_tokens[parser_indice - 1];
+};
+
+funcao parser_avancar() -> Token: {
+    var token: Token = parser_atual();
+    se (token.tipo != TipoToken.FimArquivo): {
+        parser_indice = parser_indice + 1;
+    };
+    retornar token;
+};
+
+funcao parser_fim() -> booleano: {
+    retornar parser_atual().tipo == TipoToken.FimArquivo;
+};
+
+funcao parser_eh(valor: texto) -> booleano: {
+    var token: Token = parser_atual();
+    retornar token.valor == valor e (
+        token.tipo == TipoToken.PalavraReservada ou
+        token.tipo == TipoToken.Operador ou
+        token.tipo == TipoToken.Delimitador ou
+        token.tipo == TipoToken.Pontuacao
+    );
+};
+
+funcao parser_eh_tipo(tipo: TipoToken) -> booleano: {
+    retornar parser_atual().tipo == tipo;
+};
+
+funcao parser_conferir(valor: texto) -> booleano: {
+    se (parser_eh(valor)): {
+        parser_avancar();
+        retornar verdadeiro;
+    };
+    retornar falso;
+};
+
+funcao parser_descricao_atual() -> texto: {
+    se (parser_fim()): {
+        retornar "fim do arquivo";
+    };
+    retornar "'" + parser_atual().valor + "'";
+};
+
+funcao parser_definir_erro(mensagem: texto) -> vazio: {
+    se (nao parser_falhou): {
+        var token: Token = parser_atual();
+        parser_erro_atual = ErroAnalise(mensagem = mensagem, linha = token.linha, coluna = token.coluna);
+        parser_falhou = verdadeiro;
+    };
+};
+
+funcao parser_esperar(valor: texto) -> Token: {
+    se (parser_eh(valor)): {
+        retornar parser_avancar();
+    };
+    parser_definir_erro("Esperado '" + valor + "', encontrado " + parser_descricao_atual() + ".");
+    retornar parser_atual();
+};
+
+funcao parser_esperar_identificador() -> Token: {
+    se (parser_eh_tipo(TipoToken.Identificador)): {
+        retornar parser_avancar();
+    };
+    parser_definir_erro("Esperado identificador, encontrado " + parser_descricao_atual() + ".");
+    retornar parser_atual();
+};
+
+funcao parser_intervalo_desde(inicio: Posicao) -> Intervalo: {
+    retornar intervalo_novo(inicio, parser_anterior().intervalo.fim);
+};
+
+funcao parser_inicia_declaracao() -> booleano: {
+    var token: Token = parser_atual();
+    retornar token.tipo == TipoToken.PalavraReservada e (
+        token.valor == "variavel" ou token.valor == "var" ou
+        token.valor == "constante" ou token.valor == "const" ou
+        token.valor == "modulo" ou token.valor == "estrutura" ou
+        token.valor == "sinonimo" ou token.valor == "sin" ou
+        token.valor == "funcao"
+    );
+};
+
+funcao parser_eh_visibilidade() -> booleano: {
+    var token: Token = parser_atual();
+    retornar token.tipo == TipoToken.PalavraReservada e (
+        token.valor == "publico" ou token.valor == "pub" ou
+        token.valor == "privado" ou token.valor == "priv"
+    );
+};
+
+funcao parser_modificadores(permite_global: booleano) -> Modificadores: {
+    var modificadores: Modificadores = modificadores_padrao();
+    se (parser_eh_visibilidade()): {
+        var token: Token = parser_avancar();
+        se (token.valor == "publico" ou token.valor == "pub"): {
+            modificadores.visibilidade = TipoVisibilidade.Publica;
+        }
+        senao: {
+            modificadores.visibilidade = TipoVisibilidade.Privada;
+        }
+    };
+    se (parser_eh_visibilidade()): {
+        parser_definir_erro("Uma declaracao aceita apenas um modificador de visibilidade.");
+    };
+    se (parser_conferir("global")): {
+        se (nao permite_global): {
+            parser_definir_erro("'global' so pode modificar variaveis e constantes globais.");
+        }
+        senao: {
+            modificadores.armazenamento = TipoArmazenamento.Global;
+        }
+    };
+    se (parser_eh_visibilidade()): {
+        parser_definir_erro("A visibilidade deve aparecer antes de 'global'.");
+    };
+    retornar modificadores;
+};
+
+funcao parser_tipo_elemento_lista(nome: texto) -> Tipo: {
+    se (comeca_com(nome, "lista_")): {
+        retornar tipo_lista(parser_tipo_elemento_lista(remover_prefixo(nome, "lista_")));
+    };
+    combinar nome: {
+        caso "i8": { retornar tipo_inteiro(verdadeiro, 8); };
+        caso "inteiro_i8": { retornar tipo_inteiro(verdadeiro, 8); };
+        caso "i16": { retornar tipo_inteiro(verdadeiro, 16); };
+        caso "inteiro_i16": { retornar tipo_inteiro(verdadeiro, 16); };
+        caso "i32": { retornar tipo_inteiro(verdadeiro, 32); };
+        caso "inteiro_i32": { retornar tipo_inteiro(verdadeiro, 32); };
+        caso "i64": { retornar tipo_inteiro(verdadeiro, 64); };
+        caso "inteiro_i64": { retornar tipo_inteiro(verdadeiro, 64); };
+        caso "u8": { retornar tipo_inteiro(falso, 8); };
+        caso "inteiro_u8": { retornar tipo_inteiro(falso, 8); };
+        caso "u16": { retornar tipo_inteiro(falso, 16); };
+        caso "inteiro_u16": { retornar tipo_inteiro(falso, 16); };
+        caso "u32": { retornar tipo_inteiro(falso, 32); };
+        caso "inteiro_u32": { retornar tipo_inteiro(falso, 32); };
+        caso "u64": { retornar tipo_inteiro(falso, 64); };
+        caso "inteiro_u64": { retornar tipo_inteiro(falso, 64); };
+        caso "d32": { retornar tipo_decimal(32); };
+        caso "d64": { retornar tipo_decimal(64); };
+        caso "texto": { retornar tipo_simples(ClasseTipo.Texto); };
+        caso "car": { retornar tipo_simples(ClasseTipo.Caractere); };
+        caso "caractere": { retornar tipo_simples(ClasseTipo.Caractere); };
+        caso "booleano": { retornar tipo_simples(ClasseTipo.Booleano); };
+        padrao: { retornar tipo_nomeado(nome); };
+    };
+};
+
+funcao parser_tipo() -> Tipo: {
+    var token: Token = parser_atual();
+    se (token.tipo == TipoToken.TipoLista): {
+        parser_avancar();
+        se (nao comeca_com(token.valor, "lista_")): {
+            parser_definir_erro("Token de lista sem prefixo 'lista_'.");
+            retornar tipo_simples(ClasseTipo.Vazio);
+        };
+        retornar tipo_lista(parser_tipo_elemento_lista(remover_prefixo(token.valor, "lista_")));
+    };
+    se (token.tipo != TipoToken.Identificador e token.tipo != TipoToken.PalavraReservada): {
+        parser_definir_erro("Tipo invalido.");
+        retornar tipo_simples(ClasseTipo.Vazio);
+    };
+    parser_avancar();
+    combinar token.valor: {
+        caso "i8": { retornar tipo_inteiro(verdadeiro, 8); };
+        caso "inteiro_i8": { retornar tipo_inteiro(verdadeiro, 8); };
+        caso "i16": { retornar tipo_inteiro(verdadeiro, 16); };
+        caso "inteiro_i16": { retornar tipo_inteiro(verdadeiro, 16); };
+        caso "i32": { retornar tipo_inteiro(verdadeiro, 32); };
+        caso "inteiro_i32": { retornar tipo_inteiro(verdadeiro, 32); };
+        caso "i64": { retornar tipo_inteiro(verdadeiro, 64); };
+        caso "inteiro_i64": { retornar tipo_inteiro(verdadeiro, 64); };
+        caso "u8": { retornar tipo_inteiro(falso, 8); };
+        caso "inteiro_u8": { retornar tipo_inteiro(falso, 8); };
+        caso "u16": { retornar tipo_inteiro(falso, 16); };
+        caso "inteiro_u16": { retornar tipo_inteiro(falso, 16); };
+        caso "u32": { retornar tipo_inteiro(falso, 32); };
+        caso "inteiro_u32": { retornar tipo_inteiro(falso, 32); };
+        caso "u64": { retornar tipo_inteiro(falso, 64); };
+        caso "inteiro_u64": { retornar tipo_inteiro(falso, 64); };
+        caso "d32": { retornar tipo_decimal(32); };
+        caso "d64": { retornar tipo_decimal(64); };
+        caso "booleano": { retornar tipo_simples(ClasseTipo.Booleano); };
+        caso "car": { retornar tipo_simples(ClasseTipo.Caractere); };
+        caso "caractere": { retornar tipo_simples(ClasseTipo.Caractere); };
+        caso "texto": { retornar tipo_simples(ClasseTipo.Texto); };
+        caso "vazio": { retornar tipo_simples(ClasseTipo.Vazio); };
+        caso "nulo": { retornar tipo_simples(ClasseTipo.Nulo); };
+        padrao: {
+            se (token.tipo == TipoToken.Identificador): {
+                retornar tipo_nomeado(token.valor);
+            };
+            parser_definir_erro("Tipo invalido.");
+            retornar tipo_simples(ClasseTipo.Vazio);
+        };
+    };
+};
+
+funcao parser_precedencia() -> u64: {
+    var token: Token = parser_atual();
+    combinar token.valor: {
+        caso "ou": { retornar 1; };
+        caso "e": { retornar 2; };
+        caso "==": { retornar 3; };
+        caso "!=": { retornar 3; };
+        caso "<": { retornar 4; };
+        caso ">": { retornar 4; };
+        caso "<=": { retornar 4; };
+        caso ">=": { retornar 4; };
+        caso "+": { retornar 5; };
+        caso "-": { retornar 5; };
+        caso "*": { retornar 6; };
+        caso "/": { retornar 6; };
+        caso "%": { retornar 6; };
+        padrao: { retornar 0; };
+    };
+};
+
+funcao parser_operador_binario() -> OperadorBinario: {
+    combinar parser_atual().valor: {
+        caso "ou": { retornar OperadorBinario.Ou; };
+        caso "e": { retornar OperadorBinario.E; };
+        caso "==": { retornar OperadorBinario.Igual; };
+        caso "!=": { retornar OperadorBinario.Diferente; };
+        caso "<": { retornar OperadorBinario.Menor; };
+        caso ">": { retornar OperadorBinario.Maior; };
+        caso "<=": { retornar OperadorBinario.MenorOuIgual; };
+        caso ">=": { retornar OperadorBinario.MaiorOuIgual; };
+        caso "+": { retornar OperadorBinario.Soma; };
+        caso "-": { retornar OperadorBinario.Subtracao; };
+        caso "*": { retornar OperadorBinario.Multiplicacao; };
+        caso "/": { retornar OperadorBinario.Divisao; };
+        caso "%": { retornar OperadorBinario.Modulo; };
+        padrao: { retornar OperadorBinario.Soma; };
+    };
+};
+
+funcao parser_expressao() -> Expressao: {
+    retornar parser_expressao_precedencia(1);
+};
+
+funcao parser_expressao_precedencia(minima: u64) -> Expressao: {
+    var esquerda: Expressao = parser_unaria();
+    var precedencia: u64 = parser_precedencia();
+    enquanto (precedencia >= minima e precedencia > 0): {
+        var operador: OperadorBinario = parser_operador_binario();
+        parser_avancar();
+        var direita: Expressao = parser_expressao_precedencia(precedencia + 1);
+        esquerda = expressao_binaria(
+            esquerda,
+            operador,
+            direita,
+            intervalo_unir(esquerda.intervalo, direita.intervalo)
+        );
+        precedencia = parser_precedencia();
+    };
+    retornar esquerda;
+};
+
+funcao parser_unaria() -> Expressao: {
+    var valor: texto = parser_atual().valor;
+    var operador: OperadorUnario = OperadorUnario.Positivo;
+    var possui_operador: booleano = verdadeiro;
+    se (valor == "nao"): {
+        operador = OperadorUnario.Nao;
+    }
+    senao: {
+        se (valor == "-"): {
+            operador = OperadorUnario.Negativo;
+        }
+        senao: {
+            se (valor != "+"): {
+                possui_operador = falso;
+            }
+        }
+    };
+    se (possui_operador): {
+        var inicio: Posicao = parser_avancar().intervalo.inicio;
+        var operando: Expressao = parser_unaria();
+        var expressao: Expressao = expressao_nova(TipoExpressao.Unaria, intervalo_novo(inicio, operando.intervalo.fim));
+        expressao.operador_unario = operador;
+        expressao.filhos = [operando];
+        retornar expressao;
+    };
+    retornar parser_posfixa();
+};
+
+funcao parser_posfixa() -> Expressao: {
+    var expressao: Expressao = parser_atomo();
+    enquanto (verdadeiro): {
+        se (parser_conferir(".")): {
+            var membro: Token = parser_esperar_identificador();
+            var nova: Expressao = expressao_nova(TipoExpressao.AcessoMembro, intervalo_novo(expressao.intervalo.inicio, parser_anterior().intervalo.fim));
+            nova.nome = membro.valor;
+            nova.filhos = [expressao];
+            expressao = nova;
+        }
+        senao: {
+            se (parser_conferir("[")): {
+                var indice: Expressao = parser_expressao();
+                parser_esperar("]");
+                var nova_indice: Expressao = expressao_nova(TipoExpressao.AcessoIndice, intervalo_novo(expressao.intervalo.inicio, parser_anterior().intervalo.fim));
+                nova_indice.filhos = [expressao, indice];
+                expressao = nova_indice;
+            }
+            senao: {
+                se (parser_conferir("(")): {
+                    var argumentos: lista_Expressao = parser_argumentos_fechamento();
+                    parser_esperar(")");
+                    var nova_chamada: Expressao = expressao_nova(TipoExpressao.Chamada, intervalo_novo(expressao.intervalo.inicio, parser_anterior().intervalo.fim));
+                    nova_chamada.filhos = [expressao] + argumentos;
+                    expressao = nova_chamada;
+                }
+                senao: {
+                    parar
+                }
+            }
+        }
+    };
+    retornar expressao;
+};
+
+funcao parser_argumentos_fechamento() -> lista_Expressao: {
+    var argumentos: lista_Expressao = [];
+    se (parser_eh(")")): {
+        retornar argumentos;
+    };
+    enquanto (verdadeiro): {
+        argumentos = argumentos + [parser_expressao()];
+        se (nao parser_conferir(",")): {
+            parar
+        };
+    };
+    retornar argumentos;
+};
+
+funcao parser_proximo_inicia_construtor() -> booleano: {
+    retornar parser_tokens[parser_indice + 1].tipo == TipoToken.Identificador e
+        parser_tokens[parser_indice + 2].valor == "=";
+};
+
+funcao parser_construtor(nome: Token) -> Expressao: {
+    parser_esperar("(");
+    var campos: lista_ValorCampo = [];
+    enquanto (nao parser_eh(")") e nao parser_fim()): {
+        var inicio: Posicao = parser_atual().intervalo.inicio;
+        var campo: Token = parser_esperar_identificador();
+        parser_esperar("=");
+        var valor: Expressao = parser_expressao();
+        campos = campos + [ValorCampo(nome = campo.valor, valor = valor, intervalo = parser_intervalo_desde(inicio))];
+        se (nao parser_conferir(",")): {
+            parar
+        };
+        se (parser_eh(")")): {
+            parar
+        };
+    };
+    parser_esperar(")");
+    var expressao: Expressao = expressao_nova(TipoExpressao.ConstrutorEstrutura, intervalo_novo(nome.intervalo.inicio, parser_anterior().intervalo.fim));
+    expressao.nome = nome.valor;
+    expressao.campos = campos;
+    retornar expressao;
+};
+
+funcao parser_lista_ou_leitura() -> Expressao: {
+    var abertura: Token = parser_esperar("[");
+    se (parser_conferir("leitura")): {
+        parser_esperar("]");
+        parser_esperar("(");
+        var caminho: Expressao = parser_expressao();
+        parser_esperar(")");
+        var leitura: Expressao = expressao_nova(TipoExpressao.LeituraArquivo, parser_intervalo_desde(abertura.intervalo.inicio));
+        leitura.filhos = [caminho];
+        retornar leitura;
+    };
+    var itens: lista_Expressao = [];
+    se (nao parser_eh("]")): {
+        enquanto (verdadeiro): {
+            itens = itens + [parser_expressao()];
+            se (nao parser_conferir(",")): {
+                parar
+            };
+        };
+    };
+    parser_esperar("]");
+    var lista: Expressao = expressao_nova(TipoExpressao.Lista, parser_intervalo_desde(abertura.intervalo.inicio));
+    lista.filhos = itens;
+    retornar lista;
+};
+
+funcao parser_atomo() -> Expressao: {
+    var token: Token = parser_atual();
+    se (token.tipo == TipoToken.Inteiro): {
+        parser_avancar();
+        retornar expressao_literal(
+            Literal(tipo = TipoLiteral.Inteiro, inteiro_texto = token.literal.inteiro_texto, decimal = 0.0, texto_valor = "", caractere_valor = ' ', booleano_valor = falso),
+            token.intervalo
+        );
+    };
+    se (token.tipo == TipoToken.Decimal): {
+        parser_avancar();
+        retornar expressao_literal(
+            Literal(tipo = TipoLiteral.Decimal, inteiro_texto = "", decimal = token.literal.decimal, texto_valor = "", caractere_valor = ' ', booleano_valor = falso),
+            token.intervalo
+        );
+    };
+    se (token.tipo == TipoToken.Texto): {
+        parser_avancar();
+        retornar expressao_literal(
+            Literal(tipo = TipoLiteral.Texto, inteiro_texto = "", decimal = 0.0, texto_valor = token.literal.texto_valor, caractere_valor = ' ', booleano_valor = falso),
+            token.intervalo
+        );
+    };
+    se (token.tipo == TipoToken.Caractere): {
+        parser_avancar();
+        retornar expressao_literal(
+            Literal(tipo = TipoLiteral.Caractere, inteiro_texto = "", decimal = 0.0, texto_valor = "", caractere_valor = token.literal.caractere_valor, booleano_valor = falso),
+            token.intervalo
+        );
+    };
+    se (token.tipo == TipoToken.Identificador): {
+        parser_avancar();
+        se (parser_eh("(") e parser_proximo_inicia_construtor()): {
+            retornar parser_construtor(token);
+        };
+        retornar expressao_identificador(token.valor, token.intervalo);
+    };
+    se (token.tipo == TipoToken.PalavraReservada): {
+        se (token.valor == "verdadeiro" ou token.valor == "falso" ou token.valor == "nulo"): {
+            parser_avancar();
+            se (token.valor == "verdadeiro"): {
+                retornar expressao_literal(Literal(tipo = TipoLiteral.Booleano, inteiro_texto = "", decimal = 0.0, texto_valor = "", caractere_valor = ' ', booleano_valor = verdadeiro), token.intervalo);
+            };
+            se (token.valor == "falso"): {
+                retornar expressao_literal(Literal(tipo = TipoLiteral.Booleano, inteiro_texto = "", decimal = 0.0, texto_valor = "", caractere_valor = ' ', booleano_valor = falso), token.intervalo);
+            };
+            retornar expressao_literal(Literal(tipo = TipoLiteral.Nulo, inteiro_texto = "", decimal = 0.0, texto_valor = "", caractere_valor = ' ', booleano_valor = falso), token.intervalo);
+        };
+        se (token.valor == "argumentos_cli"): {
+            parser_avancar();
+            parser_esperar("(");
+            parser_esperar(")");
+            retornar expressao_nova(TipoExpressao.ArgumentosCli, parser_intervalo_desde(token.intervalo.inicio));
+        };
+    };
+    se (parser_eh("[")): {
+        retornar parser_lista_ou_leitura();
+    };
+    se (parser_eh("(")): {
+        parser_avancar();
+        var interna: Expressao = parser_expressao();
+        parser_esperar(")");
+        var agrupada: Expressao = expressao_nova(TipoExpressao.Agrupada, parser_intervalo_desde(token.intervalo.inicio));
+        agrupada.filhos = [interna];
+        retornar agrupada;
+    };
+    parser_definir_erro("Esperada expressao, encontrado '" + token.valor + "'.");
+    retornar expressao_nova(TipoExpressao.Literal, token.intervalo);
+};
+
+publico funcao parser_analisar(codigo: texto) -> ResultadoParser: {
+    var lexer: Lexer = lexer_novo(codigo);
+    var resultado_lexico: ResultadoLexico = lexer_tokenizar(lexer);
+    var intervalo_vazio_local: Intervalo = intervalo_vazio(posicao_nova(1, 1, 0));
+    se (nao resultado_lexico.ok): {
+        retornar ResultadoParser(
+            ok = falso,
+            programa = programa_novo([], intervalo_vazio_local),
+            erro = ErroAnalise(mensagem = resultado_lexico.erro.mensagem, linha = resultado_lexico.erro.linha, coluna = resultado_lexico.erro.coluna)
+        );
+    };
+    parser_tokens = resultado_lexico.tokens;
+    parser_indice = 0;
+    parser_profundidade_lacos = 0;
+    parser_falhou = falso;
+    parser_erro_atual = ErroAnalise(mensagem = "", linha = 0, coluna = 0);
+    var itens: lista_Item = [];
+    var inicio: Posicao = parser_atual().intervalo.inicio;
+    enquanto (nao parser_fim() e nao parser_falhou): {
+        var antes: u64 = parser_indice;
+        se (parser_eh("importar")): {
+            itens = itens + [item_declaracao_novo(parser_importacao())];
+        }
+        senao: {
+            se (parser_inicia_declaracao() ou parser_eh("global") ou parser_eh_visibilidade()): {
+                itens = itens + [item_declaracao_novo(parser_declaracao(verdadeiro))];
+            }
+            senao: {
+                itens = itens + [item_instrucao_novo(parser_instrucao())];
+            }
+        };
+        se (parser_indice == antes): {
+            parser_definir_erro("O Parser nao conseguiu avancar nesta construcao.");
+        };
+    };
+    var fim: Posicao = parser_atual().intervalo.fim;
+    var programa: Programa = programa_novo(itens, intervalo_novo(inicio, fim));
+    se (parser_falhou): {
+        retornar ResultadoParser(ok = falso, programa = programa, erro = parser_erro_atual);
+    };
+    retornar ResultadoParser(ok = verdadeiro, programa = programa, erro = ErroAnalise(mensagem = "", linha = 0, coluna = 0));
+};
