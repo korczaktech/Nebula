@@ -167,7 +167,7 @@ impl Lexer {
         let inicio = self.posicao;
 
         while let Some(caractere) = self.atual() {
-            if caractere.is_alphanumeric() || caractere == '_' {
+            if caractere.is_alphabetic() || caractere.is_ascii_digit() || caractere == '_' {
                 self.avancar();
             } else {
                 break;
