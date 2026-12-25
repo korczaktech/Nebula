@@ -1002,7 +1002,7 @@ impl Analisador {
                         _ => Tipo::decimal(LarguraDecimal::Bits64),
                     };
                     let valido = valor.is_finite()
-                        && match tipo {
+                        && match &tipo {
                             Tipo::Decimal {
                                 largura: LarguraDecimal::Bits32,
                             } => valor.abs() <= f32::MAX as f64,
