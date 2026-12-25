@@ -1090,3 +1090,7 @@ funcao parser_instrucao_expressao() -> Instrucao: {
     instrucao_expressao.expressao = expressao;
     retornar instrucao_expressao;
 };
+
+publico funcao parser_validar(codigo: texto) -> booleano: {
+    retornar parser_analisar(codigo).ok;
+};
