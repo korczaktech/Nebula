@@ -228,7 +228,7 @@ funcao parser_modificadores(permite_global: booleano) -> Modificadores: {
         };
         senao: {
             modificadores.visibilidade = TipoVisibilidade.Privada;
-        }
+        };
     };
     se (parser_eh_visibilidade()): {
         parser_definir_erro("Uma declaracao aceita apenas um modificador de visibilidade.");
@@ -239,7 +239,7 @@ funcao parser_modificadores(permite_global: booleano) -> Modificadores: {
         };
         senao: {
             modificadores.armazenamento = TipoArmazenamento.Global;
-        }
+        };
     };
     se (parser_eh_visibilidade()): {
         parser_definir_erro("A visibilidade deve aparecer antes de 'global'.");
@@ -406,8 +406,8 @@ funcao parser_unaria() -> Expressao: {
             se (valor != "+"): {
                 possui_operador = falso;
             };
-        }
-    }
+        };
+    };
     se (possui_operador): {
         var inicio: Posicao = parser_inicio_avancado();
         var operando: Expressao = parser_unaria();
@@ -451,9 +451,9 @@ funcao parser_posfixa() -> Expressao: {
                 };
                 senao: {
                     continuar_posfixo = falso;
-                }
-            }
-        }
+                };
+            };
+        };
     };
     retornar expressao;
 };
@@ -639,8 +639,8 @@ publico funcao parser_analisar(codigo: texto) -> Programa: {
             };
             senao: {
                 itens = itens + [item_instrucao_novo(parser_instrucao())];
-            }
-        }
+            };
+        };
         se (parser_indice == antes): {
             parser_definir_erro("O Parser nao conseguiu avancar nesta construcao.");
         };
@@ -703,8 +703,8 @@ funcao parser_modulo(modificadores: Modificadores, inicio: Posicao) -> Modulo: {
             };
             senao: {
                 itens = itens + [item_declaracao_novo(parser_declaracao(verdadeiro))];
-            }
-        }
+            };
+        };
         se (parser_indice == antes): {
             parser_definir_erro("Declaracao de modulo sem progresso.");
         };
@@ -740,7 +740,7 @@ funcao parser_estrutura(modificadores: Modificadores, inicio: Posicao) -> Estrut
                 parser_definir_erro("Esperada ',' entre campos ou ';' antes do fechamento da estrutura.");
             };
             parar;
-        }
+        };
     };
     parser_esperar(";");
     parser_esperar("}");
@@ -776,9 +776,9 @@ funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enume
                 se (eh_sinonimo): {
                     parser_definir_erro("A forma 'sinonimo' exige virgula apos a ultima variante.");
                 };
-            }
+            };
             parar;
-        }
+        };
     };
     parser_esperar("}");
     parser_esperar(";");
@@ -857,12 +857,12 @@ funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
                         };
                         senao: {
                             parser_definir_erro("Esperada uma declaracao valida apos os modificadores.");
-                        }
-                    }
-                }
-            }
-        }
-    }
+                        };
+                    };
+                };
+            };
+        };
+    };
     declaracao.intervalo = parser_intervalo_desde(inicio);
     retornar declaracao;
 };
@@ -1073,8 +1073,8 @@ funcao parser_combinar() -> Instrucao: {
             };
             senao: {
                 parser_definir_erro("Esperado 'caso', 'padrao' ou '}' em 'combinar'.");
-            }
-        }
+            };
+        };
     };
     parser_esperar("}");
     parser_esperar(";");
