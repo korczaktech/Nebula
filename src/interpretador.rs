@@ -754,7 +754,23 @@ impl Interpretador {
         argumentos: Vec<Valor>,
         intervalo: Intervalo,
     ) -> Result<Valor, ErroExecucao> {
-        if matches!(nome, "caracteres_texto" | "tamanho_lista_car" | "tamanho_bytes_car" | "eh_espaco" | "eh_alfabetico" | "eh_digito_ascii" | "car_para_texto" | "juntar_caracteres" | "comeca_com" | "remover_prefixo" | "contem_texto" | "substituir_texto" | "converter_i128" | "converter_d64") {
+        if matches!(
+            nome,
+            "caracteres_texto"
+                | "tamanho_lista_car"
+                | "tamanho_bytes_car"
+                | "eh_espaco"
+                | "eh_alfabetico"
+                | "eh_digito_ascii"
+                | "car_para_texto"
+                | "juntar_caracteres"
+                | "comeca_com"
+                | "remover_prefixo"
+                | "contem_texto"
+                | "substituir_texto"
+                | "converter_i128"
+                | "converter_d64"
+        ) {
             return match nome {
                 "caracteres_texto" => match argumentos.as_slice() {
                     [Valor::Texto(valor)] => {
@@ -1258,12 +1274,7 @@ mod testes {
                     intervalo,
                 )
                 .unwrap(),
-            Valor::Lista(
-                "ação"
-                    .chars()
-                    .map(Valor::Caractere)
-                    .collect::<Vec<_>>()
-            )
+            Valor::Lista("ação".chars().map(Valor::Caractere).collect::<Vec<_>>())
         );
         assert_eq!(
             interpretador
@@ -1306,7 +1317,9 @@ mod testes {
         let inteiro = interpretador
             .chamar(
                 "converter_i128",
-                vec![Valor::Texto("170141183460469231731687303715884105727".to_string())],
+                vec![Valor::Texto(
+                    "170141183460469231731687303715884105727".to_string(),
+                )],
                 intervalo,
             )
             .unwrap();
