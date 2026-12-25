@@ -246,6 +246,9 @@ impl Parser {
     fn declaracao(&mut self, nivel_modulo: bool) -> Result<Declaracao, ErroAnalise> {
         let inicio = self.atual().intervalo.inicio;
         let modificadores = self.modificadores(nivel_modulo)?;
+        if !self.eh_tipo(TipoToken::PalavraReservada) {
+            return Err(self.erro("Esperada palavra-chave de declaracao."));
+        }
 
         match self.atual().valor.as_str() {
             "variavel" | "var" => {
@@ -721,33 +724,45 @@ impl Parser {
     }
 
     fn instrucao(&mut self) -> Result<Instrucao, ErroAnalise> {
-        match self.atual().valor.as_str() {
-            "variavel" | "var" => {
-                let inicio = self.atual().intervalo.inicio;
-                let variavel = self.declaracao_variavel(Modificadores::default(), inicio)?;
-                Ok(Instrucao::Declaracao(Declaracao::Variavel(variavel)))
+        if self.eh_tipo(TipoToken::PalavraReservada) {
+            match self.atual().valor.as_str() {
+                "variavel" | "var" => {
+                    let inicio = self.atual().intervalo.inicio;
+                    let variavel = self.declaracao_variavel(Modificadores::default(), inicio)?;
+                    return Ok(Instrucao::Declaracao(Declaracao::Variavel(variavel)));
+                }
+                "constante" | "const" => {
+                    let inicio = self.atual().intervalo.inicio;
+                    let constante = self.declaracao_constante(Modificadores::default(), inicio)?;
+                    return Ok(Instrucao::Declaracao(Declaracao::Constante(constante)));
+                }
+                "retornar" | "retorne" | "volte" | "voltar" => return self.retorno(),
+                "exibir" | "mostrar" | "escrever" | "emitir" | "saida" => {
+                    return self.exibicao();
+                }
+                "se" => return self.condicional(),
+                "enquanto" => return self.enquanto(),
+                "para" => return self.para(),
+                "combinar" => return self.combinar(),
+                "parar" | "pare" => return self.parar(),
+                "continuar" | "continue" | "continua" | "prossiga" => {
+                    return self.continuar();
+                }
+                _ => {}
             }
-            "constante" | "const" => {
-                let inicio = self.atual().intervalo.inicio;
-                let constante = self.declaracao_constante(Modificadores::default(), inicio)?;
-                Ok(Instrucao::Declaracao(Declaracao::Constante(constante)))
-            }
-            "retornar" | "retorne" | "volte" | "voltar" => self.retorno(),
-            "exibir" | "mostrar" | "escrever" | "emitir" | "saida" => self.exibicao(),
-            "se" => self.condicional(),
-            "enquanto" => self.enquanto(),
-            "para" => self.para(),
-            "combinar" => self.combinar(),
-            "parar" | "pare" => self.parar(),
-            "continuar" | "continue" | "continua" | "prossiga" => self.continuar(),
-            "[" if self.proximo_eh_palavra("escrita") => self.escrita_arquivo(),
-            "{" => {
-                let bloco = self.bloco()?;
-                self.esperar(";")?;
-                Ok(Instrucao::Bloco(bloco))
-            }
-            _ => self.instrucao_expressao_ou_atribuicao(),
         }
+
+        if self.eh("[") && self.proximo_eh_palavra("escrita") {
+            return self.escrita_arquivo();
+        }
+
+        if self.eh("{") {
+            let bloco = self.bloco()?;
+            self.esperar(";")?;
+            return Ok(Instrucao::Bloco(bloco));
+        }
+
+        self.instrucao_expressao_ou_atribuicao()
     }
 
     fn proximo_eh_palavra(&self, valor: &str) -> bool {
@@ -1415,6 +1430,12 @@ mod testes {
             atribuicao.alvo.tipo,
             ExpressaoTipo::AcessoMembro { .. }
         ));
+    }
+
+    #[test]
+    fn literais_nao_sao_confundidos_com_palavras_declarativas_ou_de_controle() {
+        assert!(parse(r#"modulo sistema: { "var" nome: i32 = 1; };"#).is_err());
+        assert!(parse(r#"funcao executar(): { enquanto (verdadeiro): { "parar" }; };"#).is_err());
     }
 
     #[test]
