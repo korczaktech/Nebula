@@ -32,12 +32,7 @@ pub struct Token {
 }
 
 impl Token {
-    pub fn novo(
-        tipo: TipoToken,
-        valor: impl Into<String>,
-        linha: usize,
-        coluna: usize,
-    ) -> Self {
+    pub fn novo(tipo: TipoToken, valor: impl Into<String>, linha: usize, coluna: usize) -> Self {
         Self {
             tipo,
             valor: valor.into(),
