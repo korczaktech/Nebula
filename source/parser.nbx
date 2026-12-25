@@ -98,6 +98,7 @@ funcao parser_anterior() -> Token: {
 
 funcao parser_avancar() -> Token: {
     var token: Token = parser_atual();
+    exibir("ADV " + token.valor);
     se (token.tipo != TipoToken.FimArquivo): {
         parser_indice = parser_indice + 1;
     };
@@ -575,6 +576,7 @@ publico funcao parser_analisar(codigo: texto) -> Programa: {
     var itens: lista_Item = [];
     var inicio: Posicao = parser_atual().intervalo.inicio;
     enquanto (nao parser_fim() e nao parser_falhou): {
+        exibir("LOOP " + parser_atual().valor);
         var antes: u64 = parser_indice;
         se (parser_eh("importar")): {
             itens = itens + [item_declaracao_novo(parser_importacao())];
