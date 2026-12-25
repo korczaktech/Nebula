@@ -2,7 +2,7 @@ global variavel limite: i64 = 5;
 
 estrutura Pessoa: {
     nome: texto,
-    idade: i32;
+    idade: i64;
 };
 
 sinonimo Estado: {
@@ -10,11 +10,11 @@ sinonimo Estado: {
     Inativo,
 };
 
-funcao somar(a: i32, b: i32) -> i32: {
+funcao somar(a: i64, b: i64) -> i64: {
     retornar a + b;
 };
 
-funcao principal() -> i32: {
+funcao principal() -> i64: {
     variavel pessoa: Pessoa = Pessoa(nome = "Ana", idade = 30);
     variavel estado: Estado = Estado.Ativo;
     variavel valores: lista_i64 = [1, 2, 3];
