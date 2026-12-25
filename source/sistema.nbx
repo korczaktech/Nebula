@@ -112,6 +112,3 @@ publico funcao exibir_linha(mensagem: texto): {
     exibir(mensagem);
 };
 
-publico funcao exibir_erro(mensagem: texto): {
-    exibir("Erro: " + mensagem);
-};
