@@ -1,8 +1,4 @@
-mod ast;
-mod lexer;
-mod token;
-
-use lexer::Lexer;
+use nebula::lexer::Lexer;
 use std::{env, fs, process};
 
 fn main() {
@@ -46,8 +42,6 @@ fn executar() -> Result<(), String> {
             println!("Nebula Compiler 0.1.0");
             Ok(())
         }
-        _ => Err(
-            "Uso: nebula tokens <arquivo.nbx> | nebula --version".to_string()
-        ),
+        _ => Err("Uso: nebula tokens <arquivo.nbx> | nebula --version".to_string()),
     }
 }
