@@ -361,10 +361,10 @@ impl Interpretador {
                 self.chamar(&nome, valores, expressao.intervalo)
             }
             ExpressaoTipo::AcessoMembro { objeto, membro } => {
-                if let ExpressaoTipo::Identificador(tipo) = &objeto.tipo {
-                    if self.enumeracoes.get(tipo).is_some_and(|v| v.contains(membro)) {
-                        return Ok(Valor::Enumeracao { tipo: tipo.clone(), variante: membro.clone() });
-                    }
+                if let ExpressaoTipo::Identificador(tipo) = &objeto.tipo
+                    && self.enumeracoes.get(tipo).is_some_and(|v| v.contains(membro))
+                {
+                    return Ok(Valor::Enumeracao { tipo: tipo.clone(), variante: membro.clone() });
                 }
                 let qualificado = format!("{}.{}", self.nome_chamada(objeto)?, membro);
                 if let Some(valor) = self.buscar(&qualificado) {
@@ -430,7 +430,7 @@ impl Interpretador {
             (Valor::Decimal(a), Soma, Valor::Decimal(b)) => Ok(Valor::Decimal(a + b)),
             (Valor::Decimal(a), Subtracao, Valor::Decimal(b)) => Ok(Valor::Decimal(a - b)),
             (Valor::Decimal(a), Multiplicacao, Valor::Decimal(b)) => Ok(Valor::Decimal(a * b)),
-            (Valor::Decimal(_), Divisao, Valor::Decimal(b)) if b == 0.0 => Err(self.erro("Divisao por zero.", intervalo)),
+            (Valor::Decimal(_), Divisao, Valor::Decimal(0.0)) => Err(self.erro("Divisao por zero.", intervalo)),
             (Valor::Decimal(a), Divisao, Valor::Decimal(b)) => Ok(Valor::Decimal(a / b)),
             (Valor::Texto(a), Soma, Valor::Texto(b)) => Ok(Valor::Texto(a + &b)),
             (a, Igual, b) => Ok(Valor::Booleano(a == b)),
@@ -496,8 +496,9 @@ impl Interpretador {
 
     fn atribuir(&mut self, alvo: &Expressao, valor: Valor, intervalo: Intervalo) -> Result<(), ErroExecucao> {
         let (nome, caminho) = self.caminho_alvo(alvo, intervalo)?;
-        if caminho.len() == 1 {
-            if let SegmentoAcesso::Campo(campo) = &caminho[0] {
+        if caminho.len() == 1
+            && let SegmentoAcesso::Campo(campo) = &caminho[0]
+        {
                 let qualificado = format!("{nome}.{campo}");
                 for indice in (0..self.escopos.len()).rev() {
                     if self.escopos[indice].contains_key(&qualificado) {
@@ -508,7 +509,6 @@ impl Interpretador {
                         return Ok(());
                     }
                 }
-            }
         }
         for indice in (0..self.escopos.len()).rev() {
             if self.escopos[indice].contains_key(&nome) {
