@@ -1,0 +1,778 @@
+importar ast(Intervalo, Posicao);
+importar token(TipoToken, Token, ValorLiteral);
+importar runtime_texto(
+    caracteres_texto,
+    tamanho_lista_car,
+    tamanho_bytes_car,
+    eh_espaco,
+    eh_alfabetico,
+    eh_digito_ascii,
+    car_para_texto,
+    juntar_caracteres,
+    comeca_com,
+    remover_prefixo,
+    contem_texto,
+    substituir_texto,
+    converter_i128,
+    converter_d64
+);
+
+estrutura ErroLexico: {
+    mensagem: texto,
+    linha: u64,
+    coluna: u64;
+}
+
+estrutura ResultadoLexico: {
+    ok: booleano,
+    tokens: lista_Token,
+    erro: ErroLexico;
+}
+
+estrutura ResultadoInterno: {
+    ok: booleano,
+    erro: ErroLexico;
+}
+
+estrutura ResultadoCaractere: {
+    ok: booleano,
+    valor: car,
+    erro: ErroLexico;
+}
+
+estrutura Lexer: {
+    caracteres: lista_car,
+    posicao: u64,
+    linha: u64,
+    coluna: u64,
+    deslocamento_bytes: u64,
+    tokens: lista_Token;
+}
+
+funcao formatar_erro_lexico(err: ErroLexico) -> texto: {
+    retornar err.mensagem + " na linha " + err.linha + ", coluna " + err.coluna;
+};
+
+funcao ok_interno() -> ResultadoInterno: {
+    retornar ResultadoInterno(
+        ok = verdadeiro,
+        erro = ErroLexico(mensagem = "", linha = 0, coluna = 0)
+    );
+};
+
+funcao falha_interna(err: ErroLexico) -> ResultadoInterno: {
+    retornar ResultadoInterno(
+        ok = falso,
+        erro = err
+    );
+};
+
+funcao lexer_novo(codigo: texto) -> Lexer: {
+    retornar Lexer(
+        caracteres = caracteres_texto(codigo),
+        posicao = 0,
+        linha = 1,
+        coluna = 1,
+        deslocamento_bytes = 0,
+        tokens = []
+    );
+};
+
+funcao lexer_atual_existe(lex: Lexer) -> booleano: {
+    retornar lex.posicao < tamanho_lista_car(lex.caracteres);
+};
+
+funcao lexer_atual(lex: Lexer) -> car: {
+    retornar lex.caracteres[lex.posicao];
+};
+
+funcao lexer_proximo_existe(lex: Lexer) -> booleano: {
+    retornar (lex.posicao + 1) < tamanho_lista_car(lex.caracteres);
+};
+
+funcao lexer_proximo(lex: Lexer) -> car: {
+    retornar lex.caracteres[lex.posicao + 1];
+};
+
+funcao lexer_avancar(lex: Lexer) -> car: {
+    var c: car = lex.caracteres[lex.posicao];
+    lex.posicao = lex.posicao + 1;
+    lex.deslocamento_bytes = lex.deslocamento_bytes + tamanho_bytes_car(c);
+
+    se (c == '\n'): {
+        lex.linha = lex.linha + 1;
+        lex.coluna = 1;
+    }
+    senao: {
+        se (c == '\r'): {
+            se (lexer_atual_existe(lex) e lexer_atual(lex) != '\n'): {
+                lex.linha = lex.linha + 1;
+                lex.coluna = 1;
+            }
+            senao: {
+                lex.coluna = lex.coluna + 1;
+            }
+        }
+        senao: {
+            lex.coluna = lex.coluna + 1;
+        }
+    }
+
+    retornar c;
+};
+
+funcao lexer_erro(lex: Lexer, mensagem: texto) -> ErroLexico: {
+    retornar lexer_erro_em(mensagem, lex.linha, lex.coluna);
+};
+
+funcao lexer_erro_em(mensagem: texto, linha: u64, coluna: u64) -> ErroLexico: {
+    retornar ErroLexico(
+        mensagem = mensagem,
+        linha = linha,
+        coluna = coluna
+    );
+};
+
+funcao lexer_adicionar(
+    lex: Lexer,
+    tipo: TipoToken,
+    valor: texto,
+    linha: u64,
+    coluna: u64,
+    deslocamento_inicio: u64,
+    literal: ValorLiteral
+) -> vazio: {
+    var inicio_pos: Posicao = Posicao.nova(linha, coluna, deslocamento_inicio);
+    var fim_pos: Posicao = Posicao.nova(lex.linha, lex.coluna, lex.deslocamento_bytes);
+    var intervalo: Intervalo = Intervalo.novo(inicio_pos, fim_pos);
+
+    var tok: Token = Token.novo_com_intervalo(tipo, valor, intervalo);
+    tok.literal = literal;
+    lex.tokens = lex.tokens + [tok];
+};
+
+funcao inicio_identificador(c: car) -> booleano: {
+    retornar eh_alfabetico(c) ou c == '_';
+};
+
+funcao eh_palavra_reservada(valor: texto) -> booleano: {
+    combinar valor: {
+        caso "variavel": { retornar verdadeiro; };
+        caso "var": { retornar verdadeiro; };
+        caso "constante": { retornar verdadeiro; };
+        caso "const": { retornar verdadeiro; };
+        caso "global": { retornar verdadeiro; };
+        caso "publico": { retornar verdadeiro; };
+        caso "pub": { retornar verdadeiro; };
+        caso "privado": { retornar verdadeiro; };
+        caso "priv": { retornar verdadeiro; };
+        caso "modulo": { retornar verdadeiro; };
+        caso "importar": { retornar verdadeiro; };
+        caso "estrutura": { retornar verdadeiro; };
+        caso "sinonimo": { retornar verdadeiro; };
+        caso "sin": { retornar verdadeiro; };
+        caso "funcao": { retornar verdadeiro; };
+        caso "retornar": { retornar verdadeiro; };
+        caso "retorne": { retornar verdadeiro; };
+        caso "volte": { retornar verdadeiro; };
+        caso "voltar": { retornar verdadeiro; };
+        caso "se": { retornar verdadeiro; };
+        caso "senao": { retornar verdadeiro; };
+        caso "enquanto": { retornar verdadeiro; };
+        caso "para": { retornar verdadeiro; };
+        caso "em": { retornar verdadeiro; };
+        caso "parar": { retornar verdadeiro; };
+        caso "pare": { retornar verdadeiro; };
+        caso "continuar": { retornar verdadeiro; };
+        caso "continue": { retornar verdadeiro; };
+        caso "continua": { retornar verdadeiro; };
+        caso "prossiga": { retornar verdadeiro; };
+        caso "combinar": { retornar verdadeiro; };
+        caso "caso": { retornar verdadeiro; };
+        caso "padrao": { retornar verdadeiro; };
+        caso "verdadeiro": { retornar verdadeiro; };
+        caso "falso": { retornar verdadeiro; };
+        caso "nulo": { retornar verdadeiro; };
+        caso "e": { retornar verdadeiro; };
+        caso "ou": { retornar verdadeiro; };
+        caso "nao": { retornar verdadeiro; };
+        caso "exibir": { retornar verdadeiro; };
+        caso "mostrar": { retornar verdadeiro; };
+        caso "escrever": { retornar verdadeiro; };
+        caso "emitir": { retornar verdadeiro; };
+        caso "saida": { retornar verdadeiro; };
+        caso "leitura": { retornar verdadeiro; };
+        caso "escrita": { retornar verdadeiro; };
+        caso "argumentos_cli": { retornar verdadeiro; };
+        caso "lista": { retornar verdadeiro; };
+        caso "texto": { retornar verdadeiro; };
+        caso "caractere": { retornar verdadeiro; };
+        caso "car": { retornar verdadeiro; };
+        caso "booleano": { retornar verdadeiro; };
+        caso "vazio": { retornar verdadeiro; };
+        caso "i8": { retornar verdadeiro; };
+        caso "i16": { retornar verdadeiro; };
+        caso "i32": { retornar verdadeiro; };
+        caso "i64": { retornar verdadeiro; };
+        caso "u8": { retornar verdadeiro; };
+        caso "u16": { retornar verdadeiro; };
+        caso "u32": { retornar verdadeiro; };
+        caso "u64": { retornar verdadeiro; };
+        caso "d32": { retornar verdadeiro; };
+        caso "d64": { retornar verdadeiro; };
+        caso "inteiro_i8": { retornar verdadeiro; };
+        caso "inteiro_i16": { retornar verdadeiro; };
+        caso "inteiro_i32": { retornar verdadeiro; };
+        caso "inteiro_i64": { retornar verdadeiro; };
+        caso "inteiro_u8": { retornar verdadeiro; };
+        caso "inteiro_u16": { retornar verdadeiro; };
+        caso "inteiro_u32": { retornar verdadeiro; };
+        caso "inteiro_u64": { retornar verdadeiro; };
+        padrao: { retornar falso; };
+    };
+};
+
+funcao lexer_identificador(lex: Lexer) -> ResultadoInterno: {
+    var linha: u64 = lex.linha;
+    var coluna: u64 = lex.coluna;
+    var deslocamento_inicio: u64 = lex.deslocamento_bytes;
+    var acumulador: lista_car = [];
+
+    enquanto (lexer_atual_existe(lex)): {
+        var c: car = lexer_atual(lex);
+        se (eh_alfabetico(c) ou eh_digito_ascii(c) ou c == '_'): {
+            acumulador = acumulador + [c];
+            lexer_avancar(lex);
+        }
+        senao: {
+            parar;
+        }
+    };
+
+    var valor: texto = juntar_caracteres(acumulador);
+    var tipo: TipoToken = TipoToken.Identificador;
+
+    se (eh_palavra_reservada(valor)): {
+        tipo = TipoToken.PalavraReservada;
+    }
+    senao: {
+        se (comeca_com(valor, "lista_")): {
+            var sufixo: texto = remover_prefixo(valor, "lista_");
+            var chars_sufixo: lista_car = caracteres_texto(sufixo);
+
+            se (tamanho_lista_car(chars_sufixo) > 0 e inicio_identificador(chars_sufixo[0])): {
+                tipo = TipoToken.TipoLista;
+            }
+            senao: {
+                retornar falha_interna(lexer_erro_em("Tipo de lista incompleto ou invalido", linha, coluna));
+            }
+        }
+    }
+
+    var literal: ValorLiteral = ValorLiteral.Nenhum();
+    combinar valor: {
+        caso "verdadeiro": {
+            literal = ValorLiteral.Booleano(verdadeiro);
+        };
+        caso "falso": {
+            literal = ValorLiteral.Booleano(falso);
+        };
+        caso "nulo": {
+            literal = ValorLiteral.Nulo();
+        };
+        padrao: {
+            literal = ValorLiteral.Nenhum();
+        };
+    };
+
+    lexer_adicionar(lex, tipo, valor, linha, coluna, deslocamento_inicio, literal);
+    retornar ok_interno();
+};
+
+funcao lexer_comentario_linha(lex: Lexer) -> vazio: {
+    enquanto (lexer_atual_existe(lex)): {
+        var c: car = lexer_atual(lex);
+        se (c == '\n' ou c == '\r'): {
+            parar;
+        };
+        lexer_avancar(lex);
+    };
+};
+
+funcao lexer_comentario_bloco(lex: Lexer) -> ResultadoInterno: {
+    var linha_inicio: u64 = lex.linha;
+    var coluna_inicio: u64 = lex.coluna;
+    lexer_avancar(lex);
+    lexer_avancar(lex);
+
+    enquanto (lexer_atual_existe(lex)): {
+        var c: car = lexer_atual(lex);
+        se (c == '*' e lexer_proximo_existe(lex) e lexer_proximo(lex) == '/'): {
+            lexer_avancar(lex);
+            lexer_avancar(lex);
+            retornar ok_interno();
+        };
+        lexer_avancar(lex);
+    };
+
+    retornar falha_interna(lexer_erro_em(
+        "Comentario de bloco nao foi fechado",
+        linha_inicio,
+        coluna_inicio
+    ));
+};
+
+funcao lexer_consumir_digitos(lex: Lexer, linha: u64, coluna: u64) -> ResultadoInterno: {
+    var digitos: lista_car = [];
+
+    enquanto (lexer_atual_existe(lex)): {
+        var c: car = lexer_atual(lex);
+        se (eh_digito_ascii(c) ou c == '_'): {
+            digitos = digitos + [c];
+            lexer_avancar(lex);
+        }
+        senao: {
+            parar;
+        }
+    };
+
+    var qtd: u64 = tamanho_lista_car(digitos);
+    var sequencia: texto = juntar_caracteres(digitos);
+
+    se (qtd == 0 ou nao eh_digito_ascii(digitos[0]) ou nao eh_digito_ascii(digitos[qtd - 1]) ou contem_texto(sequencia, "__")): {
+        retornar falha_interna(lexer_erro_em("Separador '_' deve ficar entre digitos", linha, coluna));
+    };
+
+    retornar ok_interno();
+};
+
+funcao lexer_numero(lex: Lexer) -> ResultadoInterno: {
+    var linha: u64 = lex.linha;
+    var coluna: u64 = lex.coluna;
+    var deslocamento_inicio: u64 = lex.deslocamento_bytes;
+    var inicio: u64 = lex.posicao;
+
+    var res_int: ResultadoInterno = lexer_consumir_digitos(lex, linha, coluna);
+    se (nao res_int.ok): {
+        retornar res_int;
+    };
+
+    var decimal: booleano = falso;
+    se (lexer_atual_existe(lex) e lexer_atual(lex) == '.'): {
+        se (nao lexer_proximo_existe(lex) ou nao eh_digito_ascii(lexer_proximo(lex))): {
+            retornar falha_interna(lexer_erro_em(
+                "Literal decimal precisa de digitos depois do ponto",
+                linha,
+                coluna
+            ));
+        };
+
+        decimal = verdadeiro;
+        lexer_avancar(lex);
+
+        var res_dec: ResultadoInterno = lexer_consumir_digitos(lex, linha, coluna);
+        se (nao res_dec.ok): {
+            retornar res_dec;
+        };
+    };
+
+    se (lexer_atual_existe(lex)): {
+        var prox: car = lexer_atual(lex);
+        se (inicio_identificador(prox) ou prox == '.'): {
+            retornar falha_interna(lexer_erro_em(
+                "Literal numerico possui sufixo ou pontuacao invalida",
+                linha,
+                coluna
+            ));
+        };
+    };
+
+    var fatia: lista_car = [];
+    var idx: u64 = inicio;
+    enquanto (idx < lex.posicao): {
+        fatia = fatia + [lex.caracteres[idx]];
+        idx = idx + 1;
+    };
+
+    var valor: texto = juntar_caracteres(fatia);
+    var normalizado: texto = substituir_texto(valor, "_", "");
+
+    se (decimal): {
+        var conv_dec: ResultadoDecimal = converter_d64(normalizado);
+        se (nao conv_dec.ok): {
+            retornar falha_interna(lexer_erro_em("Literal decimal invalido: " + valor, linha, coluna));
+        };
+        se (nao conv_dec.finito): {
+            retornar falha_interna(lexer_erro_em("Literal decimal fora do intervalo suportado: " + valor, linha, coluna));
+        };
+
+        lexer_adicionar(
+            lex,
+            TipoToken.Decimal,
+            valor,
+            linha,
+            coluna,
+            deslocamento_inicio,
+            ValorLiteral.Decimal(conv_dec.valor)
+        );
+    }
+    senao: {
+        var conv_int: ResultadoInteiro = converter_i128(normalizado);
+        se (nao conv_int.ok): {
+            retornar falha_interna(lexer_erro_em("Literal inteiro fora do intervalo suportado: " + valor, linha, coluna));
+        };
+
+        lexer_adicionar(
+            lex,
+            TipoToken.Inteiro,
+            valor,
+            linha,
+            coluna,
+            deslocamento_inicio,
+            ValorLiteral.Inteiro(conv_int.valor)
+        );
+    }
+
+    retornar ok_interno();
+};
+
+funcao lexer_ler_escape(lex: Lexer, linha: u64, coluna: u64) -> ResultadoCaractere: {
+    se (nao lexer_atual_existe(lex)): {
+        retornar ResultadoCaractere(
+            ok = falso,
+            valor = ' ',
+            erro = lexer_erro_em("Escape incompleto", linha, coluna)
+        );
+    };
+
+    var esc: car = lexer_avancar(lex);
+    combinar esc: {
+        caso 'n': { retornar ResultadoCaractere(ok = verdadeiro, valor = '\n', erro = ErroLexico(mensagem = "", linha = 0, coluna = 0)); };
+        caso 'r': { retornar ResultadoCaractere(ok = verdadeiro, valor = '\r', erro = ErroLexico(mensagem = "", linha = 0, coluna = 0)); };
+        caso 't': { retornar ResultadoCaractere(ok = verdadeiro, valor = '\t', erro = ErroLexico(mensagem = "", linha = 0, coluna = 0)); };
+        caso '"': { retornar ResultadoCaractere(ok = verdadeiro, valor = '"', erro = ErroLexico(mensagem = "", linha = 0, coluna = 0)); };
+        caso '\'': { retornar ResultadoCaractere(ok = verdadeiro, valor = '\'', erro = ErroLexico(mensagem = "", linha = 0, coluna = 0)); };
+        caso '\\': { retornar ResultadoCaractere(ok = verdadeiro, valor = '\\', erro = ErroLexico(mensagem = "", linha = 0, coluna = 0)); };
+        padrao: {
+            retornar ResultadoCaractere(
+                ok = falso,
+                valor = ' ',
+                erro = lexer_erro_em("Sequencia de escape nao reconhecida", linha, coluna)
+            );
+        };
+    };
+};
+
+funcao lexer_texto(lex: Lexer) -> ResultadoInterno: {
+    var linha: u64 = lex.linha;
+    var coluna: u64 = lex.coluna;
+    var deslocamento_inicio: u64 = lex.deslocamento_bytes;
+    lexer_avancar(lex);
+
+    var chars_valor: lista_car = [];
+
+    enquanto (lexer_atual_existe(lex)): {
+        var c: car = lexer_atual(lex);
+
+        se (c == '"'): {
+            lexer_avancar(lex);
+            var texto_final: texto = juntar_caracteres(chars_valor);
+            lexer_adicionar(
+                lex,
+                TipoToken.Texto,
+                texto_final,
+                linha,
+                coluna,
+                deslocamento_inicio,
+                ValorLiteral.Texto(texto_final)
+            );
+            retornar ok_interno();
+        };
+
+        se (c == '\\'): {
+            lexer_avancar(lex);
+            var res_esc: ResultadoCaractere = lexer_ler_escape(lex, linha, coluna);
+            se (nao res_esc.ok): {
+                retornar falha_interna(res_esc.erro);
+            };
+            chars_valor = chars_valor + [res_esc.valor];
+            continuar;
+        };
+
+        se (c == '\n' ou c == '\r'): {
+            retornar falha_interna(lexer_erro_em(
+                "Texto nao pode atravessar uma linha sem escape",
+                linha,
+                coluna
+            ));
+        };
+
+        chars_valor = chars_valor + [c];
+        lexer_avancar(lex);
+    };
+
+    retornar falha_interna(lexer_erro_em("Texto sem aspas de fechamento", linha, coluna));
+};
+
+funcao lexer_caractere(lex: Lexer) -> ResultadoInterno: {
+    var linha: u64 = lex.linha;
+    var coluna: u64 = lex.coluna;
+    var deslocamento_inicio: u64 = lex.deslocamento_bytes;
+    lexer_avancar(lex);
+
+    se (nao lexer_atual_existe(lex)): {
+        retornar falha_interna(lexer_erro_em("Literal de caractere invalido", linha, coluna));
+    };
+
+    var c: car = lexer_atual(lex);
+    var valor_car: car = ' ';
+
+    se (c == '\\'): {
+        lexer_avancar(lex);
+        var res_esc: ResultadoCaractere = lexer_ler_escape(lex, linha, coluna);
+        se (nao res_esc.ok): {
+            retornar falha_interna(res_esc.erro);
+        };
+        valor_car = res_esc.valor;
+    }
+    senao: {
+        se (c == '\'' ou c == '\n' ou c == '\r'): {
+            retornar falha_interna(lexer_erro_em("Literal de caractere invalido", linha, coluna));
+        }
+        senao: {
+            valor_car = c;
+            lexer_avancar(lex);
+        }
+    }
+
+    se (nao lexer_atual_existe(lex) ou lexer_atual(lex) != '\''): {
+        retornar falha_interna(lexer_erro_em(
+            "Literal de caractere deve conter exatamente um caractere",
+            linha,
+            coluna
+        ));
+    };
+
+    lexer_avancar(lex);
+    lexer_adicionar(
+        lex,
+        TipoToken.Caractere,
+        car_para_texto(valor_car),
+        linha,
+        coluna,
+        deslocamento_inicio,
+        ValorLiteral.Caractere(valor_car)
+    );
+    retornar ok_interno();
+};
+
+funcao lexer_operador_ou_seta(lex: Lexer) -> ResultadoInterno: {
+    var linha: u64 = lex.linha;
+    var coluna: u64 = lex.coluna;
+    var deslocamento_inicio: u64 = lex.deslocamento_bytes;
+
+    se (nao lexer_atual_existe(lex)): {
+        retornar falha_interna(lexer_erro(lex, "Operador inesperado"));
+    };
+
+    var primeiro: car = lexer_avancar(lex);
+
+    se ((primeiro == '<' e lexer_atual_existe(lex) e lexer_atual(lex) == '<')
+        ou (primeiro == '>' e lexer_atual_existe(lex) e lexer_atual(lex) == '>')): {
+        retornar falha_interna(lexer_erro_em(
+            "Deslocamento de bits nao pertence aos operadores da Fase 1",
+            linha,
+            coluna
+        ));
+    };
+
+    var valor: texto = car_para_texto(primeiro);
+
+    se (primeiro == '-' e lexer_atual_existe(lex) e lexer_atual(lex) == '>'): {
+        lexer_avancar(lex);
+        valor = "->";
+    }
+    senao: {
+        se ((primeiro == '=' ou primeiro == '!' ou primeiro == '<' ou primeiro == '>')
+            e lexer_atual_existe(lex) e lexer_atual(lex) == '='): {
+            lexer_avancar(lex);
+            valor = car_para_texto(primeiro) + "=";
+        }
+    }
+
+    se (valor == "!"): {
+        retornar falha_interna(lexer_erro_em(
+            "Operador '!' isolado nao existe na Fase 1; use 'nao' ou '!='",
+            linha,
+            coluna
+        ));
+    };
+
+    var tipo: TipoToken = TipoToken.Operador;
+    se (valor == "->"): {
+        tipo = TipoToken.Pontuacao;
+    };
+
+    lexer_adicionar(lex, tipo, valor, linha, coluna, deslocamento_inicio, ValorLiteral.Nenhum());
+    retornar ok_interno();
+};
+
+funcao lexer_delimitador(lex: Lexer) -> vazio: {
+    var linha: u64 = lex.linha;
+    var coluna: u64 = lex.coluna;
+    var deslocamento_inicio: u64 = lex.deslocamento_bytes;
+
+    se (lexer_atual_existe(lex)): {
+        var valor: car = lexer_avancar(lex);
+        lexer_adicionar(
+            lex,
+            TipoToken.Delimitador,
+            car_para_texto(valor),
+            linha,
+            coluna,
+            deslocamento_inicio,
+            ValorLiteral.Nenhum()
+        );
+    };
+};
+
+funcao lexer_pontuacao(lex: Lexer) -> vazio: {
+    var linha: u64 = lex.linha;
+    var coluna: u64 = lex.coluna;
+    var deslocamento_inicio: u64 = lex.deslocamento_bytes;
+
+    se (lexer_atual_existe(lex)): {
+        var valor: car = lexer_avancar(lex);
+        lexer_adicionar(
+            lex,
+            TipoToken.Pontuacao,
+            car_para_texto(valor),
+            linha,
+            coluna,
+            deslocamento_inicio,
+            ValorLiteral.Nenhum()
+        );
+    };
+};
+
+funcao lexer_tokenizar(lex: Lexer) -> ResultadoLexico: {
+    enquanto (lexer_atual_existe(lex)): {
+        var c: car = lexer_atual(lex);
+
+        se (eh_espaco(c)): {
+            lexer_avancar(lex);
+            continuar;
+        };
+
+        se (c == '/' e lexer_proximo_existe(lex) e lexer_proximo(lex) == '/'): {
+            lexer_comentario_linha(lex);
+            continuar;
+        };
+
+        se (c == '/' e lexer_proximo_existe(lex) e lexer_proximo(lex) == '*'): {
+            var res_bloco: ResultadoInterno = lexer_comentario_bloco(lex);
+            se (nao res_bloco.ok): {
+                retornar ResultadoLexico(ok = falso, tokens = [], erro = res_bloco.erro);
+            };
+            continuar;
+        };
+
+        se (inicio_identificador(c)): {
+            var res_id: ResultadoInterno = lexer_identificador(lex);
+            se (nao res_id.ok): {
+                retornar ResultadoLexico(ok = falso, tokens = [], erro = res_id.erro);
+            };
+            continuar;
+        };
+
+        se (eh_digito_ascii(c)): {
+            var res_num: ResultadoInterno = lexer_numero(lex);
+            se (nao res_num.ok): {
+                retornar ResultadoLexico(ok = falso, tokens = [], erro = res_num.erro);
+            };
+            continuar;
+        };
+
+        combinar c: {
+            caso '"': {
+                var res_txt: ResultadoInterno = lexer_texto(lex);
+                se (nao res_txt.ok): {
+                    retornar ResultadoLexico(ok = falso, tokens = [], erro = res_txt.erro);
+                };
+            };
+            caso '\'': {
+                var res_car: ResultadoInterno = lexer_caractere(lex);
+                se (nao res_car.ok): {
+                    retornar ResultadoLexico(ok = falso, tokens = [], erro = res_car.erro);
+                };
+            };
+            caso '=': {
+                var res_op1: ResultadoInterno = lexer_operador_ou_seta(lex);
+                se (nao res_op1.ok): { retornar ResultadoLexico(ok = falso, tokens = [], erro = res_op1.erro); };
+            };
+            caso '!': {
+                var res_op2: ResultadoInterno = lexer_operador_ou_seta(lex);
+                se (nao res_op2.ok): { retornar ResultadoLexico(ok = falso, tokens = [], erro = res_op2.erro); };
+            };
+            caso '<': {
+                var res_op3: ResultadoInterno = lexer_operador_ou_seta(lex);
+                se (nao res_op3.ok): { retornar ResultadoLexico(ok = falso, tokens = [], erro = res_op3.erro); };
+            };
+            caso '>': {
+                var res_op4: ResultadoInterno = lexer_operador_ou_seta(lex);
+                se (nao res_op4.ok): { retornar ResultadoLexico(ok = falso, tokens = [], erro = res_op4.erro); };
+            };
+            caso '+': {
+                var res_op5: ResultadoInterno = lexer_operador_ou_seta(lex);
+                se (nao res_op5.ok): { retornar ResultadoLexico(ok = falso, tokens = [], erro = res_op5.erro); };
+            };
+            caso '-': {
+                var res_op6: ResultadoInterno = lexer_operador_ou_seta(lex);
+                se (nao res_op6.ok): { retornar ResultadoLexico(ok = falso, tokens = [], erro = res_op6.erro); };
+            };
+            caso '*': {
+                var res_op7: ResultadoInterno = lexer_operador_ou_seta(lex);
+                se (nao res_op7.ok): { retornar ResultadoLexico(ok = falso, tokens = [], erro = res_op7.erro); };
+            };
+            caso '/': {
+                var res_op8: ResultadoInterno = lexer_operador_ou_seta(lex);
+                se (nao res_op8.ok): { retornar ResultadoLexico(ok = falso, tokens = [], erro = res_op8.erro); };
+            };
+            caso '%': {
+                var res_op9: ResultadoInterno = lexer_operador_ou_seta(lex);
+                se (nao res_op9.ok): { retornar ResultadoLexico(ok = falso, tokens = [], erro = res_op9.erro); };
+            };
+            caso '(': { lexer_delimitador(lex); };
+            caso ')': { lexer_delimitador(lex); };
+            caso '[': { lexer_delimitador(lex); };
+            caso ']': { lexer_delimitador(lex); };
+            caso '{': { lexer_delimitador(lex); };
+            caso '}': { lexer_delimitador(lex); };
+            caso ';': { lexer_pontuacao(lex); };
+            caso ':': { lexer_pontuacao(lex); };
+            caso ',': { lexer_pontuacao(lex); };
+            caso '.': { lexer_pontuacao(lex); };
+            padrao: {
+                retornar ResultadoLexico(
+                    ok = falso,
+                    tokens = [],
+                    erro = lexer_erro(lex, "Caractere inesperado: " + car_para_texto(c))
+                );
+            };
+        };
+    };
+
+    var posicao_final: Posicao = Posicao.nova(lex.linha, lex.coluna, lex.deslocamento_bytes);
+    var token_eof: Token = Token.novo_com_intervalo(
+        TipoToken.FimArquivo,
+        "",
+        Intervalo.vazio(posicao_final)
+    );
+    lex.tokens = lex.tokens + [token_eof];
+
+    retornar ResultadoLexico(
+        ok = verdadeiro,
+        tokens = lex.tokens,
+        erro = ErroLexico(mensagem = "", linha = 0, coluna = 0)
+    );
+};

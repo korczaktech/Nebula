@@ -1,0 +1,150 @@
+importar lexer(Lexer);
+importar projeto(Projeto);
+importar interpretador(Interpretador);
+importar semantica(analisar);
+importar sistema(encerrar, tamanho_lista, texto_de_i32);
+
+estrutura ResultadoExecucao: {
+    ok: booleano,
+    mensagem: texto;
+}
+
+funcao principal() -> vazio: {
+    var resultado: ResultadoExecucao = executar();
+
+    se (nao resultado.ok): {
+        exibir("Erro: " + resultado.mensagem);
+        encerrar(1);
+    };
+};
+
+funcao executar() -> ResultadoExecucao: {
+    var args: lista_texto = argumentos_cli();
+    var total_args: i32 = tamanho_lista(args);
+
+    se (total_args < 2): {
+        retornar ResultadoExecucao(
+            ok = falso,
+            mensagem = "Uso: nebula tokens <arquivo.nbx> | nebula parse <arquivo.nbx> | nebula check <arquivo.nbx> | nebula run <arquivo.nbx> [argumentos...] | nebula --version"
+        );
+    };
+
+    var comando: texto = args[1];
+
+    combinar comando: {
+        caso "parse": {
+            se (total_args < 3): {
+                retornar ResultadoExecucao(ok = falso, mensagem = "Uso: nebula parse <arquivo.nbx>");
+            };
+            se (total_args > 3): {
+                retornar ResultadoExecucao(ok = falso, mensagem = "Informe apenas um arquivo por execucao.");
+            };
+
+            var caminho: texto = args[2];
+            var proj: Projeto = Projeto.carregar(caminho);
+
+            se (nao proj.ok): {
+                retornar ResultadoExecucao(ok = falso, mensagem = proj.erro);
+            };
+
+            exibir(proj.programa);
+            var qtd_arquivos: texto = texto_de_i32(tamanho_lista(proj.arquivos) + 1);
+            exibir("Projeto analisado: " + qtd_arquivos + " arquivo(s), incluindo a entrada.");
+            retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
+        };
+
+        caso "run": {
+            se (total_args < 3): {
+                retornar ResultadoExecucao(ok = falso, mensagem = "Uso: nebula run <arquivo.nbx> [argumentos...]");
+            };
+
+            var caminho: texto = args[2];
+            var args_programa: lista_texto = [];
+            var i: i32 = 3;
+
+            enquanto (i < total_args): {
+                args_programa = args_programa + [args[i]];
+                i = i + 1;
+            };
+
+            var proj: Projeto = Projeto.carregar(caminho);
+            se (nao proj.ok): {
+                retornar ResultadoExecucao(ok = falso, mensagem = proj.erro);
+            };
+
+            var exec: ResultadoExecucao = Interpretador.executar(proj.programa, args_programa);
+            retornar exec;
+        };
+
+        caso "check": {
+            se (total_args < 3): {
+                retornar ResultadoExecucao(ok = falso, mensagem = "Uso: nebula check <arquivo.nbx>");
+            };
+            se (total_args > 3): {
+                retornar ResultadoExecucao(ok = falso, mensagem = "Informe apenas um arquivo por execucao.");
+            };
+
+            var caminho: texto = args[2];
+            var proj: Projeto = Projeto.carregar(caminho);
+            se (nao proj.ok): {
+                retornar ResultadoExecucao(ok = falso, mensagem = proj.erro);
+            };
+
+            var resultado: ResultadoSemantica = analisar(proj.programa);
+            se (resultado.valido()): {
+                var qtd_arquivos: texto = texto_de_i32(tamanho_lista(proj.arquivos) + 1);
+                exibir("Analise semantica concluida: nenhum erro encontrado em " + qtd_arquivos + " arquivo(s).");
+                retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
+            }
+            senao: {
+                para (erro em resultado.erros): {
+                    exibir(erro);
+                };
+                var total_erros: texto = texto_de_i32(tamanho_lista(resultado.erros));
+                retornar ResultadoExecucao(
+                    ok = falso,
+                    mensagem = total_erros + " erro(s) semantico(s) encontrado(s)."
+                );
+            }
+        };
+
+        caso "tokens": {
+            se (total_args < 3): {
+                retornar ResultadoExecucao(ok = falso, mensagem = "Uso: nebula tokens <arquivo.nbx>");
+            };
+            se (total_args > 3): {
+                retornar ResultadoExecucao(ok = falso, mensagem = "Informe apenas um arquivo por execucao.");
+            };
+
+            var caminho: texto = args[2];
+            var codigo: texto = [leitura](caminho);
+            var lex: Lexer = Lexer.novo(codigo);
+            var tokens: lista_Token = lex.tokenizar();
+
+            para (token em tokens): {
+                var linha: texto = texto_de_i32(token.linha);
+                var coluna: texto = texto_de_i32(token.coluna);
+                exibir(linha + ":" + coluna + "  " + token.tipo + "  " + token.valor);
+            };
+
+            retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
+        };
+
+        caso "--version": {
+            exibir("Nebula Compiler 0.1.0");
+            retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
+        };
+
+        caso "-V": {
+            exibir("Nebula Compiler 0.1.0");
+            retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
+        };
+
+        padrao: {
+            retornar ResultadoExecucao(
+                ok = falso,
+                mensagem = "Uso: nebula tokens <arquivo.nbx> | nebula parse <arquivo.nbx> | nebula check <arquivo.nbx> | nebula run <arquivo.nbx> [argumentos...] | nebula --version"
+            );
+        };
+    };
+};
