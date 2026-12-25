@@ -58,6 +58,24 @@ funcao principal(): {
         exibir(invalido.erro);
     }
 
+    var entrada_ausente: Projeto = projeto_carregar("source/projeto_entrada_inexistente.nbx");
+    se (nao entrada_ausente.ok e contem_texto(entrada_ausente.erro, "Nao foi possivel localizar")): {
+        exibir("PROJETO_ENTRADA_AUSENTE_OK");
+    }
+    senao: {
+        exibir("PROJETO_ENTRADA_AUSENTE_FALHOU");
+        exibir(entrada_ausente.erro);
+    }
+
+    var entrada_diretorio: Projeto = projeto_carregar("source");
+    se (nao entrada_diretorio.ok e contem_texto(entrada_diretorio.erro, "nao e um arquivo regular")): {
+        exibir("PROJETO_ENTRADA_DIRETORIO_OK");
+    }
+    senao: {
+        exibir("PROJETO_ENTRADA_DIRETORIO_FALHOU");
+        exibir(entrada_diretorio.erro);
+    }
+
     var recuperado: Projeto = projeto_carregar("source/projeto_teste_entrada.nbx");
     se (recuperado.ok e tamanho_lista(recuperado.arquivos) == 2): {
         exibir("PROJETO_ESTADO_REINICIADO_OK");
