@@ -1,0 +1,55 @@
+importar ast(Programa);
+importar projeto(Projeto);
+importar projeto(projeto_carregar);
+importar semantica(ResultadoSemantica);
+importar semantica(analisar);
+importar interpretador(interpretador_executar);
+importar sistema(ResultadoExecucao);
+
+publico estrutura ResultadoCompilacao: {
+    ok: booleano,
+    mensagem: texto,
+    programa: Programa,
+    arquivos: lista_texto;
+}
+
+publico funcao compilar_arquivo(caminho: texto) -> ResultadoCompilacao: {
+    var carregado: Projeto = projeto_carregar(caminho);
+    se (nao carregado.ok): {
+        retornar ResultadoCompilacao(
+            ok = falso,
+            mensagem = carregado.erro,
+            programa = carregado.programa,
+            arquivos = carregado.arquivos
+        );
+    };
+
+    var resultado_semantica: ResultadoSemantica = analisar(carregado.programa);
+    se (nao resultado_semantica.valido): {
+        var mensagem: texto = "Programa reprovado na analise semantica.";
+        para (erro_atual em resultado_semantica.erros): {
+            mensagem = mensagem + "\\n" + erro_atual;
+        };
+        retornar ResultadoCompilacao(
+            ok = falso,
+            mensagem = mensagem,
+            programa = carregado.programa,
+            arquivos = carregado.arquivos
+        );
+    };
+
+    retornar ResultadoCompilacao(
+        ok = verdadeiro,
+        mensagem = "",
+        programa = carregado.programa,
+        arquivos = carregado.arquivos
+    );
+};
+
+publico funcao executar_arquivo(caminho: texto, argumentos: lista_texto) -> ResultadoExecucao: {
+    var compilacao: ResultadoCompilacao = compilar_arquivo(caminho);
+    se (nao compilacao.ok): {
+        retornar ResultadoExecucao(ok = falso, mensagem = compilacao.mensagem);
+    };
+    retornar interpretador_executar(compilacao.programa, argumentos);
+};
