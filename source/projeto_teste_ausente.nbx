@@ -1,0 +1,5 @@
+importar modulo_ausente(recurso);
+
+funcao principal(): {
+    retornar;
+};
