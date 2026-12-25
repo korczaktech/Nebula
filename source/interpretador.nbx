@@ -550,7 +550,10 @@ funcao inicializar_itens(itens: lista_Item, nome_modulo: texto) -> vazio: {
                 };
                 padrao: {};
             };
-        };
+        }
+        senao: {
+            executar_instrucao(item_atual.instrucao);
+        }
     };
     interpretador_modulo_atual = modulo_anterior;
 };
