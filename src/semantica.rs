@@ -183,17 +183,16 @@ impl Analisador {
                 if let Some((nome, simbolo, visibilidade, intervalo)) =
                     Self::simbolo_declaracao(declaracao)
                     && visibilidade == Visibilidade::Publica
+                    && exportacoes.insert(nome.clone(), simbolo).is_some()
                 {
-                    if exportacoes.insert(nome.clone(), simbolo).is_some() {
-                        self.erro(
-                            "SEM001",
-                            format!(
-                                "'{nome}' foi exportado mais de uma vez pelo modulo '{}'.",
-                                modulo.nome
-                            ),
-                            intervalo,
-                        );
-                    }
+                    self.erro(
+                        "SEM001",
+                        format!(
+                            "'{nome}' foi exportado mais de uma vez pelo modulo '{}'.",
+                            modulo.nome
+                        ),
+                        intervalo,
+                    );
                 }
             }
             self.declarar(
