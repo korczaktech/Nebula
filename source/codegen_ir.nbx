@@ -100,7 +100,7 @@ publico estrutura DeclaracaoIr: {
     nome: texto,
     tipo_valor: TipoIr,
     valor: ExpressaoIr,
-    constante: booleano,
+    eh_constante: booleano,
     campos: lista_CampoIr,
     variantes: lista_texto,
     publica: booleano;
@@ -147,7 +147,7 @@ publico estrutura InstrucaoIr: {
     casos: lista_CasoIr,
     padrao: BlocoIr,
     tem_padrao: booleano,
-    constante: booleano,
+    eh_constante: booleano,
     intervalo: Intervalo;
 };
 
@@ -215,7 +215,7 @@ publico funcao instrucao_ir_vazia(intervalo: Intervalo) -> InstrucaoIr: {
         casos = [],
         padrao = bloco_ir_vazio(),
         tem_padrao = falso,
-        constante = falso,
+        eh_constante = falso,
         intervalo = intervalo
     );
 };
@@ -226,7 +226,7 @@ publico funcao declaracao_ir_vazia(intervalo: Intervalo) -> DeclaracaoIr: {
         nome = "",
         tipo_valor = tipo_ir_desconhecido(),
         valor = expressao_ir_vazia(intervalo),
-        constante = falso,
+        eh_constante = falso,
         campos = [],
         variantes = [],
         publica = falso

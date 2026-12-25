@@ -1,0 +1,22 @@
+importar parser(parser_analisar);
+importar codegen(codegen_baixar_programa);
+importar codegen_ir(ClasseTipoIr);
+importar codegen_ir(TipoInstrucaoIr);
+importar sistema(tamanho_lista);
+
+funcao principal(): {
+    var ast: Programa = parser_analisar(
+        "funcao somar(a: i32, b: i32) -> i32: { retornar a + b; };"
+    );
+    var programa_ir: ProgramaIr = codegen_baixar_programa(ast);
+
+    se (tamanho_lista(programa_ir.funcoes) == 1 e
+        tamanho_lista(programa_ir.funcoes[0].parametros) == 2 e
+        programa_ir.funcoes[0].parametros[0].tipo.classe == ClasseTipoIr.Inteiro e
+        programa_ir.funcoes[0].corpo.instrucoes[0].tipo == TipoInstrucaoIr.Retorno): {
+        exibir("CODEGEN_AST_IR_OK");
+    };
+    senao: {
+        exibir("CODEGEN_AST_IR_FALHOU");
+    };
+};

@@ -48,6 +48,16 @@ jobs:
           grep -Fq "CODEGEN_IR_MODELO_OK" <<<"$saida"
           ! grep -Fq "CODEGEN_IR_MODELO_FALHOU" <<<"$saida"
 
+      - name: Validar Codegen escrito em Nebula
+        run: cargo run -- check source/codegen.nbx
+
+      - name: Testar conversao AST para IR em Nebula
+        run: |
+          saida="$(timeout 60s cargo run -- run source/codegen_teste.nbx)"
+          printf '%s\\n' "$saida"
+          grep -Fq "CODEGEN_AST_IR_OK" <<<"$saida"
+          ! grep -Fq "CODEGEN_AST_IR_FALHOU" <<<"$saida"
+
       - name: Validar tokens escritos em Nebula
         run: cargo run -- check source/token.nbx
 

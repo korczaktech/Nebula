@@ -1,0 +1,489 @@
+importar ast(Tipo);
+importar ast(ClasseTipo);
+importar ast(TipoExpressao);
+importar ast(TipoLiteral);
+importar ast(TipoInstrucao);
+importar ast(TipoDeclaracao);
+importar ast(TipoItem);
+importar ast(Campo);
+importar ast(TipoVisibilidade);
+importar ast(OperadorUnario);
+importar ast(OperadorBinario);
+importar ast(Expressao);
+importar ast(Literal);
+importar ast(ValorCampo);
+importar ast(Bloco);
+importar ast(Instrucao);
+importar ast(Declaracao);
+importar ast(Funcao);
+importar ast(Parametro);
+importar ast(Programa);
+importar ast(Item);
+importar codegen_ir(ClasseTipoIr);
+importar codegen_ir(TipoExpressaoIr);
+importar codegen_ir(TipoConstanteIr);
+importar codegen_ir(TipoDeclaracaoIr);
+importar codegen_ir(TipoInstrucaoIr);
+importar codegen_ir(TipoIr);
+importar codegen_ir(ConstanteIr);
+importar codegen_ir(ExpressaoIr);
+importar codegen_ir(ValorCampoIr);
+importar codegen_ir(CampoIr);
+importar codegen_ir(DeclaracaoIr);
+importar codegen_ir(ParametroIr);
+importar codegen_ir(FuncaoIr);
+importar codegen_ir(ProgramaIr);
+importar codegen_ir(BlocoIr);
+importar codegen_ir(CasoIr);
+importar codegen_ir(InstrucaoIr);
+importar codegen_ir(tipo_ir_desconhecido);
+importar codegen_ir(expressao_ir_vazia);
+importar codegen_ir(instrucao_ir_vazia);
+importar codegen_ir(programa_ir_vazio);
+importar sistema(tamanho_lista);
+
+global variavel codegen_programa_atual: ProgramaIr = programa_ir_vazio();
+
+publico funcao codegen_tipo_ir(tipo_atual: Tipo) -> TipoIr: {
+    var resultado: TipoIr = tipo_ir_desconhecido();
+
+    combinar tipo_atual.classe: {
+        caso ClasseTipo.Inteiro: {
+            resultado = TipoIr(
+                classe = ClasseTipoIr.Inteiro,
+                sinalizado = tipo_atual.sinalizado,
+                largura = tipo_atual.largura,
+                nome = "",
+                elementos = []
+            );
+        };
+        caso ClasseTipo.Decimal: {
+            resultado = TipoIr(
+                classe = ClasseTipoIr.Decimal,
+                sinalizado = falso,
+                largura = tipo_atual.largura,
+                nome = "",
+                elementos = []
+            );
+        };
+        caso ClasseTipo.Booleano: { resultado.classe = ClasseTipoIr.Booleano; };
+        caso ClasseTipo.Caractere: { resultado.classe = ClasseTipoIr.Caractere; };
+        caso ClasseTipo.Texto: { resultado.classe = ClasseTipoIr.Texto; };
+        caso ClasseTipo.Vazio: { resultado.classe = ClasseTipoIr.Vazio; };
+        caso ClasseTipo.Nulo: { resultado.classe = ClasseTipoIr.Nulo; };
+        caso ClasseTipo.Lista: {
+            resultado.classe = ClasseTipoIr.Lista;
+            se (tamanho_lista(tipo_atual.elementos) > 0): {
+                resultado.elementos = [codegen_tipo_ir(tipo_atual.elementos[0])];
+            };
+        };
+        caso ClasseTipo.Nomeado: {
+            resultado.classe = ClasseTipoIr.Nomeado;
+            resultado.nome = tipo_atual.nome;
+        };
+        padrao: { resultado.classe = ClasseTipoIr.Desconhecido; };
+    };
+
+    retornar resultado;
+};
+
+funcao codegen_tipo_literal_ir(literal: Literal) -> TipoIr: {
+    combinar literal.tipo: {
+        caso TipoLiteral.Inteiro: {
+            retornar TipoIr(classe = ClasseTipoIr.Inteiro, sinalizado = verdadeiro, largura = 64, nome = "", elementos = []);
+        };
+        caso TipoLiteral.Decimal: { retornar TipoIr(classe = ClasseTipoIr.Decimal, sinalizado = falso, largura = 64, nome = "", elementos = []); };
+        caso TipoLiteral.Texto: { retornar TipoIr(classe = ClasseTipoIr.Texto, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+        caso TipoLiteral.Caractere: { retornar TipoIr(classe = ClasseTipoIr.Caractere, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+        caso TipoLiteral.Booleano: { retornar TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+        padrao: { retornar TipoIr(classe = ClasseTipoIr.Nulo, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+    };
+};
+
+funcao codegen_constante_ir(literal: Literal) -> ConstanteIr: {
+    var resultado: ConstanteIr = ConstanteIr(
+        classe = TipoConstanteIr.Nulo,
+        inteiro_texto = "",
+        decimal = 0.0,
+        texto_valor = "",
+        caractere_valor = ' ',
+        booleano_valor = falso
+    );
+
+    combinar literal.tipo: {
+        caso TipoLiteral.Inteiro: {
+            resultado.classe = TipoConstanteIr.Inteiro;
+            resultado.inteiro_texto = literal.inteiro_texto;
+        };
+        caso TipoLiteral.Decimal: {
+            resultado.classe = TipoConstanteIr.Decimal;
+            resultado.decimal = literal.decimal;
+        };
+        caso TipoLiteral.Texto: {
+            resultado.classe = TipoConstanteIr.Texto;
+            resultado.texto_valor = literal.texto_valor;
+        };
+        caso TipoLiteral.Caractere: {
+            resultado.classe = TipoConstanteIr.Caractere;
+            resultado.caractere_valor = literal.caractere_valor;
+        };
+        caso TipoLiteral.Booleano: {
+            resultado.classe = TipoConstanteIr.Booleano;
+            resultado.booleano_valor = literal.booleano_valor;
+        };
+        padrao: { resultado.classe = TipoConstanteIr.Nulo; };
+    };
+
+    retornar resultado;
+};
+
+funcao codegen_nome_referencia(expressao: Expressao) -> texto: {
+    se (expressao.tipo == TipoExpressao.Identificador): {
+        retornar expressao.nome;
+    };
+    se (expressao.tipo == TipoExpressao.AcessoMembro): {
+        retornar codegen_nome_referencia(expressao.filhos[0]) + "." + expressao.nome;
+    };
+    se (expressao.tipo == TipoExpressao.Agrupada): {
+        retornar codegen_nome_referencia(expressao.filhos[0]);
+    };
+    retornar "";
+};
+
+funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
+    combinar expressao.tipo: {
+        caso TipoExpressao.Literal: { retornar codegen_tipo_literal_ir(expressao.literal); };
+        caso TipoExpressao.Unaria: {
+            se (expressao.operador_unario == OperadorUnario.Nao): {
+                retornar TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []);
+            };
+            retornar codegen_tipo_expressao_ir(expressao.filhos[0]);
+        };
+        caso TipoExpressao.Binaria: {
+            combinar expressao.operador_binario: {
+                caso OperadorBinario.Igual: { retornar TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+                caso OperadorBinario.Diferente: { retornar TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+                caso OperadorBinario.Menor: { retornar TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+                caso OperadorBinario.Maior: { retornar TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+                caso OperadorBinario.MenorOuIgual: { retornar TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+                caso OperadorBinario.MaiorOuIgual: { retornar TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+                caso OperadorBinario.E: { retornar TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+                caso OperadorBinario.Ou: { retornar TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+                padrao: { retornar codegen_tipo_expressao_ir(expressao.filhos[0]); };
+            };
+        };
+        caso TipoExpressao.Lista: {
+            var resultado: TipoIr = TipoIr(classe = ClasseTipoIr.Lista, sinalizado = falso, largura = 0, nome = "", elementos = []);
+            se (tamanho_lista(expressao.filhos) > 0): {
+                resultado.elementos = [codegen_tipo_expressao_ir(expressao.filhos[0])];
+            };
+            retornar resultado;
+        };
+        caso TipoExpressao.ConstrutorEstrutura: {
+            retornar TipoIr(classe = ClasseTipoIr.Nomeado, sinalizado = falso, largura = 0, nome = expressao.nome, elementos = []);
+        };
+        caso TipoExpressao.LeituraArquivo: {
+            retornar TipoIr(classe = ClasseTipoIr.Texto, sinalizado = falso, largura = 0, nome = "", elementos = []);
+        };
+        caso TipoExpressao.ArgumentosCli: {
+            retornar TipoIr(classe = ClasseTipoIr.Lista, sinalizado = falso, largura = 0, nome = "", elementos = [TipoIr(classe = ClasseTipoIr.Texto, sinalizado = falso, largura = 0, nome = "", elementos = [])]);
+        };
+        caso TipoExpressao.Agrupada: { retornar codegen_tipo_expressao_ir(expressao.filhos[0]); };
+        padrao: { retornar tipo_ir_desconhecido(); };
+    };
+};
+
+publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
+    var resultado: ExpressaoIr = expressao_ir_vazia(expressao.intervalo);
+    resultado.tipo_valor = codegen_tipo_expressao_ir(expressao);
+
+    combinar expressao.tipo: {
+        caso TipoExpressao.Literal: {
+            resultado.tipo = TipoExpressaoIr.Constante;
+            resultado.constante = codegen_constante_ir(expressao.literal);
+        };
+        caso TipoExpressao.Identificador: {
+            resultado.tipo = TipoExpressaoIr.Variavel;
+            resultado.nome = expressao.nome;
+        };
+        caso TipoExpressao.Unaria: {
+            resultado.tipo = TipoExpressaoIr.Unaria;
+            resultado.operador_unario = expressao.operador_unario;
+            resultado.filhos = [codegen_baixar_expressao(expressao.filhos[0])];
+        };
+        caso TipoExpressao.Binaria: {
+            resultado.tipo = TipoExpressaoIr.Binaria;
+            resultado.operador_binario = expressao.operador_binario;
+            resultado.filhos = [
+                codegen_baixar_expressao(expressao.filhos[0]),
+                codegen_baixar_expressao(expressao.filhos[1])
+            ];
+        };
+        caso TipoExpressao.Chamada: {
+            resultado.tipo = TipoExpressaoIr.Chamada;
+            resultado.nome = codegen_nome_referencia(expressao.filhos[0]);
+            var indice: u64 = 1;
+            enquanto (indice < tamanho_lista(expressao.filhos)): {
+                resultado.filhos = resultado.filhos + [codegen_baixar_expressao(expressao.filhos[indice])];
+                indice = indice + 1;
+            };
+        };
+        caso TipoExpressao.AcessoMembro: {
+            resultado.tipo = TipoExpressaoIr.AcessoCampo;
+            resultado.nome = expressao.nome;
+            resultado.filhos = [codegen_baixar_expressao(expressao.filhos[0])];
+        };
+        caso TipoExpressao.AcessoIndice: {
+            resultado.tipo = TipoExpressaoIr.AcessoIndice;
+            resultado.filhos = [
+                codegen_baixar_expressao(expressao.filhos[0]),
+                codegen_baixar_expressao(expressao.filhos[1])
+            ];
+        };
+        caso TipoExpressao.Lista: {
+            resultado.tipo = TipoExpressaoIr.Lista;
+            para (filho em expressao.filhos): {
+                resultado.filhos = resultado.filhos + [codegen_baixar_expressao(filho)];
+            };
+        };
+        caso TipoExpressao.ConstrutorEstrutura: {
+            resultado.tipo = TipoExpressaoIr.Estrutura;
+            resultado.nome = expressao.nome;
+            para (campo em expressao.campos): {
+                resultado.campos = resultado.campos + [
+                    ValorCampoIr(nome = campo.nome, valor = codegen_baixar_expressao(campo.valor))
+                ];
+            };
+        };
+        caso TipoExpressao.LeituraArquivo: {
+            resultado.tipo = TipoExpressaoIr.LerArquivo;
+            resultado.filhos = [codegen_baixar_expressao(expressao.filhos[0])];
+        };
+        caso TipoExpressao.ArgumentosCli: {
+            resultado.tipo = TipoExpressaoIr.ArgumentosCli;
+        };
+        caso TipoExpressao.Agrupada: {
+            retornar codegen_baixar_expressao(expressao.filhos[0]);
+        };
+        padrao: {};
+    };
+
+    retornar resultado;
+};
+
+publico funcao codegen_baixar_bloco(bloco: Bloco) -> BlocoIr: {
+    var resultado: BlocoIr = BlocoIr(instrucoes = []);
+    para (instrucao_atual em bloco.instrucoes): {
+        resultado.instrucoes = resultado.instrucoes + [codegen_baixar_instrucao(instrucao_atual)];
+    };
+    retornar resultado;
+};
+
+publico funcao codegen_baixar_instrucao(instrucao_atual: Instrucao) -> InstrucaoIr: {
+    var resultado: InstrucaoIr = instrucao_ir_vazia(instrucao_atual.intervalo);
+
+    combinar instrucao_atual.tipo: {
+        caso TipoInstrucao.Declaracao: {
+            se (instrucao_atual.declaracao.tipo == TipoDeclaracao.Variavel): {
+                resultado.tipo = TipoInstrucaoIr.DeclaracaoLocal;
+                resultado.nome = instrucao_atual.declaracao.declaracao_variavel.nome;
+                resultado.tipo_valor = codegen_tipo_ir(instrucao_atual.declaracao.declaracao_variavel.tipo);
+                resultado.valor = codegen_baixar_expressao(instrucao_atual.declaracao.declaracao_variavel.inicializador);
+            };
+            se (instrucao_atual.declaracao.tipo == TipoDeclaracao.Constante): {
+                resultado.tipo = TipoInstrucaoIr.DeclaracaoLocal;
+                resultado.nome = instrucao_atual.declaracao.declaracao_constante.nome;
+                resultado.tipo_valor = codegen_tipo_ir(instrucao_atual.declaracao.declaracao_constante.tipo);
+                resultado.valor = codegen_baixar_expressao(instrucao_atual.declaracao.declaracao_constante.valor);
+                resultado.eh_constante = verdadeiro;
+            };
+        };
+        caso TipoInstrucao.Atribuicao: {
+            resultado.tipo = TipoInstrucaoIr.Atribuicao;
+            resultado.alvo = codegen_baixar_expressao(instrucao_atual.atribuicao.alvo);
+            resultado.valor = codegen_baixar_expressao(instrucao_atual.atribuicao.valor);
+        };
+        caso TipoInstrucao.Retorno: {
+            resultado.tipo = TipoInstrucaoIr.Retorno;
+            se (instrucao_atual.retorno.tem_valor): {
+                resultado.valor = codegen_baixar_expressao(instrucao_atual.retorno.valor);
+                resultado.tem_valor = verdadeiro;
+            };
+        };
+        caso TipoInstrucao.Exibicao: {
+            resultado.tipo = TipoInstrucaoIr.Exibir;
+            resultado.valor = codegen_baixar_expressao(instrucao_atual.exibicao.valor);
+        };
+        caso TipoInstrucao.EscritaArquivo: {
+            resultado.tipo = TipoInstrucaoIr.EscreverArquivo;
+            resultado.alvo = codegen_baixar_expressao(instrucao_atual.escrita_arquivo.caminho);
+            resultado.valor = codegen_baixar_expressao(instrucao_atual.escrita_arquivo.conteudo);
+        };
+        caso TipoInstrucao.Condicional: {
+            resultado.tipo = TipoInstrucaoIr.Se;
+            resultado.condicao = codegen_baixar_expressao(instrucao_atual.condicional.condicao);
+            resultado.corpo = codegen_baixar_bloco(instrucao_atual.condicional.corpo);
+            resultado.tem_alternativa = instrucao_atual.condicional.tem_alternativa;
+            se (resultado.tem_alternativa): {
+                resultado.alternativa = codegen_baixar_bloco(instrucao_atual.condicional.alternativa);
+            };
+        };
+        caso TipoInstrucao.Enquanto: {
+            resultado.tipo = TipoInstrucaoIr.Enquanto;
+            resultado.condicao = codegen_baixar_expressao(instrucao_atual.instrucao_enquanto.condicao);
+            resultado.corpo = codegen_baixar_bloco(instrucao_atual.instrucao_enquanto.corpo);
+        };
+        caso TipoInstrucao.Para: {
+            resultado.tipo = TipoInstrucaoIr.Para;
+            resultado.nome = instrucao_atual.instrucao_para.nome_variavel;
+            resultado.iteravel = codegen_baixar_expressao(instrucao_atual.instrucao_para.iteravel);
+            resultado.corpo = codegen_baixar_bloco(instrucao_atual.instrucao_para.corpo);
+        };
+        caso TipoInstrucao.Combinar: {
+            resultado.tipo = TipoInstrucaoIr.Combinar;
+            resultado.valor = codegen_baixar_expressao(instrucao_atual.instrucao_combinar.valor);
+            para (caso_atual em instrucao_atual.instrucao_combinar.casos): {
+                resultado.casos = resultado.casos + [
+                    CasoIr(
+                        valor = codegen_baixar_expressao(caso_atual.valor),
+                        corpo = codegen_baixar_bloco(caso_atual.corpo)
+                    )
+                ];
+            };
+            resultado.tem_padrao = instrucao_atual.instrucao_combinar.tem_padrao;
+            se (resultado.tem_padrao): {
+                resultado.padrao = codegen_baixar_bloco(instrucao_atual.instrucao_combinar.bloco_padrao);
+            };
+        };
+        caso TipoInstrucao.Parar: { resultado.tipo = TipoInstrucaoIr.Parar; };
+        caso TipoInstrucao.Continuar: { resultado.tipo = TipoInstrucaoIr.Continuar; };
+        caso TipoInstrucao.Bloco: {
+            resultado.tipo = TipoInstrucaoIr.Bloco;
+            resultado.corpo = codegen_baixar_bloco(instrucao_atual.bloco);
+        };
+        caso TipoInstrucao.Expressao: {
+            resultado.tipo = TipoInstrucaoIr.Expressao;
+            resultado.valor = codegen_baixar_expressao(instrucao_atual.expressao);
+        };
+        padrao: {};
+    };
+
+    retornar resultado;
+};
+
+publico funcao codegen_baixar_funcao(funcao_atual: Funcao) -> FuncaoIr: {
+    var parametros: lista_ParametroIr = [];
+    para (parametro_atual em funcao_atual.parametros): {
+        parametros = parametros + [
+            ParametroIr(
+                nome = parametro_atual.nome,
+                tipo = codegen_tipo_ir(parametro_atual.tipo)
+            )
+        ];
+    };
+
+    var retorno: TipoIr = TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []);
+    se (funcao_atual.tem_retorno): {
+        retorno = codegen_tipo_ir(funcao_atual.retorno);
+    };
+
+    retornar FuncaoIr(
+        nome = funcao_atual.nome,
+        parametros = parametros,
+        retorno = retorno,
+        corpo = codegen_baixar_bloco(funcao_atual.corpo),
+        publica = funcao_atual.modificadores.visibilidade == TipoVisibilidade.Publica
+    );
+};
+
+funcao codegen_coletar_itens(itens: lista_Item) -> vazio: {
+    para (item_atual em itens): {
+        se (item_atual.tipo == TipoItem.Declaracao): {
+            codegen_coletar_declaracao(item_atual.declaracao);
+        };
+    };
+};
+
+funcao codegen_coletar_declaracao(declaracao_atual: Declaracao) -> vazio: {
+    combinar declaracao_atual.tipo: {
+        caso TipoDeclaracao.Modulo: {
+            codegen_coletar_itens(declaracao_atual.declaracao_modulo.itens);
+        };
+        caso TipoDeclaracao.Variavel: {
+            codegen_programa_atual.declaracoes = codegen_programa_atual.declaracoes + [
+                DeclaracaoIr(
+                    tipo = TipoDeclaracaoIr.VariavelGlobal,
+                    nome = declaracao_atual.declaracao_variavel.nome,
+                    tipo_valor = codegen_tipo_ir(declaracao_atual.declaracao_variavel.tipo),
+                    valor = codegen_baixar_expressao(declaracao_atual.declaracao_variavel.inicializador),
+                    eh_constante = falso,
+                    campos = [],
+                    variantes = [],
+                    publica = declaracao_atual.declaracao_variavel.modificadores.visibilidade == TipoVisibilidade.Publica
+                )
+            ];
+        };
+        caso TipoDeclaracao.Constante: {
+            codegen_programa_atual.declaracoes = codegen_programa_atual.declaracoes + [
+                DeclaracaoIr(
+                    tipo = TipoDeclaracaoIr.VariavelGlobal,
+                    nome = declaracao_atual.declaracao_constante.nome,
+                    tipo_valor = codegen_tipo_ir(declaracao_atual.declaracao_constante.tipo),
+                    valor = codegen_baixar_expressao(declaracao_atual.declaracao_constante.valor),
+                    eh_constante = verdadeiro,
+                    campos = [],
+                    variantes = [],
+                    publica = declaracao_atual.declaracao_constante.modificadores.visibilidade == TipoVisibilidade.Publica
+                )
+            ];
+        };
+        caso TipoDeclaracao.Estrutura: {
+            var campos: lista_CampoIr = [];
+            para (campo_atual em declaracao_atual.declaracao_estrutura.campos): {
+                campos = campos + [CampoIr(nome = campo_atual.nome, tipo = codegen_tipo_ir(campo_atual.tipo))];
+            };
+            codegen_programa_atual.declaracoes = codegen_programa_atual.declaracoes + [
+                DeclaracaoIr(
+                    tipo = TipoDeclaracaoIr.Estrutura,
+                    nome = declaracao_atual.declaracao_estrutura.nome,
+                    tipo_valor = tipo_ir_desconhecido(),
+                    valor = expressao_ir_vazia(declaracao_atual.intervalo),
+                    eh_constante = falso,
+                    campos = campos,
+                    variantes = [],
+                    publica = declaracao_atual.declaracao_estrutura.modificadores.visibilidade == TipoVisibilidade.Publica
+                )
+            ];
+        };
+        caso TipoDeclaracao.Enumeracao: {
+            var variantes: lista_texto = [];
+            para (variante_atual em declaracao_atual.enumeracao.variantes): {
+                variantes = variantes + [variante_atual.nome];
+            };
+            codegen_programa_atual.declaracoes = codegen_programa_atual.declaracoes + [
+                DeclaracaoIr(
+                    tipo = TipoDeclaracaoIr.Enumeracao,
+                    nome = declaracao_atual.enumeracao.nome,
+                    tipo_valor = tipo_ir_desconhecido(),
+                    valor = expressao_ir_vazia(declaracao_atual.intervalo),
+                    eh_constante = falso,
+                    campos = [],
+                    variantes = variantes,
+                    publica = declaracao_atual.enumeracao.modificadores.visibilidade == TipoVisibilidade.Publica
+                )
+            ];
+        };
+        caso TipoDeclaracao.Funcao: {
+            codegen_programa_atual.funcoes = codegen_programa_atual.funcoes + [
+                codegen_baixar_funcao(declaracao_atual.declaracao_funcao)
+            ];
+        };
+        padrao: {};
+    };
+};
+
+publico funcao codegen_baixar_programa(programa: Programa) -> ProgramaIr: {
+    codegen_programa_atual = programa_ir_vazio();
+    codegen_coletar_itens(programa.itens);
+    retornar codegen_programa_atual;
+};
