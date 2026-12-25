@@ -908,6 +908,49 @@ mod testes {
     }
 
     #[test]
+    fn compila_enquanto_combinar_parar_e_continuar() {
+        if Command::new(std::env::var_os("CC").unwrap_or_else(|| "cc".into())).arg("--version").output().is_err() {
+            return;
+        }
+        let ir = programa(
+            "global variavel limite: i32 = 5; funcao principal(): { variavel contador: i32 = 0; enquanto (contador < limite): { contador = contador + 1; se (contador == 2): { continuar; }; se (contador == 5): { parar; }; }; combinar contador: { caso 5: { exibir(\\"fluxo_ok\\"); }; padrao: { exibir(\\"fluxo_falhou\\"); }; }; };"
+        );
+        let diretorio = diretorio_temporario();
+        let executavel = diretorio.join("fluxo");
+        compilar(&ir, &executavel).unwrap();
+        let saida = Command::new(&executavel).output().unwrap();
+        assert!(saida.status.success());
+        assert_eq!(String::from_utf8_lossy(&saida.stdout), "fluxo_ok\n");
+        fs::remove_dir_all(diretorio).unwrap();
+    }
+
+    #[test]
+    fn compila_leitura_escrita_e_argumentos_cli() {
+        if Command::new(std::env::var_os("CC").unwrap_or_else(|| "cc".into())).arg("--version").output().is_err() {
+            return;
+        }
+        let diretorio = diretorio_temporario();
+        let caminho = diretorio.join("dados.txt");
+        let codigo = format!(
+            r#"funcao principal(): {{ [escrita]("{caminho}", "nebula"); exibir([leitura]("{caminho}")); exibir(argumentos_cli()); }};"#,
+            caminho = caminho.display()
+        );
+        let ir = programa(&codigo);
+        let executavel = diretorio.join("io");
+        compilar(&ir, &executavel).unwrap();
+        let saida = Command::new(&executavel)
+            .args(["alpha", "beta"])
+            .output()
+            .unwrap();
+        assert!(saida.status.success());
+        assert_eq!(
+            String::from_utf8_lossy(&saida.stdout),
+            "nebula\n[alpha, beta]\n"
+        );
+        fs::remove_dir_all(diretorio).unwrap();
+    }
+
+    #[test]
     fn rejeita_tipo_desconhecido_antes_de_emitir_codigo() {
         let ir = ProgramaIr { declaracoes: vec![], funcoes: vec![FuncaoIr {
             nome: "principal".into(), parametros: vec![], retorno: TipoIr::Vazio,
