@@ -3,4 +3,12 @@ name = "Nebula"
 version = "0.1.0"
 edition = "2024"
 
+[lib]
+name = "nebula"
+path = "src/lib.rs"
+
+[[bin]]
+name = "nebula"
+path = "src/main.rs"
+
 [dependencies]
