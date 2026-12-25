@@ -1,21 +1,33 @@
-importar ast(Intervalo, Posicao);
-importar token(TipoToken, Token, ValorLiteral);
-importar runtime_texto(
-    caracteres_texto,
-    tamanho_lista_car,
-    tamanho_bytes_car,
-    eh_espaco,
-    eh_alfabetico,
-    eh_digito_ascii,
-    car_para_texto,
-    juntar_caracteres,
-    comeca_com,
-    remover_prefixo,
-    contem_texto,
-    substituir_texto,
-    converter_i128,
-    converter_d64
-);
+importar ast(Intervalo);
+importar ast(Posicao);
+importar ast(posicao_nova);
+importar ast(intervalo_novo);
+importar ast(intervalo_vazio);
+importar token(TipoToken);
+importar token(Token);
+importar token(ValorLiteral);
+importar token(valor_literal_nenhum);
+importar token(valor_literal_inteiro);
+importar token(valor_literal_decimal);
+importar token(valor_literal_texto);
+importar token(valor_literal_caractere);
+importar token(valor_literal_booleano);
+importar token(valor_literal_nulo);
+importar token(token_novo_com_intervalo);
+importar runtime_texto(caracteres_texto);
+importar runtime_texto(tamanho_lista_car);
+importar runtime_texto(tamanho_bytes_car);
+importar runtime_texto(eh_espaco);
+importar runtime_texto(eh_alfabetico);
+importar runtime_texto(eh_digito_ascii);
+importar runtime_texto(car_para_texto);
+importar runtime_texto(juntar_caracteres);
+importar runtime_texto(comeca_com);
+importar runtime_texto(remover_prefixo);
+importar runtime_texto(contem_texto);
+importar runtime_texto(substituir_texto);
+importar runtime_texto(converter_i128);
+importar runtime_texto(converter_d64);
 
 estrutura ErroLexico: {
     mensagem: texto,
@@ -142,11 +154,11 @@ funcao lexer_adicionar(
     deslocamento_inicio: u64,
     literal: ValorLiteral
 ) -> vazio: {
-    var inicio_pos: Posicao = Posicao.nova(linha, coluna, deslocamento_inicio);
-    var fim_pos: Posicao = Posicao.nova(lex.linha, lex.coluna, lex.deslocamento_bytes);
-    var intervalo: Intervalo = Intervalo.novo(inicio_pos, fim_pos);
+    var inicio_pos: Posicao = posicao_nova(linha, coluna, deslocamento_inicio);
+    var fim_pos: Posicao = posicao_nova(lex.linha, lex.coluna, lex.deslocamento_bytes);
+    var intervalo: Intervalo = intervalo_novo(inicio_pos, fim_pos);
 
-    var tok: Token = Token.novo_com_intervalo(tipo, valor, intervalo);
+    var tok: Token = token_novo_com_intervalo(tipo, valor, intervalo);
     tok.literal = literal;
     lex.tokens = lex.tokens + [tok];
 };
@@ -269,19 +281,19 @@ funcao lexer_identificador(lex: Lexer) -> ResultadoInterno: {
         }
     }
 
-    var literal: ValorLiteral = ValorLiteral.Nenhum();
+    var literal: ValorLiteral = valor_literal_nenhum();
     combinar valor: {
         caso "verdadeiro": {
-            literal = ValorLiteral.Booleano(verdadeiro);
+            literal = valor_literal_booleano(verdadeiro);
         };
         caso "falso": {
-            literal = ValorLiteral.Booleano(falso);
+            literal = valor_literal_booleano(falso);
         };
         caso "nulo": {
-            literal = ValorLiteral.Nulo();
+            literal = valor_literal_nulo();
         };
         padrao: {
-            literal = ValorLiteral.Nenhum();
+            literal = valor_literal_nenhum();
         };
     };
 
@@ -413,7 +425,7 @@ funcao lexer_numero(lex: Lexer) -> ResultadoInterno: {
             linha,
             coluna,
             deslocamento_inicio,
-            ValorLiteral.Decimal(conv_dec.valor)
+            valor_literal_decimal(conv_dec.valor)
         );
     }
     senao: {
@@ -429,7 +441,7 @@ funcao lexer_numero(lex: Lexer) -> ResultadoInterno: {
             linha,
             coluna,
             deslocamento_inicio,
-            ValorLiteral.Inteiro(conv_int.valor)
+            valor_literal_inteiro(normalizado)
         );
     }
 
@@ -484,7 +496,7 @@ funcao lexer_texto(lex: Lexer) -> ResultadoInterno: {
                 linha,
                 coluna,
                 deslocamento_inicio,
-                ValorLiteral.Texto(texto_final)
+                valor_literal_texto(texto_final)
             );
             retornar ok_interno();
         };
@@ -561,7 +573,7 @@ funcao lexer_caractere(lex: Lexer) -> ResultadoInterno: {
         linha,
         coluna,
         deslocamento_inicio,
-        ValorLiteral.Caractere(valor_car)
+        valor_literal_caractere(valor_car)
     );
     retornar ok_interno();
 };
@@ -613,7 +625,7 @@ funcao lexer_operador_ou_seta(lex: Lexer) -> ResultadoInterno: {
         tipo = TipoToken.Pontuacao;
     };
 
-    lexer_adicionar(lex, tipo, valor, linha, coluna, deslocamento_inicio, ValorLiteral.Nenhum());
+    lexer_adicionar(lex, tipo, valor, linha, coluna, deslocamento_inicio, valor_literal_nenhum());
     retornar ok_interno();
 };
 
@@ -631,7 +643,7 @@ funcao lexer_delimitador(lex: Lexer) -> vazio: {
             linha,
             coluna,
             deslocamento_inicio,
-            ValorLiteral.Nenhum()
+            valor_literal_nenhum()
         );
     };
 };
@@ -650,7 +662,7 @@ funcao lexer_pontuacao(lex: Lexer) -> vazio: {
             linha,
             coluna,
             deslocamento_inicio,
-            ValorLiteral.Nenhum()
+            valor_literal_nenhum()
         );
     };
 };
@@ -762,11 +774,11 @@ funcao lexer_tokenizar(lex: Lexer) -> ResultadoLexico: {
         };
     };
 
-    var posicao_final: Posicao = Posicao.nova(lex.linha, lex.coluna, lex.deslocamento_bytes);
-    var token_eof: Token = Token.novo_com_intervalo(
+    var posicao_final: Posicao = posicao_nova(lex.linha, lex.coluna, lex.deslocamento_bytes);
+    var token_eof: Token = token_novo_com_intervalo(
         TipoToken.FimArquivo,
         "",
-        Intervalo.vazio(posicao_final)
+        intervalo_vazio(posicao_final)
     );
     lex.tokens = lex.tokens + [token_eof];
 
