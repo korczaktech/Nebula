@@ -226,7 +226,7 @@ impl Analisador {
                 if let Some(tipo) = encontrado {
                     self.exigir_compativel(&c.tipo, &tipo, c.valor.intervalo);
                 }
-                if !self.eh_constante(&c.valor) {
+                if !Self::eh_constante(&c.valor) {
                     self.erro(
                         "SEM021",
                         "O inicializador de uma constante deve ser uma expressao constante.",
@@ -320,7 +320,7 @@ impl Analisador {
                         if let Some(tipo) = tipo {
                             self.exigir_compativel(&c.tipo, &tipo, c.valor.intervalo);
                         }
-                        if !self.eh_constante(&c.valor) {
+                        if !Self::eh_constante(&c.valor) {
                             self.erro("SEM021", "O inicializador de uma constante deve ser uma expressao constante.", c.valor.intervalo);
                         }
                         self.declarar(
