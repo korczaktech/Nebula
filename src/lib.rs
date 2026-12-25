@@ -4,3 +4,4 @@ pub mod lexer;
 pub mod parser;
 pub mod semantica;
 pub mod token;
+pub mod projeto;
