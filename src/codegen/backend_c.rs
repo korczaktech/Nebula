@@ -913,7 +913,7 @@ mod testes {
             return;
         }
         let ir = programa(
-            "global variavel limite: i32 = 5; funcao principal(): { variavel contador: i32 = 0; enquanto (contador < limite): { contador = contador + 1; se (contador == 2): { continuar; }; se (contador == 5): { parar; }; }; combinar contador: { caso 5: { exibir(\\"fluxo_ok\\"); }; padrao: { exibir(\\"fluxo_falhou\\"); }; }; };"
+            "global variavel limite: i32 = 5; funcao principal(): { variavel contador: i32 = 0; enquanto (contador < limite): { contador = contador + 1; se (contador == 2): { continuar; }; se (contador == 5): { parar; }; }; combinar contador: { caso 5: { exibir(\"fluxo_ok\"); }; padrao: { exibir(\"fluxo_falhou\"); }; }; };"
         );
         let diretorio = diretorio_temporario();
         let executavel = diretorio.join("fluxo");
