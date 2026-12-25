@@ -1,0 +1,5 @@
+importar projeto_teste_modulo(iniciar);
+
+funcao principal(): {
+    retornar;
+};
