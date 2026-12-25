@@ -59,6 +59,13 @@ jobs:
       - name: Validar ponto de entrada do compilador Nebula
         run: cargo run -- check source/main.nbx
 
+      - name: Testar execucao do interpretador escrito em Nebula
+        run: |
+          saida="$(cargo run -- run source/interpretador_teste.nbx)"
+          printf '%s\\n' "$saida"
+          grep -Fq "INTERPRETADOR_EXECUCAO_OK" <<<"$saida"
+          ! grep -Fq "INTERPRETADOR_EXECUCAO_FALHOU" <<<"$saida"
+
       - name: Testar execucao da semantica escrita em Nebula
         run: |
           saida="$(cargo run -- run source/semantica_teste.nbx)"
