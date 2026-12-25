@@ -1,4 +1,4 @@
-global variavel limite: i32 = 5;
+global variavel limite: i64 = 5;
 
 estrutura Pessoa: {
     nome: texto,
