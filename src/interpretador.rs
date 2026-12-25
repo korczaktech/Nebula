@@ -87,6 +87,7 @@ pub struct Interpretador {
     funcoes: HashMap<String, FuncaoRegistrada>,
     estruturas: HashMap<String, Vec<String>>,
     enumeracoes: HashMap<String, Vec<String>>,
+    importacoes: HashMap<String, String>,
     argumentos: Vec<String>,
     saida: String,
     passos: usize,
@@ -102,6 +103,7 @@ impl Interpretador {
             funcoes: HashMap::new(),
             estruturas: HashMap::new(),
             enumeracoes: HashMap::new(),
+            importacoes: HashMap::new(),
             argumentos,
             saida: String::new(),
             passos: 0,
@@ -224,8 +226,7 @@ impl Interpretador {
             }
             Instrucao::Enquanto(l) => {
                 let mut iteracoes = 0usize;
-                let mut condicao = self.como_booleano(self.avaliar(&l.condicao)?, l.intervalo)?;
-                while condicao {
+                while self.como_booleano(self.avaliar(&l.condicao)?, l.intervalo)? {
                     iteracoes += 1;
                     if iteracoes > LIMITE_PASSOS { return Err(self.erro("Limite de iteracoes do laco excedido.", l.intervalo)); }
                     match self.executar_bloco(&l.corpo)? {
@@ -326,6 +327,10 @@ impl Interpretador {
                         return Ok(Valor::Enumeracao { tipo: tipo.clone(), variante: membro.clone() });
                     }
                 }
+                let qualificado = format!("{}.{}", self.nome_chamada(objeto)?, membro);
+                if let Some(valor) = self.buscar(&qualificado) {
+                    return Ok(valor.clone());
+                }
                 match self.avaliar(objeto)? {
                     Valor::Estrutura { campos, .. } => campos.get(membro).cloned().ok_or_else(|| self.erro(format!("Campo '{membro}' inexistente."), expressao.intervalo)),
                     Valor::Texto(texto) if membro == "tamanho" => Ok(Valor::Inteiro(texto.chars().count() as i128)),
@@ -414,22 +419,28 @@ impl Interpretador {
             self.saida.push_str(&valor.to_string()); self.saida.push('\n'); println!("{valor}");
             return Ok(Valor::Vazio);
         }
-        let registrada = self.funcoes.get(nome).cloned().ok_or_else(|| self.erro(format!("Funcao '{nome}' nao encontrada."), intervalo))?;
+        let nome_resolvido = self.importacoes.get(nome).map(String::as_str).unwrap_or(nome);
+        let registrada = self.funcoes.get(nome_resolvido).cloned().ok_or_else(|| self.erro(format!("Funcao '{nome}' nao encontrada."), intervalo))?;
         if argumentos.len() != registrada.funcao.parametros.len() {
             return Err(self.erro(format!("Funcao '{nome}' espera {} argumento(s), recebeu {}.", registrada.funcao.parametros.len(), argumentos.len()), intervalo));
         }
         if self.profundidade >= LIMITE_RECURSAO { return Err(self.erro("Limite de recursao excedido.", intervalo)); }
         self.profundidade += 1;
         self.abrir_escopo();
-        for (parametro, valor) in registrada.funcao.parametros.iter().zip(argumentos) {
-            self.declarar(parametro.nome.clone(), valor, false, parametro.intervalo)?;
-        }
-        let anterior = std::mem::replace(&mut self.retorno, Valor::Vazio);
-        let fluxo = self.executar_bloco(&registrada.funcao.corpo)?;
-        let resultado = std::mem::replace(&mut self.retorno, anterior);
+        let retorno_anterior = std::mem::replace(&mut self.retorno, Valor::Vazio);
+        let execucao = (|| {
+            for (parametro, valor) in registrada.funcao.parametros.iter().zip(argumentos) {
+                self.declarar(parametro.nome.clone(), valor, false, parametro.intervalo)?;
+            }
+            self.executar_bloco(&registrada.funcao.corpo)
+        })();
+        let resultado = std::mem::replace(&mut self.retorno, retorno_anterior);
         self.fechar_escopo();
         self.profundidade -= 1;
-        if fluxo == Fluxo::Parar || fluxo == Fluxo::Continuar { return Err(self.erro("Controle de laco escapou de uma funcao.", intervalo)); }
+        let fluxo = execucao?;
+        if fluxo == Fluxo::Parar || fluxo == Fluxo::Continuar {
+            return Err(self.erro("Controle de laco escapou de uma funcao.", intervalo));
+        }
         Ok(resultado)
     }
 
@@ -479,6 +490,16 @@ impl Interpretador {
             }
             _ => Err(self.erro("Alvo de atribuicao nao suportado.", intervalo)),
         }
+    }
+
+    fn declarar_qualificado(&mut self, nome: String, valor: Valor, constante: bool, intervalo: Intervalo) -> Result<(), ErroExecucao> {
+        let escopo = self.escopos.first_mut().ok_or_else(|| ErroExecucao { mensagem: "Escopo global ausente.".into(), intervalo })?;
+        if escopo.contains_key(&nome) {
+            return Err(ErroExecucao { mensagem: format!("'{nome}' ja declarado no modulo."), intervalo });
+        }
+        escopo.insert(nome.clone(), valor);
+        self.constantes.first_mut().ok_or_else(|| ErroExecucao { mensagem: "Tabela global de constantes ausente.".into(), intervalo })?.insert(nome, constante);
+        Ok(())
     }
 
     fn declarar(&mut self, nome: String, valor: Valor, constante: bool, intervalo: Intervalo) -> Result<(), ErroExecucao> {
