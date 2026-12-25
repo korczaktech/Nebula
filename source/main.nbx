@@ -6,17 +6,16 @@ importar lexer(lexer_tokenizar);
 importar projeto(Projeto);
 importar projeto(projeto_carregar);
 importar sistema(ResultadoExecucao);
+importar sistema(tamanho_lista);
+importar sistema(texto_de_u64);
 importar lib(ResultadoCompilacao);
 importar lib(compilar_arquivo);
 importar lib(executar_arquivo);
-importar sistema(tamanho_lista);
-importar sistema(texto_de_u64);
 importar token(Token);
 importar token(tipo_token_texto);
 
 funcao principal() -> vazio: {
     var resultado: ResultadoExecucao = executar();
-
     se (nao resultado.ok): {
         exibir("Erro: " + resultado.mensagem);
     };
@@ -36,6 +35,35 @@ funcao executar() -> ResultadoExecucao: {
     var comando: texto = args[0];
 
     combinar comando: {
+        caso "tokens": {
+            se (total_args < 2): {
+                retornar ResultadoExecucao(ok = falso, mensagem = "Uso: nebula tokens <arquivo.nbx>");
+            };
+            se (total_args > 2): {
+                retornar ResultadoExecucao(ok = falso, mensagem = "Informe apenas um arquivo por execucao.");
+            };
+
+            var caminho: texto = args[1];
+            var codigo: texto = [leitura](caminho);
+            var lex: Lexer = lexer_novo(codigo);
+            var resultado_lexico: ResultadoLexico = lexer_tokenizar(lex);
+            se (nao resultado_lexico.ok): {
+                retornar ResultadoExecucao(
+                    ok = falso,
+                    mensagem = resultado_lexico.erro.mensagem + " na linha " +
+                        texto_de_u64(resultado_lexico.erro.linha) + ", coluna " +
+                        texto_de_u64(resultado_lexico.erro.coluna)
+                );
+            };
+
+            para (token_atual em resultado_lexico.tokens): {
+                var linha: texto = texto_de_u64(token_atual.linha);
+                var coluna: texto = texto_de_u64(token_atual.coluna);
+                exibir(linha + ":" + coluna + " " + tipo_token_texto(token_atual.tipo) + " " + token_atual.valor);
+            };
+            retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
+        };
+
         caso "parse": {
             se (total_args < 2): {
                 retornar ResultadoExecucao(ok = falso, mensagem = "Uso: nebula parse <arquivo.nbx>");
@@ -46,7 +74,6 @@ funcao executar() -> ResultadoExecucao: {
 
             var caminho: texto = args[1];
             var proj: Projeto = projeto_carregar(caminho);
-
             se (nao proj.ok): {
                 retornar ResultadoExecucao(ok = falso, mensagem = proj.erro);
             };
@@ -57,6 +84,25 @@ funcao executar() -> ResultadoExecucao: {
             retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
         };
 
+        caso "check": {
+            se (total_args < 2): {
+                retornar ResultadoExecucao(ok = falso, mensagem = "Uso: nebula check <arquivo.nbx>");
+            };
+            se (total_args > 2): {
+                retornar ResultadoExecucao(ok = falso, mensagem = "Informe apenas um arquivo por execucao.");
+            };
+
+            var caminho: texto = args[1];
+            var compilacao: ResultadoCompilacao = compilar_arquivo(caminho);
+            se (compilacao.ok): {
+                var qtd_arquivos: texto = texto_de_u64(tamanho_lista(compilacao.arquivos) + 1);
+                exibir("Analise semantica concluida: nenhum erro encontrado em " + qtd_arquivos + " arquivo(s).");
+                retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
+            };
+            exibir(compilacao.mensagem);
+            retornar ResultadoExecucao(ok = falso, mensagem = compilacao.mensagem);
+        };
+
         caso "run": {
             se (total_args < 2): {
                 retornar ResultadoExecucao(ok = falso, mensagem = "Uso: nebula run <arquivo.nbx> [argumentos...]");
@@ -65,12 +111,10 @@ funcao executar() -> ResultadoExecucao: {
             var caminho: texto = args[1];
             var args_programa: lista_texto = [];
             var i: u64 = 2;
-
             enquanto (i < total_args): {
                 args_programa = args_programa + [args[i]];
                 i = i + 1;
             };
-
             retornar executar_arquivo(caminho, args_programa);
         };
 
