@@ -32,6 +32,7 @@ fn executar() -> Result<(), String> {
         }
         Some("build") => comando_build(argumentos.collect()),
         Some("emit-c") => comando_emitir_c(argumentos.collect()),
+        Some("emit-obj") => comando_emitir_objeto(argumentos.collect()),
         Some("run") => {
             let caminho = argumentos
                 .next()
@@ -102,12 +103,12 @@ fn executar() -> Result<(), String> {
                 return Err("O comando --help nao recebe argumentos.".to_string());
             }
             println!(
-                "Nebula Compiler 0.1.0\n\nUso:\n  nebula tokens <arquivo.nbx>\n  nebula parse <arquivo.nbx>\n  nebula check <arquivo.nbx>\n  nebula emit-c <arquivo.nbx> [-o arquivo.c]\n  nebula build <arquivo.nbx> [-o executavel]\n  nebula run <arquivo.nbx> [argumentos...]\n  nebula --version | -V\n  nebula --help | -h"
+                "Nebula Compiler 0.1.0\n\nUso:\n  nebula tokens <arquivo.nbx>\n  nebula parse <arquivo.nbx>\n  nebula check <arquivo.nbx>\n  nebula emit-c <arquivo.nbx> [-o arquivo.c]\n  nebula emit-obj <arquivo.nbx> [-o arquivo.o]\n  nebula build <arquivo.nbx> [-o executavel]\n  nebula run <arquivo.nbx> [argumentos...]\n  nebula --version | -V\n  nebula --help | -h"
             );
             Ok(())
         }
         _ => Err(
-            "Uso: nebula tokens <arquivo.nbx> | nebula parse <arquivo.nbx> | nebula check <arquivo.nbx> | nebula emit-c <arquivo.nbx> | nebula build <arquivo.nbx> | nebula run <arquivo.nbx> [argumentos...] | nebula --version | nebula --help"
+            "Uso: nebula tokens <arquivo.nbx> | nebula parse <arquivo.nbx> | nebula check <arquivo.nbx> | nebula emit-c <arquivo.nbx> | nebula emit-obj <arquivo.nbx> | nebula build <arquivo.nbx> | nebula run <arquivo.nbx> [argumentos...] | nebula --version | nebula --help"
                 .to_string(),
         ),
     }
@@ -173,6 +174,17 @@ fn comando_emitir_c(argumentos: Vec<String>) -> Result<(), String> {
     let fonte = nebula::codegen::backend_c::escrever_c(&programa, &destino)
         .map_err(|erro| erro.to_string())?;
     println!("Codigo C gerado: {}", fonte.display());
+    Ok(())
+}
+
+fn comando_emitir_objeto(argumentos: Vec<String>) -> Result<(), String> {
+    let caminho = argumentos.first().ok_or_else(|| "Uso: nebula emit-obj <arquivo.nbx> [-o arquivo.o]".to_string())?;
+    let destino = obter_saida(&argumentos[1..], caminho, "o")?;
+    let programa = preparar_programa_ir(caminho)?;
+    let objeto = nebula::codegen::backend_c::compilar_objeto(&programa, &destino)
+        .map_err(|erro| erro.to_string())?;
+    println!("Objeto gerado: {}", objeto.display());
+    println!("Codigo C intermediario: {}", objeto.with_extension("c").display());
     Ok(())
 }
 

@@ -589,6 +589,12 @@ pub fn gerar_c(programa: &ProgramaIr) -> Result<String, ErroBackend> {
 pub fn escrever_c(programa: &ProgramaIr, destino: impl AsRef<Path>) -> Result<PathBuf, ErroBackend> {
     let caminho = destino.as_ref();
     let codigo = gerar_c(programa)?;
+    if let Some(pai) = caminho.parent().filter(|pai| !pai.as_os_str().is_empty()) {
+        fs::create_dir_all(pai).map_err(|erro| ErroBackend {
+            codigo: "CGN009",
+            mensagem: format!("Nao foi possivel criar '{}': {erro}", pai.display()),
+        })?;
+    }
     fs::write(caminho, codigo).map_err(|erro| ErroBackend {
         codigo: "CGN009",
         mensagem: format!("Nao foi possivel gravar '{}': {erro}", caminho.display()),
@@ -618,6 +624,43 @@ pub fn compilar(programa: &ProgramaIr, destino: impl AsRef<Path>) -> Result<Path
             codigo: "CGN011",
             mensagem: format!(
                 "Falha ao compilar o codigo C gerado.\n{}\nFonte gerada: {}",
+                String::from_utf8_lossy(&resultado.stderr),
+                fonte.display()
+            ),
+        });
+    }
+    Ok(destino.to_path_buf())
+}
+
+
+pub fn compilar_objeto(programa: &ProgramaIr, destino: impl AsRef<Path>) -> Result<PathBuf, ErroBackend> {
+    let destino = destino.as_ref();
+    let fonte = destino.with_extension("c");
+    escrever_c(programa, &fonte)?;
+    if let Some(pai) = destino.parent().filter(|pai| !pai.as_os_str().is_empty()) {
+        fs::create_dir_all(pai).map_err(|erro| ErroBackend {
+            codigo: "CGN012",
+            mensagem: format!("Nao foi possivel criar '{}': {erro}", pai.display()),
+        })?;
+    }
+    let compilador = std::env::var_os("CC").unwrap_or_else(|| "cc".into());
+    let resultado = Command::new(&compilador)
+        .arg("-std=c11")
+        .arg("-O2")
+        .arg("-c")
+        .arg(&fonte)
+        .arg("-o")
+        .arg(destino)
+        .output()
+        .map_err(|erro| ErroBackend {
+            codigo: "CGN013",
+            mensagem: format!("Nao foi possivel iniciar o compilador C '{}': {erro}", Path::new(&compilador).display()),
+        })?;
+    if !resultado.status.success() {
+        return Err(ErroBackend {
+            codigo: "CGN014",
+            mensagem: format!(
+                "Falha ao gerar o objeto C.\n{}\nFonte gerada: {}",
                 String::from_utf8_lossy(&resultado.stderr),
                 fonte.display()
             ),
