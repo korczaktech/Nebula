@@ -412,7 +412,20 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
         retornar objeto.elementos[0];
     };
     se (expressao.tipo == TipoExpressao.AcessoMembro): {
-        var objeto_membro: Tipo = semantica_tipo_expressao(expressao.filhos[0]);
+        var expressao_objeto: Expressao = expressao.filhos[0];
+        se (expressao_objeto.tipo == TipoExpressao.Identificador): {
+            var busca_enumeracao: ResultadoBusca = semantica_buscar(expressao_objeto.nome);
+            se (busca_enumeracao.encontrado e busca_enumeracao.simbolo.categoria == CategoriaSimbolo.Enumeracao): {
+                para (variante_atual em busca_enumeracao.simbolo.variantes): {
+                    se (variante_atual.nome == expressao.nome): {
+                        retornar tipo_nomeado(expressao_objeto.nome);
+                    };
+                };
+                semantica_erro("SEM055", "Variante '" + expressao.nome + "' nao encontrada na enumeracao '" + expressao_objeto.nome + "'.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+        };
+        var objeto_membro: Tipo = semantica_tipo_expressao(expressao_objeto);
         se (objeto_membro.classe == ClasseTipo.Nomeado): {
             var busca_estrutura: ResultadoBusca = semantica_buscar(objeto_membro.nome);
             se (busca_estrutura.encontrado e busca_estrutura.simbolo.categoria == CategoriaSimbolo.Estrutura): {
