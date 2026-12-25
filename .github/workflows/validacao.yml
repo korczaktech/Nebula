@@ -79,6 +79,8 @@ jobs:
           grep -Fq "PROJETO_COLISAO_NOME_OK" <<<"$saida"
           grep -Fq "PROJETO_ERRO_SINTAXE_MODULO_OK" <<<"$saida"
           grep -Fq "PROJETO_ESTADO_REINICIADO_OK" <<<"$saida"
+          grep -Fq "PROJETO_ENTRADA_AUSENTE_OK" <<<"$saida"
+          grep -Fq "PROJETO_ENTRADA_DIRETORIO_OK" <<<"$saida"
           ! grep -Fq "FALHOU" <<<"$saida"
 
       - name: Testar bloqueio de modulo fora da arvore do projeto
