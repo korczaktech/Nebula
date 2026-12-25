@@ -7,12 +7,12 @@ funcao principal(): {
     };
     senao: {
         exibir("PROJETO_LIMITE_MODULOS_FALHOU");
-    }
+    };
 
     se (projeto_limite_profundidade_disponivel(199) e nao projeto_limite_profundidade_disponivel(200)): {
         exibir("PROJETO_LIMITE_PROFUNDIDADE_OK");
     };
     senao: {
         exibir("PROJETO_LIMITE_PROFUNDIDADE_FALHOU");
-    }
+    };
 };
