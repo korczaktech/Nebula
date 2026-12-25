@@ -780,6 +780,8 @@ impl Interpretador {
                 | "arquivo_existe"
                 | "diretorio_de"
                 | "juntar_caminho"
+                | "caminho_canonico"
+                | "caminho_dentro_de"
                 | "converter_d64"
         ) {
             return match nome {
@@ -965,6 +967,26 @@ impl Interpretador {
                             .into_owned(),
                     )),
                     _ => Err(self.erro("juntar_caminho espera dois textos.", intervalo)),
+                },
+                "caminho_canonico" => match argumentos.as_slice() {
+                    [Valor::Texto(caminho)] => Ok(Valor::Texto(
+                        Path::new(caminho)
+                            .canonicalize()
+                            .map(|valor| valor.to_string_lossy().into_owned())
+                            .unwrap_or_default(),
+                    )),
+                    _ => Err(self.erro("caminho_canonico espera um caminho texto.", intervalo)),
+                },
+                "caminho_dentro_de" => match argumentos.as_slice() {
+                    [Valor::Texto(raiz), Valor::Texto(caminho)] => {
+                        let raiz = Path::new(raiz).canonicalize();
+                        let caminho = Path::new(caminho).canonicalize();
+                        Ok(Valor::Booleano(matches!(
+                            (raiz, caminho),
+                            (Ok(raiz), Ok(caminho)) if caminho.starts_with(raiz)
+                        )))
+                    }
+                    _ => Err(self.erro("caminho_dentro_de espera dois caminhos texto.", intervalo)),
                 },
                 "texto_de_d64" => match argumentos.as_slice() {
                     [Valor::Decimal(valor)] => Ok(Valor::Texto(valor.to_string())),
