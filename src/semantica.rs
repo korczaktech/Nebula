@@ -394,7 +394,9 @@ impl Analisador {
 
     fn analisar_funcao(&mut self, funcao: &Funcao) {
         let retorno = funcao.retorno.clone().unwrap_or(Tipo::Vazio);
-        self.validar_tipo(&retorno, funcao.intervalo);
+        if retorno != Tipo::Vazio {
+            self.validar_tipo(&retorno, funcao.intervalo);
+        }
         let retorno_anterior = self.retorno_atual.replace(retorno.clone());
         let funcao_anterior = self.dentro_funcao;
         self.dentro_funcao = true;
@@ -607,7 +609,7 @@ impl Analisador {
             Instrucao::Combinar(c) => {
                 let tipo_base = self.tipo_expressao(&c.valor, None);
                 let mut vistos = HashSet::new();
-                let mut todos_os_casos_retornam = !c.casos.is_empty();
+                let mut todos_os_casos_retornam = true;
                 let mut variantes_cobertas = HashSet::new();
                 for caso in &c.casos {
                     if !self.eh_constante_semantica(&caso.valor) {
@@ -683,6 +685,11 @@ impl Analisador {
 
     fn validar_tipo(&mut self, tipo: &Tipo, intervalo: Intervalo) {
         match tipo {
+            Tipo::Vazio => self.erro(
+                "SEM023",
+                "O tipo 'vazio' so pode ser usado como retorno de funcao.",
+                intervalo,
+            ),
             Tipo::Nomeado(nome) => {
                 if !matches!(
                     self.buscar(nome),
@@ -757,6 +764,18 @@ impl Analisador {
     }
 
     fn tipo_alvo(&mut self, alvo: &Expressao) -> Option<Tipo> {
+        if matches!(
+            &alvo.tipo,
+            ExpressaoTipo::AcessoMembro { .. } | ExpressaoTipo::AcessoIndice { .. }
+        ) && Self::raiz_identificador(alvo).is_none()
+        {
+            self.erro(
+                "SEM017",
+                "O destino da atribuicao precisa partir de uma variavel.",
+                alvo.intervalo,
+            );
+            return None;
+        }
         if !matches!(&alvo.tipo, ExpressaoTipo::Identificador(_))
             && let Some(raiz) = Self::raiz_identificador(alvo)
             && matches!(
@@ -996,7 +1015,9 @@ impl Analisador {
                     {
                         Some(esq)
                     }
-                    Igual | Diferente if esq == dir && esq != Tipo::Vazio => Some(Tipo::Booleano),
+                    Igual | Diferente if esq == dir && self.tipo_comparavel(&esq) => {
+                        Some(Tipo::Booleano)
+                    }
                     Menor | Maior | MenorOuIgual | MaiorOuIgual
                         if esq == dir && Self::numerico(&esq) =>
                     {
@@ -1322,6 +1343,21 @@ impl Analisador {
                 itens.iter().all(|item| self.eh_constante_semantica(item))
             }
             _ => false,
+        }
+    }
+
+    fn tipo_comparavel(&self, tipo: &Tipo) -> bool {
+        match tipo {
+            Tipo::Inteiro { .. }
+            | Tipo::Decimal { .. }
+            | Tipo::Booleano
+            | Tipo::Caractere
+            | Tipo::Texto
+            | Tipo::Nulo => true,
+            Tipo::Nomeado(nome) => {
+                matches!(self.buscar(nome), Some(Simbolo::Enumeracao { .. }))
+            }
+            Tipo::Vazio | Tipo::Lista(_) => false,
         }
     }
 
