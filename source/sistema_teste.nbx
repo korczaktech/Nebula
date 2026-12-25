@@ -3,30 +3,35 @@ importar sistema(resultado_execucao_sucesso);
 importar sistema(resultado_execucao_erro);
 importar sistema(resultado_execucao_de_booleano);
 importar sistema(tamanho_lista);
+importar sistema(tamanho_lista_caracteres);
+importar sistema(tamanho_texto);
 importar sistema(texto_de_u64);
 importar sistema(texto_de_booleano);
+importar sistema(texto_de_caractere);
 importar sistema(juntar_textos);
 importar sistema(juntar_textos_com_separador);
 importar sistema(obter_argumentos_cli);
+importar sistema(arquivo_existe_no_sistema);
 importar sistema(ler_arquivo);
 importar sistema(escrever_arquivo);
 
 funcao principal(): {
     var valores: lista_texto = ["Nebula", " ", "OS"];
     var vazios: lista_texto = [];
+    var unitario: lista_texto = ["Nebula"];
     var total: u64 = tamanho_lista(valores);
     var total_vazio: u64 = tamanho_lista(vazios);
     var concatenado: texto = juntar_textos(valores);
     var separado: texto = juntar_textos_com_separador(valores, "-");
 
-    se (total == 3 e total_vazio == 0 e concatenado == "Nebula OS" e separado == "Nebula- -OS"): {
+    se (total == 3 e total_vazio == 0 e concatenado == "Nebula OS" e separado == "Nebula- -OS" e juntar_textos(vazios) == "" e juntar_textos_com_separador(unitario, "-") == "Nebula"): {
         exibir("SISTEMA_LISTAS_OK");
     }
     senao: {
         exibir("SISTEMA_LISTAS_FALHOU");
     }
 
-    se (texto_de_u64(0) == "0" e texto_de_u64(42) == "42" e texto_de_u64(18446744073709551615) == "18446744073709551615"): {
+    se (texto_de_u64(0) == "0" e texto_de_u64(9) == "9" e texto_de_u64(10) == "10" e texto_de_u64(42) == "42" e texto_de_u64(18446744073709551615) == "18446744073709551615"): {
         exibir("SISTEMA_CONVERSAO_OK");
     }
     senao: {
@@ -40,12 +45,19 @@ funcao principal(): {
         exibir("SISTEMA_BOOLEANO_FALHOU");
     }
 
+    se (tamanho_texto("Nebüla") == 6 e tamanho_lista_caracteres(['a', 'ç', 'ã']) == 3 e texto_de_caractere('ç') == "ç"): {
+        exibir("SISTEMA_TEXTO_UNICODE_OK");
+    }
+    senao: {
+        exibir("SISTEMA_TEXTO_UNICODE_FALHOU");
+    }
+
     var sucesso: ResultadoExecucao = resultado_execucao_sucesso();
     var falha: ResultadoExecucao = resultado_execucao_erro("falha de teste");
     var sucesso_condicional: ResultadoExecucao = resultado_execucao_de_booleano(verdadeiro, "nao deveria ocorrer");
     var falha_condicional: ResultadoExecucao = resultado_execucao_de_booleano(falso, "falha esperada");
 
-    se (sucesso.ok e sucesso.mensagem == "" e nao falha.ok e falha.mensagem == "falha de teste" e sucesso_condicional.ok e nao falha_condicional.ok): {
+    se (sucesso.ok e sucesso.mensagem == "" e nao falha.ok e falha.mensagem == "falha de teste" e sucesso_condicional.ok e nao falha_condicional.ok e falha_condicional.mensagem == "falha esperada"): {
         exibir("SISTEMA_RESULTADOS_OK");
     }
     senao: {
@@ -54,15 +66,21 @@ funcao principal(): {
 
     var argumentos: lista_texto = obter_argumentos_cli();
     se (tamanho_lista(argumentos) == 0): {
-        exibir("SISTEMA_ARGUMENTOS_OK");
+        exibir("SISTEMA_ARGUMENTOS_VAZIOS_OK");
     }
     senao: {
-        exibir("SISTEMA_ARGUMENTOS_FALHOU");
+        se (tamanho_lista(argumentos) == 2 e argumentos[0] == "alpha" e argumentos[1] == "beta"): {
+            exibir("SISTEMA_ARGUMENTOS_PARAMETROS_OK");
+        }
+        senao: {
+            exibir("SISTEMA_ARGUMENTOS_FALHOU");
+        }
     }
 
-    var resultado_escrita: ResultadoExecucao = escrever_arquivo("/tmp/nebula_sistema_teste.txt", "Nebula sistema");
-    var conteudo_lido: texto = ler_arquivo("/tmp/nebula_sistema_teste.txt");
-    se (resultado_escrita.ok e conteudo_lido == "Nebula sistema"): {
+    var caminho: texto = "/tmp/nebula_sistema_teste.txt";
+    var resultado_escrita: ResultadoExecucao = escrever_arquivo(caminho, "Nebula sistema");
+    var conteudo_lido: texto = ler_arquivo(caminho);
+    se (resultado_escrita.ok e arquivo_existe_no_sistema(caminho) e conteudo_lido == "Nebula sistema"): {
         exibir("SISTEMA_ARQUIVOS_OK");
     }
     senao: {
