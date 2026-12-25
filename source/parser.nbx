@@ -79,12 +79,6 @@ estrutura ErroAnalise: {
     coluna: u64;
 }
 
-estrutura ResultadoParser: {
-    ok: booleano,
-    programa: Programa,
-    erro: ErroAnalise;
-}
-
 global variavel parser_tokens: lista_Token = [];
 global variavel parser_indice: u64 = 0;
 global variavel parser_profundidade_lacos: u64 = 0;
@@ -564,22 +558,20 @@ funcao parser_atomo() -> Expressao: {
     retornar expressao_nova(TipoExpressao.Literal, token.intervalo);
 };
 
-funcao parser_analisar(codigo: texto) -> ResultadoParser: {
+publico funcao parser_analisar(codigo: texto) -> Programa: {
     var lexer: Lexer = lexer_novo(codigo);
     var resultado_lexico: ResultadoLexico = lexer_tokenizar(lexer);
     var intervalo_vazio_local: Intervalo = intervalo_vazio(posicao_nova(1, 1, 0));
+    parser_falhou = falso;
+    parser_erro_atual = ErroAnalise(mensagem = "", linha = 0, coluna = 0);
     se (nao resultado_lexico.ok): {
-        retornar ResultadoParser(
-            ok = falso,
-            programa = programa_novo([], intervalo_vazio_local),
-            erro = ErroAnalise(mensagem = resultado_lexico.erro.mensagem, linha = resultado_lexico.erro.linha, coluna = resultado_lexico.erro.coluna)
-        );
+        parser_falhou = verdadeiro;
+        parser_erro_atual = ErroAnalise(mensagem = resultado_lexico.erro.mensagem, linha = resultado_lexico.erro.linha, coluna = resultado_lexico.erro.coluna);
+        retornar programa_novo([], intervalo_vazio_local);
     };
     parser_tokens = resultado_lexico.tokens;
     parser_indice = 0;
     parser_profundidade_lacos = 0;
-    parser_falhou = falso;
-    parser_erro_atual = ErroAnalise(mensagem = "", linha = 0, coluna = 0);
     var itens: lista_Item = [];
     var inicio: Posicao = parser_atual().intervalo.inicio;
     enquanto (nao parser_fim() e nao parser_falhou): {
@@ -600,11 +592,7 @@ funcao parser_analisar(codigo: texto) -> ResultadoParser: {
         };
     };
     var fim: Posicao = parser_atual().intervalo.fim;
-    var programa: Programa = programa_novo(itens, intervalo_novo(inicio, fim));
-    se (parser_falhou): {
-        retornar ResultadoParser(ok = falso, programa = programa, erro = parser_erro_atual);
-    };
-    retornar ResultadoParser(ok = verdadeiro, programa = programa, erro = ErroAnalise(mensagem = "", linha = 0, coluna = 0));
+    retornar programa_novo(itens, intervalo_novo(inicio, fim));
 };
 
 funcao parser_declaracao_variavel(modificadores: Modificadores, inicio: Posicao) -> Variavel: {
@@ -1092,11 +1080,12 @@ funcao parser_instrucao_expressao() -> Instrucao: {
 };
 
 publico funcao parser_validar(codigo: texto) -> booleano: {
-    retornar parser_analisar(codigo).ok;
+    parser_analisar(codigo);
+    retornar nao parser_falhou;
 };
 
 publico funcao parser_obter_programa(codigo: texto) -> Programa: {
-    retornar parser_analisar(codigo).programa;
+    retornar parser_analisar(codigo);
 };
 
 publico funcao parser_erro_mensagem() -> texto: {
