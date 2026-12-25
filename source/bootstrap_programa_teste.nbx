@@ -1,0 +1,9 @@
+funcao principal(): {
+    variavel total: i32 = 1 + 2;
+    se (total == 3): {
+        exibir("BOOTSTRAP_EXECUCAO_OK");
+    }
+    senao: {
+        exibir("BOOTSTRAP_EXECUCAO_FALHOU");
+    }
+};
