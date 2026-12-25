@@ -64,8 +64,8 @@ funcao principal(): {
     exibir(invertido);
     exibir(nulo);
 
-    para (car em palavra): {
-        exibir(car);
+    para (letra_atual em palavra): {
+        exibir(letra_atual);
     };
 
     se (falso): {
