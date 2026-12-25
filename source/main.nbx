@@ -1,5 +1,6 @@
 importar lexer(Lexer);
 importar lexer(ResultadoLexico);
+importar lexer(ErroLexico);
 importar lexer(lexer_novo);
 importar lexer(lexer_tokenizar);
 importar projeto(Projeto);
@@ -10,6 +11,7 @@ importar semantica(ResultadoSemantica);
 importar sistema(ResultadoExecucao);
 importar sistema(tamanho_lista);
 importar sistema(texto_de_u64);
+importar token(Token);
 importar token(tipo_token_texto);
 
 funcao principal() -> vazio: {
