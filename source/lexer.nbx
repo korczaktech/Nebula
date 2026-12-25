@@ -65,6 +65,15 @@ publico estrutura Lexer: {
     tokens: lista_Token;
 }
 
+global variavel lexer_estado: Lexer = Lexer(
+    caracteres = [],
+    posicao = 0,
+    linha = 1,
+    coluna = 1,
+    deslocamento_bytes = 0,
+    tokens = []
+);
+
 publico funcao formatar_erro_lexico(err: ErroLexico) -> texto: {
     retornar err.mensagem + " na linha " + texto_de_u64(err.linha) + ", coluna " + texto_de_u64(err.coluna);
 };
@@ -95,42 +104,42 @@ publico funcao lexer_novo(codigo: texto) -> Lexer: {
 };
 
 funcao lexer_atual_existe(lex: Lexer) -> booleano: {
-    retornar lex.posicao < tamanho_lista_car(lex.caracteres);
+    retornar lexer_estado.posicao < tamanho_lista_car(lexer_estado.caracteres);
 };
 
 funcao lexer_atual(lex: Lexer) -> car: {
-    retornar lex.caracteres[lex.posicao];
+    retornar lexer_estado.caracteres[lexer_estado.posicao];
 };
 
 funcao lexer_proximo_existe(lex: Lexer) -> booleano: {
-    retornar (lex.posicao + 1) < tamanho_lista_car(lex.caracteres);
+    retornar (lexer_estado.posicao + 1) < tamanho_lista_car(lexer_estado.caracteres);
 };
 
 funcao lexer_proximo(lex: Lexer) -> car: {
-    retornar lex.caracteres[lex.posicao + 1];
+    retornar lexer_estado.caracteres[lexer_estado.posicao + 1];
 };
 
 funcao lexer_avancar(lex: Lexer) -> car: {
-    var c: car = lex.caracteres[lex.posicao];
-    lex.posicao = lex.posicao + 1;
-    lex.deslocamento_bytes = lex.deslocamento_bytes + tamanho_bytes_car(c);
+    var c: car = lexer_estado.caracteres[lexer_estado.posicao];
+    lexer_estado.posicao = lexer_estado.posicao + 1;
+    lexer_estado.deslocamento_bytes = lexer_estado.deslocamento_bytes + tamanho_bytes_car(c);
 
     se (c == '\n'): {
-        lex.linha = lex.linha + 1;
-        lex.coluna = 1;
+        lexer_estado.linha = lexer_estado.linha + 1;
+        lexer_estado.coluna = 1;
     }
     senao: {
         se (c == '\r'): {
             se (lexer_atual_existe(lex) e lexer_atual(lex) != '\n'): {
-                lex.linha = lex.linha + 1;
-                lex.coluna = 1;
+                lexer_estado.linha = lexer_estado.linha + 1;
+                lexer_estado.coluna = 1;
             }
             senao: {
-                lex.coluna = lex.coluna + 1;
+                lexer_estado.coluna = lexer_estado.coluna + 1;
             }
         }
         senao: {
-            lex.coluna = lex.coluna + 1;
+            lexer_estado.coluna = lexer_estado.coluna + 1;
         }
     }
 
@@ -138,7 +147,7 @@ funcao lexer_avancar(lex: Lexer) -> car: {
 };
 
 funcao lexer_erro(lex: Lexer, mensagem: texto) -> ErroLexico: {
-    retornar lexer_erro_em(mensagem, lex.linha, lex.coluna);
+    retornar lexer_erro_em(mensagem, lexer_estado.linha, lexer_estado.coluna);
 };
 
 funcao lexer_erro_em(mensagem: texto, linha: u64, coluna: u64) -> ErroLexico: {
@@ -159,12 +168,12 @@ funcao lexer_adicionar(
     literal: ValorLiteral
 ) -> vazio: {
     var inicio_pos: Posicao = posicao_nova(linha, coluna, deslocamento_inicio);
-    var fim_pos: Posicao = posicao_nova(lex.linha, lex.coluna, lex.deslocamento_bytes);
+    var fim_pos: Posicao = posicao_nova(lexer_estado.linha, lexer_estado.coluna, lexer_estado.deslocamento_bytes);
     var intervalo: Intervalo = intervalo_novo(inicio_pos, fim_pos);
 
     var tok: Token = token_novo_com_intervalo(tipo, valor, intervalo);
     tok.literal = literal;
-    lex.tokens = lex.tokens + [tok];
+    lexer_estado.tokens = lexer_estado.tokens + [tok];
 };
 
 funcao inicio_identificador(c: car) -> booleano: {
@@ -249,9 +258,9 @@ funcao eh_palavra_reservada(valor: texto) -> booleano: {
 };
 
 funcao lexer_identificador(lex: Lexer) -> ResultadoInterno: {
-    var linha: u64 = lex.linha;
-    var coluna: u64 = lex.coluna;
-    var deslocamento_inicio: u64 = lex.deslocamento_bytes;
+    var linha: u64 = lexer_estado.linha;
+    var coluna: u64 = lexer_estado.coluna;
+    var deslocamento_inicio: u64 = lexer_estado.deslocamento_bytes;
     var acumulador: lista_car = [];
 
     enquanto (lexer_atual_existe(lex)): {
@@ -316,8 +325,8 @@ funcao lexer_comentario_linha(lex: Lexer) -> vazio: {
 };
 
 funcao lexer_comentario_bloco(lex: Lexer) -> ResultadoInterno: {
-    var linha_inicio: u64 = lex.linha;
-    var coluna_inicio: u64 = lex.coluna;
+    var linha_inicio: u64 = lexer_estado.linha;
+    var coluna_inicio: u64 = lexer_estado.coluna;
     lexer_avancar(lex);
     lexer_avancar(lex);
 
@@ -363,10 +372,10 @@ funcao lexer_consumir_digitos(lex: Lexer, linha: u64, coluna: u64) -> ResultadoI
 };
 
 funcao lexer_numero(lex: Lexer) -> ResultadoInterno: {
-    var linha: u64 = lex.linha;
-    var coluna: u64 = lex.coluna;
-    var deslocamento_inicio: u64 = lex.deslocamento_bytes;
-    var inicio: u64 = lex.posicao;
+    var linha: u64 = lexer_estado.linha;
+    var coluna: u64 = lexer_estado.coluna;
+    var deslocamento_inicio: u64 = lexer_estado.deslocamento_bytes;
+    var inicio: u64 = lexer_estado.posicao;
 
     var res_int: ResultadoInterno = lexer_consumir_digitos(lex, linha, coluna);
     se (nao res_int.ok): {
@@ -405,8 +414,8 @@ funcao lexer_numero(lex: Lexer) -> ResultadoInterno: {
 
     var fatia: lista_car = [];
     var idx: u64 = inicio;
-    enquanto (idx < lex.posicao): {
-        fatia = fatia + [lex.caracteres[idx]];
+    enquanto (idx < lexer_estado.posicao): {
+        fatia = fatia + [lexer_estado.caracteres[idx]];
         idx = idx + 1;
     };
 
@@ -480,9 +489,9 @@ funcao lexer_ler_escape(lex: Lexer, linha: u64, coluna: u64) -> ResultadoCaracte
 };
 
 funcao lexer_texto(lex: Lexer) -> ResultadoInterno: {
-    var linha: u64 = lex.linha;
-    var coluna: u64 = lex.coluna;
-    var deslocamento_inicio: u64 = lex.deslocamento_bytes;
+    var linha: u64 = lexer_estado.linha;
+    var coluna: u64 = lexer_estado.coluna;
+    var deslocamento_inicio: u64 = lexer_estado.deslocamento_bytes;
     lexer_avancar(lex);
 
     var chars_valor: lista_car = [];
@@ -531,9 +540,9 @@ funcao lexer_texto(lex: Lexer) -> ResultadoInterno: {
 };
 
 funcao lexer_caractere(lex: Lexer) -> ResultadoInterno: {
-    var linha: u64 = lex.linha;
-    var coluna: u64 = lex.coluna;
-    var deslocamento_inicio: u64 = lex.deslocamento_bytes;
+    var linha: u64 = lexer_estado.linha;
+    var coluna: u64 = lexer_estado.coluna;
+    var deslocamento_inicio: u64 = lexer_estado.deslocamento_bytes;
     lexer_avancar(lex);
 
     se (nao lexer_atual_existe(lex)): {
@@ -583,9 +592,9 @@ funcao lexer_caractere(lex: Lexer) -> ResultadoInterno: {
 };
 
 funcao lexer_operador_ou_seta(lex: Lexer) -> ResultadoInterno: {
-    var linha: u64 = lex.linha;
-    var coluna: u64 = lex.coluna;
-    var deslocamento_inicio: u64 = lex.deslocamento_bytes;
+    var linha: u64 = lexer_estado.linha;
+    var coluna: u64 = lexer_estado.coluna;
+    var deslocamento_inicio: u64 = lexer_estado.deslocamento_bytes;
 
     se (nao lexer_atual_existe(lex)): {
         retornar falha_interna(lexer_erro(lex, "Operador inesperado"));
@@ -634,9 +643,9 @@ funcao lexer_operador_ou_seta(lex: Lexer) -> ResultadoInterno: {
 };
 
 funcao lexer_delimitador(lex: Lexer) -> vazio: {
-    var linha: u64 = lex.linha;
-    var coluna: u64 = lex.coluna;
-    var deslocamento_inicio: u64 = lex.deslocamento_bytes;
+    var linha: u64 = lexer_estado.linha;
+    var coluna: u64 = lexer_estado.coluna;
+    var deslocamento_inicio: u64 = lexer_estado.deslocamento_bytes;
 
     se (lexer_atual_existe(lex)): {
         var valor: car = lexer_avancar(lex);
@@ -653,9 +662,9 @@ funcao lexer_delimitador(lex: Lexer) -> vazio: {
 };
 
 funcao lexer_pontuacao(lex: Lexer) -> vazio: {
-    var linha: u64 = lex.linha;
-    var coluna: u64 = lex.coluna;
-    var deslocamento_inicio: u64 = lex.deslocamento_bytes;
+    var linha: u64 = lexer_estado.linha;
+    var coluna: u64 = lexer_estado.coluna;
+    var deslocamento_inicio: u64 = lexer_estado.deslocamento_bytes;
 
     se (lexer_atual_existe(lex)): {
         var valor: car = lexer_avancar(lex);
@@ -672,6 +681,7 @@ funcao lexer_pontuacao(lex: Lexer) -> vazio: {
 };
 
 publico funcao lexer_tokenizar(lex: Lexer) -> ResultadoLexico: {
+    lexer_estado = lex;
     enquanto (lexer_atual_existe(lex)): {
         var c: car = lexer_atual(lex);
 
@@ -778,17 +788,17 @@ publico funcao lexer_tokenizar(lex: Lexer) -> ResultadoLexico: {
         };
     };
 
-    var posicao_final: Posicao = posicao_nova(lex.linha, lex.coluna, lex.deslocamento_bytes);
+    var posicao_final: Posicao = posicao_nova(lexer_estado.linha, lexer_estado.coluna, lexer_estado.deslocamento_bytes);
     var token_eof: Token = token_novo_com_intervalo(
         TipoToken.FimArquivo,
         "",
         intervalo_vazio(posicao_final)
     );
-    lex.tokens = lex.tokens + [token_eof];
+    lexer_estado.tokens = lexer_estado.tokens + [token_eof];
 
     retornar ResultadoLexico(
         ok = verdadeiro,
-        tokens = lex.tokens,
+        tokens = lexer_estado.tokens,
         erro = ErroLexico(mensagem = "", linha = 0, coluna = 0)
     );
 };
