@@ -128,25 +128,8 @@ impl Analisador {
                 Declaracao::Modulo(modulo) => {
                     self.declarar(&modulo.nome, Simbolo::Modulo, modulo.intervalo);
                 }
-                Declaracao::Variavel(variavel) => {
-                    self.declarar(
-                        &variavel.nome,
-                        Simbolo::Variavel {
-                            tipo: variavel.tipo.clone(),
-                            constante: false,
-                        },
-                        variavel.intervalo,
-                    );
-                }
-                Declaracao::Constante(constante) => {
-                    self.declarar(
-                        &constante.nome,
-                        Simbolo::Variavel {
-                            tipo: constante.tipo.clone(),
-                            constante: true,
-                        },
-                        constante.intervalo,
-                    );
+                Declaracao::Variavel(_) | Declaracao::Constante(_) => {
+                    // Variaveis sao declaradas em ordem, depois de validar o inicializador.
                 }
                 Declaracao::Funcao(funcao) => {
                     self.declarar(
@@ -219,6 +202,14 @@ impl Analisador {
                 if let Some(tipo) = encontrado {
                     self.exigir_compativel(&v.tipo, &tipo, v.inicializador.intervalo);
                 }
+                self.declarar(
+                    &v.nome,
+                    Simbolo::Variavel {
+                        tipo: v.tipo.clone(),
+                        constante: false,
+                    },
+                    v.intervalo,
+                );
             }
             Declaracao::Constante(c) => {
                 self.validar_tipo(&c.tipo, c.intervalo);
@@ -233,13 +224,40 @@ impl Analisador {
                         c.valor.intervalo,
                     );
                 }
+                self.declarar(
+                    &c.nome,
+                    Simbolo::Variavel {
+                        tipo: c.tipo.clone(),
+                        constante: true,
+                    },
+                    c.intervalo,
+                );
             }
             Declaracao::Estrutura(e) => {
+                let mut nomes = HashSet::new();
                 for campo in &e.campos {
+                    if !nomes.insert(campo.nome.as_str()) {
+                        self.erro(
+                            "SEM018",
+                            format!("Campo '{}' declarado mais de uma vez em '{}'.", campo.nome, e.nome),
+                            campo.intervalo,
+                        );
+                    }
                     self.validar_tipo(&campo.tipo, campo.intervalo);
                 }
             }
-            Declaracao::Enumeracao(_) => {}
+            Declaracao::Enumeracao(e) => {
+                let mut nomes = HashSet::new();
+                for variante in &e.variantes {
+                    if !nomes.insert(variante.nome.as_str()) {
+                        self.erro(
+                            "SEM019",
+                            format!("Variante '{}' duplicada na enumeracao '{}'.", variante.nome, e.nome),
+                            variante.intervalo,
+                        );
+                    }
+                }
+            }
             Declaracao::Funcao(f) => self.analisar_funcao(f),
         }
     }
