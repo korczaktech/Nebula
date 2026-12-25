@@ -200,7 +200,7 @@ impl Analisador {
             }
         }
         if criar_escopo {
-            self.escopos.pop();
+            let _ = self.escopos.pop();
         }
     }
 
@@ -211,7 +211,7 @@ impl Analisador {
                 self.escopos.push(HashMap::new());
                 self.predeclarar(&modulo.itens);
                 self.analisar_itens(&modulo.itens, false);
-                self.escopos.pop();
+                let _ = self.escopos.pop();
             }
             Declaracao::Variavel(v) => {
                 self.validar_tipo(&v.tipo, v.intervalo);
@@ -273,7 +273,7 @@ impl Analisador {
                 funcao.corpo.intervalo,
             );
         }
-        self.escopos.pop();
+        let _ = self.escopos.pop();
         self.dentro_funcao = funcao_anterior;
         self.retorno_atual = retorno_anterior;
     }
@@ -290,7 +290,7 @@ impl Analisador {
             }
         }
         if novo_escopo {
-            self.escopos.pop();
+            let _ = self.escopos.pop();
         }
         retorna
     }
@@ -452,7 +452,7 @@ impl Analisador {
                     );
                 }
                 self.analisar_bloco(&l.corpo, false);
-                self.escopos.pop();
+                let _ = self.escopos.pop();
                 self.profundidade_lacos -= 1;
                 false
             }
@@ -930,7 +930,11 @@ impl Analisador {
                     );
                     return None;
                 }
-                let primeiro = self.tipo_expressao(&itens[0], None)?;
+                let tipo_esperado_elemento = match esperado {
+                    Some(Tipo::Lista(elemento)) => Some(Self::tipo_de_elemento_lista(elemento)),
+                    _ => None,
+                };
+                let primeiro = self.tipo_expressao(&itens[0], tipo_esperado_elemento.as_ref())?;
                 let Some(elemento) = Self::tipo_para_elemento_lista(&primeiro) else {
                     self.erro(
                         "SEM079",
