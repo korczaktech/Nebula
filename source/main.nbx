@@ -8,7 +8,6 @@ importar interpretador(interpretador_executar);
 importar semantica(analisar);
 importar semantica(ResultadoSemantica);
 importar sistema(ResultadoExecucao);
-importar sistema(encerrar);
 importar sistema(tamanho_lista);
 importar sistema(texto_de_u64);
 importar token(tipo_token_texto);
@@ -18,7 +17,6 @@ funcao principal() -> vazio: {
 
     se (nao resultado.ok): {
         exibir("Erro: " + resultado.mensagem);
-        encerrar(1);
     };
 };
 
