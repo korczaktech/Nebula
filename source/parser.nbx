@@ -112,7 +112,7 @@ funcao parser_fim() -> booleano: {
 
 funcao parser_eh(valor: texto) -> booleano: {
     parser_passos = parser_passos + 1;
-    se (parser_passos > 5000): {
+    se (parser_passos > 100): {
         var token: Token = parser_atual();
         parser_definir_erro("Limite interno de passos do parser no token '" + token.valor + "'.");
         retornar falso;
