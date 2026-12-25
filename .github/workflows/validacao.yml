@@ -41,6 +41,21 @@ jobs:
       - name: Validar runtime textual escrito em Nebula
         run: cargo run -- check source/runtime_texto.nbx
 
+      - name: Validar modulo de sistema escrito em Nebula
+        run: cargo run -- check source/sistema.nbx
+
+      - name: Testar execucao do modulo de sistema
+        run: |
+          saida="$(timeout 300s cargo run -- run source/sistema_teste.nbx)"
+          printf '%s\\n' "$saida"
+          grep -Fq "SISTEMA_LISTAS_OK" <<<"$saida"
+          grep -Fq "SISTEMA_CONVERSAO_OK" <<<"$saida"
+          grep -Fq "SISTEMA_BOOLEANO_OK" <<<"$saida"
+          grep -Fq "SISTEMA_RESULTADOS_OK" <<<"$saida"
+          grep -Fq "SISTEMA_ARGUMENTOS_OK" <<<"$saida"
+          grep -Fq "SISTEMA_ARQUIVOS_OK" <<<"$saida"
+          ! grep -Fq "FALHOU" <<<"$saida"
+
       - name: Validar lexer escrito em Nebula
         run: cargo run -- check source/lexer.nbx
 
