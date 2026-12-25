@@ -70,9 +70,7 @@ impl Parser {
             let antes = self.indice;
             if self.eh("importar") {
                 itens.push(Item::Declaracao(self.importacao()?));
-            } else if self.inicia_declaracao() {
-                itens.push(Item::Declaracao(self.declaracao(true)?));
-            } else if self.eh("global") || self.eh_visibilidade() {
+            } else if self.inicia_declaracao() || self.eh("global") || self.eh_visibilidade() {
                 itens.push(Item::Declaracao(self.declaracao(true)?));
             } else {
                 itens.push(Item::Instrucao(self.instrucao()?));
@@ -867,9 +865,6 @@ impl Parser {
 
         self.esperar("}")?;
         self.esperar(";")?;
-        if casos.is_empty() && padrao.is_none() {
-            return Err(self.erro("'combinar' deve conter ao menos um caso ou padrao."));
-        }
         Ok(Instrucao::Combinar(Combinar {
             valor,
             casos,
@@ -970,10 +965,7 @@ impl Parser {
     fn expressao_precedencia(&mut self, minima: u8) -> Result<Expressao, ErroAnalise> {
         let mut esquerda = self.unaria()?;
 
-        loop {
-            let Some((operador, precedencia)) = self.operador_atual() else {
-                break;
-            };
+        while let Some((operador, precedencia)) = self.operador_atual() {
             if precedencia < minima {
                 break;
             }
