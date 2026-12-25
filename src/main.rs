@@ -170,10 +170,7 @@ mod tests {
     fn resultado_sem_campo_ok_e_rejeitado() {
         let valor = Valor::Estrutura {
             tipo: "ResultadoExecucao".to_string(),
-            campos: HashMap::from([(
-                "mensagem".to_string(),
-                Valor::Texto("falha".to_string()),
-            )]),
+            campos: HashMap::from([("mensagem".to_string(), Valor::Texto("falha".to_string()))]),
         };
         assert!(validar_resultado_programa(&valor).is_err());
     }
