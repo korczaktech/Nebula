@@ -402,7 +402,7 @@ publico funcao bloco_novo(instrucoes: lista_Instrucao, intervalo: Intervalo) -> 
 publico funcao expressao_nova(tipo: TipoExpressao, intervalo: Intervalo) -> Expressao: {
     retornar Expressao(
         tipo = tipo,
-        literal = Literal(tipo = TipoLiteral.Nulo, inteiro_texto_valor = "", decimal = 0.0, texto_valor = "", caractere_valor = ' ', booleano_valor = falso),
+        literal = Literal(tipo = TipoLiteral.Nulo, inteiro_texto = "", decimal = 0.0, texto_valor = "", caractere_valor = ' ', booleano_valor = falso),
         nome = "",
         operador_unario = OperadorUnario.Positivo,
         operador_binario = OperadorBinario.Soma,
