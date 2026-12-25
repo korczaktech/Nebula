@@ -83,11 +83,7 @@ impl Lexer {
             }
         }
 
-        let posicao_final = Posicao::nova(
-            self.linha,
-            self.coluna,
-            self.deslocamento_bytes,
-        );
+        let posicao_final = Posicao::nova(self.linha, self.coluna, self.deslocamento_bytes);
         self.tokens.push(Token::novo_com_intervalo(
             TipoToken::FimArquivo,
             "",
