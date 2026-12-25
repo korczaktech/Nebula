@@ -1,0 +1,26 @@
+importar parser(parser_obter_programa);
+importar semantica(analisar);
+importar semantica(ResultadoSemantica);
+importar ast(Programa);
+
+funcao principal(): {
+    var programa_valido: Programa = parser_obter_programa("funcao principal(): { variavel valor: i32 = 1; };");
+    var resultado_valido: ResultadoSemantica = analisar(programa_valido);
+
+    se (resultado_valido.valido): {
+        exibir("SEMANTICA_PROGRAMA_VALIDO_OK");
+    }
+    senao: {
+        exibir("SEMANTICA_PROGRAMA_VALIDO_FALHOU");
+    }
+
+    var programa_invalido: Programa = parser_obter_programa("funcao principal(): { variavel valor: i32 = verdadeiro; };");
+    var resultado_invalido: ResultadoSemantica = analisar(programa_invalido);
+
+    se (nao resultado_invalido.valido): {
+        exibir("SEMANTICA_TIPO_INVALIDO_OK");
+    }
+    senao: {
+        exibir("SEMANTICA_TIPO_INVALIDO_FALHOU");
+    }
+};
