@@ -9,4 +9,20 @@ funcao principal(): {
         exibir("PARSER_FUNC_DECL_FALHOU");
         exibir(parser_erro_mensagem());
     }
+
+    se (parser_validar("funcao principal(): { variavel a: i32 = 1; exibir(a + 2); };")): {
+        exibir("PARSER_EXPR_OK");
+    }
+    senao: {
+        exibir("PARSER_EXPR_FALHOU");
+        exibir(parser_erro_mensagem());
+    }
+
+    se (nao parser_validar("funcao principal(): { variavel a: i32 = ; };")): {
+        exibir("PARSER_ERRO_OK");
+    }
+    senao: {
+        exibir("PARSER_ERRO_FALHOU");
+        exibir(parser_erro_mensagem());
+    }
 };
