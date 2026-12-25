@@ -60,7 +60,7 @@ estrutura SimboloSemantico: {
     nome: texto,
     categoria: CategoriaSimbolo,
     tipo: Tipo,
-    constante: booleano,
+    eh_constante: booleano,
     parametros: lista_Tipo,
     retorno: Tipo,
     tem_retorno: booleano,
@@ -103,7 +103,7 @@ funcao semantica_simbolo_vazio() -> SimboloSemantico: {
         nome = "",
         categoria = CategoriaSimbolo.Variavel,
         tipo = tipo_simples(ClasseTipo.Vazio),
-        constante = falso,
+        eh_constante = falso,
         parametros = [],
         retorno = tipo_simples(ClasseTipo.Vazio),
         tem_retorno = falso,
@@ -207,7 +207,7 @@ funcao semantica_criar_simbolo(declaracao: Declaracao) -> SimboloSemantico: {
             simbolo.nome = declaracao.declaracao_constante.nome;
             simbolo.categoria = CategoriaSimbolo.Variavel;
             simbolo.tipo = declaracao.declaracao_constante.tipo;
-            simbolo.constante = verdadeiro;
+            simbolo.eh_eh_constante = verdadeiro;
             simbolo.visibilidade = declaracao.declaracao_constante.modificadores.visibilidade;
         };
         caso TipoDeclaracao.Funcao: {
@@ -540,7 +540,7 @@ funcao semantica_tipo_alvo(alvo: Expressao) -> Tipo: {
             semantica_erro("SEM071", "Variavel '" + alvo.nome + "' nao declarada.", alvo.intervalo);
             retornar tipo_simples(ClasseTipo.Vazio);
         };
-        se (busca.simbolo.constante): {
+        se (busca.simbolo.eh_constante): {
             semantica_erro("SEM072", "Nao e permitido atribuir a uma constante.", alvo.intervalo);
         };
         retornar busca.simbolo.tipo;
