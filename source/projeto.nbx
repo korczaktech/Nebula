@@ -1,4 +1,4 @@
-importar parser(parser_validar);
+importar parser(parser_resultado_valido);
 importar parser(parser_obter_programa);
 importar parser(parser_erro_mensagem);
 importar parser(parser_erro_linha);
@@ -201,14 +201,14 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
     };
     projeto_caminhos_em_carga = projeto_caminhos_em_carga + [caminho];
     var codigo: texto = [leitura](caminho);
-    se (nao parser_validar(codigo)): {
+    var programa_modulo: Programa = parser_obter_programa(codigo);
+    se (nao parser_resultado_valido()): {
         projeto_erro_atual = "Erro ao analisar modulo '" + importacao.biblioteca + "': " +
             parser_erro_mensagem() + " na linha " + texto_de_u64(parser_erro_linha()) +
             ", coluna " + texto_de_u64(parser_erro_coluna());
         projeto_remover_em_carga(caminho);
         retornar projeto_modulo_vazio();
     };
-    var programa_modulo: Programa = parser_obter_programa(codigo);
     var dependencias: lista_Item = [];
     var importacoes_processadas: lista_texto = [];
     para (item_atual em programa_modulo.itens): {
@@ -258,18 +258,17 @@ publico funcao projeto_carregar(caminho: texto) -> Projeto: {
     };
 
     var codigo: texto = [leitura](caminho);
-    se (nao parser_validar(codigo)): {
+    var programa: Programa = parser_obter_programa(codigo);
+    se (nao parser_resultado_valido()): {
         retornar Projeto(
             ok = falso,
             erro = parser_erro_mensagem() + " na linha " + texto_de_u64(parser_erro_linha()) +
                 ", coluna " + texto_de_u64(parser_erro_coluna()),
             entrada = caminho,
-            programa = parser_obter_programa(codigo),
+            programa = programa,
             arquivos = []
         );
     };
-
-    var programa: Programa = parser_obter_programa(codigo);
     var modulos: lista_Item = [];
     var importacoes_processadas: lista_texto = [];
     para (item_atual em programa.itens): {
