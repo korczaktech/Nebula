@@ -310,12 +310,11 @@ static size_t nebula_texto_tamanho(const char *texto) {
 
 static void nebula_exibir_texto(const char *valor) { puts(valor == NULL ? "nulo" : valor); }
 static void nebula_exibir_booleano(bool valor) { puts(valor ? "verdadeiro" : "falso"); }
-static void nebula_exibir_caractere(uint32_t valor) {
+static void nebula_imprimir_caractere(uint32_t valor) {
     if (valor <= 0x7f) putchar((int)valor);
     else if (valor <= 0x7ff) { putchar((int)(0xc0 | (valor >> 6))); putchar((int)(0x80 | (valor & 0x3f))); }
     else if (valor <= 0xffff) { putchar((int)(0xe0 | (valor >> 12))); putchar((int)(0x80 | ((valor >> 6) & 0x3f))); putchar((int)(0x80 | (valor & 0x3f))); }
     else { putchar((int)(0xf0 | (valor >> 18))); putchar((int)(0x80 | ((valor >> 12) & 0x3f))); putchar((int)(0x80 | ((valor >> 6) & 0x3f))); putchar((int)(0x80 | (valor & 0x3f))); }
-    putchar('\n');
 }
 "#);
     }
@@ -396,40 +395,122 @@ static void nebula_exibir_caractere(uint32_t valor) {
     }
 
     fn emitir_exibicao(&mut self, valor: &ExpressaoIr) -> Result<(), ErroBackend> {
-        let expr = self.expressao(valor)?;
-        self.emitir_exibicao_tipo(&valor.tipo, &expr)
+        let expressao = self.expressao(valor)?;
+        if matches!(&valor.tipo, TipoIr::Vazio) {
+            self.linha(format!("{expressao};"));
+            self.linha("putchar('\\n');");
+            return Ok(());
+        }
+        let tipo = Self::tipo(&valor.tipo)?;
+        let temporario = self.temporario("exibido");
+        self.linha(format!("{tipo} {temporario} = {expressao};"));
+        self.emitir_exibicao_tipo(&valor.tipo, &temporario)?;
+        self.linha("putchar('\\n');");
+        Ok(())
     }
 
-    fn emitir_exibicao_tipo(&mut self, tipo: &TipoIr, expr: &str) -> Result<(), ErroBackend> {
-        let chamada = match tipo {
-            TipoIr::Texto => format!("nebula_exibir_texto({expr})"),
-            TipoIr::Booleano => format!("nebula_exibir_booleano({expr})"),
-            TipoIr::Caractere => format!("nebula_exibir_caractere({expr})"),
-            TipoIr::Inteiro { sinalizado: true, .. } => format!("printf(\"%lld\\n\", (long long)({expr}))"),
-            TipoIr::Inteiro { sinalizado: false, .. } => format!("printf(\"%llu\\n\", (unsigned long long)({expr}))"),
-            TipoIr::Decimal { .. } => format!("printf(\"%.17g\\n\", (double)({expr}))"),
-            TipoIr::Nulo => format!("puts(({expr}) == NULL ? \"nulo\" : \"nao nulo\")"),
-            TipoIr::Nomeado(nome) if self.enums.contains(nome) => format!("printf(\"%d\\n\", (int)({expr}))"),
+    fn emitir_exibicao_tipo(&mut self, tipo: &TipoIr, expressao: &str) -> Result<(), ErroBackend> {
+        match tipo {
+            TipoIr::Texto => self.linha(format!(
+                "fputs(({expressao}) == NULL ? \"nulo\" : ({expressao}), stdout);"
+            )),
+            TipoIr::Booleano => self.linha(format!(
+                "fputs(({expressao}) ? \"verdadeiro\" : \"falso\", stdout);"
+            )),
+            TipoIr::Caractere => self.linha(format!("nebula_imprimir_caractere({expressao});")),
+            TipoIr::Inteiro { sinalizado: true, .. } => self.linha(format!(
+                "printf(\"%lld\", (long long)({expressao}));"
+            )),
+            TipoIr::Inteiro { sinalizado: false, .. } => self.linha(format!(
+                "printf(\"%llu\", (unsigned long long)({expressao}));"
+            )),
+            TipoIr::Decimal { .. } => self.linha(format!(
+                "printf(\"%.17g\", (double)({expressao}));"
+            )),
+            TipoIr::Nulo => self.linha(format!(
+                "fputs(({expressao}) == NULL ? \"nulo\" : \"nao nulo\", stdout);"
+            )),
             TipoIr::Lista(elemento) => {
                 let tipo_elemento = Self::tipo(elemento)?;
-                let indice = self.temporario("print_index");
-                self.linha("printf(\"[\");");
-                self.linha(format!("for (size_t {indice} = 0; {indice} < ({expr}).tamanho; ++{indice}) {{"));
+                let temporario = self.temporario("lista_exibida");
+                let indice = self.temporario("indice_exibicao");
+                self.linha(format!("NebulaLista {temporario} = {expressao};"));
+                self.linha("putchar('[');");
+                self.linha(format!(
+                    "for (size_t {indice} = 0; {indice} < {temporario}.tamanho; ++{indice}) {{"
+                ));
                 self.nivel += 1;
-                self.linha(format!("if ({indice} != 0) printf(\", \");"));
-                let item = format!("((({tipo_elemento} *)({expr}).dados)[{indice}])");
+                self.linha(format!(
+                    "if ({indice} != 0) fputs(\", \", stdout);"
+                ));
+                let item = format!(
+                    "((({tipo_elemento} *){temporario}.dados)[{indice}])"
+                );
                 self.emitir_exibicao_tipo(elemento, &item)?;
                 self.nivel -= 1;
                 self.linha("}");
-                self.linha("puts(\"]\");");
-                return Ok(());
+                self.linha("putchar(']');");
             }
-            _ => return Err(ErroBackend {
-                codigo: "CGN007",
-                mensagem: format!("Nao e possivel exibir valores do tipo {tipo:?}."),
-            }),
-        };
-        self.linha(format!("{chamada};"));
+            TipoIr::Nomeado(nome) => {
+                let declaracao = self.programa.declaracoes.iter().find(|declaracao| {
+                    match declaracao {
+                        DeclaracaoIr::Estrutura { nome: declarado, .. }
+                        | DeclaracaoIr::Enumeracao { nome: declarado, .. } => declarado == nome,
+                        DeclaracaoIr::VariavelGlobal { .. } => false,
+                    }
+                }).cloned().ok_or_else(|| ErroBackend {
+                    codigo: "CGN007",
+                    mensagem: format!("Tipo nomeado sem declaracao para exibicao: {nome}."),
+                })?;
+                match declaracao {
+                    DeclaracaoIr::Enumeracao { variantes, .. } => {
+                        self.linha(format!("switch ((int)({expressao})) {{"));
+                        self.nivel += 1;
+                        for variante in variantes {
+                            let constante = format!(
+                                "{}_{}",
+                                Self::identificador(nome),
+                                Self::identificador(&variante).trim_start_matches("nb_")
+                            );
+                            let exibido = Self::literal_texto(&format!("{nome}.{variante}"));
+                            self.linha(format!(
+                                "case {constante}: fputs({exibido}, stdout); break;"
+                            ));
+                        }
+                        let invalido = Self::literal_texto(&format!("{nome}.<invalido>"));
+                        self.linha(format!("default: fputs({invalido}, stdout); break;"));
+                        self.nivel -= 1;
+                        self.linha("}");
+                    }
+                    DeclaracaoIr::Estrutura { mut campos, .. } => {
+                        campos.sort_by(|a, b| a.nome.cmp(&b.nome));
+                        let inicio = Self::literal_texto(&format!("{nome}("));
+                        self.linha(format!("fputs({inicio}, stdout);"));
+                        for (indice, campo) in campos.iter().enumerate() {
+                            if indice > 0 {
+                                self.linha("fputs(\", \", stdout);");
+                            }
+                            let nome_campo = Self::literal_texto(&format!("{} = ", campo.nome));
+                            self.linha(format!("fputs({nome_campo}, stdout);"));
+                            let acesso = format!(
+                                "({expressao}).{}",
+                                Self::identificador(&campo.nome)
+                            );
+                            self.emitir_exibicao_tipo(&campo.tipo, &acesso)?;
+                        }
+                        self.linha("putchar(')');");
+                    }
+                    DeclaracaoIr::VariavelGlobal { .. } => unreachable!(),
+                }
+            }
+            TipoIr::Vazio => {}
+            TipoIr::Desconhecido => {
+                return Err(ErroBackend {
+                    codigo: "CGN007",
+                    mensagem: "Nao e possivel exibir um valor de tipo desconhecido.".into(),
+                });
+            }
+        }
         Ok(())
     }
 
@@ -771,6 +852,24 @@ mod testes {
         let saida = Command::new(&executavel).output().unwrap();
         assert!(saida.status.success());
         assert_eq!(String::from_utf8_lossy(&saida.stdout), "6\ná\n");
+        fs::remove_dir_all(diretorio).unwrap();
+    }
+
+    #[test]
+    fn compila_e_exibe_listas_estruturas_e_enumeracoes() {
+        if Command::new(std::env::var_os("CC").unwrap_or_else(|| "cc".into())).arg("--version").output().is_err() {
+            return;
+        }
+        let ir = programa(r#"estrutura Pessoa: { nome: texto, idade: i32; }; sinonimo Estado: { Ativo, Inativo, }; funcao principal(): { variavel pessoa: Pessoa = Pessoa(nome = "Ana", idade = 30); variavel estado: Estado = Estado.Ativo; variavel valores: lista_i64 = [1, 2, 3]; exibir(pessoa); exibir(estado); exibir(valores); };"#);
+        let diretorio = diretorio_temporario();
+        let executavel = diretorio.join("exibicao");
+        compilar(&ir, &executavel).unwrap();
+        let saida = Command::new(&executavel).output().unwrap();
+        assert!(saida.status.success());
+        assert_eq!(
+            String::from_utf8_lossy(&saida.stdout),
+            "Pessoa(idade = 30, nome = Ana)\nEstado.Ativo\n[1, 2, 3]\n"
+        );
         fs::remove_dir_all(diretorio).unwrap();
     }
 
