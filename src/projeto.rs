@@ -352,6 +352,23 @@ mod testes {
     }
 
     #[test]
+    fn executa_inicializacao_no_escopo_do_modulo() {
+        let dir = DiretorioTemporario::novo();
+        dir.escrever(
+            "main.nbx",
+            "importar token(gerar); funcao principal() -> vazio: { gerar(); };",
+        );
+        dir.escrever(
+            "token.nbx",
+            "exibir(\"inicializado\"); publico funcao gerar() -> vazio: { exibir(\"executado\"); };",
+        );
+        let projeto = Projeto::carregar(dir.0.join("main.nbx")).unwrap();
+        let resultado =
+            crate::interpretador::Interpretador::executar(&projeto.programa, Vec::new()).unwrap();
+        assert_eq!(resultado.saida, "inicializado\nexecutado\n");
+    }
+
+    #[test]
     fn importa_e_instancia_estruturas_e_enumeracoes_publicas() {
         let dir = DiretorioTemporario::novo();
         dir.escrever(
