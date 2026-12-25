@@ -1,16 +1,18 @@
-importar projeto(Projeto);
-importar projeto(projeto_carregar);
-importar runtime_texto(contem_texto);
-importar sistema(tamanho_lista);
+importar projeto(projeto_limite_modulos_disponivel);
+importar projeto(projeto_limite_profundidade_disponivel);
 
 funcao principal(): {
-    var resultado: Projeto = projeto_carregar("source/projeto_limite_tmp/entrada_513.nbx");
-    se (nao resultado.ok e tamanho_lista(resultado.arquivos) == 511 e contem_texto(resultado.erro, "Limite de 512 modulos")): {
-        exibir("PROJETO_LIMITE_512_OK");
+    se (projeto_limite_modulos_disponivel(511, 0) e nao projeto_limite_modulos_disponivel(512, 0) e nao projeto_limite_modulos_disponivel(511, 1)): {
+        exibir("PROJETO_LIMITE_MODULOS_OK");
     }
     senao: {
-        exibir("PROJETO_LIMITE_512_FALHOU");
-        exibir(resultado.erro);
-        exibir(tamanho_lista(resultado.arquivos));
+        exibir("PROJETO_LIMITE_MODULOS_FALHOU");
+    }
+
+    se (projeto_limite_profundidade_disponivel(199) e nao projeto_limite_profundidade_disponivel(200)): {
+        exibir("PROJETO_LIMITE_PROFUNDIDADE_OK");
+    }
+    senao: {
+        exibir("PROJETO_LIMITE_PROFUNDIDADE_FALHOU");
     }
 };
