@@ -460,10 +460,10 @@ impl Analisador {
                 let tipo_base = self.tipo_expressao(&c.valor, None);
                 let mut vistos = HashSet::new();
                 for caso in &c.casos {
-                    if let Some(tipo_caso) = self.tipo_expressao(&caso.valor, tipo_base.as_ref()) {
-                        if let Some(base) = &tipo_base {
-                            self.exigir_compativel(base, &tipo_caso, caso.valor.intervalo);
-                        }
+                    if let Some(tipo_caso) = self.tipo_expressao(&caso.valor, tipo_base.as_ref())
+                        && let Some(base) = &tipo_base
+                    {
+                        self.exigir_compativel(base, &tipo_caso, caso.valor.intervalo);
                     }
                     let chave = format!("{:?}", caso.valor.tipo);
                     if !vistos.insert(chave) {
@@ -582,23 +582,22 @@ impl Analisador {
     }
 
     fn tipo_alvo(&mut self, alvo: &Expressao) -> Option<Tipo> {
-        if !matches!(&alvo.tipo, ExpressaoTipo::Identificador(_)) {
-            if let Some(raiz) = Self::raiz_identificador(alvo) {
-                if matches!(
-                    self.buscar(raiz),
-                    Some(Simbolo::Variavel {
-                        constante: true,
-                        ..
-                    })
-                ) {
-                    self.erro(
-                        "SEM020",
-                        format!("Nao e permitido alterar o valor da constante '{raiz}'."),
-                        alvo.intervalo,
-                    );
-                    return None;
-                }
-            }
+        if !matches!(&alvo.tipo, ExpressaoTipo::Identificador(_))
+            && let Some(raiz) = Self::raiz_identificador(alvo)
+            && matches!(
+                self.buscar(raiz),
+                Some(Simbolo::Variavel {
+                    constante: true,
+                    ..
+                })
+            )
+        {
+            self.erro(
+                "SEM020",
+                format!("Nao e permitido alterar o valor da constante '{raiz}'."),
+                alvo.intervalo,
+            );
+            return None;
         }
         match &alvo.tipo {
             ExpressaoTipo::Identificador(nome) => match self.buscar(nome).cloned() {
@@ -873,18 +872,18 @@ impl Analisador {
                 }
             }
             ExpressaoTipo::AcessoMembro { objeto, membro } => {
-                if let ExpressaoTipo::Identificador(nome_enum) = &objeto.tipo {
-                    if let Some(Simbolo::Enumeracao { variantes }) = self.buscar(nome_enum) {
-                        if variantes.contains(membro) {
-                            return Some(Tipo::Nomeado(nome_enum.clone()));
-                        }
-                        self.erro(
-                            "SEM077",
-                            format!("Variante '{membro}' nao existe em '{nome_enum}'."),
-                            expressao.intervalo,
-                        );
-                        return None;
+                if let ExpressaoTipo::Identificador(nome_enum) = &objeto.tipo
+                    && let Some(Simbolo::Enumeracao { variantes }) = self.buscar(nome_enum)
+                {
+                    if variantes.contains(membro) {
+                        return Some(Tipo::Nomeado(nome_enum.clone()));
                     }
+                    self.erro(
+                        "SEM077",
+                        format!("Variante '{membro}' nao existe em '{nome_enum}'."),
+                        expressao.intervalo,
+                    );
+                    return None;
                 }
                 let tipo = self.tipo_expressao(objeto, None)?;
                 match self.buscar_tipo_estrutura(&tipo, membro) {
@@ -1006,14 +1005,14 @@ impl Analisador {
                 Some(Tipo::Nomeado(nome.clone()))
             }
             ExpressaoTipo::LeituraArquivo { caminho } => {
-                if let Some(tipo) = self.tipo_expressao(caminho, None) {
-                    if tipo != Tipo::Texto {
-                        self.erro(
-                            "SEM040",
-                            "O caminho de leitura deve ser texto.",
-                            caminho.intervalo,
-                        );
-                    }
+                if let Some(tipo) = self.tipo_expressao(caminho, None)
+                    && tipo != Tipo::Texto
+                {
+                    self.erro(
+                        "SEM040",
+                        "O caminho de leitura deve ser texto.",
+                        caminho.intervalo,
+                    );
                 }
                 Some(Tipo::Texto)
             }
