@@ -1,4 +1,5 @@
 importar parser(parser_analisar);
+importar ast(Programa);
 importar codegen(codegen_baixar_programa);
 importar codegen_validacao(codegen_validar_programa);
 importar codegen_validacao(ResultadoValidacaoIr);
