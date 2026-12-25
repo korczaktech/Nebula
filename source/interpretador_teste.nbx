@@ -32,5 +32,5 @@ funcao principal(): {
     senao: {
         exibir("INTERPRETADOR_EXECUCAO_FALHOU");
         exibir(resultado.mensagem);
-    }
+    };
 };
