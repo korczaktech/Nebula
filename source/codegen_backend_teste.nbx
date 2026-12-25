@@ -1,0 +1,13 @@
+funcao somar(a: i32, b: i32) -> i32: {
+    retornar a + b;
+};
+
+funcao principal(): {
+    variavel resultado: i32 = somar(20, 22);
+    se (resultado == 42): {
+        exibir(resultado);
+    };
+    senao: {
+        exibir(0);
+    };
+};

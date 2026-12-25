@@ -1,3 +1,5 @@
+pub mod backend_c;
+
 pub mod ir {
     use crate::ast::Intervalo;
 

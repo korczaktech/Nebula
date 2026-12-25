@@ -58,6 +58,16 @@ jobs:
           grep -Fq "CODEGEN_SIMBOLOS_OK" <<<"$saida"
           ! grep -Fq "CODEGEN_SIMBOLOS_FALHOU" <<<"$saida"
 
+      - name: Testar backend C11 do Codegen
+        run: |
+          cargo test codegen::backend_c::testes -- --nocapture
+          cargo run -- build source/codegen_backend_teste.nbx -o /tmp/nebula_backend_teste
+          saida="$(/tmp/nebula_backend_teste)"
+          printf '%s\\n' "$saida"
+          grep -Fxq "42" <<<"$saida"
+          cargo run -- emit-c source/codegen_backend_teste.nbx -o /tmp/nebula_backend_teste.c
+          test -s /tmp/nebula_backend_teste.c
+
       - name: Validar Codegen escrito em Nebula
         run: cargo run -- check source/codegen.nbx
 

@@ -1,0 +1,639 @@
+use super::ir::*;
+use std::collections::HashSet;
+use std::fmt::Write as _;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ErroBackend {
+    pub codigo: &'static str,
+    pub mensagem: String,
+}
+
+impl std::fmt::Display for ErroBackend {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.codigo, self.mensagem)
+    }
+}
+
+impl std::error::Error for ErroBackend {}
+
+struct Gerador<'a> {
+    programa: &'a ProgramaIr,
+    saida: String,
+    nivel: usize,
+    temporario: usize,
+    enums: HashSet<String>,
+}
+
+impl<'a> Gerador<'a> {
+    fn novo(programa: &'a ProgramaIr) -> Self {
+        let enums = programa.declaracoes.iter().filter_map(|d| {
+            if let DeclaracaoIr::Enumeracao { nome, .. } = d { Some(nome.clone()) } else { None }
+        }).collect();
+        Self { programa, saida: String::new(), nivel: 0, temporario: 0, enums }
+    }
+
+    fn linha(&mut self, texto: impl AsRef<str>) {
+        for _ in 0..self.nivel { self.saida.push_str("    "); }
+        self.saida.push_str(texto.as_ref());
+        self.saida.push('\n');
+    }
+
+    fn temporario(&mut self, prefixo: &str) -> String {
+        self.temporario += 1;
+        format!("nb_{prefixo}_{}", self.temporario)
+    }
+
+    fn identificador(nome: &str) -> String {
+        let mut resultado = String::from("nb_");
+        for caractere in nome.chars() {
+            if caractere.is_ascii_alphanumeric() || caractere == '_' {
+                resultado.push(caractere);
+            } else {
+                resultado.push('_');
+            }
+        }
+        resultado
+    }
+
+    fn tipo(tipo: &TipoIr) -> Result<String, ErroBackend> {
+        let resultado = match tipo {
+            TipoIr::Inteiro { sinalizado: true, largura: 8 } => "int8_t".into(),
+            TipoIr::Inteiro { sinalizado: true, largura: 16 } => "int16_t".into(),
+            TipoIr::Inteiro { sinalizado: true, largura: 32 } => "int32_t".into(),
+            TipoIr::Inteiro { sinalizado: true, largura: 64 } => "int64_t".into(),
+            TipoIr::Inteiro { sinalizado: false, largura: 8 } => "uint8_t".into(),
+            TipoIr::Inteiro { sinalizado: false, largura: 16 } => "uint16_t".into(),
+            TipoIr::Inteiro { sinalizado: false, largura: 32 } => "uint32_t".into(),
+            TipoIr::Inteiro { sinalizado: false, largura: 64 } => "uint64_t".into(),
+            TipoIr::Decimal { largura: 32 } => "float".into(),
+            TipoIr::Decimal { largura: 64 } => "double".into(),
+            TipoIr::Booleano => "bool".into(),
+            TipoIr::Caractere => "uint32_t".into(),
+            TipoIr::Texto => "char *".into(),
+            TipoIr::Vazio => "void".into(),
+            TipoIr::Nulo => "void *".into(),
+            TipoIr::Lista(_) => "NebulaLista".into(),
+            TipoIr::Nomeado(nome) => Self::identificador(nome),
+            TipoIr::Desconhecido => return Err(ErroBackend {
+                codigo: "CGN001",
+                mensagem: "O backend recebeu um tipo desconhecido.".into(),
+            }),
+            _ => return Err(ErroBackend {
+                codigo: "CGN002",
+                mensagem: format!("Tipo ainda nao suportado pelo backend: {tipo:?}."),
+            }),
+        };
+        Ok(resultado)
+    }
+
+    fn tipo_elemento(tipo: &TipoIr) -> Result<&TipoIr, ErroBackend> {
+        if let TipoIr::Lista(elemento) = tipo { Ok(elemento) } else {
+            Err(ErroBackend { codigo: "CGN003", mensagem: "Operacao exige um tipo lista.".into() })
+        }
+    }
+
+    fn literal_texto(valor: &str) -> String {
+        let mut saida = String::from("\"");
+        for c in valor.chars() {
+            match c {
+                '\\' => saida.push_str("\\\\"),
+                '"' => saida.push_str("\\\""),
+                '\n' => saida.push_str("\\n"),
+                '\r' => saida.push_str("\\r"),
+                '\t' => saida.push_str("\\t"),
+                '\0' => saida.push_str("\\0"),
+                c if c.is_control() => { let _ = write!(saida, "\\x{:02x}", c as u32); }
+                c => saida.push(c),
+            }
+        }
+        saida.push('"');
+        saida
+    }
+
+    fn operador_binario(operador: &str) -> Result<&'static str, ErroBackend> {
+        match operador {
+            "Soma" => Ok("+"),
+            "Subtracao" => Ok("-"),
+            "Multiplicacao" => Ok("*"),
+            "Divisao" => Ok("/"),
+            "Modulo" => Ok("%"),
+            "Igual" => Ok("=="),
+            "Diferente" => Ok("!="),
+            "Menor" => Ok("<"),
+            "Maior" => Ok(">"),
+            "MenorOuIgual" => Ok("<="),
+            "MaiorOuIgual" => Ok(">="),
+            "E" => Ok("&&"),
+            "Ou" => Ok("||"),
+            _ => Err(ErroBackend { codigo: "CGN004", mensagem: format!("Operador binario desconhecido: {operador}.") }),
+        }
+    }
+
+    fn operador_unario(operador: &str) -> Result<&'static str, ErroBackend> {
+        match operador {
+            "Nao" => Ok("!"),
+            "Negativo" => Ok("-"),
+            "Positivo" => Ok("+"),
+            _ => Err(ErroBackend { codigo: "CGN005", mensagem: format!("Operador unario desconhecido: {operador}.") }),
+        }
+    }
+
+    fn expressao(&mut self, expressao: &ExpressaoIr) -> Result<String, ErroBackend> {
+        let valor = match &expressao.valor {
+            ExpressaoIrTipo::Constante(c) => match c {
+                ConstanteIr::Inteiro(v) => v.to_string(),
+                ConstanteIr::Decimal(v) if v.is_finite() => format!("{v:.17}"),
+                ConstanteIr::Decimal(_) => return Err(ErroBackend { codigo: "CGN006", mensagem: "Literal decimal nao finito.".into() }),
+                ConstanteIr::Texto(v) => Self::literal_texto(v),
+                ConstanteIr::Caractere(v) => format!("UINT32_C({})", *v as u32),
+                ConstanteIr::Booleano(v) => if *v { "true".into() } else { "false".into() },
+                ConstanteIr::Nulo => "NULL".into(),
+            },
+            ExpressaoIrTipo::Variavel(nome) => Self::identificador(nome),
+            ExpressaoIrTipo::Unaria { operador, operando } => {
+                format!("({}{})", Self::operador_unario(operador)?, self.expressao(operando)?)
+            }
+            ExpressaoIrTipo::Binaria { esquerda, operador, direita } => {
+                let a = self.expressao(esquerda)?;
+                let b = self.expressao(direita)?;
+                format!("(({a}) {} ({b}))", Self::operador_binario(operador)?)
+            }
+            ExpressaoIrTipo::Chamada { nome, argumentos } => {
+                let mut valores = Vec::new();
+                for argumento in argumentos { valores.push(self.expressao(argumento)?); }
+                format!("{}({})", Self::identificador(nome), valores.join(", "))
+            }
+            ExpressaoIrTipo::AcessoCampo { objeto, campo } => {
+                if let ExpressaoIrTipo::Variavel(nome) = &objeto.valor {
+                    if self.enums.contains(nome) {
+                        format!("{}_{}", Self::identificador(nome), Self::identificador(campo).trim_start_matches("nb_"))
+                    } else {
+                        format!("({}).{}", self.expressao(objeto)?, Self::identificador(campo))
+                    }
+                } else {
+                    format!("({}).{}", self.expressao(objeto)?, Self::identificador(campo))
+                }
+            }
+            ExpressaoIrTipo::AcessoIndice { objeto, indice } => {
+                let obj = self.expressao(objeto)?;
+                let idx = self.expressao(indice)?;
+                if matches!(&objeto.tipo, TipoIr::Texto) {
+                    format!("((uint32_t)(unsigned char)({obj})[{idx}])")
+                } else {
+                    let elemento = Self::tipo_elemento(&objeto.tipo)?;
+                    let tipo = Self::tipo(elemento)?;
+                    format!("((({tipo} *)({obj}).dados)[{idx}])")
+                }
+            }
+            ExpressaoIrTipo::Lista(valores) => {
+                let elemento = Self::tipo_elemento(&expressao.tipo)?;
+                let tipo = Self::tipo(elemento)?;
+                if valores.is_empty() {
+                    "((NebulaLista){ .dados = NULL, .tamanho = 0, .tamanho_elemento = sizeof(".to_owned() + &tipo + ") })"
+                } else {
+                    let mut itens = Vec::new();
+                    for item in valores { itens.push(self.expressao(item)?); }
+                    let dados = format!("((const {tipo}[]){{ {} }})", itens.join(", "));
+                    format!("nebula_lista_criar(sizeof({tipo}), {}, {dados})", itens.len())
+                }
+            }
+            ExpressaoIrTipo::Estrutura { nome, campos } => {
+                let mut itens = Vec::new();
+                for (campo, valor) in campos {
+                    itens.push(format!(".{} = {}", Self::identificador(campo), self.expressao(valor)?));
+                }
+                format!("({}){{ {} }}", Self::identificador(nome), itens.join(", "))
+            }
+            ExpressaoIrTipo::LerArquivo(caminho) => format!("nebula_ler_arquivo({})", self.expressao(caminho)?),
+            ExpressaoIrTipo::ArgumentosCli => "nebula_argumentos_cli()".into(),
+        };
+        Ok(valor)
+    }
+
+    fn emitir_runtime(&mut self) {
+        self.saida.push_str(r#"#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <inttypes.h>
+
+typedef struct {
+    void *dados;
+    size_t tamanho;
+    size_t tamanho_elemento;
+} NebulaLista;
+
+static int nebula_argc;
+static char **nebula_argv;
+
+static NebulaLista nebula_lista_criar(size_t tamanho_elemento, size_t tamanho, const void *dados) {
+    NebulaLista lista = { NULL, tamanho, tamanho_elemento };
+    if (tamanho == 0) return lista;
+    lista.dados = malloc(tamanho_elemento * tamanho);
+    if (lista.dados == NULL) { fputs("Nebula: memoria insuficiente\\n", stderr); exit(70); }
+    memcpy(lista.dados, dados, tamanho_elemento * tamanho);
+    return lista;
+}
+
+static char *nebula_ler_arquivo(const char *caminho) {
+    FILE *arquivo = fopen(caminho, "rb");
+    if (arquivo == NULL) { perror(caminho); exit(66); }
+    if (fseek(arquivo, 0, SEEK_END) != 0) { perror(caminho); exit(74); }
+    long tamanho = ftell(arquivo);
+    if (tamanho < 0) { perror(caminho); exit(74); }
+    rewind(arquivo);
+    char *texto = malloc((size_t)tamanho + 1);
+    if (texto == NULL) { fputs("Nebula: memoria insuficiente\\n", stderr); exit(70); }
+    size_t lido = fread(texto, 1, (size_t)tamanho, arquivo);
+    if (lido != (size_t)tamanho || ferror(arquivo)) { perror(caminho); exit(74); }
+    texto[lido] = '\\0';
+    fclose(arquivo);
+    return texto;
+}
+
+static void nebula_escrever_arquivo(const char *caminho, const char *conteudo) {
+    FILE *arquivo = fopen(caminho, "wb");
+    if (arquivo == NULL) { perror(caminho); exit(73); }
+    size_t tamanho = strlen(conteudo);
+    if (fwrite(conteudo, 1, tamanho, arquivo) != tamanho) { perror(caminho); exit(74); }
+    if (fclose(arquivo) != 0) { perror(caminho); exit(74); }
+}
+
+static NebulaLista nebula_argumentos_cli(void) {
+    size_t quantidade = nebula_argc > 1 ? (size_t)(nebula_argc - 1) : 0;
+    return nebula_lista_criar(sizeof(char *), quantidade, quantidade ? (const void *)&nebula_argv[1] : NULL);
+}
+
+static void nebula_exibir_texto(const char *valor) { puts(valor == NULL ? "nulo" : valor); }
+static void nebula_exibir_booleano(bool valor) { puts(valor ? "verdadeiro" : "falso"); }
+static void nebula_exibir_caractere(uint32_t valor) {
+    if (valor <= 0x7f) putchar((int)valor);
+    else if (valor <= 0x7ff) { putchar((int)(0xc0 | (valor >> 6))); putchar((int)(0x80 | (valor & 0x3f))); }
+    else if (valor <= 0xffff) { putchar((int)(0xe0 | (valor >> 12))); putchar((int)(0x80 | ((valor >> 6) & 0x3f))); putchar((int)(0x80 | (valor & 0x3f))); }
+    else { putchar((int)(0xf0 | (valor >> 18))); putchar((int)(0x80 | ((valor >> 12) & 0x3f))); putchar((int)(0x80 | ((valor >> 6) & 0x3f))); putchar((int)(0x80 | (valor & 0x3f))); }
+    putchar('\\n');
+}
+"#);
+    }
+
+    fn emitir_tipo_declaracoes(&mut self) -> Result<(), ErroBackend> {
+        for declaracao in &self.programa.declaracoes {
+            if let DeclaracaoIr::Estrutura { nome, .. } = declaracao {
+                self.linha(format!("typedef struct {} {};", Self::identificador(nome), Self::identificador(nome)));
+            }
+        }
+        for declaracao in &self.programa.declaracoes {
+            match declaracao {
+                DeclaracaoIr::Estrutura { nome, campos, .. } => {
+                    self.linha(format!("struct {} {{", Self::identificador(nome)));
+                    self.nivel += 1;
+                    for campo in campos {
+                        self.linha(format!("{} {};", Self::tipo(&campo.tipo)?, Self::identificador(&campo.nome)));
+                    }
+                    self.nivel -= 1;
+                    self.linha("};");
+                }
+                DeclaracaoIr::Enumeracao { nome, variantes, .. } => {
+                    self.linha(format!("typedef enum {} {{", Self::identificador(nome)));
+                    self.nivel += 1;
+                    for (indice, variante) in variantes.iter().enumerate() {
+                        self.linha(format!("{}_{} = {},", Self::identificador(nome), Self::identificador(variante).trim_start_matches("nb_"), indice));
+                    }
+                    self.nivel -= 1;
+                    self.linha(format!("}} {};", Self::identificador(nome)));
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+
+    fn emitir_globais(&mut self) -> Result<(), ErroBackend> {
+        for declaracao in &self.programa.declaracoes {
+            if let DeclaracaoIr::VariavelGlobal { nome, tipo, .. } = declaracao {
+                self.linha(format!("static {} {};", Self::tipo(tipo)?, Self::identificador(nome)));
+            }
+        }
+        self.linha("static void nebula_inicializar_globais(void) {");
+        self.nivel += 1;
+        for declaracao in &self.programa.declaracoes {
+            if let DeclaracaoIr::VariavelGlobal { nome, valor, .. } = declaracao {
+                let nome = Self::identificador(nome);
+                let valor = self.expressao(valor)?;
+                self.linha(format!("{nome} = {valor};"));
+            }
+        }
+        self.nivel -= 1;
+        self.linha("}");
+        Ok(())
+    }
+
+    fn assinatura(funcao: &FuncaoIr) -> Result<String, ErroBackend> {
+        let retorno = Self::tipo(&funcao.retorno)?;
+        let parametros = if funcao.parametros.is_empty() {
+            "void".to_owned()
+        } else {
+            funcao.parametros.iter().map(|p| {
+                Ok(format!("{} {}", Self::tipo(&p.tipo)?, Self::identificador(&p.nome)))
+            }).collect::<Result<Vec<_>, ErroBackend>>()?.join(", ")
+        };
+        Ok(format!("{retorno} {}({parametros})", Self::identificador(&funcao.nome)))
+    }
+
+    fn emitir_prototipos(&mut self) -> Result<(), ErroBackend> {
+        for funcao in &self.programa.funcoes {
+            self.linha(format!("{};", Self::assinatura(funcao)?));
+        }
+        if !self.programa.funcoes.is_empty() { self.linha(""); }
+        Ok(())
+    }
+
+    fn emitir_exibicao(&mut self, valor: &ExpressaoIr) -> Result<(), ErroBackend> {
+        let expr = self.expressao(valor)?;
+        self.emitir_exibicao_tipo(&valor.tipo, &expr)
+    }
+
+    fn emitir_exibicao_tipo(&mut self, tipo: &TipoIr, expr: &str) -> Result<(), ErroBackend> {
+        let chamada = match tipo {
+            TipoIr::Texto => format!("nebula_exibir_texto({expr})"),
+            TipoIr::Booleano => format!("nebula_exibir_booleano({expr})"),
+            TipoIr::Caractere => format!("nebula_exibir_caractere({expr})"),
+            TipoIr::Inteiro { sinalizado: true, .. } => format!("printf(\"%lld\\n\", (long long)({expr}))"),
+            TipoIr::Inteiro { sinalizado: false, .. } => format!("printf(\"%llu\\n\", (unsigned long long)({expr}))"),
+            TipoIr::Decimal { .. } => format!("printf(\"%.17g\\n\", (double)({expr}))"),
+            TipoIr::Nulo => format!("puts(({expr}) == NULL ? \"nulo\" : \"nao nulo\")"),
+            TipoIr::Nomeado(nome) if self.enums.contains(nome) => format!("printf(\"%d\\n\", (int)({expr}))"),
+            TipoIr::Lista(elemento) => {
+                let tipo_elemento = Self::tipo(elemento)?;
+                let indice = self.temporario("print_index");
+                self.linha("printf(\"[\");");
+                self.linha(format!("for (size_t {indice} = 0; {indice} < ({expr}).tamanho; ++{indice}) {{"));
+                self.nivel += 1;
+                self.linha(format!("if ({indice} != 0) printf(\", \");"));
+                let item = format!("((({tipo_elemento} *)({expr}).dados)[{indice}])");
+                self.emitir_exibicao_tipo(elemento, &item)?;
+                self.nivel -= 1;
+                self.linha("}");
+                self.linha("puts(\"]\");");
+                return Ok(());
+            }
+            _ => return Err(ErroBackend {
+                codigo: "CGN007",
+                mensagem: format!("Nao e possivel exibir valores do tipo {tipo:?}."),
+            }),
+        };
+        self.linha(format!("{chamada};"));
+        Ok(())
+    }
+
+    fn emitir_bloco(&mut self, bloco: &BlocoIr) -> Result<(), ErroBackend> {
+        self.linha("{");
+        self.nivel += 1;
+        for instrucao in &bloco.instrucoes { self.emitir_instrucao(instrucao)?; }
+        self.nivel -= 1;
+        self.linha("}");
+        Ok(())
+    }
+
+    fn emitir_instrucao(&mut self, instrucao: &InstrucaoIr) -> Result<(), ErroBackend> {
+        match instrucao {
+            InstrucaoIr::DeclaracaoLocal { nome, tipo, valor, .. } => {
+                let tipo = Self::tipo(tipo)?;
+                let valor = self.expressao(valor)?;
+                self.linha(format!("{tipo} {} = {valor};", Self::identificador(nome)));
+            }
+            InstrucaoIr::Atribuicao { alvo, valor } => {
+                self.linha(format!("{} = {};", self.expressao(alvo)?, self.expressao(valor)?));
+            }
+            InstrucaoIr::Retorno(valor) => {
+                if let Some(valor) = valor { self.linha(format!("return {};", self.expressao(valor)?)); }
+                else { self.linha("return;"); }
+            }
+            InstrucaoIr::Exibir(valor) => self.emitir_exibicao(valor)?,
+            InstrucaoIr::EscreverArquivo { caminho, conteudo } => {
+                self.linha(format!("nebula_escrever_arquivo({}, {});", self.expressao(caminho)?, self.expressao(conteudo)?));
+            }
+            InstrucaoIr::Se { condicao, corpo, alternativa } => {
+                self.linha(format!("if ({})", self.expressao(condicao)?));
+                self.emitir_bloco(corpo)?;
+                if let Some(alternativa) = alternativa {
+                    self.linha("else");
+                    self.emitir_bloco(alternativa)?;
+                }
+            }
+            InstrucaoIr::Enquanto { condicao, corpo } => {
+                self.linha(format!("while ({})", self.expressao(condicao)?));
+                self.emitir_bloco(corpo)?;
+            }
+            InstrucaoIr::Para { variavel, tipo_variavel, iteravel, corpo } => {
+                let nome_lista = self.temporario("iteravel");
+                let indice = self.temporario("indice");
+                let tipo = Self::tipo(tipo_variavel)?;
+                let expr = self.expressao(iteravel)?;
+                self.linha(format!("{{ {} {nome_lista} = {expr};", if matches!(&iteravel.tipo, TipoIr::Texto) { "char *" } else { "NebulaLista" }));
+                self.nivel += 1;
+                if matches!(&iteravel.tipo, TipoIr::Texto) {
+                    self.linha(format!("for (size_t {indice} = 0; {nome_lista}[{indice}] != '\\0'; ++{indice}) {{"));
+                    self.nivel += 1;
+                    self.linha(format!("{tipo} {} = (uint32_t)(unsigned char){nome_lista}[{indice}];", Self::identificador(variavel)));
+                } else {
+                    self.linha(format!("for (size_t {indice} = 0; {indice} < {nome_lista}.tamanho; ++{indice}) {{"));
+                    self.nivel += 1;
+                    self.linha(format!("{tipo} {} = (({tipo} *){nome_lista}.dados)[{indice}];", Self::identificador(variavel)));
+                }
+                for item in &corpo.instrucoes { self.emitir_instrucao(item)?; }
+                self.nivel -= 1;
+                self.linha("}");
+                self.nivel -= 1;
+                self.linha("}");
+            }
+            InstrucaoIr::Combinar { valor, casos, padrao } => {
+                let temporario = self.temporario("combinar");
+                let tipo = Self::tipo(&valor.tipo)?;
+                self.linha(format!("{{ {tipo} {temporario} = {}; ", self.expressao(valor)?));
+                self.nivel += 1;
+                for (indice, caso) in casos.iter().enumerate() {
+                    let comparacao = if matches!(&valor.tipo, TipoIr::Texto) {
+                        format!("strcmp({temporario}, {}) == 0", self.expressao(&caso.valor)?)
+                    } else {
+                        format!("{temporario} == ({})", self.expressao(&caso.valor)?)
+                    };
+                    self.linha(format!("{}if ({comparacao})", if indice == 0 { "" } else { "else " }));
+                    self.emitir_bloco(&caso.corpo)?;
+                }
+                if let Some(padrao) = padrao {
+                    self.linha(if casos.is_empty() { "" } else { "else" });
+                    self.emitir_bloco(padrao)?;
+                }
+                self.nivel -= 1;
+                self.linha("}");
+            }
+            InstrucaoIr::Parar => self.linha("break;"),
+            InstrucaoIr::Continuar => self.linha("continue;"),
+            InstrucaoIr::Bloco(bloco) => self.emitir_bloco(bloco)?,
+            InstrucaoIr::Expressao(valor) => self.linha(format!("{};", self.expressao(valor)?)),
+        }
+        Ok(())
+    }
+
+    fn emitir_funcoes(&mut self) -> Result<(), ErroBackend> {
+        for funcao in &self.programa.funcoes {
+            self.linha(format!("{} ", Self::assinatura(funcao)?));
+            self.emitir_bloco(&funcao.corpo)?;
+            self.linha("");
+        }
+        Ok(())
+    }
+
+    fn gerar(mut self) -> Result<String, ErroBackend> {
+        self.emitir_runtime();
+        self.linha("");
+        self.emitir_tipo_declaracoes()?;
+        self.linha("");
+        self.emitir_prototipos()?;
+        self.emitir_globais()?;
+        self.linha("");
+        self.emitir_funcoes()?;
+        self.linha("int main(int argc, char **argv) {");
+        self.nivel += 1;
+        self.linha("nebula_argc = argc;");
+        self.linha("nebula_argv = argv;");
+        self.linha("nebula_inicializar_globais();");
+        if let Some(principal) = self.programa.funcoes.iter().find(|f| f.nome == "principal") {
+            if matches!(principal.retorno, TipoIr::Vazio) {
+                self.linha("nb_principal();");
+                self.linha("return 0;");
+            } else {
+                self.linha("return (int)nb_principal();");
+            }
+        } else {
+            self.linha("fputs(\"Nebula: funcao principal nao encontrada.\\n\", stderr);");
+            self.linha("return 2;");
+        }
+        self.linha("return 0;");
+        self.nivel -= 1;
+        self.linha("}");
+        Ok(self.saida)
+    }
+}
+
+pub fn gerar_c(programa: &ProgramaIr) -> Result<String, ErroBackend> {
+    super::validacao::validar(programa).map_err(|erros| ErroBackend {
+        codigo: "CGN008",
+        mensagem: erros.into_iter().map(|erro| erro.mensagem).collect::<Vec<_>>().join("\n"),
+    })?;
+    Gerador::novo(programa).gerar()
+}
+
+pub fn escrever_c(programa: &ProgramaIr, destino: impl AsRef<Path>) -> Result<PathBuf, ErroBackend> {
+    let caminho = destino.as_ref();
+    let codigo = gerar_c(programa)?;
+    fs::write(caminho, codigo).map_err(|erro| ErroBackend {
+        codigo: "CGN009",
+        mensagem: format!("Nao foi possivel gravar '{}': {erro}", caminho.display()),
+    })?;
+    Ok(caminho.to_path_buf())
+}
+
+pub fn compilar(programa: &ProgramaIr, destino: impl AsRef<Path>) -> Result<PathBuf, ErroBackend> {
+    let destino = destino.as_ref();
+    let fonte = destino.with_extension("c");
+    escrever_c(programa, &fonte)?;
+    let compilador = std::env::var_os("CC").unwrap_or_else(|| "cc".into());
+    let resultado = Command::new(&compilador)
+        .arg("-std=c11")
+        .arg("-O2")
+        .arg(&fonte)
+        .arg("-o")
+        .arg(destino)
+        .arg("-lm")
+        .output()
+        .map_err(|erro| ErroBackend {
+            codigo: "CGN010",
+            mensagem: format!("Nao foi possivel iniciar o compilador C '{}': {erro}", Path::new(&compilador).display()),
+        })?;
+    if !resultado.status.success() {
+        return Err(ErroBackend {
+            codigo: "CGN011",
+            mensagem: format!(
+                "Falha ao compilar o codigo C gerado.\n{}\nFonte gerada: {}",
+                String::from_utf8_lossy(&resultado.stderr),
+                fonte.display()
+            ),
+        });
+    }
+    Ok(destino.to_path_buf())
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    use crate::ast;
+    use crate::codegen::baixar;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn programa(codigo: &str) -> ProgramaIr {
+        let ast = crate::parser::analisar(codigo).expect("AST valida");
+        let resultado = baixar::baixar(&ast);
+        assert!(resultado.valido(), "{:?}", resultado.erros);
+        resultado.programa.unwrap()
+    }
+
+    fn diretorio_temporario() -> PathBuf {
+        let id = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let caminho = std::env::temp_dir().join(format!("nebula-codegen-{id}"));
+        fs::create_dir_all(&caminho).unwrap();
+        caminho
+    }
+
+    #[test]
+    fn emite_funcoes_operacoes_e_fluxo_de_controle() {
+        let ir = programa("funcao somar(a: i32, b: i32) -> i32: { se (a > b): { retornar a + b; }; senao: { retornar b - a; }; };");
+        let c = gerar_c(&ir).unwrap();
+        assert!(c.contains("int32_t nb_somar(int32_t nb_a, int32_t nb_b)"));
+        assert!(c.contains("if (((nb_a) > (nb_b)))"));
+        assert!(c.contains("return ((nb_a) + (nb_b));"));
+    }
+
+    #[test]
+    fn emite_estruturas_enums_e_listas() {
+        let ir = programa("estrutura Ponto: { x: i32; y: i32; }; sinonimo Estado: { Ativo, Inativo, }; funcao principal(): { variavel ponto: Ponto = Ponto { x: 2, y: 3 }; variavel valores: lista_i32 = [1, 2, 3]; exibir(valores[1]); };");
+        let c = gerar_c(&ir).unwrap();
+        assert!(c.contains("struct nb_Ponto"));
+        assert!(c.contains("typedef enum nb_Estado"));
+        assert!(c.contains("nebula_lista_criar"));
+        assert!(c.contains("nb_ponto.x"));
+    }
+
+    #[test]
+    fn compila_e_executa_programa_nativo() {
+        if Command::new(std::env::var_os("CC").unwrap_or_else(|| "cc".into())).arg("--version").output().is_err() {
+            return;
+        }
+        let ir = programa("funcao principal(): { variavel resultado: i32 = 20 + 22; exibir(resultado); };");
+        let diretorio = diretorio_temporario();
+        let executavel = diretorio.join("programa");
+        compilar(&ir, &executavel).unwrap();
+        let saida = Command::new(&executavel).output().unwrap();
+        assert!(saida.status.success());
+        assert_eq!(String::from_utf8_lossy(&saida.stdout).trim(), "42");
+        fs::remove_dir_all(diretorio).unwrap();
+    }
+
+    #[test]
+    fn rejeita_tipo_desconhecido_antes_de_emitir_codigo() {
+        let ir = ProgramaIr { declaracoes: vec![], funcoes: vec![FuncaoIr {
+            nome: "principal".into(), parametros: vec![], retorno: TipoIr::Vazio,
+            corpo: BlocoIr { instrucoes: vec![InstrucaoIr::Expressao(ExpressaoIr {
+                tipo: TipoIr::Desconhecido, intervalo: ast::Intervalo::default(),
+                valor: ExpressaoIrTipo::Variavel("ausente".into()),
+            })] }, publica: true,
+        }]};
+        assert!(gerar_c(&ir).is_err());
+    }
+}

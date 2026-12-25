@@ -100,7 +100,7 @@ fn executar() -> Result<(), String> {
                 return Err("O comando --help nao recebe argumentos.".to_string());
             }
             println!(
-                "Nebula Compiler 0.1.0\n\nUso:\n  nebula tokens <arquivo.nbx>\n  nebula parse <arquivo.nbx>\n  nebula check <arquivo.nbx>\n  nebula run <arquivo.nbx> [argumentos...]\n  nebula --version | -V\n  nebula --help | -h"
+                "Nebula Compiler 0.1.0\n\nUso:\n  nebula tokens <arquivo.nbx>\n  nebula parse <arquivo.nbx>\n  nebula check <arquivo.nbx>\n  nebula emit-c <arquivo.nbx> [-o arquivo.c]\n  nebula build <arquivo.nbx> [-o executavel]\n  nebula run <arquivo.nbx> [argumentos...]\n  nebula --version | -V\n  nebula --help | -h"
             );
             Ok(())
         }
