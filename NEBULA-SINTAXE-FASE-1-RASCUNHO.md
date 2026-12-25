@@ -1177,7 +1177,7 @@ Preencher depois de decidir a sintaxe concreta.
 ```nebula
 // Primeiro: imports e módulos necessários.
 // Depois: declarações globais, constantes, estruturas e enumerações.
-// Por fim: funções e demais declarações locais.
+// Depois: funções e demais declarações locais.
 // O compilador aceita declarações em qualquer ordem no mesmo módulo,
 // desde que os nomes sejam resolvidos antes da validação semântica.
 ```
@@ -1189,7 +1189,7 @@ Preencher depois de decidir a sintaxe concreta.
 ```nebula
 // Cada modulo, funcao, estrutura e bloco de controle cria seu escopo
 // conforme as regras do elemento. Blocos podem ser aninhados livremente.
-// Uma declaração local existe do ponto da declaração até o fim do bloco.
+// Uma declaração local existe do ponto da declaração até o encerramento do bloco.
 // Declarações internas podem ocultar nomes externos; não alteram o escopo externo.
 ```
 
