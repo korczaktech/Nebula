@@ -1616,6 +1616,12 @@ mod testes {
     }
 
     #[test]
+    fn permite_concatenacao_de_listas_homogeneas() {
+        let codigo = "funcao principal(): { variavel a: lista_i32 = [1]; variavel b: lista_i32 = [2]; variavel c: lista_i32 = a + b; };";
+        assert!(erros(codigo).is_empty(), "{:?}", erros(codigo));
+    }
+
+    #[test]
     fn rejeita_identificador_nao_declarado() {
         assert!(
             erros("funcao f(): { exibir(naoExiste); };")
