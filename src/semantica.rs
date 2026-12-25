@@ -207,71 +207,265 @@ impl Analisador {
                 continue;
             };
             match declaracao {
-                Declaracao::Importacao(_) => {}
-                Declaracao::Modulo(modulo) => {
-                    self.escopos.push(HashMap::new());
-                    self.predeclarar(&modulo.itens);
-                    self.analisar_itens(&modulo.itens, false);
-                    let _ = self.escopos.pop();
-                }
-                Declaracao::Variavel(v) => {
-                    self.validar_tipo(&v.tipo, v.intervalo);
-                    self.inicializando.insert(v.nome.clone());
-                    let encontrado = self.tipo_expressao(&v.inicializador, Some(&v.tipo));
-                    self.inicializando.remove(&v.nome);
-                    if let Some(tipo) = encontrado {
-                        self.exigir_compativel(&v.tipo, &tipo, v.inicializador.intervalo);
+                Declaracao::Importacao(importacao) => {
+                    let simbolo_importado = match self.buscar(&importacao.biblioteca).cloned() {
+                        Some(Simbolo::Modulo { exportacoes }) => {
+                            match exportacoes.get(&importacao.recurso).cloned() {
+                                Some(simbolo) => Some(simbolo),
+                                None => {
+                                    self.erro(
+                                        "SEM091",
+                                        format!(
+                                            "O recurso '{}' nao existe ou nao e publico no modulo '{}'.",
+                                            importacao.recurso, importacao.biblioteca
+                                        ),
+                                        importacao.intervalo,
+                                    );
+                                    None
+                                }
+                            }
+                        }
+                        Some(_) => {
+                            self.erro(
+                                "SEM092",
+                                format!("'{}' nao e um modulo importavel.", importacao.biblioteca),
+                                importacao.intervalo,
+                            );
+                            None
+                        }
+                        None => self
+                            .importacoes_resolvidas
+                            .get(&(importacao.biblioteca.clone(), importacao.recurso.clone()))
+                            .cloned()
+                            .or_else(|| {
+                                Some(Simbolo::Funcao {
+                                    parametros: Vec::new(),
+                                    retorno: None,
+                                    externa: true,
+                                })
+                            }),
+                    };
+                    if let Some(simbolo) = simbolo_importado {
+                        self.declarar(&importacao.recurso, simbolo, importacao.intervalo);
                     }
                 }
-                Declaracao::Constante(c) => {
-                    self.validar_tipo(&c.tipo, c.intervalo);
-                    self.inicializando.insert(c.nome.clone());
-                    let encontrado = self.tipo_expressao(&c.valor, Some(&c.tipo));
-                    self.inicializando.remove(&c.nome);
-                    if let Some(tipo) = encontrado {
-                        self.exigir_compativel(&c.tipo, &tipo, c.valor.intervalo);
-                    }
-                    if !self.eh_constante_semantica(&c.valor) {
+                Declaracao::Modulo(_) => {}
+                Declaracao::Variavel(variavel) => {
+                    self.declarar(
+                        &variavel.nome,
+                        Simbolo::Variavel {
+                            tipo: variavel.tipo.clone(),
+                            constante: false,
+                        },
+                        variavel.intervalo,
+                    );
+                }
+                Declaracao::Constante(constante) => {
+                    self.declarar(
+                        &constante.nome,
+                        Simbolo::Variavel {
+                            tipo: constante.tipo.clone(),
+                            constante: true,
+                        },
+                        constante.intervalo,
+                    );
+                }
+                Declaracao::Funcao(funcao) => {
+                    self.declarar(
+                        &funcao.nome,
+                        Simbolo::Funcao {
+                            parametros: funcao.parametros.iter().map(|p| p.tipo.clone()).collect(),
+                            retorno: Some(funcao.retorno.clone().unwrap_or(Tipo::Vazio)),
+                            externa: false,
+                        },
+                        funcao.intervalo,
+                    );
+                }
+                Declaracao::Estrutura(estrutura) => {
+                    let campos = estrutura
+                        .campos
+                        .iter()
+                        .map(|campo| (campo.nome.clone(), campo.tipo.clone()))
+                        .collect();
+                    self.declarar(
+                        &estrutura.nome,
+                        Simbolo::Estrutura { campos },
+                        estrutura.intervalo,
+                    );
+                }
+                Declaracao::Enumeracao(enumeracao) => {
+                    let variantes = enumeracao
+                        .variantes
+                        .iter()
+                        .map(|variante| variante.nome.clone())
+                        .collect();
+                    self.declarar(
+                        &enumeracao.nome,
+                        Simbolo::Enumeracao { variantes },
+                        enumeracao.intervalo,
+                    );
+                }
+            }
+        }
+    }
+
+    fn simbolo_declaracao(
+        declaracao: &Declaracao,
+    ) -> Option<(String, Simbolo, Visibilidade, Intervalo)> {
+        match declaracao {
+            Declaracao::Variavel(variavel) => Some((
+                variavel.nome.clone(),
+                Simbolo::Variavel {
+                    tipo: variavel.tipo.clone(),
+                    constante: false,
+                },
+                variavel.modificadores.visibilidade,
+                variavel.intervalo,
+            )),
+            Declaracao::Constante(constante) => Some((
+                constante.nome.clone(),
+                Simbolo::Variavel {
+                    tipo: constante.tipo.clone(),
+                    constante: true,
+                },
+                constante.modificadores.visibilidade,
+                constante.intervalo,
+            )),
+            Declaracao::Funcao(funcao) => Some((
+                funcao.nome.clone(),
+                Simbolo::Funcao {
+                    parametros: funcao.parametros.iter().map(|p| p.tipo.clone()).collect(),
+                    retorno: Some(funcao.retorno.clone().unwrap_or(Tipo::Vazio)),
+                    externa: false,
+                },
+                funcao.modificadores.visibilidade,
+                funcao.intervalo,
+            )),
+            Declaracao::Estrutura(estrutura) => Some((
+                estrutura.nome.clone(),
+                Simbolo::Estrutura {
+                    campos: estrutura
+                        .campos
+                        .iter()
+                        .map(|campo| (campo.nome.clone(), campo.tipo.clone()))
+                        .collect(),
+                },
+                estrutura.modificadores.visibilidade,
+                estrutura.intervalo,
+            )),
+            Declaracao::Enumeracao(enumeracao) => Some((
+                enumeracao.nome.clone(),
+                Simbolo::Enumeracao {
+                    variantes: enumeracao
+                        .variantes
+                        .iter()
+                        .map(|variante| variante.nome.clone())
+                        .collect(),
+                },
+                enumeracao.modificadores.visibilidade,
+                enumeracao.intervalo,
+            )),
+            Declaracao::Importacao(_) | Declaracao::Modulo(_) => None,
+        }
+    }
+
+    fn buscar_qualificado(&self, nome: &str) -> Option<Simbolo> {
+        if let Some((modulo, recurso)) = nome.split_once('.') {
+            return match self.buscar(modulo) {
+                Some(Simbolo::Modulo { exportacoes }) => exportacoes.get(recurso).cloned(),
+                _ => None,
+            };
+        }
+        self.buscar(nome).cloned()
+    }
+
+    fn analisar_itens(&mut self, itens: &[Item], criar_escopo: bool) {
+        if criar_escopo {
+            self.escopos.push(HashMap::new());
+        }
+        for item in itens {
+            match item {
+                Item::Declaracao(d) => self.analisar_declaracao(d),
+                Item::Instrucao(i) => {
+                    self.analisar_instrucao(i);
+                }
+            }
+        }
+        if criar_escopo {
+            let _ = self.escopos.pop();
+        }
+    }
+
+    fn analisar_declaracao(&mut self, declaracao: &Declaracao) {
+        match declaracao {
+            Declaracao::Importacao(importacao) => {
+                if let Some(simbolo) = self.buscar(&importacao.recurso).cloned() {
+                    Self::validar_simbolo_importado(&simbolo, importacao.intervalo);
+                }
+            }
+            Declaracao::Modulo(modulo) => {
+                self.escopos.push(HashMap::new());
+                self.predeclarar(&modulo.itens);
+                self.analisar_itens(&modulo.itens, false);
+                let _ = self.escopos.pop();
+            }
+            Declaracao::Variavel(v) => {
+                self.validar_tipo(&v.tipo, v.intervalo);
+                self.inicializando.insert(v.nome.clone());
+                let encontrado = self.tipo_expressao(&v.inicializador, Some(&v.tipo));
+                self.inicializando.remove(&v.nome);
+                if let Some(tipo) = encontrado {
+                    self.exigir_compativel(&v.tipo, &tipo, v.inicializador.intervalo);
+                }
+            }
+            Declaracao::Constante(c) => {
+                self.validar_tipo(&c.tipo, c.intervalo);
+                self.inicializando.insert(c.nome.clone());
+                let encontrado = self.tipo_expressao(&c.valor, Some(&c.tipo));
+                self.inicializando.remove(&c.nome);
+                if let Some(tipo) = encontrado {
+                    self.exigir_compativel(&c.tipo, &tipo, c.valor.intervalo);
+                }
+                if !self.eh_constante_semantica(&c.valor) {
+                    self.erro(
+                        "SEM021",
+                        "O inicializador de uma constante deve ser uma expressao constante.",
+                        c.valor.intervalo,
+                    );
+                }
+            }
+            Declaracao::Estrutura(e) => {
+                let mut nomes = HashSet::new();
+                for campo in &e.campos {
+                    if !nomes.insert(campo.nome.as_str()) {
                         self.erro(
-                            "SEM021",
-                            "O inicializador de uma constante deve ser uma expressao constante.",
-                            c.valor.intervalo,
+                            "SEM018",
+                            format!(
+                                "Campo '{}' declarado mais de uma vez em '{}'.",
+                                campo.nome, e.nome
+                            ),
+                            campo.intervalo,
+                        );
+                    }
+                    self.validar_tipo(&campo.tipo, campo.intervalo);
+                }
+            }
+            Declaracao::Enumeracao(e) => {
+                let mut nomes = HashSet::new();
+                for variante in &e.variantes {
+                    if !nomes.insert(variante.nome.as_str()) {
+                        self.erro(
+                            "SEM019",
+                            format!(
+                                "Variante '{}' duplicada na enumeracao '{}'.",
+                                variante.nome, e.nome
+                            ),
+                            variante.intervalo,
                         );
                     }
                 }
-                Declaracao::Estrutura(e) => {
-                    let mut nomes = HashSet::new();
-                    for campo in &e.campos {
-                        if !nomes.insert(campo.nome.as_str()) {
-                            self.erro(
-                                "SEM018",
-                                format!(
-                                    "Campo '{}' declarado mais de uma vez em '{}'.",
-                                    campo.nome, e.nome
-                                ),
-                                campo.intervalo,
-                            );
-                        }
-                        self.validar_tipo(&campo.tipo, campo.intervalo);
-                    }
-                }
-                Declaracao::Enumeracao(e) => {
-                    let mut nomes = HashSet::new();
-                    for variante in &e.variantes {
-                        if !nomes.insert(variante.nome.as_str()) {
-                            self.erro(
-                                "SEM019",
-                                format!(
-                                    "Variante '{}' duplicada na enumeracao '{}'.",
-                                    variante.nome, e.nome
-                                ),
-                                variante.intervalo,
-                            );
-                        }
-                    }
-                }
-                Declaracao::Funcao(f) => self.analisar_funcao(f),
             }
+            Declaracao::Funcao(f) => self.analisar_funcao(f),
         }
     }
 
@@ -571,6 +765,8 @@ impl Analisador {
             );
         }
     }
+
+    fn validar_simbolo_importado(_simbolo: &Simbolo, _intervalo: Intervalo) {}
 
     fn validar_tipo(&mut self, tipo: &Tipo, intervalo: Intervalo) {
         match tipo {
