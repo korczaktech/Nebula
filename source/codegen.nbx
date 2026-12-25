@@ -200,7 +200,7 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
     combinar expressao.tipo: {
         caso TipoExpressao.Literal: {
             resultado.tipo = TipoExpressaoIr.Constante;
-            resultado.constante = codegen_constante_ir(expressao.literal);
+            resultado.valor_constante = codegen_constante_ir(expressao.literal);
         };
         caso TipoExpressao.Identificador: {
             resultado.tipo = TipoExpressaoIr.Variavel;

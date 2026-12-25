@@ -80,7 +80,7 @@ publico estrutura ConstanteIr: {
 publico estrutura ExpressaoIr: {
     tipo: TipoExpressaoIr,
     tipo_valor: TipoIr,
-    constante: ConstanteIr,
+    valor_constante: ConstanteIr,
     nome: texto,
     operador_unario: OperadorUnario,
     operador_binario: OperadorBinario,
@@ -190,7 +190,7 @@ publico funcao expressao_ir_vazia(intervalo: Intervalo) -> ExpressaoIr: {
     retornar ExpressaoIr(
         tipo = TipoExpressaoIr.Constante,
         tipo_valor = tipo_ir_desconhecido(),
-        constante = constante_ir_vazia(),
+        valor_constante = constante_ir_vazia(),
         nome = "",
         operador_unario = OperadorUnario.Positivo,
         operador_binario = OperadorBinario.Soma,
