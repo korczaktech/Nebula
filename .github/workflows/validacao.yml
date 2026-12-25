@@ -105,11 +105,14 @@ jobs:
               printf 'publico funcao recurso(): { retornar; };\n' > "source/projeto_limite_tmp/$nome.nbx"
             fi
           done
-          printf 'importar limite_000(recurso);\nfuncao principal(): { retornar; };\n' > source/projeto_limite_tmp/entrada.nbx
+          printf 'importar limite_001(recurso);\nfuncao principal(): { retornar; };\n' > source/projeto_limite_tmp/entrada_512.nbx
+          printf 'importar limite_000(recurso);\nfuncao principal(): { retornar; };\n' > source/projeto_limite_tmp/entrada_513.nbx
           saida="$(timeout 300s cargo run -- run source/projeto_limite_teste.nbx)"
           printf '%s\\n' "$saida"
-          grep -Fq "PROJETO_LIMITE_MODULOS_OK" <<<"$saida"
-          ! grep -Fq "PROJETO_LIMITE_MODULOS_FALHOU" <<<"$saida"
+          grep -Fq "PROJETO_LIMITE_ACEITO_OK" <<<"$saida"
+          grep -Fq "PROJETO_LIMITE_EXCEDIDO_OK" <<<"$saida"
+          ! grep -Fq "PROJETO_LIMITE_ACEITO_FALHOU" <<<"$saida"
+          ! grep -Fq "PROJETO_LIMITE_EXCEDIDO_FALHOU" <<<"$saida"
 
       - name: Validar interpretador escrito em Nebula
         run: cargo run -- check source/interpretador.nbx
