@@ -1121,7 +1121,14 @@ impl Interpretador {
                 let prefixo = self.nome_chamada(objeto)?;
                 Ok(format!("{prefixo}.{membro}"))
             }
-            _ => Err(self.erro("Alvo de chamada invalido.", expressao.intervalo)),
+            _ => Err(self.erro(
+                &format!(
+                    "Alvo de chamada invalido no modulo '{}', tipo de expressao {:?}.",
+                    self.modulo_atual.as_deref().unwrap_or("raiz"),
+                    expressao.tipo
+                ),
+                expressao.intervalo,
+            )),
         }
     }
 
