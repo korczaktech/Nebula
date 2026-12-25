@@ -182,6 +182,9 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
     para (caminho_atual em projeto_caminhos_carregados): {
         total_modulos = total_modulos + 1;
     };
+    para (caminho_atual em projeto_caminhos_em_carga): {
+        total_modulos = total_modulos + 1;
+    };
     se (total_modulos >= 512): {
         projeto_erro_atual = "Limite de 512 modulos por projeto excedido.";
         retornar projeto_modulo_vazio();
