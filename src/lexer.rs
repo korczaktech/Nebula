@@ -618,6 +618,21 @@ mod testes {
     }
 
     #[test]
+    fn identificadores_aceitam_digitos_ascii_apos_letras() {
+        let tokens = Lexer::novo("nome2 nome_3")
+            .tokenizar()
+            .expect("identificadores validos");
+
+        assert_eq!(tokens[0].tipo, TipoToken::Identificador);
+        assert_eq!(tokens[1].tipo, TipoToken::Identificador);
+    }
+
+    #[test]
+    fn identificadores_nao_aceitam_digitos_unicode_fora_da_gramatica() {
+        assert!(Lexer::novo("nome٢").tokenizar().is_err());
+    }
+
+    #[test]
     fn calcula_linhas_com_lf_crlf_e_cr() {
         for codigo in ["a\nb", "a\r\nb", "a\rb"] {
             let tokens = Lexer::novo(codigo).tokenizar().expect("tokens validos");
