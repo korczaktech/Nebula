@@ -72,7 +72,7 @@ estrutura SimboloSemantico: {
 }
 
 estrutura ExportacaoSemantica: {
-    modulo: texto,
+    nome_modulo: texto,
     recurso: texto,
     simbolo: SimboloSemantico;
 }
@@ -254,7 +254,7 @@ funcao semantica_predeclarar(itens: lista_Item) -> vazio: {
                     se (exportacao.visibilidade == TipoVisibilidade.Publica): {
                         var duplicada: booleano = falso;
                         para (exportacao_existente em semantica_exportacoes): {
-                            se (exportacao_existente.modulo == modulo_atual.nome e exportacao_existente.recurso == exportacao.nome): {
+                            se (exportacao_existente.nome_modulo == modulo_atual.nome e exportacao_existente.recurso == exportacao.nome): {
                                 duplicada = verdadeiro;
                             };
                         };
@@ -263,7 +263,7 @@ funcao semantica_predeclarar(itens: lista_Item) -> vazio: {
                         }
                         senao: {
                             semantica_exportacoes = semantica_exportacoes + [
-                                ExportacaoSemantica(modulo = modulo_atual.nome, recurso = exportacao.nome, simbolo = exportacao)
+                                ExportacaoSemantica(nome_modulo = modulo_atual.nome, recurso = exportacao.nome, simbolo = exportacao)
                             ];
                         };
                     };
@@ -279,7 +279,7 @@ funcao semantica_predeclarar(itens: lista_Item) -> vazio: {
                 var importacao_atual: Importacao = declaracao_atual.importacao;
                 var encontrou_exportacao: booleano = falso;
                 para (exportacao_atual em semantica_exportacoes): {
-                    se (exportacao_atual.modulo == importacao_atual.biblioteca e exportacao_atual.recurso == importacao_atual.recurso): {
+                    se (exportacao_atual.nome_modulo == importacao_atual.biblioteca e exportacao_atual.recurso == importacao_atual.recurso): {
                         var importado: SimboloSemantico = exportacao_atual.simbolo;
                         importado.profundidade = semantica_profundidade;
                         semantica_declarar(importado, importacao_atual.intervalo);
@@ -403,9 +403,9 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
     se (expressao.tipo == TipoExpressao.AcessoMembro): {
         var objeto_membro: Tipo = semantica_tipo_expressao(expressao.filhos[0]);
         se (objeto_membro.classe == ClasseTipo.Nomeado): {
-            var estrutura: ResultadoBusca = semantica_buscar(objeto_membro.nome);
-            se (estrutura.encontrado e estrutura.simbolo.categoria == CategoriaSimbolo.Estrutura): {
-                para (campo_atual em estrutura.simbolo.campos): {
+            var busca_estrutura: ResultadoBusca = semantica_buscar(objeto_membro.nome);
+            se (busca_estrutura.encontrado e busca_estrutura.simbolo.categoria == CategoriaSimbolo.Estrutura): {
+                para (campo_atual em busca_estrutura.simbolo.campos): {
                     se (campo_atual.nome == expressao.nome): {
                         retornar campo_atual.tipo;
                     };
@@ -473,8 +473,8 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             semantica_erro("SEM063", "Alvo de chamada invalido.", expressao.intervalo);
             retornar tipo_simples(ClasseTipo.Vazio);
         };
-        var funcao: ResultadoBusca = semantica_buscar(nome_chamada);
-        se (nao funcao.encontrado ou funcao.simbolo.categoria != CategoriaSimbolo.Funcao): {
+        var busca_funcao: ResultadoBusca = semantica_buscar(nome_chamada);
+        se (nao busca_funcao.encontrado ou busca_funcao.simbolo.categoria != CategoriaSimbolo.Funcao): {
             semantica_erro("SEM064", "Funcao '" + nome_chamada + "' nao declarada.", expressao.intervalo);
             retornar tipo_simples(ClasseTipo.Vazio);
         };
@@ -489,12 +489,12 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             };
         };
         var total_argumentos: u64 = semantica_tamanho_expressoes(argumentos);
-        var total_parametros: u64 = semantica_tamanho_tipos(funcao.simbolo.parametros);
+        var total_parametros: u64 = semantica_tamanho_tipos(busca_funcao.simbolo.parametros);
         se (total_argumentos != total_parametros): {
             semantica_erro("SEM065", "Quantidade de argumentos incompativel na chamada de '" + nome_chamada + "'.", expressao.intervalo);
         };
         var indice_argumento: u64 = 0;
-        para (parametro_tipo em funcao.simbolo.parametros): {
+        para (parametro_tipo em busca_funcao.simbolo.parametros): {
             se (indice_argumento < total_argumentos): {
                 var argumento: Expressao = argumentos[indice_argumento];
                 var tipo_argumento: Tipo = semantica_tipo_expressao(argumento);
@@ -504,17 +504,17 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             };
             indice_argumento = indice_argumento + 1;
         };
-        retornar funcao.simbolo.retorno;
+        retornar busca_funcao.simbolo.retorno;
     };
     se (expressao.tipo == TipoExpressao.ConstrutorEstrutura): {
-        var estrutura: ResultadoBusca = semantica_buscar(expressao.nome);
-        se (nao estrutura.encontrado ou estrutura.simbolo.categoria != CategoriaSimbolo.Estrutura): {
+        var busca_estrutura: ResultadoBusca = semantica_buscar(expressao.nome);
+        se (nao busca_estrutura.encontrado ou busca_estrutura.simbolo.categoria != CategoriaSimbolo.Estrutura): {
             semantica_erro("SEM067", "Estrutura '" + expressao.nome + "' nao declarada.", expressao.intervalo);
             retornar tipo_simples(ClasseTipo.Vazio);
         };
         para (valor_campo em expressao.campos): {
             var encontrou_campo: booleano = falso;
-            para (campo_definido em estrutura.simbolo.campos): {
+            para (campo_definido em busca_estrutura.simbolo.campos): {
                 se (campo_definido.nome == valor_campo.nome): {
                     encontrou_campo = verdadeiro;
                     var tipo_valor_campo: Tipo = semantica_tipo_expressao(valor_campo.valor);
