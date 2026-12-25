@@ -1,0 +1,3 @@
+funcao principal(): {
+    exibir("cli_emit_c_ok");
+};
