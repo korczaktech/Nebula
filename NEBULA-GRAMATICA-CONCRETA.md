@@ -509,8 +509,8 @@ A ordem textual das declarações não deve impedir a referência a uma função
 
 1. `pub` é tratado como abreviação de `publico`; `priv` como abreviação de `privado`.
 2. `sinonimo` e `sin` são os introdutores de enumeração definidos no caderno.
-3. Os campos de estrutura são separados por `,`; o último campo exige `;` antes de `}`, e a declaração de estrutura não recebe outro terminador após a chave.
-4. O bloco do `senao` liga-se ao `se` sem terminador intermediário; sem `senao`, o bloco de `se` exige `};`, e com `senao` o bloco alternativo termina apenas com `}`.
+3. Os campos de estrutura são separados por `,`; o último campo exige `;` antes de `}`, e toda declaração de estrutura exige também `;` após a chave de fechamento.
+4. O bloco de `se` exige `};` antes de um eventual `senao`; o bloco de `senao` também exige `};`.
 5. `exibir` (e seus sinônimos) aceita chamadas com ou sem parênteses por meio de `EXPRESSAO`.
 6. `[leitura](caminho)` funciona como expressão que retorna `texto`, permitindo uso com `var`, `variavel`, `const` ou reatribuição.
 7. A palavra `saida` é reservada e funciona como alias de `exibir`, conforme a lista definitiva do caderno normativo.
