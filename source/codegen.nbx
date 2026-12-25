@@ -235,11 +235,11 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
         caso TipoExpressao.Identificador: {
             var local: ResultadoBuscaTipoIr = codegen_buscar_local(expressao.nome);
             se (local.encontrado): { retornar local.tipo; };
-            var global: ResultadoBuscaTipoIr = codegen_simbolos_buscar_global(
+            var resultado_global: ResultadoBuscaTipoIr = codegen_simbolos_buscar_global(
                 codegen_tabela_atual,
                 codegen_resolver_nome(expressao.nome)
             );
-            se (global.encontrado): { retornar global.tipo; };
+            se (resultado_global.encontrado): { retornar resultado_global.tipo; };
             retornar tipo_ir_desconhecido();
         };
         caso TipoExpressao.Chamada: {
