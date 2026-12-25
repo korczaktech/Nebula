@@ -100,12 +100,12 @@ jobs:
             nome="$(printf 'limite_%03d' "$indice")"
             proximo="$(printf 'limite_%03d' "$((indice + 1))")"
             if [ "$indice" -lt 512 ]; then
-              printf 'importar %s(recurso);\\npublico funcao recurso(): { retornar; };\\n' "$proximo" > "source/projeto_limite_tmp/$nome.nbx"
+              printf 'importar %s(recurso);\npublico funcao recurso(): { retornar; };\n' "$proximo" > "source/projeto_limite_tmp/$nome.nbx"
             else
-              printf 'publico funcao recurso(): { retornar; };\\n' > "source/projeto_limite_tmp/$nome.nbx"
+              printf 'publico funcao recurso(): { retornar; };\n' > "source/projeto_limite_tmp/$nome.nbx"
             fi
           done
-          printf 'importar limite_000(recurso);\\nfuncao principal(): { retornar; };\\n' > source/projeto_limite_tmp/entrada.nbx
+          printf 'importar limite_000(recurso);\nfuncao principal(): { retornar; };\n' > source/projeto_limite_tmp/entrada.nbx
           saida="$(timeout 300s cargo run -- run source/projeto_limite_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "PROJETO_LIMITE_MODULOS_OK" <<<"$saida"
