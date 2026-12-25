@@ -996,7 +996,7 @@ funcao inicializar_itens(itens: lista_Item, nome_modulo: texto) -> vazio: {
                 interpretador_fluxo = FluxoRuntime.Normal;
             };
         }
-        se (interpretador_erro != ""): { parar };
+        se (interpretador_erro != ""): { parar; };
     };
     interpretador_modulo_atual = modulo_anterior;
 };
@@ -1140,13 +1140,13 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
         caso TipoInstrucao.Enquanto: {
             enquanto (verdadeiro): {
                 var condicao_laco: ValorRuntime = avaliar(instrucao_atual.instrucao_enquanto.condicao);
-                se (interpretador_erro != ""): { parar };
-            se (condicao_laco.tipo != TipoValorRuntime.Booleano): { definir_erro("Condicao de laco deve ser booleana."); parar };
-                se (nao condicao_laco.booleano_valor): { parar };
+                se (interpretador_erro != ""): { parar; };
+            se (condicao_laco.tipo != TipoValorRuntime.Booleano): { definir_erro("Condicao de laco deve ser booleana."); parar; };
+                se (nao condicao_laco.booleano_valor): { parar; };
                 executar_bloco(instrucao_atual.instrucao_enquanto.corpo);
-                se (interpretador_fluxo == FluxoRuntime.Parar): { interpretador_fluxo = FluxoRuntime.Normal; parar };
+                se (interpretador_fluxo == FluxoRuntime.Parar): { interpretador_fluxo = FluxoRuntime.Normal; parar; };
                 se (interpretador_fluxo == FluxoRuntime.Continuar): { interpretador_fluxo = FluxoRuntime.Normal; };
-                se (interpretador_fluxo == FluxoRuntime.Retorno ou interpretador_erro != ""): { parar };
+                se (interpretador_fluxo == FluxoRuntime.Retorno ou interpretador_erro != ""): { parar; };
             };
         };
         caso TipoInstrucao.Para: {
@@ -1173,9 +1173,9 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
                 executar_bloco(instrucao_atual.instrucao_para.corpo);
                 remover_variaveis_profundidade(profundidade_iteracao);
                 interpretador_profundidade = interpretador_profundidade - 1;
-                se (interpretador_fluxo == FluxoRuntime.Parar): { interpretador_fluxo = FluxoRuntime.Normal; parar };
+                se (interpretador_fluxo == FluxoRuntime.Parar): { interpretador_fluxo = FluxoRuntime.Normal; parar; };
                 se (interpretador_fluxo == FluxoRuntime.Continuar): { interpretador_fluxo = FluxoRuntime.Normal; };
-                se (interpretador_fluxo == FluxoRuntime.Retorno ou interpretador_erro != ""): { parar };
+                se (interpretador_fluxo == FluxoRuntime.Retorno ou interpretador_erro != ""): { parar; };
             };
             se (interpretador_erro != ""): { retornar; };
         };
