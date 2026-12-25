@@ -23,16 +23,6 @@ jobs:
         with:
           components: rustfmt, clippy
 
-      - name: Preparar fontes formatadas
-        run: |
-          cargo fmt --all
-          for arquivo in src/parser.rs src/lib.rs src/main.rs; do
-            echo "FONTE_INICIO:$arquivo"
-            base64 -w0 "$arquivo"
-            echo
-            echo "FONTE_FIM:$arquivo"
-          done
-
       - name: Verificar formatacao
         run: cargo fmt --all -- --check
 
