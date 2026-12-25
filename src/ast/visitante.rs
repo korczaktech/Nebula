@@ -43,7 +43,7 @@ pub fn caminhar_item<V: Visitante + ?Sized>(v: &mut V, n: &Item) {
 }
 pub fn caminhar_declaracao<V: Visitante + ?Sized>(v: &mut V, n: &Declaracao) {
     match n {
-        Declaracao::Importacao(x) => v.visitar_importacao(x)
+        Declaracao::Importacao(x) => v.visitar_importacao(x),
         Declaracao::Modulo(x) => v.visitar_modulo(x),
         Declaracao::Variavel(x) => v.visitar_variavel(x),
         Declaracao::Constante(x) => v.visitar_constante(x),
@@ -118,7 +118,8 @@ pub fn caminhar_combinar<V: Visitante + ?Sized>(v: &mut V, n: &Combinar) {
 }
 pub fn caminhar_expressao<V: Visitante + ?Sized>(v: &mut V, n: &Expressao) {
     match &n.tipo {
-        ExpressaoTipo::Literal(literal) => v.visitar_literal(literal),\n        ExpressaoTipo::Identificador(_) | ExpressaoTipo::ArgumentosCli => {}
+        ExpressaoTipo::Literal(literal) => v.visitar_literal(literal),
+        ExpressaoTipo::Identificador(_) | ExpressaoTipo::ArgumentosCli => {}
         ExpressaoTipo::Unaria { operando, .. } | ExpressaoTipo::Agrupada(operando) => v.visitar_expressao(operando),
         ExpressaoTipo::Binaria { esquerda, direita, .. } => { v.visitar_expressao(esquerda); v.visitar_expressao(direita); }
         ExpressaoTipo::Chamada { chamada, argumentos } => {
