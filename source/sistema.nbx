@@ -98,7 +98,7 @@ publico funcao juntar_textos_com_separador(valores: lista_texto, separador: text
 };
 
 publico funcao obter_argumentos_cli() -> lista_texto: {
-    retornar argumentos_cli;
+    retornar argumentos_cli();
 };
 
 publico funcao ler_arquivo(caminho: texto) -> texto: {
