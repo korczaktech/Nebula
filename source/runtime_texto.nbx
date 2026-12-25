@@ -109,6 +109,14 @@ publico funcao juntar_caminho(diretorio: texto, parte: texto) -> texto: {
     retornar juntar_caminho(diretorio, parte);
 };
 
+publico funcao caminho_canonico(caminho: texto) -> texto: {
+    retornar caminho_canonico(caminho);
+};
+
+publico funcao caminho_dentro_de(raiz: texto, caminho: texto) -> booleano: {
+    retornar caminho_dentro_de(raiz, caminho);
+};
+
 publico funcao converter_d64(valor: texto) -> ResultadoDecimal: {
     retornar converter_d64(valor);
 };
