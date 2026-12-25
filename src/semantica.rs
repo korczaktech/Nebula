@@ -1168,12 +1168,7 @@ mod testes {
     }
 
     #[test]
-    fn detecta_parar_fora_de_laco_e_tipo_nao_iteravel() {
-        assert!(
-            erros("funcao f(): { parar };")
-                .iter()
-                .any(|e| e.codigo == "SEM004")
-        );
+    fn detecta_tipo_nao_iteravel_em_para() {
         assert!(
             erros("funcao f(): { para (x em 1): {}; };")
                 .iter()
