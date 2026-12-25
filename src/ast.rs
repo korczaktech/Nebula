@@ -9,7 +9,7 @@ pub struct Posicao {
 
 impl Posicao {
     pub const fn nova(linha: usize, coluna: usize, deslocamento: usize) -> Self {
-        Self { linha, coluna, deslocamento }
+        Self {\n            linha,\n            coluna,\n            deslocamento,\n        }
     }
 }
 
@@ -25,13 +25,13 @@ impl Intervalo {
     }
 
     pub const fn vazio(posicao: Posicao) -> Self {
-        Self { inicio: posicao, fim: posicao }
+        Self {\n            inicio: posicao,\n            fim: posicao,\n        }
     }
 
     pub fn unir(self, outro: Self) -> Self {
         Self {
-            inicio: if self.inicio.deslocamento <= outro.inicio.deslocamento { self.inicio } else { outro.inicio },
-            fim: if self.fim.deslocamento >= outro.fim.deslocamento { self.fim } else { outro.fim },
+            inicio: if self.inicio.deslocamento <= outro.inicio.deslocamento {\n                self.inicio\n            } else {\n                outro.inicio\n            },
+            fim: if self.fim.deslocamento >= outro.fim.deslocamento {\n                self.fim\n            } else {\n                outro.fim\n            },
         }
     }
 
@@ -204,8 +204,8 @@ impl LarguraDecimal {
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Tipo {
-    Inteiro { sinalizado: bool, largura: LarguraInteiro },
-    Decimal { largura: LarguraDecimal },
+    Inteiro {\n        sinalizado: bool,\n        largura: LarguraInteiro,\n    },
+    Decimal {\n        largura: LarguraDecimal,\n    },
     Booleano,
     Caractere,
     Texto,
@@ -217,7 +217,7 @@ pub enum Tipo {
 
 impl Tipo {
     pub const fn inteiro(sinalizado: bool, largura: LarguraInteiro) -> Self {
-        Self::Inteiro { sinalizado, largura }
+        Self::Inteiro {\n            sinalizado,\n            largura,\n        }
     }
 
     pub const fn decimal(largura: LarguraDecimal) -> Self {
@@ -234,20 +234,20 @@ impl Tipo {
 
     pub fn nome_primitivo(&self) -> Option<&'static str> {
         match self {
-            Self::Inteiro { sinalizado: true, largura } => Some(match largura {
+            Self::Inteiro {\n                sinalizado: true,\n                largura,\n            } => Some(match largura {
                 LarguraInteiro::Bits8 => "i8",
                 LarguraInteiro::Bits16 => "i16",
                 LarguraInteiro::Bits32 => "i32",
                 LarguraInteiro::Bits64 => "i64",
             }),
-            Self::Inteiro { sinalizado: false, largura } => Some(match largura {
+            Self::Inteiro {\n                sinalizado: false,\n                largura,\n            } => Some(match largura {
                 LarguraInteiro::Bits8 => "u8",
                 LarguraInteiro::Bits16 => "u16",
                 LarguraInteiro::Bits32 => "u32",
                 LarguraInteiro::Bits64 => "u64",
             }),
-            Self::Decimal { largura: LarguraDecimal::Bits32 } => Some("d32"),
-            Self::Decimal { largura: LarguraDecimal::Bits64 } => Some("d64"),
+            Self::Decimal {\n                largura: LarguraDecimal::Bits32,\n            } => Some("d32"),
+            Self::Decimal {\n                largura: LarguraDecimal::Bits64,\n            } => Some("d64"),
             Self::Booleano => Some("booleano"),
             Self::Caractere => Some("caractere"),
             Self::Texto => Some("texto"),
@@ -284,7 +284,7 @@ pub struct Bloco {
 
 impl Bloco {
     pub fn novo(instrucoes: Vec<Instrucao>, intervalo: Intervalo) -> Self {
-        Self { instrucoes, intervalo }
+        Self {\n            instrucoes,\n            intervalo,\n        }
     }
 }
 
@@ -511,8 +511,8 @@ mod testes {
 
     #[test]
     fn tipos_formatam_aliases_canonicos() {
-        assert_eq!(Tipo::inteiro(true, LarguraInteiro::Bits32).to_string(), "i32");
-        assert_eq!(Tipo::inteiro(false, LarguraInteiro::Bits64).to_string(), "u64");
+        assert_eq!(\n            Tipo::inteiro(true, LarguraInteiro::Bits32).to_string(),\n            "i32"\n        );
+        assert_eq!(\n            Tipo::inteiro(false, LarguraInteiro::Bits64).to_string(),\n            "u64"\n        );
         assert_eq!(Tipo::decimal(LarguraDecimal::Bits64).to_string(), "d64");
         assert_eq!(Tipo::lista(Tipo::Texto).to_string(), "lista_texto");
         assert_eq!(Tipo::nomeado("Pessoa").to_string(), "Pessoa");
@@ -564,7 +564,7 @@ mod testes {
             intervalo(0, 8),
         );
         assert!(matches!(chamada.tipo, ExpressaoTipo::Chamada { .. }));
-        assert!(matches!(construtor.tipo, ExpressaoTipo::ConstrutorEstrutura { .. }));
+        assert!(matches!(\n            construtor.tipo,\n            ExpressaoTipo::ConstrutorEstrutura { .. }\n        ));
     }
 
     #[test]
