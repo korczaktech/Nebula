@@ -98,15 +98,16 @@ jobs:
           trap 'rm -rf source/projeto_limite_tmp' EXIT
           for indice in $(seq 0 512); do
             nome="$(printf 'limite_%03d' "$indice")"
-            proximo="$(printf 'limite_%03d' "$((indice + 1))")"
-            if [ "$indice" -lt 512 ]; then
-              printf 'importar %s(recurso);\npublico funcao recurso(): { retornar; };\n' "$proximo" > "source/projeto_limite_tmp/$nome.nbx"
-            else
-              printf 'publico funcao recurso(): { retornar; };\n' > "source/projeto_limite_tmp/$nome.nbx"
-            fi
+            printf 'publico funcao recurso(): { retornar; };\n' > "source/projeto_limite_tmp/$nome.nbx"
           done
-          printf 'importar limite_001(recurso);\nfuncao principal(): { retornar; };\n' > source/projeto_limite_tmp/entrada_512.nbx
-          printf 'importar limite_000(recurso);\nfuncao principal(): { retornar; };\n' > source/projeto_limite_tmp/entrada_513.nbx
+          for indice in $(seq 0 511); do
+            nome="$(printf 'limite_%03d' "$indice")"
+            printf 'importar %s(recurso);\n' "$nome" >> source/projeto_limite_tmp/entrada_512.nbx
+          done
+          for indice in $(seq 0 512); do
+            nome="$(printf 'limite_%03d' "$indice")"
+            printf 'importar %s(recurso);\n' "$nome" >> source/projeto_limite_tmp/entrada_513.nbx
+          done
           saida="$(timeout 300s cargo run -- run source/projeto_limite_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "PROJETO_LIMITE_ACEITO_OK" <<<"$saida"
