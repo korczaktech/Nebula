@@ -185,11 +185,7 @@ impl Lexer {
             {
                 TipoToken::TipoLista
             } else {
-                return Err(self.erro_em(
-                    "Tipo de lista incompleto ou invalido",
-                    linha,
-                    coluna,
-                ));
+                return Err(self.erro_em("Tipo de lista incompleto ou invalido", linha, coluna));
             }
         } else {
             TipoToken::Identificador
