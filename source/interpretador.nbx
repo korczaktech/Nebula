@@ -348,6 +348,86 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
         };
         retornar chamar(nome, argumentos);
     };
+    se (expressao.tipo == TipoExpressao.AcessoMembro): {
+        var objeto_expr: Expressao = expressao.filhos[0];
+        se (objeto_expr.tipo == TipoExpressao.Identificador): {
+            var busca_enum: ResultadoBuscaValor = buscar_variavel(objeto_expr.nome);
+            se (nao busca_enum.encontrado): {
+                var variante: ValorRuntime = valor_vazio();
+                variante.tipo = TipoValorRuntime.Enumeracao;
+                variante.inteiro_texto = objeto_expr.nome;
+                variante.texto_valor = expressao.nome;
+                retornar variante;
+            };
+        };
+        var objeto: ValorRuntime = avaliar(objeto_expr);
+        se (objeto.tipo == TipoValorRuntime.Estrutura): {
+            para (campo_atual em objeto.itens): {
+                se (campo_atual.texto_valor == expressao.nome e tamanho_valores(campo_atual.itens) > 0): {
+                    retornar campo_atual.itens[0];
+                };
+            };
+        };
+        se (expressao.nome == "tamanho" e objeto.tipo == TipoValorRuntime.Lista): {
+            retornar valor_inteiro(texto_de_u64(tamanho_valores(objeto.itens)));
+        };
+        se (expressao.nome == "tamanho" e objeto.tipo == TipoValorRuntime.Texto): {
+            var total_caracteres: u64 = 0;
+            para (car_atual em caracteres_texto(objeto.texto_valor)): { total_caracteres = total_caracteres + 1; };
+            retornar valor_inteiro(texto_de_u64(total_caracteres));
+        };
+        definir_erro("Membro '" + expressao.nome + "' inexistente.");
+        retornar valor_vazio();
+    };
+    se (expressao.tipo == TipoExpressao.AcessoIndice): {
+        var objeto_indice: ValorRuntime = avaliar(expressao.filhos[0]);
+        var indice_valor: ValorRuntime = avaliar(expressao.filhos[1]);
+        se (indice_valor.tipo != TipoValorRuntime.Inteiro): {
+            definir_erro("Indice deve ser inteiro.");
+            retornar valor_vazio();
+        };
+        var indice_atual: u64 = 0;
+        se (objeto_indice.tipo == TipoValorRuntime.Lista): {
+            para (item_indice em objeto_indice.itens): {
+                se (comparar_i128(texto_de_u64(indice_atual), "==", indice_valor.inteiro_texto)): {
+                    retornar item_indice;
+                };
+                indice_atual = indice_atual + 1;
+            };
+        };
+        se (objeto_indice.tipo == TipoValorRuntime.Texto): {
+            para (car_atual em caracteres_texto(objeto_indice.texto_valor)): {
+                se (comparar_i128(texto_de_u64(indice_atual), "==", indice_valor.inteiro_texto)): {
+                    retornar valor_texto(car_para_texto(car_atual));
+                };
+                indice_atual = indice_atual + 1;
+            };
+        };
+        definir_erro("Indice fora dos limites ou objeto nao indexavel.");
+        retornar valor_vazio();
+    };
+    se (expressao.tipo == TipoExpressao.ConstrutorEstrutura): {
+        var campos_valor: lista_ValorRuntime = [];
+        para (campo_atual em expressao.campos): {
+            var campo_valor: ValorRuntime = valor_vazio();
+            campo_valor.texto_valor = campo_atual.nome;
+            campo_valor.itens = [avaliar(campo_atual.valor)];
+            campos_valor = campos_valor + [campo_valor];
+        };
+        var estrutura: ValorRuntime = valor_vazio();
+        estrutura.tipo = TipoValorRuntime.Estrutura;
+        estrutura.texto_valor = expressao.nome;
+        estrutura.itens = campos_valor;
+        retornar estrutura;
+    };
+    se (expressao.tipo == TipoExpressao.LeituraArquivo): {
+        var caminho_leitura: ValorRuntime = avaliar(expressao.filhos[0]);
+        se (caminho_leitura.tipo != TipoValorRuntime.Texto): {
+            definir_erro("Caminho de leitura deve ser texto.");
+            retornar valor_vazio();
+        };
+        retornar valor_texto([leitura](caminho_leitura.texto_valor));
+    };
     se (expressao.tipo == TipoExpressao.ArgumentosCli): {
         var argumentos: lista_ValorRuntime = [];
         para (argumento_atual em interpretador_argumentos): { argumentos = argumentos + [valor_texto(argumento_atual)]; };
