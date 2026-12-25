@@ -1,0 +1,5 @@
+importar projeto_ciclo_a(iniciar);
+
+publico funcao iniciar(): {
+    retornar;
+};
