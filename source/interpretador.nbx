@@ -1,0 +1,484 @@
+importar ast(Programa);
+importar ast(Item);
+importar ast(TipoItem);
+importar ast(TipoDeclaracao);
+importar ast(Funcao);
+importar ast(Bloco);
+importar ast(Instrucao);
+importar ast(TipoInstrucao);
+importar ast(Expressao);
+importar ast(TipoExpressao);
+importar ast(TipoLiteral);
+importar ast(OperadorUnario);
+importar ast(OperadorBinario);
+importar semantica(analisar);
+importar semantica(ResultadoSemantica);
+importar sistema(ResultadoExecucao);
+importar runtime_texto(ResultadoInteiro);
+importar runtime_texto(converter_i128);
+importar runtime_texto(operar_i128);
+importar runtime_texto(comparar_i128);
+importar runtime_texto(texto_de_d64);
+importar runtime_texto(texto_de_u64);
+
+publico sinonimo TipoValorRuntime: {
+    Inteiro,
+    Decimal,
+    Booleano,
+    Texto,
+    Lista,
+    Nulo,
+    Vazio,
+}
+
+publico estrutura ValorRuntime: {
+    tipo: TipoValorRuntime,
+    inteiro_texto: texto,
+    decimal: d64,
+    booleano: booleano,
+    texto_valor: texto,
+    itens: lista_ValorRuntime;
+}
+
+estrutura VariavelRuntime: {
+    nome: texto,
+    valor: ValorRuntime,
+    eh_constante: booleano,
+    profundidade: u64;
+}
+
+estrutura FuncaoRuntime: {
+    nome_modulo: texto,
+    funcao_ast: Funcao;
+}
+
+estrutura ResultadoBuscaValor: {
+    encontrado: booleano,
+    valor: ValorRuntime,
+    eh_constante: booleano;
+}
+
+publico sinonimo FluxoRuntime: {
+    Normal,
+    Retorno,
+    Parar,
+    Continuar,
+}
+
+global variavel interpretador_variaveis: lista_VariavelRuntime = [];
+global variavel interpretador_funcoes: lista_FuncaoRuntime = [];
+global variavel interpretador_argumentos: lista_texto = [];
+global variavel interpretador_profundidade: u64 = 0;
+global variavel interpretador_passos: u64 = 0;
+global variavel interpretador_modulo_atual: texto = "";
+global variavel interpretador_erro: texto = "";
+global variavel interpretador_fluxo: FluxoRuntime = FluxoRuntime.Normal;
+global variavel interpretador_retorno: ValorRuntime = ValorRuntime(tipo = TipoValorRuntime.Vazio, inteiro_texto = "", decimal = 0.0, booleano = falso, texto_valor = "", itens = []);
+
+funcao valor_vazio() -> ValorRuntime: {
+    retornar ValorRuntime(tipo = TipoValorRuntime.Vazio, inteiro_texto = "", decimal = 0.0, booleano = falso, texto_valor = "", itens = []);
+};
+
+funcao valor_booleano(valor: booleano) -> ValorRuntime: {
+    retornar ValorRuntime(tipo = TipoValorRuntime.Booleano, inteiro_texto = "", decimal = 0.0, booleano = valor, texto_valor = "", itens = []);
+};
+
+funcao valor_inteiro(valor: texto) -> ValorRuntime: {
+    retornar ValorRuntime(tipo = TipoValorRuntime.Inteiro, inteiro_texto = valor, decimal = 0.0, booleano = falso, texto_valor = "", itens = []);
+};
+
+funcao valor_texto(valor: texto) -> ValorRuntime: {
+    retornar ValorRuntime(tipo = TipoValorRuntime.Texto, inteiro_texto = "", decimal = 0.0, booleano = falso, texto_valor = valor, itens = []);
+};
+
+funcao definir_erro(mensagem: texto) -> vazio: {
+    se (interpretador_erro == ""): {
+        interpretador_erro = mensagem;
+    };
+};
+
+funcao valor_para_texto(valor: ValorRuntime) -> texto: {
+    combinar valor.tipo: {
+        caso TipoValorRuntime.Inteiro: { retornar valor.inteiro_texto; };
+        caso TipoValorRuntime.Decimal: { retornar texto_de_d64(valor.decimal); };
+        caso TipoValorRuntime.Booleano: {
+            se (valor.booleano): { retornar "verdadeiro"; };
+            retornar "falso";
+        };
+        caso TipoValorRuntime.Texto: { retornar valor.texto_valor; };
+        caso TipoValorRuntime.Lista: { retornar "[lista]"; };
+        caso TipoValorRuntime.Nulo: { retornar "nulo"; };
+        caso TipoValorRuntime.Vazio: { retornar "vazio"; };
+    };
+    retornar "";
+};
+
+funcao tamanho_valores(valores: lista_ValorRuntime) -> u64: {
+    var total: u64 = 0;
+    para (valor_atual em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao argumento_em(valores: lista_ValorRuntime, indice: u64) -> ValorRuntime: {
+    var atual: u64 = 0;
+    para (valor_atual em valores): {
+        se (atual == indice): { retornar valor_atual; };
+        atual = atual + 1;
+    };
+    retornar valor_vazio();
+};
+
+funcao buscar_variavel(nome: texto) -> ResultadoBuscaValor: {
+    var resultado: ResultadoBuscaValor = ResultadoBuscaValor(encontrado = falso, valor = valor_vazio(), eh_constante = falso);
+    var local: texto = nome;
+    se (interpretador_modulo_atual != ""): { local = interpretador_modulo_atual + "." + nome; };
+    var melhor: u64 = 0;
+    para (variavel_atual em interpretador_variaveis): {
+        se ((variavel_atual.nome == local ou variavel_atual.nome == nome) e variavel_atual.profundidade <= interpretador_profundidade): {
+            se (nao resultado.encontrado ou variavel_atual.profundidade >= melhor): {
+                resultado.encontrado = verdadeiro;
+                resultado.valor = variavel_atual.valor;
+                resultado.eh_constante = variavel_atual.eh_constante;
+                melhor = variavel_atual.profundidade;
+            };
+        };
+    };
+    retornar resultado;
+};
+
+funcao declarar_variavel(nome: texto, valor: ValorRuntime, eh_constante: booleano) -> vazio: {
+    var nome_completo: texto = nome;
+    se (interpretador_modulo_atual != ""): { nome_completo = interpretador_modulo_atual + "." + nome; };
+    interpretador_variaveis = interpretador_variaveis + [VariavelRuntime(nome = nome_completo, valor = valor, eh_constante = eh_constante, profundidade = interpretador_profundidade)];
+};
+
+funcao atribuir_variavel(nome: texto, valor: ValorRuntime) -> vazio: {
+    var local: texto = nome;
+    se (interpretador_modulo_atual != ""): { local = interpretador_modulo_atual + "." + nome; };
+    var novas: lista_VariavelRuntime = [];
+    var encontrou: booleano = falso;
+    para (variavel_atual em interpretador_variaveis): {
+        var atualizada: VariavelRuntime = variavel_atual;
+        se ((variavel_atual.nome == local ou variavel_atual.nome == nome) e variavel_atual.profundidade <= interpretador_profundidade): {
+            atualizada.valor = valor;
+            encontrou = verdadeiro;
+        };
+        novas = novas + [atualizada];
+    };
+    interpretador_variaveis = novas;
+    se (nao encontrou): { definir_erro("Variavel '" + nome + "' nao encontrada."); };
+};
+
+funcao operador_texto(operador: OperadorBinario) -> texto: {
+    combinar operador: {
+        caso OperadorBinario.Soma: { retornar "+"; };
+        caso OperadorBinario.Subtracao: { retornar "-"; };
+        caso OperadorBinario.Multiplicacao: { retornar "*"; };
+        caso OperadorBinario.Divisao: { retornar "/"; };
+        caso OperadorBinario.Modulo: { retornar "%"; };
+        caso OperadorBinario.Igual: { retornar "=="; };
+        caso OperadorBinario.Diferente: { retornar "!="; };
+        caso OperadorBinario.Menor: { retornar "<"; };
+        caso OperadorBinario.Maior: { retornar ">"; };
+        caso OperadorBinario.MenorOuIgual: { retornar "<="; };
+        caso OperadorBinario.MaiorOuIgual: { retornar ">="; };
+        caso OperadorBinario.E: { retornar "e"; };
+        caso OperadorBinario.Ou: { retornar "ou"; };
+    };
+    retornar "";
+};
+
+funcao operar(a: ValorRuntime, operador: OperadorBinario, b: ValorRuntime) -> ValorRuntime: {
+    var op: texto = operador_texto(operador);
+    se (a.tipo == TipoValorRuntime.Inteiro e b.tipo == TipoValorRuntime.Inteiro): {
+        se (operador == OperadorBinario.Igual ou operador == OperadorBinario.Diferente ou operador == OperadorBinario.Menor ou operador == OperadorBinario.Maior ou operador == OperadorBinario.MenorOuIgual ou operador == OperadorBinario.MaiorOuIgual): {
+            retornar valor_booleano(comparar_i128(a.inteiro_texto, op, b.inteiro_texto));
+        };
+        var resultado: ResultadoInteiro = operar_i128(a.inteiro_texto, op, b.inteiro_texto);
+        se (nao resultado.ok): {
+            definir_erro("Operacao inteira invalida ou com overflow.");
+            retornar valor_vazio();
+        };
+        retornar valor_inteiro(resultado.valor);
+    };
+    se (a.tipo == TipoValorRuntime.Decimal e b.tipo == TipoValorRuntime.Decimal): {
+        se (operador == OperadorBinario.Soma): { retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = a.decimal + b.decimal, booleano = falso, texto_valor = "", itens = []); };
+        se (operador == OperadorBinario.Subtracao): { retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = a.decimal - b.decimal, booleano = falso, texto_valor = "", itens = []); };
+        se (operador == OperadorBinario.Multiplicacao): { retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = a.decimal * b.decimal, booleano = falso, texto_valor = "", itens = []); };
+        se (operador == OperadorBinario.Divisao): {
+            se (b.decimal == 0.0): { definir_erro("Divisao por zero."); retornar valor_vazio(); };
+            retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = a.decimal / b.decimal, booleano = falso, texto_valor = "", itens = []);
+        };
+        se (operador == OperadorBinario.Igual): { retornar valor_booleano(a.decimal == b.decimal); };
+        se (operador == OperadorBinario.Diferente): { retornar valor_booleano(a.decimal != b.decimal); };
+        se (operador == OperadorBinario.Menor): { retornar valor_booleano(a.decimal < b.decimal); };
+        se (operador == OperadorBinario.Maior): { retornar valor_booleano(a.decimal > b.decimal); };
+        se (operador == OperadorBinario.MenorOuIgual): { retornar valor_booleano(a.decimal <= b.decimal); };
+        se (operador == OperadorBinario.MaiorOuIgual): { retornar valor_booleano(a.decimal >= b.decimal); };
+    };
+    se (a.tipo == TipoValorRuntime.Texto e b.tipo == TipoValorRuntime.Texto e operador == OperadorBinario.Soma): {
+        retornar valor_texto(a.texto_valor + b.texto_valor);
+    };
+    se (a.tipo == TipoValorRuntime.Booleano e b.tipo == TipoValorRuntime.Booleano): {
+        se (operador == OperadorBinario.E): { retornar valor_booleano(a.booleano e b.booleano); };
+        se (operador == OperadorBinario.Ou): { retornar valor_booleano(a.booleano ou b.booleano); };
+        se (operador == OperadorBinario.Igual): { retornar valor_booleano(a.booleano == b.booleano); };
+        se (operador == OperadorBinario.Diferente): { retornar valor_booleano(a.booleano != b.booleano); };
+    };
+    definir_erro("Operandos incompativeis para o operador '" + op + "'.");
+    retornar valor_vazio();
+};
+
+funcao avaliar(expressao: Expressao) -> ValorRuntime: {
+    interpretador_passos = interpretador_passos + 1;
+    se (interpretador_passos > 1000000): { definir_erro("Limite de passos excedido."); retornar valor_vazio(); };
+    se (expressao.tipo == TipoExpressao.Literal): {
+        combinar expressao.literal.tipo: {
+            caso TipoLiteral.Inteiro: {
+                var convertido: ResultadoInteiro = converter_i128(expressao.literal.inteiro_texto);
+                se (nao convertido.ok): { definir_erro("Literal inteiro invalido."); retornar valor_vazio(); };
+                retornar valor_inteiro(convertido.valor);
+            };
+            caso TipoLiteral.Decimal: {
+                retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = expressao.literal.decimal, booleano = falso, texto_valor = "", itens = []);
+            };
+            caso TipoLiteral.Texto: { retornar valor_texto(expressao.literal.texto_valor); };
+            caso TipoLiteral.Booleano: { retornar valor_booleano(expressao.literal.booleano_valor); };
+            caso TipoLiteral.Caractere: { retornar valor_texto(car_para_texto(expressao.literal.caractere_valor)); };
+            caso TipoLiteral.Nulo: { retornar ValorRuntime(tipo = TipoValorRuntime.Nulo, inteiro_texto = "", decimal = 0.0, booleano = falso, texto_valor = "", itens = []); };
+        };
+    };
+    se (expressao.tipo == TipoExpressao.Identificador): {
+        var busca: ResultadoBuscaValor = buscar_variavel(expressao.nome);
+        se (nao busca.encontrado): { definir_erro("Identificador '" + expressao.nome + "' nao encontrado."); retornar valor_vazio(); };
+        retornar busca.valor;
+    };
+    se (expressao.tipo == TipoExpressao.Agrupada): { retornar avaliar(expressao.filhos[0]); };
+    se (expressao.tipo == TipoExpressao.Lista): {
+        var itens: lista_ValorRuntime = [];
+        para (item_atual em expressao.filhos): { itens = itens + [avaliar(item_atual)]; };
+        retornar ValorRuntime(tipo = TipoValorRuntime.Lista, inteiro_texto = "", decimal = 0.0, booleano = falso, texto_valor = "", itens = itens);
+    };
+    se (expressao.tipo == TipoExpressao.Unaria): {
+        var valor: ValorRuntime = avaliar(expressao.filhos[0]);
+        se (expressao.operador_unario == OperadorUnario.Nao e valor.tipo == TipoValorRuntime.Booleano): { retornar valor_booleano(nao valor.booleano); };
+        se (expressao.operador_unario == OperadorUnario.Negativo e valor.tipo == TipoValorRuntime.Inteiro): {
+            var negativo: ResultadoInteiro = operar_i128("0", "-", valor.inteiro_texto);
+            se (nao negativo.ok): { definir_erro("Overflow em negacao inteira."); retornar valor_vazio(); };
+            retornar valor_inteiro(negativo.valor);
+        };
+        se (expressao.operador_unario == OperadorUnario.Negativo e valor.tipo == TipoValorRuntime.Decimal): {
+            valor.decimal = 0.0 - valor.decimal;
+            retornar valor;
+        };
+        retornar valor;
+    };
+    se (expressao.tipo == TipoExpressao.Binaria): {
+        var esquerda: ValorRuntime = avaliar(expressao.filhos[0]);
+        se (expressao.operador_binario == OperadorBinario.E e esquerda.tipo == TipoValorRuntime.Booleano e nao esquerda.booleano): { retornar valor_booleano(falso); };
+        se (expressao.operador_binario == OperadorBinario.Ou e esquerda.tipo == TipoValorRuntime.Booleano e esquerda.booleano): { retornar valor_booleano(verdadeiro); };
+        retornar operar(esquerda, expressao.operador_binario, avaliar(expressao.filhos[1]));
+    };
+    se (expressao.tipo == TipoExpressao.Chamada): {
+        var nome: texto = expressao.filhos[0].nome;
+        var argumentos: lista_ValorRuntime = [];
+        var primeiro: booleano = verdadeiro;
+        para (filho_atual em expressao.filhos): {
+            se (primeiro): { primeiro = falso; }
+            senao: { argumentos = argumentos + [avaliar(filho_atual)]; };
+        };
+        retornar chamar(nome, argumentos);
+    };
+    se (expressao.tipo == TipoExpressao.ArgumentosCli): {
+        var argumentos: lista_ValorRuntime = [];
+        para (argumento_atual em interpretador_argumentos): { argumentos = argumentos + [valor_texto(argumento_atual)]; };
+        retornar ValorRuntime(tipo = TipoValorRuntime.Lista, inteiro_texto = "", decimal = 0.0, booleano = falso, texto_valor = "", itens = argumentos);
+    };
+    definir_erro("Expressao nao suportada pelo interpretador V0.");
+    retornar valor_vazio();
+};
+
+funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
+    se (nome == "exibir" ou nome == "mostrar" ou nome == "escrever" ou nome == "emitir" ou nome == "saida"): {
+        se (tamanho_valores(argumentos) > 0): { exibir(valor_para_texto(argumento_em(argumentos, 0))); };
+        retornar valor_vazio();
+    };
+    var encontrou: booleano = falso;
+    var ambiguo: booleano = falso;
+    var indice_selecionado: u64 = 0;
+    var indice_atual: u64 = 0;
+    para (funcao_atual em interpretador_funcoes): {
+        var nome_completo: texto = funcao_atual.funcao_ast.nome;
+        se (funcao_atual.nome_modulo != ""): { nome_completo = funcao_atual.nome_modulo + "." + nome_completo; };
+        se (nome_completo == nome ou contem_texto(nome_completo, "." + nome)): {
+            se (encontrou): { ambiguo = verdadeiro; }
+            senao: { encontrou = verdadeiro; indice_selecionado = indice_atual; };
+        };
+        indice_atual = indice_atual + 1;
+    };
+    se (nao encontrou ou ambiguo): { definir_erro("Funcao '" + nome + "' nao encontrada ou ambigua."); retornar valor_vazio(); };
+    var selecionada: FuncaoRuntime = interpretador_funcoes[indice_selecionado];
+    var quantidade_parametros: u64 = 0;
+    para (parametro_atual em selecionada.funcao_ast.parametros): { quantidade_parametros = quantidade_parametros + 1; };
+    se (quantidade_parametros != tamanho_valores(argumentos)): { definir_erro("Quantidade de argumentos incompativel."); retornar valor_vazio(); };
+    var profundidade_anterior: u64 = interpretador_profundidade;
+    var modulo_anterior: texto = interpretador_modulo_atual;
+    var fluxo_anterior: FluxoRuntime = interpretador_fluxo;
+    var retorno_anterior: ValorRuntime = interpretador_retorno;
+    interpretador_profundidade = interpretador_profundidade + 1;
+    interpretador_modulo_atual = selecionada.nome_modulo;
+    interpretador_fluxo = FluxoRuntime.Normal;
+    interpretador_retorno = valor_vazio();
+    var indice_argumento: u64 = 0;
+    para (parametro_atual em selecionada.funcao_ast.parametros): {
+        declarar_variavel(parametro_atual.nome, argumento_em(argumentos, indice_argumento), falso);
+        indice_argumento = indice_argumento + 1;
+    };
+    executar_bloco(selecionada.funcao_ast.corpo);
+    var resultado: ValorRuntime = interpretador_retorno;
+    interpretador_profundidade = profundidade_anterior;
+    interpretador_modulo_atual = modulo_anterior;
+    interpretador_fluxo = fluxo_anterior;
+    interpretador_retorno = retorno_anterior;
+    retornar resultado;
+};
+
+funcao registrar_funcoes(itens: lista_Item, nome_modulo: texto) -> vazio: {
+    para (item_atual em itens): {
+        se (item_atual.tipo == TipoItem.Declaracao): {
+            se (item_atual.declaracao.tipo == TipoDeclaracao.Funcao): {
+                interpretador_funcoes = interpretador_funcoes + [FuncaoRuntime(nome_modulo = nome_modulo, funcao_ast = item_atual.declaracao.declaracao_funcao)];
+            };
+            se (item_atual.declaracao.tipo == TipoDeclaracao.Modulo): {
+                var interno: texto = item_atual.declaracao.declaracao_modulo.nome;
+                se (nome_modulo != ""): { interno = nome_modulo + "." + interno; };
+                registrar_funcoes(item_atual.declaracao.declaracao_modulo.itens, interno);
+            };
+        };
+    };
+};
+
+funcao inicializar_itens(itens: lista_Item, nome_modulo: texto) -> vazio: {
+    var modulo_anterior: texto = interpretador_modulo_atual;
+    interpretador_modulo_atual = nome_modulo;
+    para (item_atual em itens): {
+        se (item_atual.tipo == TipoItem.Declaracao): {
+            combinar item_atual.declaracao.tipo: {
+                caso TipoDeclaracao.Variavel: {
+                    declarar_variavel(item_atual.declaracao.declaracao_variavel.nome, avaliar(item_atual.declaracao.declaracao_variavel.inicializador), falso);
+                };
+                caso TipoDeclaracao.Constante: {
+                    declarar_variavel(item_atual.declaracao.declaracao_constante.nome, avaliar(item_atual.declaracao.declaracao_constante.valor), verdadeiro);
+                };
+                caso TipoDeclaracao.Modulo: {
+                    var interno: texto = item_atual.declaracao.declaracao_modulo.nome;
+                    se (nome_modulo != ""): { interno = nome_modulo + "." + interno; };
+                    inicializar_itens(item_atual.declaracao.declaracao_modulo.itens, interno);
+                };
+                padrao: {};
+            };
+        };
+    };
+    interpretador_modulo_atual = modulo_anterior;
+};
+
+funcao executar_bloco(bloco: Bloco) -> vazio: {
+    para (instrucao_atual em bloco.instrucoes): {
+        se (interpretador_fluxo != FluxoRuntime.Normal ou interpretador_erro != ""): { retornar; };
+        executar_instrucao(instrucao_atual);
+    };
+};
+
+funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
+    interpretador_passos = interpretador_passos + 1;
+    se (interpretador_passos > 1000000): { definir_erro("Limite de passos excedido."); retornar; };
+    combinar instrucao_atual.tipo: {
+        caso TipoInstrucao.Declaracao: {
+            se (instrucao_atual.declaracao.tipo == TipoDeclaracao.Variavel): {
+                declarar_variavel(instrucao_atual.declaracao.declaracao_variavel.nome, avaliar(instrucao_atual.declaracao.declaracao_variavel.inicializador), falso);
+            };
+            se (instrucao_atual.declaracao.tipo == TipoDeclaracao.Constante): {
+                declarar_variavel(instrucao_atual.declaracao.declaracao_constante.nome, avaliar(instrucao_atual.declaracao.declaracao_constante.valor), verdadeiro);
+            };
+        };
+        caso TipoInstrucao.Atribuicao: {
+            var alvo: Expressao = instrucao_atual.atribuicao.alvo;
+            var valor: ValorRuntime = avaliar(instrucao_atual.atribuicao.valor);
+            se (alvo.tipo == TipoExpressao.Identificador): {
+                var busca: ResultadoBuscaValor = buscar_variavel(alvo.nome);
+                se (busca.eh_constante): { definir_erro("Nao e permitido atribuir a uma constante."); }
+                senao: { atribuir_variavel(alvo.nome, valor); };
+            }
+            senao: { definir_erro("Alvo de atribuicao nao suportado."); };
+        };
+        caso TipoInstrucao.Retorno: {
+            se (instrucao_atual.retorno.tem_valor): { interpretador_retorno = avaliar(instrucao_atual.retorno.valor); }
+            senao: { interpretador_retorno = valor_vazio(); };
+            interpretador_fluxo = FluxoRuntime.Retorno;
+        };
+        caso TipoInstrucao.Exibicao: { exibir(valor_para_texto(avaliar(instrucao_atual.exibicao.valor))); };
+        caso TipoInstrucao.Condicional: {
+            var condicao: ValorRuntime = avaliar(instrucao_atual.condicional.condicao);
+            se (condicao.tipo != TipoValorRuntime.Booleano): { definir_erro("Condicao de 'se' deve ser booleana."); }
+            senao: {
+                se (condicao.booleano): { executar_bloco(instrucao_atual.condicional.corpo); }
+                senao: { se (instrucao_atual.condicional.tem_alternativa): { executar_bloco(instrucao_atual.condicional.alternativa); }; };
+            };
+        };
+        caso TipoInstrucao.Enquanto: {
+            enquanto (verdadeiro): {
+                var condicao_laco: ValorRuntime = avaliar(instrucao_atual.instrucao_enquanto.condicao);
+                se (condicao_laco.tipo != TipoValorRuntime.Booleano ou interpretador_erro != ""): { definir_erro("Condicao de laco invalida."); parar; };
+                se (nao condicao_laco.booleano): { parar; };
+                executar_bloco(instrucao_atual.instrucao_enquanto.corpo);
+                se (interpretador_fluxo == FluxoRuntime.Parar): { interpretador_fluxo = FluxoRuntime.Normal; parar; };
+                se (interpretador_fluxo == FluxoRuntime.Continuar): { interpretador_fluxo = FluxoRuntime.Normal; };
+                se (interpretador_fluxo == FluxoRuntime.Retorno ou interpretador_erro != ""): { parar; };
+            };
+        };
+        caso TipoInstrucao.Para: {
+            var iteravel: ValorRuntime = avaliar(instrucao_atual.instrucao_para.iteravel);
+            se (iteravel.tipo != TipoValorRuntime.Lista): { definir_erro("'para' exige lista nesta versao do interpretador."); }
+            senao: {
+                para (item_iteracao em iteravel.itens): {
+                    interpretador_profundidade = interpretador_profundidade + 1;
+                    declarar_variavel(instrucao_atual.instrucao_para.nome_variavel, item_iteracao, falso);
+                    executar_bloco(instrucao_atual.instrucao_para.corpo);
+                    interpretador_profundidade = interpretador_profundidade - 1;
+                    se (interpretador_fluxo == FluxoRuntime.Parar): { interpretador_fluxo = FluxoRuntime.Normal; parar; };
+                    se (interpretador_fluxo == FluxoRuntime.Continuar): { interpretador_fluxo = FluxoRuntime.Normal; };
+                    se (interpretador_fluxo == FluxoRuntime.Retorno ou interpretador_erro != ""): { parar; };
+                };
+            };
+        };
+        caso TipoInstrucao.Parar: { interpretador_fluxo = FluxoRuntime.Parar; };
+        caso TipoInstrucao.Continuar: { interpretador_fluxo = FluxoRuntime.Continuar; };
+        caso TipoInstrucao.Bloco: { executar_bloco(instrucao_atual.bloco); };
+        caso TipoInstrucao.Expressao: { avaliar(instrucao_atual.expressao); };
+        padrao: { definir_erro("Instrucao ainda nao suportada pelo interpretador V0."); };
+    };
+};
+
+publico funcao interpretador_executar(programa: Programa, argumentos: lista_texto) -> ResultadoExecucao: {
+    interpretador_variaveis = [];
+    interpretador_funcoes = [];
+    interpretador_argumentos = argumentos;
+    interpretador_profundidade = 0;
+    interpretador_passos = 0;
+    interpretador_modulo_atual = "";
+    interpretador_erro = "";
+    interpretador_fluxo = FluxoRuntime.Normal;
+    interpretador_retorno = valor_vazio();
+
+    var resultado_semantico: ResultadoSemantica = analisar(programa);
+    se (nao resultado_semantico.valido): {
+        retornar ResultadoExecucao(ok = falso, mensagem = "Programa reprovado na analise semantica.");
+    };
+
+    registrar_funcoes(programa.itens, "");
+    inicializar_itens(programa.itens, "");
+    se (interpretador_erro != ""): { retornar ResultadoExecucao(ok = falso, mensagem = interpretador_erro); };
+    chamar("principal", []);
+    se (interpretador_erro != ""): { retornar ResultadoExecucao(ok = falso, mensagem = interpretador_erro); };
+    retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
+};
