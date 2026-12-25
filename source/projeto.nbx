@@ -107,12 +107,10 @@ funcao projeto_candidato_valido(candidato: texto, raiz: texto) -> texto: {
 funcao projeto_descrever_ciclo(caminho: texto) -> texto: {
     var cadeia: texto = "";
     para (caminho_atual em projeto_caminhos_em_carga): {
-        se (cadeia == ""): {
-            cadeia = caminho_atual;
-        }
-        senao: {
-            cadeia = cadeia + " -> " + caminho_atual;
+        se (cadeia != ""): {
+            cadeia = cadeia + " -> ";
         };
+        cadeia = cadeia + caminho_atual;
     };
     se (cadeia == ""): {
         retornar caminho;
