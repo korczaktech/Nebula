@@ -270,7 +270,7 @@ funcao lexer_identificador(lex: Lexer) -> ResultadoInterno: {
             lexer_avancar(lex);
         }
         senao: {
-            parar
+            parar;
         }
     };
 
@@ -318,7 +318,7 @@ funcao lexer_comentario_linha(lex: Lexer) -> vazio: {
     enquanto (lexer_atual_existe(lex)): {
         var c: car = lexer_atual(lex);
         se (c == '\n' ou c == '\r'): {
-            parar
+            parar;
         };
         lexer_avancar(lex);
     };
@@ -357,7 +357,7 @@ funcao lexer_consumir_digitos(lex: Lexer, linha: u64, coluna: u64) -> ResultadoI
             lexer_avancar(lex);
         }
         senao: {
-            parar
+            parar;
         }
     };
 
