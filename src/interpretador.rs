@@ -324,10 +324,8 @@ impl Interpretador {
                 } else if self.estruturas.contains_key(&qualificado)
                     || self.enumeracoes.contains_key(&qualificado)
                 {
-                    self.tipos_importados.insert(
-                        (self.modulo_atual.clone(), i.recurso.clone()),
-                        qualificado,
-                    );
+                    self.tipos_importados
+                        .insert((self.modulo_atual.clone(), i.recurso.clone()), qualificado);
                 } else if let Some(valor) = self.buscar(&qualificado).cloned() {
                     if let Some(modulo) = &self.modulo_atual {
                         self.declarar_qualificado(
@@ -631,16 +629,16 @@ impl Interpretador {
                         local.filter(|nome| self.estruturas.contains_key(nome))
                     })
                     .unwrap_or_else(|| nome.clone());
-                let declarados = self
-                    .estruturas
-                    .get(&nome_qualificado)
-                    .cloned()
-                    .ok_or_else(|| {
-                        self.erro(
-                            format!("Estrutura '{nome}' nao declarada."),
-                            expressao.intervalo,
-                        )
-                    })?;
+                let declarados =
+                    self.estruturas
+                        .get(&nome_qualificado)
+                        .cloned()
+                        .ok_or_else(|| {
+                            self.erro(
+                                format!("Estrutura '{nome}' nao declarada."),
+                                expressao.intervalo,
+                            )
+                        })?;
                 let mut valores = HashMap::new();
                 for campo in campos {
                     if !declarados.contains(&campo.nome) {
