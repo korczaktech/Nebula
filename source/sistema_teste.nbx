@@ -26,28 +26,28 @@ funcao principal(): {
 
     se (total == 3 e total_vazio == 0 e concatenado == "Nebula OS" e separado == "Nebula- -OS" e juntar_textos(vazios) == "" e juntar_textos_com_separador(unitario, "-") == "Nebula"): {
         exibir("SISTEMA_LISTAS_OK");
-    }
+    };
     senao: {
         exibir("SISTEMA_LISTAS_FALHOU");
     }
 
     se (texto_de_u64(0) == "0" e texto_de_u64(9) == "9" e texto_de_u64(10) == "10" e texto_de_u64(42) == "42" e texto_de_u64(18446744073709551615) == "18446744073709551615"): {
         exibir("SISTEMA_CONVERSAO_OK");
-    }
+    };
     senao: {
         exibir("SISTEMA_CONVERSAO_FALHOU");
     }
 
     se (texto_de_booleano(verdadeiro) == "verdadeiro" e texto_de_booleano(falso) == "falso"): {
         exibir("SISTEMA_BOOLEANO_OK");
-    }
+    };
     senao: {
         exibir("SISTEMA_BOOLEANO_FALHOU");
     }
 
     se (tamanho_texto("Nebüla") == 6 e tamanho_lista_caracteres(['a', 'ç', 'ã']) == 3 e texto_de_caractere('ç') == "ç"): {
         exibir("SISTEMA_TEXTO_UNICODE_OK");
-    }
+    };
     senao: {
         exibir("SISTEMA_TEXTO_UNICODE_FALHOU");
     }
@@ -59,7 +59,7 @@ funcao principal(): {
 
     se (sucesso.ok e sucesso.mensagem == "" e nao falha.ok e falha.mensagem == "falha de teste" e sucesso_condicional.ok e nao falha_condicional.ok e falha_condicional.mensagem == "falha esperada"): {
         exibir("SISTEMA_RESULTADOS_OK");
-    }
+    };
     senao: {
         exibir("SISTEMA_RESULTADOS_FALHOU");
     }
@@ -67,11 +67,11 @@ funcao principal(): {
     var argumentos: lista_texto = obter_argumentos_cli();
     se (tamanho_lista(argumentos) == 0): {
         exibir("SISTEMA_ARGUMENTOS_VAZIOS_OK");
-    }
+    };
     senao: {
         se (tamanho_lista(argumentos) == 2 e argumentos[0] == "alpha" e argumentos[1] == "beta"): {
             exibir("SISTEMA_ARGUMENTOS_PARAMETROS_OK");
-        }
+        };
         senao: {
             exibir("SISTEMA_ARGUMENTOS_FALHOU");
         }
@@ -82,7 +82,7 @@ funcao principal(): {
     var conteudo_lido: texto = ler_arquivo(caminho);
     se (resultado_escrita.ok e arquivo_existe_no_sistema(caminho) e conteudo_lido == "Nebula sistema"): {
         exibir("SISTEMA_ARQUIVOS_OK");
-    }
+    };
     senao: {
         exibir("SISTEMA_ARQUIVOS_FALHOU");
     }
