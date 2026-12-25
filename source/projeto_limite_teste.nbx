@@ -1,0 +1,14 @@
+importar projeto(Projeto);
+importar projeto(projeto_carregar);
+importar runtime_texto(contem_texto);
+
+funcao principal(): {
+    var resultado: Projeto = projeto_carregar("source/projeto_limite_tmp/entrada.nbx");
+    se (nao resultado.ok e contem_texto(resultado.erro, "Limite de 512 modulos")): {
+        exibir("PROJETO_LIMITE_MODULOS_OK");
+    }
+    senao: {
+        exibir("PROJETO_LIMITE_MODULOS_FALHOU");
+        exibir(resultado.erro);
+    }
+};
