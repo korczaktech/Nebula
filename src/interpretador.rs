@@ -111,7 +111,7 @@ pub struct Interpretador {
     funcoes: HashMap<String, FuncaoRegistrada>,
     estruturas: HashMap<String, Vec<String>>,
     enumeracoes: HashMap<String, Vec<String>>,
-    importacoes: HashMap<String, String>,
+    importacoes: HashMap<(Option<String>, String), String>,
     argumentos: Vec<String>,
     saida: String,
     passos: usize,
@@ -269,42 +269,61 @@ impl Interpretador {
                 self.declarar(c.nome.clone(), valor, true, c.intervalo)?;
             }
             Declaracao::Modulo(m) => {
-                for item in &m.itens {
-                    match item {
-                        Item::Declaracao(Declaracao::Variavel(v)) => {
-                            let valor = self.avaliar(&v.inicializador)?;
-                            self.declarar_qualificado(
-                                format!("{}.{}", m.nome, v.nome),
-                                valor,
-                                false,
-                                v.intervalo,
-                            )?;
+                let modulo_anterior = self.modulo_atual.clone();
+                self.modulo_atual = Some(m.nome.clone());
+                let execucao = (|| {
+                    for item in &m.itens {
+                        match item {
+                            Item::Declaracao(Declaracao::Variavel(v)) => {
+                                let valor = self.avaliar(&v.inicializador)?;
+                                self.declarar_qualificado(
+                                    format!("{}.{}", m.nome, v.nome),
+                                    valor,
+                                    false,
+                                    v.intervalo,
+                                )?;
+                            }
+                            Item::Declaracao(Declaracao::Constante(c)) => {
+                                let valor = self.avaliar(&c.valor)?;
+                                self.declarar_qualificado(
+                                    format!("{}.{}", m.nome, c.nome),
+                                    valor,
+                                    true,
+                                    c.intervalo,
+                                )?;
+                            }
+                            Item::Declaracao(Declaracao::Importacao(importacao)) => {
+                                self.executar_declaracao(&Declaracao::Importacao(importacao.clone()))?;
+                            }
+                            Item::Declaracao(Declaracao::Modulo(modulo)) => {
+                                self.executar_declaracao(&Declaracao::Modulo(modulo.clone()))?;
+                            }
+                            _ => {}
                         }
-                        Item::Declaracao(Declaracao::Constante(c)) => {
-                            let valor = self.avaliar(&c.valor)?;
-                            self.declarar_qualificado(
-                                format!("{}.{}", m.nome, c.nome),
-                                valor,
-                                true,
-                                c.intervalo,
-                            )?;
-                        }
-                        Item::Declaracao(Declaracao::Importacao(importacao)) => {
-                            self.executar_declaracao(&Declaracao::Importacao(importacao.clone()))?;
-                        }
-                        Item::Declaracao(Declaracao::Modulo(modulo)) => {
-                            self.executar_declaracao(&Declaracao::Modulo(modulo.clone()))?;
-                        }
-                        _ => {}
                     }
-                }
+                    Ok(())
+                })();
+                self.modulo_atual = modulo_anterior;
+                execucao?;
             }
             Declaracao::Importacao(i) => {
                 let qualificado = format!("{}.{}", i.biblioteca, i.recurso);
                 if self.funcoes.contains_key(&qualificado) {
-                    self.importacoes.insert(i.recurso.clone(), qualificado);
+                    self.importacoes.insert(
+                        (self.modulo_atual.clone(), i.recurso.clone()),
+                        qualificado,
+                    );
                 } else if let Some(valor) = self.buscar(&qualificado).cloned() {
-                    self.declarar(i.recurso.clone(), valor, false, i.intervalo)?;
+                    if let Some(modulo) = &self.modulo_atual {
+                        self.declarar_qualificado(
+                            format!("{modulo}.{}", i.recurso),
+                            valor,
+                            false,
+                            i.intervalo,
+                        )?;
+                    } else {
+                        self.declarar(i.recurso.clone(), valor, false, i.intervalo)?;
+                    }
                 } else {
                     return Err(self.erro(
                         format!(
@@ -701,7 +720,8 @@ impl Interpretador {
         }
         let nome_resolvido = self
             .importacoes
-            .get(nome)
+            .get(&(self.modulo_atual.clone(), nome.to_string()))
+            .or_else(|| self.importacoes.get(&(None, nome.to_string())))
             .map(String::as_str)
             .unwrap_or(nome);
         let nome_no_modulo = self
