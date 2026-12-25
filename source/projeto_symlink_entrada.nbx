@@ -1,0 +1,5 @@
+importar projeto_symlink_escape(recurso);
+
+funcao principal(): {
+    retornar;
+};
