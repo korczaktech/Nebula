@@ -9,6 +9,7 @@ importar codegen_ir(programa_ir_vazio);
 importar codegen_ir(tipo_ir_desconhecido);
 importar codegen_ir(expressao_ir_vazia);
 importar codegen_ir(ClasseTipoIr);
+importar sistema(tamanho_lista);
 
 funcao principal(): {
     var programa: ProgramaIr = programa_ir_vazio();
@@ -17,7 +18,7 @@ funcao principal(): {
     var intervalo: Intervalo = intervalo_vazio(posicao);
     var expressao: ExpressaoIr = expressao_ir_vazia(intervalo);
 
-    se (tipo.classe == ClasseTipoIr.Desconhecido e programa.funcoes == [] e expressao.tipo_valor.classe == ClasseTipoIr.Desconhecido): {
+    se (tipo.classe == ClasseTipoIr.Desconhecido e tamanho_lista(programa.funcoes) == 0 e expressao.tipo_valor.classe == ClasseTipoIr.Desconhecido): {
         exibir("CODEGEN_IR_MODELO_OK");
     };
     senao: {
