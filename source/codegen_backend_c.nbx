@@ -390,8 +390,8 @@ funcao backend_emitir_exibicao_tipo(tipo: TipoIr, expressao: texto) -> vazio: {
                     backend_nivel = backend_nivel + 1;
                     var indice_enum: u64 = 0;
                     para (variante_atual em declaracao_atual.variantes): {
-                        var constante: texto = nome_enum + "_" + substituir_texto(backend_identificador(variante_atual), "nb_", "");
-                        backend_linha("case " + constante + ": fputs(" + backend_literal_texto(tipo.nome + "." + variante_atual) + ", stdout); break;");
+                        var nome_constante: texto = nome_enum + "_" + substituir_texto(backend_identificador(variante_atual), "nb_", "");
+                        backend_linha("case " + nome_constante + ": fputs(" + backend_literal_texto(tipo.nome + "." + variante_atual) + ", stdout); break;");
                         indice_enum = indice_enum + 1;
                     };
                     backend_linha("default: fputs(" + backend_literal_texto(tipo.nome + ".<invalido>") + ", stdout); break;");
@@ -555,8 +555,8 @@ funcao backend_emitir_declaracoes() -> vazio: {
             backend_nivel = backend_nivel + 1;
             var indice: u64 = 0;
             para (variante_atual em declaracao_atual.variantes): {
-                var constante: texto = nome_enum + "_" + substituir_texto(backend_identificador(variante_atual), "nb_", "");
-                backend_linha(constante + " = " + texto_de_u64(indice) + ",");
+                var nome_constante: texto = nome_enum + "_" + substituir_texto(backend_identificador(variante_atual), "nb_", "");
+                backend_linha(nome_constante + " = " + texto_de_u64(indice) + ",");
                 indice = indice + 1;
             };
             backend_nivel = backend_nivel - 1;
