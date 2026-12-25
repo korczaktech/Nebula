@@ -10,5 +10,5 @@ funcao principal(): {
     senao: {
         exibir("PROJETO_CAMINHO_FORA_FALHOU");
         exibir(resultado.erro);
-    }
+    };
 };
