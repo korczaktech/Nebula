@@ -754,7 +754,8 @@ impl Interpretador {
         argumentos: Vec<Valor>,
         intervalo: Intervalo,
     ) -> Result<Valor, ErroExecucao> {
-        match nome {
+        if matches!(nome, "caracteres_texto" | "tamanho_lista_car" | "tamanho_bytes_car" | "eh_espaco" | "eh_alfabetico" | "eh_digito_ascii" | "car_para_texto" | "juntar_caracteres" | "comeca_com" | "remover_prefixo" | "contem_texto" | "substituir_texto" | "converter_i128" | "converter_d64") {
+            return match nome {
             "caracteres_texto" => match argumentos.as_slice() {
                 [Valor::Texto(valor)] => Ok(Valor::Lista(
                     valor.chars().map(Valor::Caractere).collect(),
@@ -857,7 +858,8 @@ impl Interpretador {
                 }
                 _ => Err(self.erro("converter_d64 espera um texto.", intervalo)),
             },
-            _ => {}
+            _ => Err(self.erro("Intrinseco de runtime nao reconhecido.", intervalo)),
+            };
         }
         if nome == "argumentos_cli" {
             return Ok(Valor::Lista(
