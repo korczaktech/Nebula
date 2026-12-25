@@ -67,7 +67,7 @@ jobs:
           printf '%s\\n' "$saida_nbx"
           grep -Fq "CODEGEN_BACKEND_NEBULA_OK" <<<"$saida_nbx"
           cc -std=c11 -O2 /tmp/nebula_backend_nbx.c -o /tmp/nebula_backend_nbx -lm
-          saida_c="$(/tmp/nebula_backend_nbx)"
+          saida_c="$(/tmp/nebula_backend_nbx alpha beta)"
           printf '%s\\n' "$saida_c"
           grep -Fq "Pessoa(nome = Ana, idade = 30)" <<<"$saida_c"
           grep -Fxq "Estado.Ativo" <<<"$saida_c"
