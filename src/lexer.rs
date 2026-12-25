@@ -516,6 +516,20 @@ mod testes {
     use super::*;
 
     #[test]
+    fn registra_intervalos_em_bytes_utf8() {
+        let tokens = Lexer::novo("á x").tokenizar().unwrap();
+
+        assert_eq!(tokens[0].intervalo.inicio.deslocamento, 0);
+        assert_eq!(tokens[0].intervalo.fim.deslocamento, 2);
+        assert_eq!(tokens[1].intervalo.inicio.deslocamento, 3);
+        assert_eq!(tokens[1].intervalo.fim.deslocamento, 4);
+        assert_eq!(tokens[2].intervalo.inicio.deslocamento, 4);
+        assert_eq!(tokens[2].intervalo.fim.deslocamento, 4);
+        assert_eq!(tokens[1].linha, 1);
+        assert_eq!(tokens[1].coluna, 3);
+    }
+
+    #[test]
     fn reconhece_declaracao_e_terminador() {
         let tokens = Lexer::novo("variavel nome: texto = \"Nebula\";")
             .tokenizar()
