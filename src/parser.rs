@@ -999,9 +999,7 @@ impl Parser {
             ExpressaoTipo::ConstrutorEstrutura { .. } => true,
             ExpressaoTipo::Chamada { chamada, .. } => Self::base_de_chamada_valida(chamada),
             ExpressaoTipo::AcessoMembro { objeto, .. }
-            | ExpressaoTipo::AcessoIndice { objeto, .. } => {
-                Self::expressao_e_chamada(objeto)
-            }
+            | ExpressaoTipo::AcessoIndice { objeto, .. } => Self::expressao_e_chamada(objeto),
             _ => false,
         }
     }
@@ -1020,9 +1018,9 @@ impl Parser {
             ExpressaoTipo::Identificador(_) => true,
             ExpressaoTipo::AcessoMembro { objeto, .. }
             | ExpressaoTipo::AcessoIndice { objeto, .. }
-            | ExpressaoTipo::Chamada { chamada: objeto, .. } => {
-                Self::base_de_chamada_valida(objeto)
-            }
+            | ExpressaoTipo::Chamada {
+                chamada: objeto, ..
+            } => Self::base_de_chamada_valida(objeto),
             _ => false,
         }
     }
