@@ -1276,6 +1276,68 @@ mod testes {
     }
 
     #[test]
+    fn detecta_autorreferencia_em_inicializador_global() {
+        assert!(
+            erros("variavel valor: i32 = valor;")
+                .iter()
+                .any(|e| e.codigo == "SEM022")
+        );
+    }
+
+    #[test]
+    fn permite_funcao_antes_da_declaracao_global() {
+        let codigo = "funcao obter() -> i32: { retornar valor; }; variavel valor: i32 = 7;";
+        assert!(erros(codigo).is_empty(), "{:?}", erros(codigo));
+    }
+
+    #[test]
+    fn permite_constante_derivada_de_constante_anterior() {
+        let codigo = "constante BASE: i32 = 10; constante TOTAL: i32 = BASE + 5;";
+        assert!(erros(codigo).is_empty(), "{:?}", erros(codigo));
+    }
+
+    #[test]
+    fn detecta_campos_e_variantes_duplicados() {
+        let codigo = "estrutura P: { x: i32, x: i32; } sin E: { A, A };";
+        let encontrados = erros(codigo);
+        assert!(encontrados.iter().any(|e| e.codigo == "SEM018"));
+        assert!(encontrados.iter().any(|e| e.codigo == "SEM019"));
+    }
+
+    #[test]
+    fn detectar_casos_duplicados_ignorando_parenteses() {
+        let codigo = "funcao f(x: i32): { combinar x: { caso 1: {}; caso (1): {}; }; };";
+        assert!(erros(codigo).iter().any(|e| e.codigo == "SEM060"));
+    }
+
+    #[test]
+    fn combinar_enum_exaustivo_satisfaz_retorno() {
+        let codigo = r#"
+            sin Estado: { Ativo, Inativo };
+            funcao converter(e: Estado) -> i32: {
+                combinar e: {
+                    caso Estado.Ativo: { retornar 1; };
+                    caso Estado.Inativo: { retornar 0; };
+                };
+            };
+        "#;
+        assert!(erros(codigo).is_empty(), "{:?}", erros(codigo));
+    }
+
+    #[test]
+    fn combinar_enum_incompleto_nao_satisfaz_retorno() {
+        let codigo = r#"
+            sin Estado: { Ativo, Inativo };
+            funcao converter(e: Estado) -> i32: {
+                combinar e: {
+                    caso Estado.Ativo: { retornar 1; };
+                };
+            };
+        "#;
+        assert!(erros(codigo).iter().any(|e| e.codigo == "SEM030"));
+    }
+
+    #[test]
     fn detecta_tipo_nao_iteravel_em_para() {
         assert!(
             erros("funcao f(): { para (x em 1): {}; };")
