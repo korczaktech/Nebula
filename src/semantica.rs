@@ -1695,7 +1695,7 @@ mod testes {
     #[test]
     fn rejeita_comparacao_de_igualdade_entre_estruturas() {
         let codigo = r#"
-            estrutura Ponto: { x: i32; }
+            estrutura Ponto: { x: i32; };
             funcao comparar(a: Ponto, b: Ponto) -> booleano: {
                 retornar a == b;
             };
@@ -1722,7 +1722,7 @@ mod testes {
     #[test]
     fn valida_campos_de_estrutura_e_construtores() {
         let codigo = r#"
-            estrutura Pessoa: { nome: texto, idade: i32; }
+            estrutura Pessoa: { nome: texto, idade: i32; };
             funcao f(): {
                 variavel p: Pessoa = Pessoa(nome = "Ana", idade = 20);
                 exibir(p.idade);
@@ -1770,7 +1770,7 @@ mod testes {
     #[test]
     fn valida_retorno_obrigatorio_em_todos_os_caminhos_condicionais() {
         let codigo =
-            "funcao f(x: booleano) -> i32: { se (x): { retornar 1; } senao: { retornar 2; } };";
+            "funcao f(x: booleano) -> i32: { se (x): { retornar 1; }; senao: { retornar 2; }; };";
         assert!(erros(codigo).is_empty(), "{:?}", erros(codigo));
         assert!(
             erros("funcao f() -> i32: { se (verdadeiro): { retornar 1; }; };")
@@ -1891,7 +1891,7 @@ mod testes {
 
     #[test]
     fn detecta_campos_e_variantes_duplicados() {
-        let codigo = "estrutura P: { x: i32, x: i32; } sin E: { A, A };";
+        let codigo = "estrutura P: { x: i32, x: i32; }; sin E: { A, A };";
         let encontrados = erros(codigo);
         assert!(encontrados.iter().any(|e| e.codigo == "SEM018"));
         assert!(encontrados.iter().any(|e| e.codigo == "SEM019"));
