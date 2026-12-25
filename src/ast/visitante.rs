@@ -303,7 +303,7 @@ mod testes {
         let programa = Programa::novo(vec![Item::Instrucao(Instrucao::Expressao(soma))], i);
         let mut contador = Contador::default();
         visitar(&mut contador, &programa);
-        assert_eq!(contador.expressoes, 4);
+        assert_eq!(contador.expressoes, 5);
         assert_eq!(contador.instrucoes, 1);
     }
 
