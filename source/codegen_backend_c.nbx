@@ -15,6 +15,7 @@ importar codegen_ir(ProgramaIr);
 importar codegen_ir(BlocoIr);
 importar codegen_ir(CasoIr);
 importar codegen_ir(InstrucaoIr);
+importar codegen_ir(programa_ir_vazio);
 importar ast(OperadorUnario);
 importar ast(OperadorBinario);
 importar codegen_validacao(ResultadoValidacaoIr);
@@ -34,7 +35,7 @@ publico estrutura ResultadoBackendC: {
     mensagem: texto;
 };
 
-global variavel backend_programa: ProgramaIr;
+global variavel backend_programa: ProgramaIr = programa_ir_vazio();
 global variavel backend_saida: texto = "";
 global variavel backend_nivel: u64 = 0;
 global variavel backend_contador: u64 = 0;
