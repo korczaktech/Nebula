@@ -23,7 +23,7 @@ Os nomes em maiúsculas, como `IDENTIFICADOR`, representam classes de tokens rec
 
 ### 2.1 Caracteres e espaços
 
-A origem do arquivo é interpretada como texto Unicode UTF-8. Espaços, tabulações e quebras de linha separam tokens, mas não encerram instruções. O encerramento de uma instrução simples ou declaração de bloco externa é sempre o token `;`.
+A origem do arquivo é interpretada como texto Unicode UTF-8. Espaços, tabulações (`\t`) e quebras de linha (`\n`, `\r\n`) separam tokens, mas não encerram instruções. O encerramento de instruções simples e declarações de bloco que exigem terminador é sempre o token `;`.
 
 Identificadores aceitam letras Unicode, números depois do primeiro caractere e sublinhado. O primeiro caractere deve ser uma letra ou sublinhado. São aceitos os estilos camelCase, PascalCase e snake_case.
 
@@ -35,28 +35,39 @@ IDENTIFICADOR  = (LETRA | "_"), { LETRA | DIGITO | "_" } ;
 
 A comparação de palavras reservadas é sensível a maiúsculas e minúsculas (*case-sensitive*). Assim, `variavel` é palavra reservada e `Variavel` é um identificador comum. Os nomes definidos pelo programador preservam sua grafia.
 
-### 2.2 Literais
+### 2.2 Literais numéricos, de texto e de caractere
+
+Sublinhados (`_`) em números são permitidos **apenas entre dígitos** (nunca no início, no fim, consecutivos como `1__2` ou adjacentes ao ponto decimal como `1_.0` ou `1._0`).
 
 ```ebnf
-INTEIRO        = DIGITO, { DIGITO | "_" } ;
-DECIMAL        = DIGITO, { DIGITO | "_" }, ".", DIGITO, { DIGITO | "_" } ;
+GRUPO_DIGITOS  = DIGITO, { ["_"], DIGITO } ;
+INTEIRO        = GRUPO_DIGITOS ;
+DECIMAL        = GRUPO_DIGITOS, ".", GRUPO_DIGITOS ;
+
 TEXTO          = '"', { CARACTERE_TEXTO | ESCAPE }, '"' ;
-CARACTERE      = "'", (CARACTERE_TEXTO | ESCAPE), "'" ;
-ESCAPE         = "\\", ("n" | "r" | "t" | '"' | "'" | "\\") ;
+CARACTERE      = "'", (CARACTERE_CAR | ESCAPE), "'" ;
+
+CARACTERE_TEXTO = qualquer caractere Unicode exceto '"', "\" e quebras de linha ("\n", "\r") ;
+CARACTERE_CAR   = qualquer caractere Unicode exceto "'", "\" e quebras de linha ("\n", "\r") ;
+
+ESCAPE         = "\", ("n" | "r" | "t" | '"' | "'" | "\") ;
 BOOLEANO       = "verdadeiro" | "falso" ;
 NULO           = "nulo" ;
 ```
 
-O escape `\n` representa quebra de linha. Também são reconhecidos `\r`, `\t`, aspas e barra invertida escapadas.
+- **Proibições diretas em literais:** aspas do próprio delimitador (`"` em texto, `'` em caractere), barra invertida isolada (`\`) e quebras de linha literais (`\n`, `\r`) são proibidas sem escape; se ocorrerem ou se o arquivo terminar antes do fechamento, o Lexer deve emitir erro léxico com linha e coluna.
+- **Literais de caractere (`'...'`):** devem conter exatamente 1 valor escalar Unicode ou 1 sequência de escape válida; literais vazios (`''`) ou com múltiplos caracteres (`'ab'`) geram erro léxico.
 
 ### 2.3 Comentários
 
 ```ebnf
-COMENTARIO_LINHA  = "//", { qualquer caractere exceto quebra de linha } ;
-COMENTARIO_BLOCO  = "/*", { qualquer caractere até "*/" }, "*/" ;
+COMENTARIO_LINHA  = "//", { qualquer caractere exceto "\n" e "\r" } ;
+COMENTARIO_BLOCO  = "/*", { qualquer caractere exceto "*/" }, "*/" ;
 ```
 
-Comentários são ignorados pelo Parser. Comentários de bloco não são aninháveis na primeira versão.
+- **Comentários de linha (`//`):** estendem-se até o próximo `\n`, `\r` ou fim de arquivo (`EOF`), sem consumir a quebra de linha como erro.
+- **Comentários de bloco (`/* ... */`):** podem atravessar múltiplas linhas (consumindo `\n` e `\r` e incrementando o contador de linhas do Lexer) e **não são aninháveis** (o primeiro `*/` encontrado encerra o comentário).
+- **Comentário de bloco não fechado:** se o arquivo atingir `EOF` antes de encontrar `*/`, o Lexer deve reportar erro léxico indicando a linha e a coluna de abertura do `/*`.
 
 ### 2.4 Operadores e pontuação
 
@@ -80,7 +91,17 @@ O Lexer deve reservar as seguintes palavras-chave (não podem ser usadas como `I
 - **Operadores lógicos e literais:** `e`, `ou`, `nao`, `verdadeiro`, `falso`
 - **Entrada e saída nativas:** `exibir`, `mostrar`, `escrever`, `emitir`, `leitura`, `escrita`, `argumentos_cli`
 
-*(Nota: palavras que começam com `lista_` são reconhecidas como tipos de lista pelo Lexer/Parser.)*
+*(Nota normativa: `saida` **não** é palavra reservada e deve ser tokenizada como `IDENTIFICADOR` comum no Lexer.)*
+
+### 2.6 Reconhecimento lexical de tipos de lista (`lista_`)
+
+O Lexer lê qualquer sequência contínua de letras, dígitos e `_` como um único token de palavra. Em seguida, classifica o lexema na seguinte ordem de prioridade:
+
+1. **Palavras reservadas exatas** da seção 2.5.
+2. **Tipo de lista (`TOKEN_TIPO_LISTA`):** todo lexema que começa exatamente com o prefixo `"lista_"` seguido de pelo menos 1 caractere válido de identificador (`"lista_"`, `IDENTIFICADOR`). O Lexer valida ou encaminha o sufixo após `"lista_"` para ser resolvido pelo Parser conforme a regra `TIPO_LISTA` da seção 3.
+3. **`IDENTIFICADOR`:** qualquer outra palavra válida.
+
+*(Consequência: nomes iniciados por `lista_` são reservados à sintaxe de tipos de lista e não podem ser usados como nomes de variáveis, funções ou estruturas; o lexema isolado `lista_` sem sufixo gera erro léxico/sintático de tipo incompleto.)*
 
 ## 3. Tipos
 
@@ -103,21 +124,27 @@ As formas longas e abreviadas de inteiros representam o mesmo tipo subjacente. `
 
 ## 4. Declarações e modificadores
 
-### 4.1 Visibilidade e armazenamento
+### 4.1 Visibilidade, armazenamento e ordem de modificadores
 
 ```ebnf
 VISIBILIDADE  = "publico" | "pub" | "privado" | "priv" ;
 ARMAZENAMENTO = "global" ;
+MODIFICADORES_GLOBAL = [VISIBILIDADE], [ARMAZENAMENTO] ;
 ```
 
-Uma declaração sem modificador público é privada por padrão. `publico` e `pub` tornam pública a declaração seguinte. `privado` e `priv` explicitam a visibilidade privada. `global` identifica uma declaração global.
+Regras normativas de combinação e ordem:
+
+1. **Ordem obrigatória:** quando ambos estiverem presentes, `VISIBILIDADE` deve vir **sempre antes** de `ARMAZENAMENTO` (ex.: `publico global var x: i32 = 0;` é válido; `global publico var x: i32 = 0;` é erro de sintaxe).
+2. **Unicidade de visibilidade:** é permitido no máximo **um** modificador de visibilidade por declaração. Combinações duplicadas ou contraditórias (como `publico privado`, `pub priv`, `publico pub`) são proibidas e geram erro de sintaxe.
+3. **Escopo de `global`:** o modificador `global` é válido apenas em `DECLARACAO_VARIAVEL` e `DECLARACAO_CONSTANTE` no nível de módulo/programa (nunca dentro de funções ou blocos locais, nem em `funcao`, `estrutura`, `sinonimo` ou `modulo`).
+4. **Padrão:** toda declaração sem modificador de visibilidade é privada por padrão.
 
 ### 4.2 Variáveis e constantes
 
 ```ebnf
-DECLARACAO_VARIAVEL = [VISIBILIDADE], [ARMAZENAMENTO],
-                      ("variavel" | "var"), IDENTIFICADOR, ":", TIPO,
-                      "=", EXPRESSAO, ";" ;
+DECLARACAO_VARIAVEL  = [VISIBILIDADE], [ARMAZENAMENTO],
+                       ("variavel" | "var"), IDENTIFICADOR, ":", TIPO,
+                       "=", EXPRESSAO, ";" ;
 
 DECLARACAO_CONSTANTE = [VISIBILIDADE], [ARMAZENAMENTO],
                        ("constante" | "const"), IDENTIFICADOR, ":", TIPO,
@@ -130,7 +157,7 @@ Exemplos válidos:
 variavel nome: texto = "Nebula";
 var idade: inteiro_u32 = 20;
 publico var versao: texto = "2.0";
-global variavel contador: i64 = 0;
+publico global variavel contador: i64 = 0;
 constante LIMITE: u32 = 100;
 publico const NOME: texto = "Nebula";
 global constante ATIVO: booleano = verdadeiro;
@@ -155,7 +182,7 @@ importar bibliotecaTexto(converter);
 
 ```ebnf
 DECLARACAO_ESTRUTURA = [VISIBILIDADE], "estrutura", IDENTIFICADOR, ":", "{",
-                       CAMPO, { [","] CAMPO }, ["," | ";"], "}", ";" ;
+                       CAMPO, { ",", CAMPO }, ["," | ";"], "}" ;
 CAMPO                = IDENTIFICADOR, ":", TIPO ;
 
 DECLARACAO_ENUM      = [VISIBILIDADE], ("sinonimo" | "sin"), IDENTIFICADOR, ":",
@@ -168,7 +195,7 @@ Exemplos:
 publico estrutura Pessoa: {
     nome: texto,
     idade: i32;
-};
+}
 
 publico sinonimo Estado: {
     Ativo,
@@ -177,7 +204,9 @@ publico sinonimo Estado: {
 };
 ```
 
-`sinonimo` e `sin` são as formas registradas para declaração de enumeração. O tipo declarado pode ser usado como tipo de variável e seus valores podem ser acessados com ponto (`Estado.Ativo`).
+- **Terminador de `estrutura`:** encerra-se exclusivamente com `}` (sem `;` após a chave de fechamento), conforme o caderno normativo.
+- **Separadores de campos:** campos consecutivos devem ser separados obrigatoriamente por `,`; após o último campo, é aceito `,`, `;` ou nenhum separador antes de `}`.
+- **Enumerações (`sinonimo` / `sin`):** o tipo declarado pode ser usado como tipo de variável e seus valores podem ser acessados com ponto (`Estado.Ativo`).
 
 ### 4.5 Funções
 
@@ -211,13 +240,16 @@ Se `-> TIPO` for omitido na assinatura, o retorno da função é inferido como `
 BLOCO = "{", { INSTRUCAO }, "}" ;
 ```
 
-O bloco é aberto por `{` e fechado por `}`. Quando uma declaração ou instrução de bloco é concluída, o fechamento recebe `;`, formando `};`. O bloco intermediário de `senao` é ligado diretamente ao bloco do `se`, sem ponto e vírgula entre os dois.
+- O bloco é aberto por `{` e fechado por `}`.
+- **Regra de terminador de blocos:** `DECLARACAO_MODULO`, `DECLARACAO_FUNCAO`, `DECLARACAO_ENUM`, `INSTRUCAO_ENQUANTO`, `INSTRUCAO_PARA`, `INSTRUCAO_COMBINAR` e blocos isolados encerram-se com `};`.
+- **Exceções normativas sem `;` após `}`:** `DECLARACAO_ESTRUTURA` (seção 4.4) e `INSTRUCAO_SE` (seção 5.3) encerram-se apenas com `}`.
+- O bloco intermediário de `senao` é ligado diretamente ao bloco do `se`, sem ponto e vírgula entre os dois.
 
 ### 5.2 Instruções
 
 ```ebnf
-INSTRUCAO = DECLARACAO_VARIAVEL
-          | DECLARACAO_CONSTANTE
+INSTRUCAO = DECLARACAO_VARIAVEL_LOCAL
+          | DECLARACAO_CONSTANTE_LOCAL
           | ATRIBUICAO
           | INSTRUCAO_CHAMADA
           | INSTRUCAO_RETORNO
@@ -231,8 +263,13 @@ INSTRUCAO = DECLARACAO_VARIAVEL
           | INSTRUCAO_CONTINUAR
           | BLOCO, ";" ;
 
+DECLARACAO_VARIAVEL_LOCAL  = ("variavel" | "var"), IDENTIFICADOR, ":", TIPO,
+                             "=", EXPRESSAO, ";" ;
+DECLARACAO_CONSTANTE_LOCAL = ("constante" | "const"), IDENTIFICADOR, ":", TIPO,
+                             "=", EXPRESSAO, ";" ;
+
 ATRIBUICAO          = ALVO_ATRIBUICAO, "=", EXPRESSAO, ";" ;
-ALVO_ATRIBUICAO     = IDENTIFICADOR, { ("." , IDENTIFICADOR) | ("[", EXPRESSAO, "]") } ;
+ALVO_ATRIBUICAO     = IDENTIFICADOR, { (".", IDENTIFICADOR) | ("[", EXPRESSAO, "]") } ;
 INSTRUCAO_CHAMADA   = EXPRESSAO_POSFIXA, ";" ;
 INSTRUCAO_RETORNO   = ("retornar" | "retorne" | "volte" | "voltar"), [EXPRESSAO], ";" ;
 INSTRUCAO_PARAR     = ("parar" | "pare"), ";" ;
@@ -245,7 +282,7 @@ Toda instrução simples termina com ponto e vírgula. A quebra de linha não su
 
 ```ebnf
 INSTRUCAO_SE       = "se", "(", EXPRESSAO, ")", ":", BLOCO,
-                     [ "senao", ":", BLOCO ], ";" ;
+                     [ "senao", ":", BLOCO ] ;
 
 INSTRUCAO_ENQUANTO = "enquanto", "(", EXPRESSAO, ")", ":", BLOCO, ";" ;
 
@@ -260,7 +297,7 @@ se (idade >= 18): {
 }
 senao: {
     exibir("Menor de idade");
-};
+}
 
 enquanto (contador < 10): {
     contador = contador + 1;
@@ -271,7 +308,8 @@ para (numero em numeros): {
 };
 ```
 
-`parar` (ou `pare`) e `continuar` (ou `continue`, `continua`, `prossiga`) só são válidos dentro de laços.
+- `INSTRUCAO_SE` encerra-se com `}` (tanto com `senao` quanto sem `senao`), sem `;` final.
+- `parar` (ou `pare`) e `continuar` (ou `continue`, `continua`, `prossiga`) só são válidos dentro de laços.
 
 ### 5.4 Combinação de casos
 
@@ -412,20 +450,20 @@ A ordem textual das declarações não deve impedir a referência a uma função
 
 1. `pub` é tratado como abreviação de `publico`; `priv` como abreviação de `privado`.
 2. `sinonimo` e `sin` são os introdutores de enumeração definidos no caderno.
-3. Os campos de estrutura aceitam vírgula entre campos e vírgula ou ponto e vírgula opcional no último campo.
-4. O bloco do `senao` liga-se ao `se` sem um terminador intermediário; o terminador `;` aparece depois do bloco condicional completo (`};`).
+3. Os campos de estrutura exigem `,` entre campos e aceitam `,` ou `;` opcional no último campo, encerrando a estrutura com `}` sem `;`.
+4. O bloco do `senao` liga-se ao `se` sem terminador intermediário, e o bloco condicional completo encerra-se com `}` sem `;`.
 5. `exibir` (e seus sinônimos) aceita chamadas com ou sem parênteses por meio de `EXPRESSAO`.
 6. `[leitura](caminho)` funciona como expressão que retorna `texto`, permitindo uso com `var`, `variavel`, `const` ou reatribuição.
-7. A palavra `saida` foi removida da lista de palavras reservadas de exibição para permanecer livre como identificador comum de variável.
+7. A palavra `saida` não é palavra reservada no Lexer, permanecendo livre como `IDENTIFICADOR`.
 
 ## 11. Critério de conformidade
 
 Uma implementação está em conformidade com esta gramática quando:
 
 - reconhece as formas por extenso e abreviadas documentadas;
-- respeita os modificadores de visibilidade e o escopo global;
-- reconhece `;` como encerramento de instruções simples e de blocos externos (`};`);
-- reconhece blocos com chaves e o encadeamento de `se` / `senao`;
+- respeita a ordem e exclusividade dos modificadores de visibilidade e escopo global;
+- reconhece `;` como encerramento de instruções simples e dos blocos que exigem `;`, e `}` sem `;` em `estrutura` e `se`/`senao`;
+- valida os limites léxicos de números com `_`, literais de texto/caractere, comentários de bloco não fechados e prefixos `lista_`;
 - constrói expressões com a precedência especificada sem recursão à esquerda;
 - rejeita sintaxe malformada com diagnóstico de linha e coluna;
 - não transforma silenciosamente uma forma inválida em outra construção.
