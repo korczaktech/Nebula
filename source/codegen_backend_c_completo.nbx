@@ -21,11 +21,16 @@ funcao principal() -> i64: {
     variavel total: i64 = 0;
 
     para (valor em valores): {
+        se (valor == 2): {
+            continuar;
+        };
         total = total + valor;
     };
 
     se (somar(2, 4) == 6): {
         exibir(pessoa);
+    }; senao: {
+        exibir("erro");
     };
 
     enquanto (total < limite): {
@@ -42,6 +47,26 @@ funcao principal() -> i64: {
     };
 
     exibir(total);
+
+    variavel palavra: texto = "ne" + "bula";
+    se (palavra == "nebula"): {
+        exibir(palavra);
+    };
+
+    variavel ativo: booleano = verdadeiro;
+    variavel medida: f64 = 1.5;
+    variavel letra: caractere = 'ç';
+    exibir(ativo);
+    exibir(medida);
+    exibir(letra);
+
+    variavel contador: i64 = 0;
+    enquanto (verdadeiro): {
+        contador = contador + 1;
+        parar;
+    };
+    exibir(contador);
+
     [escrita]("/tmp/nebula_backend_c_dados.txt", "arquivo_ok");
     exibir([leitura]("/tmp/nebula_backend_c_dados.txt"));
     exibir(argumentos_cli());
