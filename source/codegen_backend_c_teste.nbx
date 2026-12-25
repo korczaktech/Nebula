@@ -1,0 +1,31 @@
+importar projeto(Projeto);
+importar projeto(projeto_carregar);
+importar codegen_ir(ProgramaIr);
+importar codegen(codegen_baixar_programa);
+importar codegen_backend_c(ResultadoBackendC);
+importar codegen_backend_c(backend_c_gerar);
+importar sistema(ResultadoExecucao);
+importar sistema(resultado_execucao_sucesso);
+importar sistema(resultado_execucao_erro);
+importar sistema(escrever_arquivo);
+
+funcao principal() -> ResultadoExecucao: {
+    var carregado: Projeto = projeto_carregar("source/codegen_backend_teste.nbx");
+    se (nao carregado.ok): {
+        retornar resultado_execucao_erro(carregado.erro);
+    };
+
+    var programa: ProgramaIr = codegen_baixar_programa(carregado.programa);
+    var resultado: ResultadoBackendC = backend_c_gerar(programa);
+    se (nao resultado.ok): {
+        retornar resultado_execucao_erro(resultado.mensagem);
+    };
+
+    var escrita: ResultadoExecucao = escrever_arquivo("/tmp/nebula_backend_nbx.c", resultado.codigo);
+    se (nao escrita.ok): {
+        retornar escrita;
+    };
+
+    exibir("CODEGEN_BACKEND_NEBULA_OK");
+    retornar resultado_execucao_sucesso();
+};
