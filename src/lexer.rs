@@ -10,7 +10,11 @@ pub struct ErroLexico {
 
 impl fmt::Display for ErroLexico {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(\n            f,\n            "{} na linha {}, coluna {}",\n            self.mensagem, self.linha, self.coluna\n        )
+        write!(
+            f,
+            "{} na linha {}, coluna {}",
+            self.mensagem, self.linha, self.coluna
+        )
     }
 }
 
@@ -191,7 +195,9 @@ impl Lexer {
     }
 
     fn eh_palavra_reservada(valor: &str) -> bool {
-        matches!(\n            valor,\n            "variavel" | "var" | "constante" | "const" | "global"
+        matches!(
+            valor,
+            "variavel" | "var" | "constante" | "const" | "global"
                 | "publico" | "pub" | "privado" | "priv"
                 | "modulo" | "importar" | "estrutura" | "sinonimo" | "sin"
                 | "funcao" | "retornar" | "retorne" | "volte" | "voltar"
@@ -205,7 +211,8 @@ impl Lexer {
                 | "i8" | "i16" | "i32" | "i64" | "u8" | "u16" | "u32" | "u64"
                 | "d32" | "d64"
                 | "inteiro_i8" | "inteiro_i16" | "inteiro_i32" | "inteiro_i64"
-                | "inteiro_u8" | "inteiro_u16" | "inteiro_u32" | "inteiro_u64"\n        )
+                | "inteiro_u8" | "inteiro_u16" | "inteiro_u32" | "inteiro_u64"
+        )
     }
 
     fn numero(&mut self) -> Result<(), ErroLexico> {
