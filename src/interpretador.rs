@@ -730,6 +730,10 @@ impl Interpretador {
             }
             (Valor::Decimal(a), Divisao, Valor::Decimal(b)) => Ok(Valor::Decimal(a / b)),
             (Valor::Texto(a), Soma, Valor::Texto(b)) => Ok(Valor::Texto(a + &b)),
+            (Valor::Lista(mut a), Soma, Valor::Lista(b)) => {
+                a.extend(b);
+                Ok(Valor::Lista(a))
+            }
             (a, Igual, b) => Ok(Valor::Booleano(a == b)),
             (a, Diferente, b) => Ok(Valor::Booleano(a != b)),
             (Valor::Inteiro(a), Menor, Valor::Inteiro(b)) => Ok(Valor::Booleano(a < b)),
