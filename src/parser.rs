@@ -1525,6 +1525,25 @@ mod testes {
     }
 
     #[test]
+    fn respeita_separadores_estritos_e_combinacao_vazia_da_ebnf() {
+        assert!(parse("combinar estado: {}; ").is_ok());
+        assert!(parse("var valores: lista_i32 = [1,];").is_err());
+        assert!(parse("estrutura Pessoa: { idade: i32,; }").is_err());
+    }
+
+    #[test]
+    fn parser_completa_fluxo_de_tokens_sem_eof_explicito() {
+        let mut tokens = Lexer::novo("var valor: i32 = 42;")
+            .tokenizar()
+            .expect("lexico valido");
+        tokens.pop();
+        let programa = Parser::novo(tokens)
+            .analisar_programa()
+            .expect("Parser deve completar EOF");
+        assert_eq!(programa.itens.len(), 1);
+    }
+
+    #[test]
     fn diagnosticos_informam_linha_e_coluna() {
         let erro = parse("var x: i32 = ;").expect_err("expressao ausente");
         assert_eq!(erro.linha, 1);
