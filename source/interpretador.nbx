@@ -81,7 +81,7 @@ publico sinonimo TipoValorRuntime: {
     Enumeracao,
     Nulo,
     Vazio,
-}
+};
 
 publico estrutura ValorRuntime: {
     tipo: TipoValorRuntime,
@@ -90,48 +90,48 @@ publico estrutura ValorRuntime: {
     booleano_valor: booleano,
     texto_valor: texto,
     itens: lista_ValorRuntime;
-}
+};
 
 estrutura VariavelRuntime: {
     nome: texto,
     valor: ValorRuntime,
     eh_constante: booleano,
     profundidade: u64;
-}
+};
 
 estrutura FuncaoRuntime: {
     nome_modulo: texto,
     funcao_ast: Funcao;
-}
+};
 
 estrutura EstruturaRuntime: {
     nome: texto,
     campos: lista_texto;
-}
+};
 
 estrutura EnumeracaoRuntime: {
     nome: texto,
     variantes: lista_texto;
-}
+};
 
 estrutura ImportacaoRuntime: {
     modulo_contexto: texto,
     nome_local: texto,
     nome_completo: texto;
-}
+};
 
 estrutura ResultadoBuscaValor: {
     encontrado: booleano,
     valor: ValorRuntime,
     eh_constante: booleano;
-}
+};
 
 publico sinonimo FluxoRuntime: {
     Normal,
     Retorno,
     Parar,
     Continuar,
-}
+};
 
 global variavel interpretador_variaveis: lista_VariavelRuntime = [];
 global variavel interpretador_funcoes: lista_FuncaoRuntime = [];
