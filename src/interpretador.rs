@@ -643,6 +643,34 @@ mod testes {
     }
 
     #[test]
+    fn executa_chamada_recursiva() {
+        let codigo = "funcao fatorial(n: i32) -> i32: { se (n <= 1): { retornar 1; } senao: { retornar n * fatorial(n - 1); } }; funcao principal(): { exibir(fatorial(5)); };";
+        let resultado = executar(codigo).unwrap();
+        assert_eq!(resultado.saida, "120\n");
+    }
+
+    #[test]
+    fn executa_funcao_importada_de_modulo_local() {
+        let codigo = "modulo matematica: { publico funcao dobro(x: i32) -> i32: { retornar x * 2; }; }; importar matematica(dobro); funcao principal(): { exibir(dobro(21)); };";
+        let resultado = executar(codigo).unwrap();
+        assert_eq!(resultado.saida, "42\n");
+    }
+
+    #[test]
+    fn executa_variavel_qualificada_de_modulo() {
+        let codigo = "modulo dados: { publico variavel contador: i32 = 1; }; funcao principal(): { dados.contador = dados.contador + 2; exibir(dados.contador); };";
+        let resultado = executar(codigo).unwrap();
+        assert_eq!(resultado.saida, "3\n");
+    }
+
+    #[test]
+    fn executa_atribuicoes_em_campos_e_indices() {
+        let codigo = "estrutura Caixa: { valor: i32; } funcao principal(): { var caixa: Caixa = Caixa(valor = 1); var numeros: lista_i32 = [2, 3]; caixa.valor = 8; numeros[1] = 9; exibir(caixa.valor + numeros[1]); };";
+        let resultado = executar(codigo).unwrap();
+        assert_eq!(resultado.saida, "17\n");
+    }
+
+    #[test]
     fn rejeita_divisao_por_zero() {
         let resultado = executar("var valor: i32 = 10 / 0; exibir(valor);");
         assert!(resultado.is_err());
