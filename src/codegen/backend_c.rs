@@ -315,7 +315,7 @@ static void nebula_exibir_caractere(uint32_t valor) {
     else if (valor <= 0x7ff) { putchar((int)(0xc0 | (valor >> 6))); putchar((int)(0x80 | (valor & 0x3f))); }
     else if (valor <= 0xffff) { putchar((int)(0xe0 | (valor >> 12))); putchar((int)(0x80 | ((valor >> 6) & 0x3f))); putchar((int)(0x80 | (valor & 0x3f))); }
     else { putchar((int)(0xf0 | (valor >> 18))); putchar((int)(0x80 | ((valor >> 12) & 0x3f))); putchar((int)(0x80 | ((valor >> 6) & 0x3f))); putchar((int)(0x80 | (valor & 0x3f))); }
-    putchar('\\n');
+    putchar('\n');
 }
 "#);
     }
@@ -658,7 +658,7 @@ mod testes {
 
     #[test]
     fn emite_estruturas_enums_e_listas() {
-        let ir = programa(r#"estrutura Ponto: { x: i32; y: i32; }; sinonimo Estado: { Ativo, Inativo, }; funcao principal(): { variavel ponto: Ponto = Ponto { x: 2, y: 3 }; variavel valores: lista_i64 = [1, 2, 3]; exibir(ponto.x); exibir(valores[1]); };"#);
+        let ir = programa(r#"estrutura Ponto: { x: i32, y: i32; }; sinonimo Estado: { Ativo, Inativo, }; funcao principal(): { variavel ponto: Ponto = Ponto { x: 2, y: 3 }; variavel valores: lista_i64 = [1, 2, 3]; exibir(ponto.x); exibir(valores[1]); };"#);
         let c = gerar_c(&ir).unwrap();
         assert!(c.contains("struct nb_Ponto"));
         assert!(c.contains("typedef enum nb_Estado"));
