@@ -139,7 +139,7 @@ impl Interpretador {
             match declaracao {
                 Declaracao::Funcao(funcao) => {
                     let nome = modulo.map(|m| format!("{m}.{}", funcao.nome)).unwrap_or_else(|| funcao.nome.clone());
-                    self.funcoes.insert(nome, FuncaoRegistrada { funcao: funcao.clone(), modulo: modulo.map(str::to_string) });
+                    self.funcoes.insert(nome, FuncaoRegistrada { funcao: funcao.clone() });
                 }
                 Declaracao::Estrutura(estrutura) => {
                     self.estruturas.insert(estrutura.nome.clone(), estrutura.campos.iter().map(|c| c.nome.clone()).collect());
@@ -271,12 +271,17 @@ impl Interpretador {
 
     fn executar_bloco(&mut self, bloco: &Bloco) -> Result<Fluxo, ErroExecucao> {
         self.abrir_escopo();
-        for instrucao in &bloco.instrucoes {
-            let fluxo = self.executar_instrucao(instrucao)?;
-            if fluxo != Fluxo::Normal { self.fechar_escopo(); return Ok(fluxo); }
-        }
+        let resultado = (|| {
+            for instrucao in &bloco.instrucoes {
+                let fluxo = self.executar_instrucao(instrucao)?;
+                if fluxo != Fluxo::Normal {
+                    return Ok(fluxo);
+                }
+            }
+            Ok(Fluxo::Normal)
+        })();
         self.fechar_escopo();
-        Ok(Fluxo::Normal)
+        resultado
     }
 
     fn avaliar(&mut self, expressao: &Expressao) -> Result<Valor, ErroExecucao> {
@@ -342,8 +347,19 @@ impl Interpretador {
                 Ok(Valor::Lista(valores))
             }
             ExpressaoTipo::ConstrutorEstrutura { nome, campos } => {
+                let declarados = self.estruturas.get(nome).cloned().ok_or_else(|| self.erro(format!("Estrutura '{nome}' nao declarada."), expressao.intervalo))?;
                 let mut valores = HashMap::new();
-                for campo in campos { valores.insert(campo.nome.clone(), self.avaliar(&campo.valor)?); }
+                for campo in campos {
+                    if !declarados.contains(&campo.nome) {
+                        return Err(self.erro(format!("Campo '{}' nao pertence a estrutura '{nome}'.", campo.nome), campo.intervalo));
+                    }
+                    valores.insert(campo.nome.clone(), self.avaliar(&campo.valor)?);
+                }
+                for campo in declarados {
+                    if !valores.contains_key(&campo) {
+                        return Err(self.erro(format!("Campo '{campo}' ausente no construtor de '{nome}'."), expressao.intervalo));
+                    }
+                }
                 Ok(Valor::Estrutura { tipo: nome.clone(), campos: valores })
             }
             ExpressaoTipo::LeituraArquivo { caminho } => {
