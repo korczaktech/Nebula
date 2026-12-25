@@ -1,0 +1,49 @@
+global variavel limite: i32 = 5;
+
+estrutura Pessoa: {
+    nome: texto,
+    idade: i32;
+};
+
+sinonimo Estado: {
+    Ativo,
+    Inativo,
+};
+
+funcao somar(a: i32, b: i32) -> i32: {
+    retornar a + b;
+};
+
+funcao principal() -> i32: {
+    variavel pessoa: Pessoa = Pessoa(nome = "Ana", idade = 30);
+    variavel estado: Estado = Estado.Ativo;
+    variavel valores: lista_i64 = [1, 2, 3];
+    variavel total: i64 = 0;
+
+    para (valor em valores): {
+        total = total + valor;
+    };
+
+    se (somar(2, 4) == 6): {
+        exibir(pessoa);
+    };
+
+    enquanto (total < limite): {
+        total = total + 1;
+    };
+
+    combinar estado: {
+        caso Estado.Ativo: {
+            exibir(estado);
+        };
+        padrao: {
+            exibir("estado_invalido");
+        };
+    };
+
+    exibir(total);
+    [escrita]("/tmp/nebula_backend_c_dados.txt", "arquivo_ok");
+    exibir([leitura]("/tmp/nebula_backend_c_dados.txt"));
+    exibir(argumentos_cli());
+    retornar 0;
+};
