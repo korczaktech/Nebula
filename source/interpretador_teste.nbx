@@ -1,0 +1,17 @@
+importar parser(parser_obter_programa);
+importar interpretador(interpretador_executar);
+importar sistema(ResultadoExecucao);
+importar ast(Programa);
+
+funcao principal(): {
+    var programa: Programa = parser_obter_programa("funcao principal(): { variavel total: i32 = 1 + 2; exibir(total); };");
+    var resultado: ResultadoExecucao = interpretador_executar(programa, []);
+
+    se (resultado.ok): {
+        exibir("INTERPRETADOR_EXECUCAO_OK");
+    }
+    senao: {
+        exibir("INTERPRETADOR_EXECUCAO_FALHOU");
+        exibir(resultado.mensagem);
+    }
+};
