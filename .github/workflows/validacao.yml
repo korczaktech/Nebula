@@ -37,3 +37,9 @@ jobs:
 
       - name: Validar tokens escritos em Nebula
         run: cargo run -- check source/token.nbx
+
+      - name: Validar runtime textual escrito em Nebula
+        run: cargo run -- check source/runtime_texto.nbx
+
+      - name: Validar lexer escrito em Nebula
+        run: cargo run -- check source/lexer.nbx
