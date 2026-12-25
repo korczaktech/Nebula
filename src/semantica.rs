@@ -1530,6 +1530,46 @@ mod testes {
     }
 
     #[test]
+    fn permite_chamada_qualificada_de_funcao_publica() {
+        let codigo = r#"
+            modulo matematica: {
+                publico funcao dobro(x: i32) -> i32: { retornar x * 2; };
+            };
+            funcao calcular() -> i32: { retornar matematica.dobro(4); };
+        "#;
+        assert!(erros(codigo).is_empty(), "{:?}", erros(codigo));
+    }
+
+    #[test]
+    fn rejeita_negacao_de_inteiro_sem_sinal() {
+        assert!(
+            erros("variavel valor: u8 = -1;")
+                .iter()
+                .any(|e| e.codigo == "SEM072")
+        );
+    }
+
+    #[test]
+    fn rejeita_modulo_de_decimal() {
+        assert!(
+            erros("variavel valor: d32 = 5.0 % 2.0;")
+                .iter()
+                .any(|e| e.codigo == "SEM073")
+        );
+    }
+
+    #[test]
+    fn rejeita_comparacao_de_igualdade_entre_estruturas() {
+        let codigo = r#"
+            estrutura Ponto: { x: i32; }
+            funcao comparar(a: Ponto, b: Ponto) -> booleano: {
+                retornar a == b;
+            };
+        "#;
+        assert!(erros(codigo).iter().any(|e| e.codigo == "SEM073"));
+    }
+
+    #[test]
     fn infere_tipo_do_literal_numerico_pelo_operando_direito() {
         let codigo = r#"
             funcao somar(x: i32) -> i32: {
