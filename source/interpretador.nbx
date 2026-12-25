@@ -560,6 +560,16 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             interpretador_fluxo = FluxoRuntime.Retorno;
         };
         caso TipoInstrucao.Exibicao: { exibir(valor_para_texto(avaliar(instrucao_atual.exibicao.valor))); };
+        caso TipoInstrucao.EscritaArquivo: {
+            var caminho_escrita: ValorRuntime = avaliar(instrucao_atual.escrita_arquivo.caminho);
+            var conteudo_escrita: ValorRuntime = avaliar(instrucao_atual.escrita_arquivo.conteudo);
+            se (caminho_escrita.tipo == TipoValorRuntime.Texto): {
+                [escrita](caminho_escrita.texto_valor, valor_para_texto(conteudo_escrita));
+            }
+            senao: {
+                definir_erro("Caminho de escrita deve ser texto.");
+            };
+        };
         caso TipoInstrucao.Condicional: {
             var condicao: ValorRuntime = avaliar(instrucao_atual.condicional.condicao);
             se (condicao.tipo != TipoValorRuntime.Booleano): { definir_erro("Condicao de 'se' deve ser booleana."); }
@@ -592,6 +602,21 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
                     se (interpretador_fluxo == FluxoRuntime.Continuar): { interpretador_fluxo = FluxoRuntime.Normal; };
                     se (interpretador_fluxo == FluxoRuntime.Retorno ou interpretador_erro != ""): { parar; };
                 };
+            };
+        };
+        caso TipoInstrucao.Combinar: {
+            var valor_alvo: ValorRuntime = avaliar(instrucao_atual.instrucao_combinar.valor);
+            var encontrou_caso: booleano = falso;
+            para (caso_atual em instrucao_atual.instrucao_combinar.casos): {
+                var valor_caso: ValorRuntime = avaliar(caso_atual.valor);
+                se (valores_iguais(valor_alvo, valor_caso)): {
+                    encontrou_caso = verdadeiro;
+                    executar_bloco(caso_atual.corpo);
+                    parar;
+                };
+            };
+            se (nao encontrou_caso e instrucao_atual.instrucao_combinar.tem_padrao): {
+                executar_bloco(instrucao_atual.instrucao_combinar.bloco_padrao);
             };
         };
         caso TipoInstrucao.Parar: { interpretador_fluxo = FluxoRuntime.Parar; };
