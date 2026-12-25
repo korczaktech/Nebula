@@ -1717,8 +1717,8 @@ mod testes {
     fn combinar_enum_incompleto_nao_satisfaz_retorno() {
         let codigo = r#"
             sin Estado: { Ativo, Inativo };
-            funcao converter(e: Estado) -> i32: {
-                combinar e: {
+            funcao converter(estado: Estado) -> i32: {
+                combinar estado: {
                     caso Estado.Ativo: { retornar 1; };
                 };
             };
