@@ -1,5 +1,4 @@
 use nebula::lexer::Lexer;
-use nebula::parser;
 use std::{env, fs, process};
 
 fn main() {
@@ -18,25 +17,23 @@ fn executar() -> Result<(), String> {
             let caminho = argumentos
                 .next()
                 .ok_or_else(|| "Uso: nebula parse <arquivo.nbx>".to_string())?;
-
             if argumentos.next().is_some() {
                 return Err("Informe apenas um arquivo por execucao.".to_string());
             }
-
-            let codigo = fs::read_to_string(&caminho)
-                .map_err(|erro| format!("Nao foi possivel ler '{caminho}': {erro}"))?;
-
-            let programa = parser::analisar(&codigo).map_err(|erro| erro.to_string())?;
-            println!("{programa:#?}");
+            let projeto = nebula::projeto::Projeto::carregar(&caminho)
+                .map_err(|erro| erro.to_string())?;
+            println!("{:#?}", projeto.programa);
+            println!("Projeto analisado: {} arquivo(s), incluindo a entrada.", projeto.arquivos.len() + 1);
             Ok(())
         }
         Some("run") => {
-            let caminho = argumentos.next().ok_or_else(|| "Uso: nebula run <arquivo.nbx> [argumentos...]".to_string())?;
-            let codigo = fs::read_to_string(&caminho)
-                .map_err(|erro| format!("Nao foi possivel ler '{caminho}': {erro}"))?;
-            let programa = parser::analisar(&codigo).map_err(|erro| erro.to_string())?;
+            let caminho = argumentos
+                .next()
+                .ok_or_else(|| "Uso: nebula run <arquivo.nbx> [argumentos...]".to_string())?;
             let argumentos = argumentos.collect::<Vec<_>>();
-            nebula::interpretador::Interpretador::executar(&programa, argumentos)
+            let projeto = nebula::projeto::Projeto::carregar(&caminho)
+                .map_err(|erro| erro.to_string())?;
+            nebula::interpretador::Interpretador::executar(&projeto.programa, argumentos)
                 .map_err(|erro| erro.to_string())?;
             Ok(())
         }
@@ -44,18 +41,17 @@ fn executar() -> Result<(), String> {
             let caminho = argumentos
                 .next()
                 .ok_or_else(|| "Uso: nebula check <arquivo.nbx>".to_string())?;
-
             if argumentos.next().is_some() {
                 return Err("Informe apenas um arquivo por execucao.".to_string());
             }
-
-            let codigo = fs::read_to_string(&caminho)
-                .map_err(|erro| format!("Nao foi possivel ler '{caminho}': {erro}"))?;
-            let programa = parser::analisar(&codigo).map_err(|erro| erro.to_string())?;
-            let resultado = nebula::semantica::analisar(&programa);
-
+            let projeto = nebula::projeto::Projeto::carregar(&caminho)
+                .map_err(|erro| erro.to_string())?;
+            let resultado = nebula::semantica::analisar(&projeto.programa);
             if resultado.valido() {
-                println!("Analise semantica concluida: nenhum erro encontrado.");
+                println!(
+                    "Analise semantica concluida: nenhum erro encontrado em {} arquivo(s).",
+                    projeto.arquivos.len() + 1
+                );
                 Ok(())
             } else {
                 for erro in &resultado.erros {
@@ -68,25 +64,17 @@ fn executar() -> Result<(), String> {
             let caminho = argumentos
                 .next()
                 .ok_or_else(|| "Uso: nebula tokens <arquivo.nbx>".to_string())?;
-
             if argumentos.next().is_some() {
                 return Err("Informe apenas um arquivo por execucao.".to_string());
             }
-
             let codigo = fs::read_to_string(&caminho)
                 .map_err(|erro| format!("Nao foi possivel ler '{caminho}': {erro}"))?;
-
             let tokens = Lexer::novo(&codigo)
                 .tokenizar()
                 .map_err(|erro| erro.to_string())?;
-
             for token in tokens {
-                println!(
-                    "{}:{}  {:?}  {:?}",
-                    token.linha, token.coluna, token.tipo, token.valor
-                );
+                println!("{}:{}  {:?}  {:?}", token.linha, token.coluna, token.tipo, token.valor);
             }
-
             Ok(())
         }
         Some("--version") | Some("-V") => {
