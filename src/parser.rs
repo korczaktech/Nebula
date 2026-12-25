@@ -1550,7 +1550,7 @@ mod testes {
     fn rejeita_chamadas_de_instrucoes_fora_da_producao_chamada() {
         assert!(parse("(executar)();").is_err());
         assert!(parse("[1]();").is_err());
-        assert!(parse("Pessoa(nome = \\"Ana\\").idade;").is_err());
+        assert!(parse(r#"Pessoa(nome = "Ana").idade;"#).is_err());
         assert!(parse("executar().resultado;").is_ok());
     }
 
