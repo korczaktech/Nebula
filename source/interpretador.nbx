@@ -184,13 +184,21 @@ funcao declarar_variavel(nome: texto, valor: ValorRuntime, eh_constante: boolean
 funcao atribuir_variavel(nome: texto, valor: ValorRuntime) -> vazio: {
     var local: texto = nome;
     se (interpretador_modulo_atual != ""): { local = interpretador_modulo_atual + "." + nome; };
-    var novas: lista_VariavelRuntime = [];
     var encontrou: booleano = falso;
+    var melhor: u64 = 0;
+    para (variavel_atual em interpretador_variaveis): {
+        se ((variavel_atual.nome == local ou variavel_atual.nome == nome) e variavel_atual.profundidade <= interpretador_profundidade): {
+            se (nao encontrou ou variavel_atual.profundidade >= melhor): {
+                encontrou = verdadeiro;
+                melhor = variavel_atual.profundidade;
+            };
+        };
+    };
+    var novas: lista_VariavelRuntime = [];
     para (variavel_atual em interpretador_variaveis): {
         var atualizada: VariavelRuntime = variavel_atual;
-        se ((variavel_atual.nome == local ou variavel_atual.nome == nome) e variavel_atual.profundidade <= interpretador_profundidade): {
+        se ((variavel_atual.nome == local ou variavel_atual.nome == nome) e variavel_atual.profundidade == melhor): {
             atualizada.valor = valor;
-            encontrou = verdadeiro;
         };
         novas = novas + [atualizada];
     };
