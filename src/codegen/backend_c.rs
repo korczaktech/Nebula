@@ -549,6 +549,23 @@ static void nebula_exibir_caractere(uint32_t valor) {
     }
 
     fn gerar(mut self) -> Result<String, ErroBackend> {
+        let principal = self.programa.funcoes.iter().find(|funcao| funcao.nome == "principal").cloned()
+            .ok_or_else(|| ErroBackend {
+                codigo: "CGN015",
+                mensagem: "O programa precisa declarar a funcao principal.".into(),
+            })?;
+        if !principal.parametros.is_empty() {
+            return Err(ErroBackend {
+                codigo: "CGN016",
+                mensagem: "A funcao principal nao pode receber parametros.".into(),
+            });
+        }
+        if !matches!(&principal.retorno, TipoIr::Vazio | TipoIr::Booleano | TipoIr::Inteiro { .. }) {
+            return Err(ErroBackend {
+                codigo: "CGN017",
+                mensagem: "A funcao principal deve retornar vazio, booleano ou inteiro.".into(),
+            });
+        }
         self.emitir_runtime();
         self.linha("");
         self.emitir_tipo_declaracoes()?;
