@@ -684,6 +684,7 @@ impl Analisador {
                 let mut vistos = HashSet::new();
                 let mut todos_os_casos_retornam = true;
                 let mut variantes_cobertas = HashSet::new();
+                let mut booleanos_cobertos = HashSet::new();
                 for caso in &c.casos {
                     if !self.eh_constante_semantica(&caso.valor) {
                         self.erro(
@@ -704,6 +705,9 @@ impl Analisador {
                     }
                     if let Some(variante) = Self::variante_enum(&caso.valor) {
                         variantes_cobertas.insert(variante);
+                    }
+                    if let ExpressaoTipo::Literal(Literal::Booleano(valor)) = &caso.valor.tipo {
+                        booleanos_cobertos.insert(*valor);
                     }
                     let retorna = self.analisar_bloco(&caso.corpo, true);
                     todos_os_casos_retornam &= retorna;
@@ -992,9 +996,26 @@ impl Analisador {
                         tipo
                     }
                 }
-                Literal::Decimal(_) => match esperado {
-                    Some(Tipo::Decimal { largura }) => Tipo::Decimal { largura: *largura },
-                    _ => Tipo::decimal(LarguraDecimal::Bits64),
+                Literal::Decimal(valor) => {
+                    let tipo = match esperado {
+                        Some(Tipo::Decimal { largura }) => Tipo::Decimal { largura: *largura },
+                        _ => Tipo::decimal(LarguraDecimal::Bits64),
+                    };
+                    let valido = valor.is_finite()
+                        && match tipo {
+                            Tipo::Decimal {
+                                largura: LarguraDecimal::Bits32,
+                            } => valor.abs() <= f32::MAX as f64,
+                            _ => true,
+                        };
+                    if !valido {
+                        self.erro(
+                            "SEM085",
+                            format!("Literal decimal {valor} fora do intervalo de {tipo}."),
+                            expressao.intervalo,
+                        );
+                    }
+                    tipo
                 },
                 Literal::Texto(_) => Tipo::Texto,
                 Literal::Caractere(_) => Tipo::Caractere,
@@ -1538,6 +1559,25 @@ mod testes {
             funcao calcular() -> i32: { retornar matematica.dobro(4); };
         "#;
         assert!(erros(codigo).is_empty(), "{:?}", erros(codigo));
+    }
+
+    #[test]
+    fn combinar_booleano_exaustivo_satisfaz_retorno() {
+        let codigo = r#"
+            funcao converter(ativo: booleano) -> i32: {
+                combinar ativo: {
+                    caso verdadeiro: { retornar 1; };
+                    caso falso: { retornar 0; };
+                };
+            };
+        "#;
+        assert!(erros(codigo).is_empty(), "{:?}", erros(codigo));
+    }
+
+    #[test]
+    fn rejeita_literal_decimal_fora_do_intervalo_d32() {
+        let codigo = "variavel grande: d32 = 340282366920938463463374607431768211456.0;";
+        assert!(erros(codigo).iter().any(|e| e.codigo == "SEM085"));
     }
 
     #[test]
