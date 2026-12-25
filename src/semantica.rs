@@ -1061,11 +1061,19 @@ impl Analisador {
                 let tipo = self.tipo_expressao(operando, esperado)?;
                 match operador {
                     OperadorUnario::Nao if tipo == Tipo::Booleano => Some(Tipo::Booleano),
-                    OperadorUnario::Negativo | OperadorUnario::Positivo
-                        if Self::numerico(&tipo) =>
+                    OperadorUnario::Negativo
+                        if matches!(
+                            tipo,
+                            Tipo::Decimal { .. }
+                                | Tipo::Inteiro {
+                                    sinalizado: true,
+                                    ..
+                                }
+                        ) =>
                     {
                         Some(tipo)
                     }
+                    OperadorUnario::Positivo if Self::numerico(&tipo) => Some(tipo),
                     _ => {
                         self.erro(
                             "SEM072",
@@ -1086,8 +1094,13 @@ impl Analisador {
                 use OperadorBinario::*;
                 match operador {
                     Soma if esq == Tipo::Texto && dir == Tipo::Texto => Some(Tipo::Texto),
-                    Soma | Subtracao | Multiplicacao | Divisao | Modulo
+                    Soma | Subtracao | Multiplicacao | Divisao
                         if Self::numerico(&esq) && esq == dir =>
+                    {
+                        Some(esq)
+                    }
+                    Modulo
+                        if matches!(esq, Tipo::Inteiro { .. }) && esq == dir =>
                     {
                         Some(esq)
                     }
