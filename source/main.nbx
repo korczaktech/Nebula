@@ -58,11 +58,11 @@ funcao executar() -> ResultadoExecucao: {
         };
 
         caso "run": {
-            se (total_args < 3): {
+            se (total_args < 2): {
                 retornar ResultadoExecucao(ok = falso, mensagem = "Uso: nebula run <arquivo.nbx> [argumentos...]");
             };
 
-            var caminho: texto = args[2];
+            var caminho: texto = args[1];
             var args_programa: lista_texto = [];
             var i: u64 = 2;
 
