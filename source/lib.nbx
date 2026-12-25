@@ -11,7 +11,7 @@ publico estrutura ResultadoCompilacao: {
     mensagem: texto,
     programa: Programa,
     arquivos: lista_texto;
-}
+};
 
 publico funcao compilar_arquivo(caminho: texto) -> ResultadoCompilacao: {
     var carregado: Projeto = projeto_carregar(caminho);
