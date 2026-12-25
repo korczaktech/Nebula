@@ -97,6 +97,18 @@ publico funcao texto_de_d64(valor: d64) -> texto: {
     retornar texto_de_d64(valor);
 };
 
+publico funcao arquivo_existe(caminho: texto) -> booleano: {
+    retornar arquivo_existe(caminho);
+};
+
+publico funcao diretorio_de(caminho: texto) -> texto: {
+    retornar diretorio_de(caminho);
+};
+
+publico funcao juntar_caminho(diretorio: texto, parte: texto) -> texto: {
+    retornar juntar_caminho(diretorio, parte);
+};
+
 publico funcao converter_d64(valor: texto) -> ResultadoDecimal: {
     retornar converter_d64(valor);
 };
