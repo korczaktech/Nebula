@@ -1121,7 +1121,7 @@ Definir como espaços, tabulações e quebras de linha se comportam entre tokens
 **Sintaxe definitiva:**
 
 ```nebula
-permissao concedida pro gpt pensar nisso ai
+Espacos, tabulacoes e quebras de linha sao ignorados como separadores entre tokens. Quebras de linha nao encerram instrucoes; o ponto e virgula e obrigatorio.
 ```
 
 ### 10.4 Encerramento de instrução
@@ -1141,7 +1141,7 @@ Definir como blocos começam, terminam e podem ser aninhados.
 **Sintaxe definitiva:**
 
 ```nebula
-permissao pro gpt escolher
+Blocos sao abertos com "{" e fechados com "}". Quando o bloco conclui uma declaracao ou instrucao composta, usa-se ";" depois da chave: "};". O bloco intermediario de senao conecta-se diretamente ao bloco de se, sem ponto e virgula entre eles.
 ```
 
 ### 10.6 Comentários
@@ -1151,7 +1151,7 @@ Definir se haverá comentários de linha, de bloco ou ambos, e como serão delim
 **Sintaxe definitiva:**
 
 ```nebula
-ambos, escolhe ai gpt
+Comentarios de linha usam // e seguem ate a quebra de linha. Comentarios de bloco usam /* para abrir e */ para fechar. Comentarios de bloco nao podem ser aninhados na Fase 1.
 ```
 
 ### 10.7 Escape em textos e caracteres
@@ -1285,16 +1285,16 @@ Use esta seção para registrar decisões que afetem mais de uma construção da
 
 | Assunto | Decisão | Estado |
 |---|---|---|
-| Delimitação de blocos |  | Pendente |
-| Encerramento de instrução |  | Pendente |
-| Tipagem |  | Pendente |
-| Visibilidade padrão |  | Pendente |
-| Escopo de variáveis |  | Pendente |
-| Sintaxe de módulos |  | Pendente |
-| Comentários |  | Pendente |
-| Precedência de operadores |  | Pendente |
-| Conversões de tipos |  | Pendente |
-| Palavras reservadas definitivas |  | Pendente |
+| Delimitação de blocos | Chaves; blocos compostos terminam com };, com ligação direta entre se e senao | Definido |
+| Encerramento de instrução | Ponto e vírgula obrigatório em instruções simples | Definido |
+| Tipagem | Tipos explícitos nas declarações; aliases longos e abreviados conforme o tipo | Definido para a Fase 1 |
+| Visibilidade padrão | Privada; publico/pub tornam a declaração pública | Definido |
+| Escopo de variáveis | Escopo local por bloco e escopo global por modificador | Definido para a Fase 1 |
+| Sintaxe de módulos | modulo nome: { ... }; e importar modulo(recurso); | Definido |
+| Comentários | // linha e /* bloco */ sem aninhamento | Definido |
+| Precedência de operadores | Ordem formal registrada na seção 11.3 e na gramática concreta | Definido |
+| Conversões de tipos | Sem conversões implícitas potencialmente destrutivas | Definido para a Fase 1 |
+| Palavras reservadas definitivas | Lista inicial registrada na seção 10.2; aliases aceitos | Definido para a implementação inicial |
 
 ---
 
