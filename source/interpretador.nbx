@@ -482,7 +482,8 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
             definir_erro("Caminho de leitura deve ser texto.");
             retornar valor_vazio();
         };
-        retornar valor_texto([leitura](caminho_leitura.texto_valor));
+        var conteudo_leitura: texto = [leitura](caminho_leitura.texto_valor);
+        retornar valor_texto(conteudo_leitura);
     };
     se (expressao.tipo == TipoExpressao.ArgumentosCli): {
         var argumentos: lista_ValorRuntime = [];
