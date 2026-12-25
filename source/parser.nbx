@@ -419,7 +419,7 @@ funcao parser_posfixa() -> Expressao: {
                 }
             }
         }
-    }
+    };
     retornar expressao;
 };
 
