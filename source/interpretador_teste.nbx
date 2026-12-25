@@ -10,8 +10,8 @@ importar ast(Programa);
 
 funcao principal(): {
     var codigo: texto =
-        "estrutura CaixaTeste: { valor: i32; }\n" +
-        "sinonimo EstadoTeste: { Pronto, Erro, }\n" +
+        "estrutura CaixaTeste: { valor: i32; };\n" +
+        "sinonimo EstadoTeste: { Pronto, Erro, };\n" +
         "funcao principal(): {\n" +
         "variavel caixa: CaixaTeste = CaixaTeste(valor = 1);\n" +
         "caixa.valor = 2;\n" +
