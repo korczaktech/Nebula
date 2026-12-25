@@ -6,6 +6,7 @@ funcao somar(a: i32, b: i32) -> i32: {
 };
 
 funcao principal(): {
+    variavel bootstrap_ok: booleano = verdadeiro;
     variavel total: i32 = somar(base, 0);
     variavel decimal_valor: f64 = 1.5 + 2.5;
     variavel texto_valor: texto = "Nebula";
@@ -34,6 +35,7 @@ funcao principal(): {
     }
     senao: {
         exibir("BOOTSTRAP_TIPOS_E_LOOPS_FALHOU");
+        bootstrap_ok = falso;
     }
 
     [escrita]("/tmp/nebula_bootstrap_teste.txt", "Nebula");
@@ -43,5 +45,13 @@ funcao principal(): {
     }
     senao: {
         exibir("BOOTSTRAP_IO_FALHOU");
+        bootstrap_ok = falso;
+    }
+
+    se (bootstrap_ok): {
+        exibir("BOOTSTRAP_EXECUCAO_OK");
+    }
+    senao: {
+        exibir("BOOTSTRAP_EXECUCAO_FALHOU");
     }
 };
