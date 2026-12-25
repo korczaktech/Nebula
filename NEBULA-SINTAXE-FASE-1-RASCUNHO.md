@@ -336,7 +336,7 @@ publico estrutura Pessoa: {
 publico estrutura Pessoa: {
     nome: texto,
     idade: i32;
-}
+};
 ```
 
 ### 3.4 Criação e acesso a estruturas
@@ -376,7 +376,7 @@ publico sinonimo Estado: {
     Ativo,
     Inativo,
     Encerrado,
-}
+};
 publico sin Estado: {
     Ativo,
     Inativo,
@@ -542,10 +542,10 @@ senao: {
 ```nebula
 se (idade >= 18): {
     exibir("maior de idade");
-}
+};
 senao: {
     exibir("menor de idade");
-}
+};
 ```
 
 ### 5.3 Laço `enquanto`
@@ -1131,7 +1131,7 @@ Definir se instruções terminam por quebra de linha, ponto e vírgula ou outra 
 **Sintaxe definitiva:**
 
 ```nebula
-utiliza-se ";" como terminador padrão, respeitando as exceções específicas da seção 10.5 e da seção 11.6.
+utiliza-se ";" como terminador obrigatório e universal para todas as instruções e declarações. Toda construção com bloco termina com "};", incluindo estruturas, enumerações, se e senao.
 ```
 
 ### 10.5 Delimitação de blocos
@@ -1141,7 +1141,7 @@ Definir como blocos começam, terminam e podem ser aninhados.
 **Sintaxe definitiva:**
 
 ```nebula
-Blocos sao abertos com "{" e fechados com "}". Como regra geral, blocos de modulo, funcao, enum introduzido por "sin", lacos "enquanto" e "para", "combinar" e blocos isolados terminam com "};". As excecoes sao: "estrutura" e enum introduzido por "sinonimo" terminam somente com "}"; "se" sem "senao" termina com "};"; "se" com "senao" termina com "}" apos o bloco alternativo, sem ";" final. O bloco intermediario de "senao" conecta-se diretamente ao bloco de "se", sem ponto e virgula entre eles. A instrucao "parar" (ou "pare") nao recebe ponto e virgula.
+Blocos sao abertos com "{" e fechados com "}". Toda construcao com bloco termina obrigatoriamente com "};". Isso inclui modulo, funcao, estrutura, sinonimo, sin, se, senao, enquanto, para, combinar e blocos isolados. Em uma condicional com alternativa, o bloco de "se" termina com "};" antes de "senao", e o bloco de "senao" tambem termina com "};". Todas as instrucoes simples, inclusive "parar" e "pare", tambem terminam com ";".
 ```
 
 ### 10.6 Comentários
@@ -1289,7 +1289,7 @@ Use esta seção para registrar decisões que afetem mais de uma construção da
 
 | Assunto | Decisão | Estado |
 |---|---|---|
-| Delimitação de blocos | Chaves; terminadores específicos por construção, com exceções para estrutura, sinonimo, se/senao e parar | Definido |
+| Delimitação de blocos | Chaves; toda construção com bloco termina com };, sem exceções | Definido |
 | Encerramento de instrução | Ponto e vírgula obrigatório em instruções simples | Definido |
 | Tipagem | Tipos explícitos nas declarações; aliases longos e abreviados conforme o tipo | Definido para a Fase 1 |
 | Visibilidade padrão | Privada; publico/pub tornam a declaração pública | Definido |
