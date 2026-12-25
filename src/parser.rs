@@ -1523,7 +1523,6 @@ mod testes {
             "publico sinonimo Estado: { Ativo, Inativo, }",
             "se (verdadeiro): {}",
             "se (verdadeiro): {} senao: {}",
-
             "publico sin Estado: { Ativo, Inativo, };",
             "se (verdadeiro): {}",
             "funcao f(): {}",
