@@ -71,7 +71,6 @@ pub struct ResultadoExecucao {
 #[derive(Clone)]
 struct FuncaoRegistrada {
     funcao: Funcao,
-    modulo: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -216,7 +215,8 @@ impl Interpretador {
                 fs::write(&caminho, conteudo.to_string()).map_err(|erro| self.erro(format!("Falha ao escrever '{caminho}': {erro}"), e.intervalo))?;
             }
             Instrucao::Condicional(c) => {
-                let condicao = self.avaliar(&c.condicao)?;\n                if self.como_booleano(condicao, c.intervalo)? {
+                let condicao = self.avaliar(&c.condicao)?;
+                if self.como_booleano(condicao, c.intervalo)? {
                     return self.executar_bloco(&c.corpo);
                 } else if let Some(alternativa) = &c.alternativa {
                     return self.executar_bloco(alternativa);
@@ -224,7 +224,8 @@ impl Interpretador {
             }
             Instrucao::Enquanto(l) => {
                 let mut iteracoes = 0usize;
-                let mut condicao = self.como_booleano(self.avaliar(&l.condicao)?, l.intervalo)?;\n                while condicao {
+                let mut condicao = self.como_booleano(self.avaliar(&l.condicao)?, l.intervalo)?;
+                while condicao {
                     iteracoes += 1;
                     if iteracoes > LIMITE_PASSOS { return Err(self.erro("Limite de iteracoes do laco excedido.", l.intervalo)); }
                     match self.executar_bloco(&l.corpo)? {
@@ -528,27 +529,27 @@ mod testes {
     #[test]
     fn executa_variaveis_expressoes_e_exibicao() {
         let resultado = executar("var total: i32 = 2 + 3; exibir(total * 2);").unwrap();
-        assert_eq!(resultado.saida, "10\\n");
+        assert_eq!(resultado.saida, "10\n");
     }
 
     #[test]
     fn executa_funcao_com_parametros_e_retorno() {
         let resultado = executar("funcao somar(a: i32, b: i32) -> i32: { retornar a + b; }; exibir(somar(7, 8));").unwrap();
-        assert_eq!(resultado.saida, "15\\n");
+        assert_eq!(resultado.saida, "15\n");
     }
 
     #[test]
     fn executa_condicional_e_laco() {
         let codigo = "var contador: i32 = 0; enquanto (contador < 3): { contador = contador + 1; }; se (contador == 3): { exibir(contador); };";
         let resultado = executar(codigo).unwrap();
-        assert_eq!(resultado.saida, "3\\n");
+        assert_eq!(resultado.saida, "3\n");
     }
 
     #[test]
     fn executa_listas_e_iteracao() {
         let codigo = "var numeros: lista_i32 = [1, 2, 3]; para (numero em numeros): { exibir(numero); };";
         let resultado = executar(codigo).unwrap();
-        assert_eq!(resultado.saida, "1\\n2\\n3\\n");
+        assert_eq!(resultado.saida, "1\n2\n3\n");
     }
 
     #[test]
