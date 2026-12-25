@@ -61,6 +61,7 @@ struct Analisador {
     retorno_atual: Option<Tipo>,
     dentro_funcao: bool,
     profundidade_lacos: usize,
+    inicializando: HashSet<String>,
 }
 
 pub fn analisar(programa: &Programa) -> ResultadoSemantico {
@@ -128,8 +129,25 @@ impl Analisador {
                 Declaracao::Modulo(modulo) => {
                     self.declarar(&modulo.nome, Simbolo::Modulo, modulo.intervalo);
                 }
-                Declaracao::Variavel(_) | Declaracao::Constante(_) => {
-                    // Variaveis sao declaradas em ordem, depois de validar o inicializador.
+                Declaracao::Variavel(variavel) => {
+                    self.declarar(
+                        &variavel.nome,
+                        Simbolo::Variavel {
+                            tipo: variavel.tipo.clone(),
+                            constante: false,
+                        },
+                        variavel.intervalo,
+                    );
+                }
+                Declaracao::Constante(constante) => {
+                    self.declarar(
+                        &constante.nome,
+                        Simbolo::Variavel {
+                            tipo: constante.tipo.clone(),
+                            constante: true,
+                        },
+                        constante.intervalo,
+                    );
                 }
                 Declaracao::Funcao(funcao) => {
                     self.declarar(
@@ -198,22 +216,18 @@ impl Analisador {
             }
             Declaracao::Variavel(v) => {
                 self.validar_tipo(&v.tipo, v.intervalo);
+                self.inicializando.insert(v.nome.clone());
                 let encontrado = self.tipo_expressao(&v.inicializador, Some(&v.tipo));
+                self.inicializando.remove(&v.nome);
                 if let Some(tipo) = encontrado {
                     self.exigir_compativel(&v.tipo, &tipo, v.inicializador.intervalo);
                 }
-                self.declarar(
-                    &v.nome,
-                    Simbolo::Variavel {
-                        tipo: v.tipo.clone(),
-                        constante: false,
-                    },
-                    v.intervalo,
-                );
             }
             Declaracao::Constante(c) => {
                 self.validar_tipo(&c.tipo, c.intervalo);
+                self.inicializando.insert(c.nome.clone());
                 let encontrado = self.tipo_expressao(&c.valor, Some(&c.tipo));
+                self.inicializando.remove(&c.nome);
                 if let Some(tipo) = encontrado {
                     self.exigir_compativel(&c.tipo, &tipo, c.valor.intervalo);
                 }
@@ -224,14 +238,6 @@ impl Analisador {
                         c.valor.intervalo,
                     );
                 }
-                self.declarar(
-                    &c.nome,
-                    Simbolo::Variavel {
-                        tipo: c.tipo.clone(),
-                        constante: true,
-                    },
-                    c.intervalo,
-                );
             }
             Declaracao::Estrutura(e) => {
                 let mut nomes = HashSet::new();
@@ -779,7 +785,16 @@ impl Analisador {
                 Literal::Booleano(_) => Tipo::Booleano,
                 Literal::Nulo => Tipo::Nulo,
             }),
-            ExpressaoTipo::Identificador(nome) => match self.buscar(nome).cloned() {
+            ExpressaoTipo::Identificador(nome) => {
+                if self.inicializando.contains(nome) {
+                    self.erro(
+                        "SEM022",
+                        format!("'{nome}' nao pode ser usado no proprio inicializador."),
+                        expressao.intervalo,
+                    );
+                    return None;
+                }
+                match self.buscar(nome).cloned() {
                 Some(Simbolo::Variavel { tipo, .. }) => Some(tipo),
                 Some(Simbolo::Funcao { .. }) => {
                     self.erro(
@@ -805,7 +820,7 @@ impl Analisador {
                     );
                     None
                 }
-            },
+            }},
             ExpressaoTipo::Unaria { operador, operando } => {
                 let tipo = self.tipo_expressao(operando, esperado)?;
                 match operador {
