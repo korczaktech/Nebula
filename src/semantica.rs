@@ -1063,7 +1063,7 @@ impl Analisador {
                     OperadorUnario::Nao if tipo == Tipo::Booleano => Some(Tipo::Booleano),
                     OperadorUnario::Negativo
                         if matches!(
-                            tipo,
+                            &tipo,
                             Tipo::Decimal { .. }
                                 | Tipo::Inteiro {
                                     sinalizado: true,
@@ -1100,7 +1100,7 @@ impl Analisador {
                         Some(esq)
                     }
                     Modulo
-                        if matches!(esq, Tipo::Inteiro { .. }) && esq == dir =>
+                        if matches!(&esq, Tipo::Inteiro { .. }) && esq == dir =>
                     {
                         Some(esq)
                     }
