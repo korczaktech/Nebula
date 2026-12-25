@@ -338,6 +338,27 @@ mod testes {
     }
 
     #[test]
+    fn modulos_isolam_funcoes_privadas_com_nomes_iguais() {
+        let dir = DiretorioTemporario::novo();
+        dir.escrever(
+            "main.nbx",
+            "importar alpha(iniciar); importar beta(iniciar_beta); funcao principal(): vazio { iniciar(); iniciar_beta(); }",
+        );
+        dir.escrever(
+            "alpha.nbx",
+            "publico funcao iniciar(): vazio { auxiliar(); } funcao auxiliar(): vazio { exibir(\"a\"); }",
+        );
+        dir.escrever(
+            "beta.nbx",
+            "publico funcao iniciar_beta(): vazio { auxiliar(); } funcao auxiliar(): vazio { exibir(\"b\"); }",
+        );
+        let projeto = Projeto::carregar(dir.0.join("main.nbx")).unwrap();
+        let resultado =
+            crate::interpretador::Interpretador::executar(&projeto.programa, Vec::new()).unwrap();
+        assert_eq!(resultado.saida, "a\\nb\\n");
+    }
+
+    #[test]
     fn importacoes_repetidas_nao_duplicam_o_modulo_carregado() {
         let dir = DiretorioTemporario::novo();
         dir.escrever("main.nbx", "importar token(gerar); importar token(outro);");
