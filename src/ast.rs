@@ -393,6 +393,7 @@ pub enum Instrucao {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Atribuicao {
     pub nome: String,
+    pub alvo: Expressao,
     pub valor: Expressao,
     pub intervalo: Intervalo,
 }
@@ -669,8 +670,10 @@ mod testes {
 
     #[test]
     fn atribuicao_e_instrucao_e_nao_operador_binario() {
+        let alvo = Expressao::identificador("idade", intervalo(0, 5));
         let atribuicao = Instrucao::Atribuicao(Atribuicao {
             nome: "idade".to_string(),
+            alvo,
             valor: inteiro(21, 9, 11),
             intervalo: intervalo(0, 12),
         });
