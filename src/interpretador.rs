@@ -1043,7 +1043,7 @@ mod testes {
     fn executa_leitura_e_escrita_de_arquivo() {
         let caminho = std::env::temp_dir().join(format!("nebula-v0-{}.txt", std::process::id()));
         let codigo = format!(
-            "[escrita](\"{}\", \"conteudo\"); var texto: texto = [leitura](\"{}\"); exibir(texto);",
+            "[escrita](\"{}\", \"conteudo\"); var conteudo_lido: texto = [leitura](\"{}\"); exibir(conteudo_lido);",
             caminho.display(),
             caminho.display()
         );
