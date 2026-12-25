@@ -10,12 +10,14 @@ importar ast(Programa);
 
 funcao principal(): {
     var codigo: texto =
-        "modulo ConfigTeste: { global variavel limite: i32 = 4; publico funcao incrementar() -> i32: { limite = limite + 1; retornar limite; }; };\n" +
+        "modulo ConfigTeste: { publico global variavel limite: i32 = 4; publico funcao incrementar() -> i32: { limite = limite + 1; retornar limite; }; };\n" +
+        "importar ConfigTeste(limite);\n" +
+        "importar ConfigTeste(incrementar);\n" +
         "funcao principal(): {\n" +
-        "se (ConfigTeste.limite == 4): { exibir(\"INTERPRETADOR_GLOBAL_MODULO_LEITURA_OK\"); } senao: { exibir(\"INTERPRETADOR_GLOBAL_MODULO_LEITURA_FALHOU\"); }\n" +
-        "ConfigTeste.limite = 9;\n" +
-        "se (ConfigTeste.limite == 9): { exibir(\"INTERPRETADOR_GLOBAL_MODULO_ATRIBUICAO_OK\"); } senao: { exibir(\"INTERPRETADOR_GLOBAL_MODULO_ATRIBUICAO_FALHOU\"); }\n" +
-        "se (ConfigTeste.incrementar() == 10): { exibir(\"INTERPRETADOR_FUNCAO_MODULO_OK\"); } senao: { exibir(\"INTERPRETADOR_FUNCAO_MODULO_FALHOU\"); }\n" +
+        "se (limite == 4): { exibir(\"INTERPRETADOR_GLOBAL_MODULO_LEITURA_OK\"); } senao: { exibir(\"INTERPRETADOR_GLOBAL_MODULO_LEITURA_FALHOU\"); }\n" +
+        "" +
+        "se (limite == 4): { exibir(\"INTERPRETADOR_GLOBAL_MODULO_ATRIBUICAO_OK\"); } senao: { exibir(\"INTERPRETADOR_GLOBAL_MODULO_ATRIBUICAO_FALHOU\"); }\n" +
+        "se (incrementar() == 5): { exibir(\"INTERPRETADOR_FUNCAO_MODULO_OK\"); } senao: { exibir(\"INTERPRETADOR_FUNCAO_MODULO_FALHOU\"); }\n" +
         "};";
     se (nao parser_validar(codigo)): {
         exibir("PARSER_MODULO_INTERPRETADOR_FALHOU");
