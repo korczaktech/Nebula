@@ -1,0 +1,140 @@
+importar ast(Intervalo);
+
+publico sinonimo TipoToken: {
+    Identificador,
+    TipoLista,
+    Inteiro,
+    Decimal,
+    Texto,
+    Caractere,
+    PalavraReservada,
+    Operador,
+    Delimitador,
+    Pontuacao,
+    FimArquivo,
+}
+
+publico sinonimo TipoValorLiteral: {
+    Nenhum,
+    Inteiro,
+    Decimal,
+    Texto,
+    Caractere,
+    Booleano,
+    Nulo,
+}
+
+publico estrutura ValorLiteral: {
+    tipo: TipoValorLiteral,
+    inteiro_texto: texto,
+    decimal: d64,
+    texto: texto,
+    caractere: car,
+    booleano: booleano;
+}
+
+publico estrutura Token: {
+    tipo: TipoToken,
+    valor: texto,
+    linha: u64,
+    coluna: u64,
+    intervalo: Intervalo,
+    literal: ValorLiteral;
+}
+
+publico funcao valor_literal_nenhum() -> ValorLiteral: {
+    retornar ValorLiteral(
+        tipo = TipoValorLiteral.Nenhum,
+        inteiro_texto = "",
+        decimal = 0.0,
+        texto = "",
+        caractere = '\0',
+        booleano = falso
+    );
+};
+
+publico funcao valor_literal_inteiro(valor: texto) -> ValorLiteral: {
+    retornar ValorLiteral(
+        tipo = TipoValorLiteral.Inteiro,
+        inteiro_texto = valor,
+        decimal = 0.0,
+        texto = "",
+        caractere = '\0',
+        booleano = falso
+    );
+};
+
+publico funcao valor_literal_decimal(valor: d64) -> ValorLiteral: {
+    retornar ValorLiteral(
+        tipo = TipoValorLiteral.Decimal,
+        inteiro_texto = "",
+        decimal = valor,
+        texto = "",
+        caractere = '\0',
+        booleano = falso
+    );
+};
+
+publico funcao valor_literal_texto(valor: texto) -> ValorLiteral: {
+    retornar ValorLiteral(
+        tipo = TipoValorLiteral.Texto,
+        inteiro_texto = "",
+        decimal = 0.0,
+        texto = valor,
+        caractere = '\0',
+        booleano = falso
+    );
+};
+
+publico funcao valor_literal_caractere(valor: car) -> ValorLiteral: {
+    retornar ValorLiteral(
+        tipo = TipoValorLiteral.Caractere,
+        inteiro_texto = "",
+        decimal = 0.0,
+        texto = "",
+        caractere = valor,
+        booleano = falso
+    );
+};
+
+publico funcao valor_literal_booleano(valor: booleano) -> ValorLiteral: {
+    retornar ValorLiteral(
+        tipo = TipoValorLiteral.Booleano,
+        inteiro_texto = "",
+        decimal = 0.0,
+        texto = "",
+        caractere = '\0',
+        booleano = valor
+    );
+};
+
+publico funcao valor_literal_nulo() -> ValorLiteral: {
+    retornar ValorLiteral(
+        tipo = TipoValorLiteral.Nulo,
+        inteiro_texto = "",
+        decimal = 0.0,
+        texto = "",
+        caractere = '\0',
+        booleano = falso
+    );
+};
+
+publico funcao token_novo_com_intervalo(
+    tipo: TipoToken,
+    valor: texto,
+    intervalo: Intervalo
+) -> Token: {
+    retornar Token(
+        tipo = tipo,
+        valor = valor,
+        linha = intervalo.inicio.linha,
+        coluna = intervalo.inicio.coluna,
+        intervalo = intervalo,
+        literal = valor_literal_nenhum()
+    );
+};
+
+publico funcao token_com_literal(tok: Token, literal: ValorLiteral) -> Token: {
+    tok.literal = literal;
+    retornar tok;
+};
