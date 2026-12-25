@@ -1,6 +1,7 @@
 importar ast(Posicao);
 importar ast(Intervalo);
 importar ast(TipoVisibilidade);
+importar ast(TipoArmazenamento);
 importar ast(TipoItem);
 importar ast(Modificadores);
 importar ast(TipoDeclaracao);
