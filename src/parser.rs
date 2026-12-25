@@ -54,7 +54,18 @@ pub struct Parser {
 }
 
 impl Parser {
-    pub fn novo(tokens: Vec<Token>) -> Self {
+    pub fn novo(mut tokens: Vec<Token>) -> Self {
+        if tokens.last().is_none_or(|token| token.tipo != TipoToken::FimArquivo) {
+            let posicao = tokens
+                .last()
+                .map(|token| token.intervalo.fim)
+                .unwrap_or_else(|| Posicao::nova(1, 1, 0));
+            tokens.push(Token::novo_com_intervalo(
+                TipoToken::FimArquivo,
+                "",
+                Intervalo::vazio(posicao),
+            ));
+        }
         Self {
             tokens,
             indice: 0,
@@ -522,7 +533,7 @@ impl Parser {
         let token = self.atual().clone();
         if token.tipo == TipoToken::TipoLista {
             self.avancar();
-            return self.tipo_lista(&token.valor);
+            return self.tipo_lista(&token.valor, &token);
         }
 
         let nome = self.avancar().valor;
@@ -548,18 +559,22 @@ impl Parser {
         Ok(tipo)
     }
 
-    fn tipo_lista(&self, lexema: &str) -> Result<Tipo, ErroAnalise> {
+    fn tipo_lista(&self, lexema: &str, token: &Token) -> Result<Tipo, ErroAnalise> {
         let sufixo = lexema
             .strip_prefix("lista_")
-            .ok_or_else(|| self.erro("Token de lista sem prefixo 'lista_'."))?;
-        let elemento = self.tipo_elemento_lista(sufixo)?;
+            .ok_or_else(|| ErroAnalise::novo("Token de lista sem prefixo 'lista_'.", token))?;
+        let elemento = self.tipo_elemento_lista(sufixo, token)?;
         Ok(Tipo::lista(elemento))
     }
 
-    fn tipo_elemento_lista(&self, nome: &str) -> Result<TipoElementoLista, ErroAnalise> {
+    fn tipo_elemento_lista(
+        &self,
+        nome: &str,
+        token: &Token,
+    ) -> Result<TipoElementoLista, ErroAnalise> {
         if let Some(sufixo) = nome.strip_prefix("lista_") {
             return Ok(TipoElementoLista::Lista(Box::new(
-                self.tipo_elemento_lista(sufixo)?,
+                self.tipo_elemento_lista(sufixo, token)?,
             )));
         }
 
@@ -606,7 +621,12 @@ impl Parser {
             "car" | "caractere" => TipoElementoLista::Caractere,
             "booleano" => TipoElementoLista::Booleano,
             nome if Self::nome_lista_valido(nome) => TipoElementoLista::Nomeado(nome.to_string()),
-            _ => return Err(self.erro(format!("Tipo de elemento de lista invalido: '{nome}'."))),
+            _ => {
+                return Err(ErroAnalise::novo(
+                    format!("Tipo de elemento de lista invalido: '{nome}'."),
+                    token,
+                ));
+            }
         };
         Ok(tipo)
     }
