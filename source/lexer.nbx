@@ -4,7 +4,6 @@ importar ast(posicao_nova);
 importar ast(intervalo_novo);
 importar ast(intervalo_vazio);
 importar token(TipoToken);
-importar token(TipoValorLiteral);
 importar token(Token);
 importar token(ValorLiteral);
 importar token(valor_literal_nenhum);
