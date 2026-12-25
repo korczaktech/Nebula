@@ -115,8 +115,10 @@ TIPO_INTEIRO = "i8" | "i16" | "i32" | "i64" |
 
 TIPO_DECIMAL = "d32" | "d64" ;
 
-TOKEN_TIPO_LISTA = lexema iniciado por "lista_" cujo sufixo é IDENTIFICADOR ;
-TIPO_LISTA        = "lista_", TIPO_ELEMENTO_LISTA ;
+TOKEN_TIPO_LISTA = lexema único formado por "lista_" seguido de TIPO_ELEMENTO_LISTA ;
+TIPO_LISTA        = TOKEN_TIPO_LISTA ;
+(* O Lexer preserva o lexema completo em um único token. O Parser interpreta
+   recursivamente o sufixo para construir TIPO_LISTA e listas aninhadas. *)
 TIPO_ELEMENTO_LISTA = TIPO_INTEIRO | TIPO_DECIMAL | "texto" | "caractere" |
                       "car" | "booleano" | TIPO_LISTA | IDENTIFICADOR ;
 ```
@@ -281,7 +283,12 @@ DECLARACAO_CONSTANTE_LOCAL = ("constante" | "const"), IDENTIFICADOR, ":", TIPO,
 
 ATRIBUICAO          = ALVO_ATRIBUICAO, "=", EXPRESSAO, ";" ;
 ALVO_ATRIBUICAO     = IDENTIFICADOR, { (".", IDENTIFICADOR) | ("[", EXPRESSAO, "]") } ;
-INSTRUCAO_CHAMADA   = EXPRESSAO_POSFIXA, ";" ;
+INSTRUCAO_CHAMADA   = (CHAMADA | CONSTRUTOR_ESTRUTURA), ";" ;
+CHAMADA             = IDENTIFICADOR,
+                      { (".", IDENTIFICADOR) | ("[", EXPRESSAO, "]") },
+                      "(", [LISTA_ARGUMENTOS], ")",
+                      { (".", IDENTIFICADOR) | ("[", EXPRESSAO, "]") |
+                        ("(", [LISTA_ARGUMENTOS], ")") } ;
 INSTRUCAO_RETORNO   = ("retornar" | "retorne" | "volte" | "voltar"), [EXPRESSAO], ";" ;
 INSTRUCAO_PARAR     = ("parar" | "pare") ;
 INSTRUCAO_CONTINUAR = ("continuar" | "continue" | "continua" | "prossiga"), ";" ;
@@ -292,8 +299,9 @@ Toda instrução simples termina com ponto e vírgula, exceto `parar` e `pare`, 
 ### 5.3 Condicionais e laços
 
 ```ebnf
-INSTRUCAO_SE       = "se", "(", EXPRESSAO, ")", ":", BLOCO,
-                     ( "senao", ":", BLOCO | ";" ) ;
+INSTRUCAO_SE       = ("se", "(", EXPRESSAO, ")", ":", BLOCO,
+                      "senao", ":", BLOCO)
+                    | ("se", "(", EXPRESSAO, ")", ":", BLOCO, ";") ;
 
 INSTRUCAO_ENQUANTO = "enquanto", "(", EXPRESSAO, ")", ":", BLOCO, ";" ;
 
