@@ -1,0 +1,432 @@
+publico estrutura Posicao: {
+    linha: u64,
+    coluna: u64,
+    deslocamento: u64;
+}
+
+publico estrutura Intervalo: {
+    inicio: Posicao,
+    fim: Posicao;
+}
+
+publico sinonimo TipoItem: {
+    Declaracao,
+    Instrucao,
+}
+
+publico sinonimo TipoVisibilidade: {
+    Publica,
+    Privada,
+}
+
+publico sinonimo TipoArmazenamento: {
+    Padrao,
+    Global,
+}
+
+publico sinonimo TipoDeclaracao: {
+    Importacao,
+    Modulo,
+    Variavel,
+    Constante,
+    Estrutura,
+    Enumeracao,
+    Funcao,
+}
+
+publico sinonimo TipoLarguraInteiro: {
+    Bits8,
+    Bits16,
+    Bits32,
+    Bits64,
+}
+
+publico sinonimo TipoLarguraDecimal: {
+    Bits32,
+    Bits64,
+}
+
+publico sinonimo ClasseTipo: {
+    Inteiro,
+    Decimal,
+    Booleano,
+    Caractere,
+    Texto,
+    Vazio,
+    Nulo,
+    Lista,
+    Nomeado,
+}
+
+publico sinonimo TipoInstrucao: {
+    Declaracao,
+    Atribuicao,
+    Retorno,
+    Exibicao,
+    EscritaArquivo,
+    Condicional,
+    Enquanto,
+    Para,
+    Combinar,
+    Parar,
+    Continuar,
+    Bloco,
+    Expressao,
+}
+
+publico sinonimo TipoExpressao: {
+    Literal,
+    Identificador,
+    Unaria,
+    Binaria,
+    Chamada,
+    AcessoMembro,
+    AcessoIndice,
+    Lista,
+    ConstrutorEstrutura,
+    LeituraArquivo,
+    ArgumentosCli,
+    Agrupada,
+}
+
+publico sinonimo TipoLiteral: {
+    Inteiro,
+    Decimal,
+    Texto,
+    Caractere,
+    Booleano,
+    Nulo,
+}
+
+publico sinonimo OperadorUnario: {
+    Nao,
+    Negativo,
+    Positivo,
+}
+
+publico sinonimo OperadorBinario: {
+    Soma,
+    Subtracao,
+    Multiplicacao,
+    Divisao,
+    Modulo,
+    Igual,
+    Diferente,
+    Menor,
+    Maior,
+    MenorOuIgual,
+    MaiorOuIgual,
+    E,
+    Ou,
+}
+
+publico estrutura Modificadores: {
+    visibilidade: TipoVisibilidade,
+    armazenamento: TipoArmazenamento;
+}
+
+publico estrutura Programa: {
+    itens: lista_Item,
+    intervalo: Intervalo;
+}
+
+publico estrutura Item: {
+    tipo: TipoItem,
+    declaracao: Declaracao,
+    instrucao: Instrucao,
+    intervalo: Intervalo;
+}
+
+publico estrutura Declaracao: {
+    tipo: TipoDeclaracao,
+    importacao: Importacao,
+    modulo: Modulo,
+    variavel: Variavel,
+    constante: Constante,
+    estrutura: Estrutura,
+    enumeracao: Enumeracao,
+    funcao: Funcao,
+    intervalo: Intervalo;
+}
+
+publico estrutura Importacao: {
+    biblioteca: texto,
+    recurso: texto,
+    intervalo: Intervalo;
+}
+
+publico estrutura Modulo: {
+    nome: texto,
+    modificadores: Modificadores,
+    itens: lista_Item,
+    intervalo: Intervalo;
+}
+
+publico estrutura Variavel: {
+    nome: texto,
+    tipo: Tipo,
+    inicializador: Expressao,
+    modificadores: Modificadores,
+    intervalo: Intervalo;
+}
+
+publico estrutura Constante: {
+    nome: texto,
+    tipo: Tipo,
+    valor: Expressao,
+    modificadores: Modificadores,
+    intervalo: Intervalo;
+}
+
+publico estrutura Estrutura: {
+    nome: texto,
+    campos: lista_Campo,
+    modificadores: Modificadores,
+    intervalo: Intervalo;
+}
+
+publico estrutura Campo: {
+    nome: texto,
+    tipo: Tipo,
+    intervalo: Intervalo;
+}
+
+publico estrutura Enumeracao: {
+    nome: texto,
+    variantes: lista_VarianteEnumeracao,
+    modificadores: Modificadores,
+    intervalo: Intervalo;
+}
+
+publico estrutura VarianteEnumeracao: {
+    nome: texto,
+    intervalo: Intervalo;
+}
+
+publico estrutura Funcao: {
+    nome: texto,
+    parametros: lista_Parametro,
+    retorno: Tipo,
+    tem_retorno: booleano,
+    corpo: Bloco,
+    modificadores: Modificadores,
+    intervalo: Intervalo;
+}
+
+publico estrutura Parametro: {
+    nome: texto,
+    tipo: Tipo,
+    intervalo: Intervalo;
+}
+
+publico estrutura Tipo: {
+    classe: ClasseTipo,
+    sinalizado: booleano,
+    largura: u64,
+    nome: texto,
+    elementos: lista_Tipo;
+}
+
+publico estrutura Bloco: {
+    instrucoes: lista_Instrucao,
+    intervalo: Intervalo;
+}
+
+publico estrutura Instrucao: {
+    tipo: TipoInstrucao,
+    declaracao: Declaracao,
+    atribuicao: Atribuicao,
+    retorno: Retorno,
+    exibicao: Exibicao,
+    escrita_arquivo: EscritaArquivo,
+    condicional: Condicional,
+    enquanto: Enquanto,
+    para: Para,
+    combinar: Combinar,
+    intervalo: Intervalo,
+    expressao: Expressao,
+    bloco: Bloco;
+}
+
+publico estrutura Atribuicao: {
+    nome: texto,
+    alvo: Expressao,
+    valor: Expressao,
+    intervalo: Intervalo;
+}
+
+publico estrutura Retorno: {
+    valor: Expressao,
+    tem_valor: booleano,
+    intervalo: Intervalo;
+}
+
+publico estrutura Exibicao: {
+    valor: Expressao,
+    intervalo: Intervalo;
+}
+
+publico estrutura EscritaArquivo: {
+    caminho: Expressao,
+    conteudo: Expressao,
+    intervalo: Intervalo;
+}
+
+publico estrutura Condicional: {
+    condicao: Expressao,
+    corpo: Bloco,
+    alternativa: Bloco,
+    tem_alternativa: booleano,
+    intervalo: Intervalo;
+}
+
+publico estrutura Enquanto: {
+    condicao: Expressao,
+    corpo: Bloco,
+    intervalo: Intervalo;
+}
+
+publico estrutura Para: {
+    variavel: texto,
+    iteravel: Expressao,
+    corpo: Bloco,
+    intervalo: Intervalo;
+}
+
+publico estrutura Combinar: {
+    valor: Expressao,
+    casos: lista_Caso,
+    padrao: Bloco,
+    tem_padrao: booleano,
+    intervalo: Intervalo;
+}
+
+publico estrutura Caso: {
+    valor: Expressao,
+    corpo: Bloco,
+    intervalo: Intervalo;
+}
+
+publico estrutura Expressao: {
+    tipo: TipoExpressao,
+    literal: Literal,
+    nome: texto,
+    operador_unario: OperadorUnario,
+    operador_binario: OperadorBinario,
+    filhos: lista_Expressao,
+    campos: lista_ValorCampo,
+    intervalo: Intervalo;
+}
+
+publico estrutura ValorCampo: {
+    nome: texto,
+    valor: Expressao,
+    intervalo: Intervalo;
+}
+
+publico estrutura Literal: {
+    tipo: TipoLiteral,
+    inteiro_texto: texto,
+    decimal: d64,
+    texto: texto,
+    caractere: car,
+    booleano: booleano;
+}
+
+publico funcao posicao_nova(linha: u64, coluna: u64, deslocamento: u64) -> Posicao: {
+    retornar Posicao(linha = linha, coluna = coluna, deslocamento = deslocamento);
+};
+
+publico funcao intervalo_novo(inicio: Posicao, fim: Posicao) -> Intervalo: {
+    retornar Intervalo(inicio = inicio, fim = fim);
+};
+
+publico funcao intervalo_vazio(posicao: Posicao) -> Intervalo: {
+    retornar Intervalo(inicio = posicao, fim = posicao);
+};
+
+publico funcao intervalo_unir(a: Intervalo, b: Intervalo) -> Intervalo: {
+    var inicio: Posicao = a.inicio;
+    var fim: Posicao = a.fim;
+
+    se (b.inicio.deslocamento < inicio.deslocamento): {
+        inicio = b.inicio;
+    };
+
+    se (b.fim.deslocamento > fim.deslocamento): {
+        fim = b.fim;
+    };
+
+    retornar Intervalo(inicio = inicio, fim = fim);
+};
+
+publico funcao intervalo_valido(intervalo: Intervalo) -> booleano: {
+    retornar intervalo.inicio.deslocamento <= intervalo.fim.deslocamento;
+};
+
+publico funcao modificadores_padrao() -> Modificadores: {
+    retornar Modificadores(
+        visibilidade = TipoVisibilidade.Privada,
+        armazenamento = TipoArmazenamento.Padrao
+    );
+};
+
+publico funcao tipo_inteiro(sinalizado: booleano, largura: u64) -> Tipo: {
+    retornar Tipo(classe = ClasseTipo.Inteiro, sinalizado = sinalizado, largura = largura, nome = "", elementos = []);
+};
+
+publico funcao tipo_decimal(largura: u64) -> Tipo: {
+    retornar Tipo(classe = ClasseTipo.Decimal, sinalizado = falso, largura = largura, nome = "", elementos = []);
+};
+
+publico funcao tipo_simples(classe: ClasseTipo) -> Tipo: {
+    retornar Tipo(classe = classe, sinalizado = falso, largura = 0, nome = "", elementos = []);
+};
+
+publico funcao tipo_lista(elemento: Tipo) -> Tipo: {
+    retornar Tipo(classe = ClasseTipo.Lista, sinalizado = falso, largura = 0, nome = "", elementos = [elemento]);
+};
+
+publico funcao tipo_nomeado(nome: texto) -> Tipo: {
+    retornar Tipo(classe = ClasseTipo.Nomeado, sinalizado = falso, largura = 0, nome = nome, elementos = []);
+};
+
+publico funcao programa_novo(itens: lista_Item, intervalo: Intervalo) -> Programa: {
+    retornar Programa(itens = itens, intervalo = intervalo);
+};
+
+publico funcao bloco_novo(instrucoes: lista_Instrucao, intervalo: Intervalo) -> Bloco: {
+    retornar Bloco(instrucoes = instrucoes, intervalo = intervalo);
+};
+
+publico funcao expressao_nova(tipo: TipoExpressao, intervalo: Intervalo) -> Expressao: {
+    retornar Expressao(
+        tipo = tipo,
+        literal = Literal(tipo = TipoLiteral.Nulo, inteiro_texto = "", decimal = 0.0, texto = "", caractere = ' ', booleano = falso),
+        nome = "",
+        operador_unario = OperadorUnario.Positivo,
+        operador_binario = OperadorBinario.Soma,
+        filhos = [],
+        campos = [],
+        intervalo = intervalo
+    );
+};
+
+publico funcao expressao_identificador(nome: texto, intervalo: Intervalo) -> Expressao: {
+    var expressao: Expressao = expressao_nova(TipoExpressao.Identificador, intervalo);
+    expressao.nome = nome;
+    retornar expressao;
+};
+
+publico funcao expressao_literal(literal: Literal, intervalo: Intervalo) -> Expressao: {
+    var expressao: Expressao = expressao_nova(TipoExpressao.Literal, intervalo);
+    expressao.literal = literal;
+    retornar expressao;
+};
+
+publico funcao expressao_binaria(esquerda: Expressao, operador: OperadorBinario, direita: Expressao, intervalo: Intervalo) -> Expressao: {
+    var expressao: Expressao = expressao_nova(TipoExpressao.Binaria, intervalo);
+    expressao.operador_binario = operador;
+    expressao.filhos = [esquerda, direita];
+    retornar expressao;
+};
