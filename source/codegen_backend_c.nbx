@@ -660,9 +660,9 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
 publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> ResultadoBackendC: {
     var resultado: ResultadoBackendC = backend_c_gerar(programa);
     se (nao resultado.ok): { retornar resultado; };
-    var escrita: ResultadoExecucao = escrever_arquivo(destino, resultado.codigo);
-    se (nao escrita.ok): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = escrita.mensagem);
+    var resultado_escrita: ResultadoExecucao = escrever_arquivo(destino, resultado.codigo);
+    se (nao resultado_escrita.ok): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita.mensagem);
     };
     retornar ResultadoBackendC(ok = verdadeiro, codigo = destino, mensagem = "");
 };
