@@ -90,6 +90,14 @@ global variavel parser_erro_atual: ErroAnalise = ErroAnalise(mensagem = "", linh
 funcao parser_atual() -> Token: {
     parser_passos = parser_passos + 1;
     se (parser_passos > 1000000): {
+        var token_limite: Token = parser_tokens[parser_indice];
+        se (nao parser_falhou): {
+            parser_erro_atual = ErroAnalise(
+                mensagem = "Limite de um milhao de passos do parser excedido.",
+                linha = token_limite.intervalo.inicio.linha,
+                coluna = token_limite.intervalo.inicio.coluna
+            );
+        };
         parser_falhou = verdadeiro;
         parser_indice = parser_total_tokens - 1;
     };
