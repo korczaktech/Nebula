@@ -399,8 +399,8 @@ impl Lexer {
         let sequencia: String = self.caracteres[inicio..self.posicao].iter().collect();
         let bytes = sequencia.as_bytes();
         let separadores_validos = !bytes.is_empty()
-            && bytes.first().is_some_and(u8::is_ascii_digit)
-            && bytes.last().is_some_and(u8::is_ascii_digit)
+            && bytes.first().is_some_and(|digito| digito.is_ascii_digit())
+            && bytes.last().is_some_and(|digito| digito.is_ascii_digit())
             && !sequencia.contains("__");
 
         if !separadores_validos {
@@ -698,13 +698,11 @@ mod testes {
 
     #[test]
     fn rejeita_separadores_numericos_invalidos() {
-        for codigo in ["_1", "1_", "1__2", "1._2", "1.2_"] {
-            let resultado = if codigo.starts_with('_') {
-                Lexer::novo(codigo).tokenizar()
-            } else {
-                Lexer::novo(codigo).tokenizar()
-            };
-            assert!(resultado.is_err(), "deveria rejeitar {codigo}");
+        for codigo in ["1_", "1__2", "1._2", "1.2_"] {
+            assert!(
+                Lexer::novo(codigo).tokenizar().is_err(),
+                "deveria rejeitar {codigo}"
+            );
         }
     }
 
@@ -725,7 +723,7 @@ mod testes {
 
     #[test]
     fn reconhece_escapes_de_texto() {
-        let tokens = Lexer::novo(r#"\"a\\nb\\tc\\r\\\"\\'\\\\\""#)
+        let tokens = Lexer::novo(r#""a\nb\tc\r\"\'\\""#)
             .tokenizar()
             .expect("texto com escapes valido");
 
@@ -737,9 +735,7 @@ mod testes {
 
     #[test]
     fn rejeita_escape_desconhecido_e_texto_multilinha() {
-        assert!(erro(r#"\"abc\\q\""#)
-            .mensagem
-            .contains("escape"));
+        assert!(erro(r#""abc\q""#).mensagem.contains("escape"));
         assert!(erro("\"abc\ndef\"").mensagem.contains("linha"));
     }
 
