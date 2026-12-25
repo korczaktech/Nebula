@@ -268,7 +268,7 @@ funcao semantica_coletar_exportacoes(modulo_atual: Modulo) -> vazio: {
                         };
                     };
                 };
-            };
+            }
         };
     };
 };
