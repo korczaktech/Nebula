@@ -430,8 +430,27 @@ impl Analisador {
     fn tipo_expressao(&mut self, expressao: &Expressao, esperado: Option<&Tipo>) -> Option<Tipo> {
         match &expressao.tipo {
             ExpressaoTipo::Literal(l) => Some(match l {
-                Literal::Inteiro(_) => Tipo::inteiro(true, LarguraInteiro::Bits64),
-                Literal::Decimal(_) => Tipo::decimal(LarguraDecimal::Bits64),
+                Literal::Inteiro(valor) => {
+                    let tipo = match esperado {
+                        Some(Tipo::Inteiro { sinalizado, largura }) => Tipo::Inteiro { sinalizado: *sinalizado, largura: *largura },
+                        _ => Tipo::inteiro(true, LarguraInteiro::Bits64),
+                    };
+                    if let Tipo::Inteiro { sinalizado, largura } = tipo {
+                        let bits = largura.bits();
+                        let valido = if sinalizado {
+                            let limite = 1i128 << (bits - 1);
+                            *valor >= -limite && *valor < limite
+                        } else {
+                            *valor >= 0 && (bits == 64 || *valor < (1i128 << bits))
+                        };
+                        if !valido { self.erro("SEM084", format!("Literal inteiro {valor} fora do intervalo de {tipo}."), expressao.intervalo); }
+                        tipo
+                    } else { tipo }
+                }
+                Literal::Decimal(_) => match esperado {
+                    Some(Tipo::Decimal { largura }) => Tipo::Decimal { largura: *largura },
+                    _ => Tipo::decimal(LarguraDecimal::Bits64),
+                },
                 Literal::Texto(_) => Tipo::Texto,
                 Literal::Caractere(_) => Tipo::Caractere,
                 Literal::Booleano(_) => Tipo::Booleano,
