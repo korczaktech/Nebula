@@ -252,9 +252,25 @@ publico funcao projeto_carregar(caminho: texto) -> Projeto: {
     projeto_caminhos_nomes = [];
     projeto_arquivos = [];
 
+    var caminho_solicitado: texto = caminho;
     caminho = caminho_canonico(caminho);
-    se (caminho == "" ou nao arquivo_existe(caminho)): {
-        retornar Projeto(ok = falso, erro = "Arquivo de entrada nao encontrado ou caminho invalido.", entrada = caminho, programa = parser_obter_programa(""), arquivos = []);
+    se (caminho == ""): {
+        retornar Projeto(
+            ok = falso,
+            erro = "Nao foi possivel localizar o arquivo de entrada.",
+            entrada = caminho_solicitado,
+            programa = parser_obter_programa(""),
+            arquivos = []
+        );
+    };
+    se (nao arquivo_existe(caminho)): {
+        retornar Projeto(
+            ok = falso,
+            erro = "O caminho de entrada nao e um arquivo regular.",
+            entrada = caminho,
+            programa = parser_obter_programa(""),
+            arquivos = []
+        );
     };
 
     var codigo: texto = [leitura](caminho);
