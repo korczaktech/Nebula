@@ -12,7 +12,7 @@ funcao principal(): {
     };
     senao: {
         exibir("SEMANTICA_PROGRAMA_VALIDO_FALHOU");
-    }
+    };
 
     var programa_invalido: Programa = parser_obter_programa("funcao principal(): { variavel valor: i32 = verdadeiro; };");
     var resultado_invalido: ResultadoSemantica = analisar(programa_invalido);
@@ -22,5 +22,5 @@ funcao principal(): {
     };
     senao: {
         exibir("SEMANTICA_TIPO_INVALIDO_FALHOU");
-    }
+    };
 };
