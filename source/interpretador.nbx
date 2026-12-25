@@ -559,7 +559,7 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
         var argumentos: lista_ValorRuntime = [];
         var primeiro: booleano = verdadeiro;
         para (filho_atual em expressao.filhos): {
-            se (primeiro): { primeiro = falso; }
+            se (primeiro): { primeiro = falso; };
             senao: { argumentos = argumentos + [avaliar(filho_atual)]; }
         };
         retornar chamar(nome, argumentos);
@@ -988,7 +988,7 @@ funcao inicializar_itens(itens: lista_Item, nome_modulo: texto) -> vazio: {
                 };
                 padrao: {};
             };
-        }
+        };
         senao: {
             executar_instrucao(item_atual.instrucao);
             se (interpretador_fluxo != FluxoRuntime.Normal): {
@@ -1113,7 +1113,7 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             atribuir_expressao(alvo, valor);
         };
         caso TipoInstrucao.Retorno: {
-            se (instrucao_atual.retorno.tem_valor): { interpretador_retorno = avaliar(instrucao_atual.retorno.valor); }
+            se (instrucao_atual.retorno.tem_valor): { interpretador_retorno = avaliar(instrucao_atual.retorno.valor); };
             senao: { interpretador_retorno = valor_vazio(); }
             interpretador_fluxo = FluxoRuntime.Retorno;
         };
@@ -1123,7 +1123,7 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             var conteudo_escrita: ValorRuntime = avaliar(instrucao_atual.escrita_arquivo.conteudo);
             se (caminho_escrita.tipo == TipoValorRuntime.Texto): {
                 [escrita](caminho_escrita.texto_valor, valor_para_texto(conteudo_escrita));
-            }
+            };
             senao: {
                 definir_erro("Caminho de escrita deve ser texto.");
             }
@@ -1131,9 +1131,9 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
         caso TipoInstrucao.Condicional: {
             var condicao: ValorRuntime = avaliar(instrucao_atual.condicional.condicao);
             se (interpretador_erro != ""): { retornar; };
-            se (condicao.tipo != TipoValorRuntime.Booleano): { definir_erro("Condicao de 'se' deve ser booleana."); }
+            se (condicao.tipo != TipoValorRuntime.Booleano): { definir_erro("Condicao de 'se' deve ser booleana."); };
             senao: {
-                se (condicao.booleano_valor): { executar_bloco(instrucao_atual.condicional.corpo); }
+                se (condicao.booleano_valor): { executar_bloco(instrucao_atual.condicional.corpo); };
                 senao: { se (instrucao_atual.condicional.tem_alternativa): { executar_bloco(instrucao_atual.condicional.alternativa); }; }
             }
         };
@@ -1155,13 +1155,13 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             var itens_iteracao: lista_ValorRuntime = [];
             se (iteravel.tipo == TipoValorRuntime.Lista): {
                 itens_iteracao = iteravel.itens;
-            }
+            };
             senao: {
                 se (iteravel.tipo == TipoValorRuntime.Texto): {
                     para (car_atual em caracteres_texto(iteravel.texto_valor)): {
                         itens_iteracao = itens_iteracao + [valor_caractere(car_atual)];
                     };
-                }
+                };
                 senao: {
                     definir_erro("'para' exige uma lista ou texto.");
                 }
@@ -1247,11 +1247,11 @@ publico funcao interpretador_executar(programa: Programa, argumentos: lista_text
     se (interpretador_erro != ""): { retornar ResultadoExecucao(ok = falso, mensagem = interpretador_erro); };
     se (funcao_principal_existe("principal")): {
         chamar("principal", []);
-    }
+    };
     senao: {
         se (funcao_principal_existe("main")): {
             chamar("main", []);
-        }
+        };
         senao: {
             definir_erro("Ponto de entrada 'principal' ou 'main' nao encontrado.");
         }
