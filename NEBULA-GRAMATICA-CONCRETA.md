@@ -89,25 +89,24 @@ O Lexer deve reservar as seguintes palavras-chave (não podem ser usadas como `I
 - **Tipos primitivos:** `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, `inteiro_i8`, `inteiro_i16`, `inteiro_i32`, `inteiro_i64`, `inteiro_u8`, `inteiro_u16`, `inteiro_u32`, `inteiro_u64`, `d32`, `d64`, `booleano`, `caractere`, `car`, `texto`, `vazio`, `nulo`
 - **Controle de fluxo e retorno:** `se`, `senao`, `enquanto`, `para`, `em`, `parar`, `pare`, `continuar`, `continue`, `continua`, `prossiga`, `combinar`, `caso`, `padrao`, `retornar`, `retorne`, `volte`, `voltar`
 - **Operadores lógicos e literais:** `e`, `ou`, `nao`, `verdadeiro`, `falso`
-- **Entrada e saída nativas:** `exibir`, `mostrar`, `escrever`, `emitir`, `leitura`, `escrita`, `argumentos_cli`
-
-*(Nota normativa: `saida` **não** é palavra reservada e deve ser tokenizada como `IDENTIFICADOR` comum no Lexer.)*
+- **Entrada e saída nativas:** `exibir`, `mostrar`, `escrever`, `emitir`, `saida`, `leitura`, `escrita`, `argumentos_cli`
+- **Tipos de coleção:** `lista` (palavra reservada exata; tipos concretos usam o prefixo `lista_`).
 
 ### 2.6 Reconhecimento lexical de tipos de lista (`lista_`)
 
 O Lexer lê qualquer sequência contínua de letras, dígitos e `_` como um único token de palavra. Em seguida, classifica o lexema na seguinte ordem de prioridade:
 
 1. **Palavras reservadas exatas** da seção 2.5.
-2. **Tipo de lista (`TOKEN_TIPO_LISTA`):** todo lexema que começa exatamente com o prefixo `"lista_"` seguido de pelo menos 1 caractere válido de identificador (`"lista_"`, `IDENTIFICADOR`). O Lexer valida ou encaminha o sufixo após `"lista_"` para ser resolvido pelo Parser conforme a regra `TIPO_LISTA` da seção 3.
+2. **Tipo de lista (`TipoToken::TipoLista` / `TOKEN_TIPO_LISTA`):** todo lexema iniciado por `lista_` cujo sufixo seja um identificador válido. O token preserva o lexema completo (por exemplo, `lista_i32`, `lista_texto`, `lista_lista_i32`); a validação do tipo contido no sufixo é feita pelo Parser/resolvedor de tipos.
 3. **`IDENTIFICADOR`:** qualquer outra palavra válida.
 
-*(Consequência: nomes iniciados por `lista_` são reservados à sintaxe de tipos de lista e não podem ser usados como nomes de variáveis, funções ou estruturas; o lexema isolado `lista_` sem sufixo gera erro léxico/sintático de tipo incompleto.)*
+O prefixo `lista_` é reservado à sintaxe de tipos de lista e não pode iniciar nomes de variáveis, funções ou estruturas. O lexema isolado `lista_` e formas como `lista_1` geram erro léxico. A palavra exata `lista` é reservada, mas não constitui, sozinha, um tipo concreto.
 
 ## 3. Tipos
 
 ```ebnf
 TIPO = TIPO_INTEIRO | TIPO_DECIMAL | "booleano" | "caractere" | "car" |
-       "texto" | "vazio" | "nulo" | TIPO_LISTA | IDENTIFICADOR ;
+       "texto" | "vazio" | "nulo" | TOKEN_TIPO_LISTA | IDENTIFICADOR ;
 
 TIPO_INTEIRO = "i8" | "i16" | "i32" | "i64" |
                "u8" | "u16" | "u32" | "u64" |
@@ -116,8 +115,10 @@ TIPO_INTEIRO = "i8" | "i16" | "i32" | "i64" |
 
 TIPO_DECIMAL = "d32" | "d64" ;
 
-TIPO_LISTA = "lista_", (TIPO_INTEIRO | TIPO_DECIMAL | "texto" |
-                        "caractere" | "car" | "booleano" | TIPO_LISTA | IDENTIFICADOR) ;
+TOKEN_TIPO_LISTA = lexema iniciado por "lista_" cujo sufixo é IDENTIFICADOR ;
+TIPO_LISTA        = "lista_", TIPO_ELEMENTO_LISTA ;
+TIPO_ELEMENTO_LISTA = TIPO_INTEIRO | TIPO_DECIMAL | "texto" | "caractere" |
+                      "car" | "booleano" | TIPO_LISTA | IDENTIFICADOR ;
 ```
 
 As formas longas e abreviadas de inteiros representam o mesmo tipo subjacente. `car` e `caractere` são equivalentes. Os decimais usam `d32` e `d64`. O tipo de lista aceita tipos primitivos, estruturas/enums e listas aninhadas (ex.: `lista_i32`, `lista_car`, `lista_lista_i32`).
@@ -185,8 +186,11 @@ DECLARACAO_ESTRUTURA = [VISIBILIDADE], "estrutura", IDENTIFICADOR, ":", "{",
                        CAMPO, { ",", CAMPO }, ["," | ";"], "}" ;
 CAMPO                = IDENTIFICADOR, ":", TIPO ;
 
-DECLARACAO_ENUM      = [VISIBILIDADE], ("sinonimo" | "sin"), IDENTIFICADOR, ":",
-                       "{", IDENTIFICADOR, { ",", IDENTIFICADOR }, [","], "}", ";" ;
+DECLARACAO_ENUM      = DECLARACAO_ENUM_SINONIMO | DECLARACAO_ENUM_SIN ;
+DECLARACAO_ENUM_SINONIMO = [VISIBILIDADE], "sinonimo", IDENTIFICADOR, ":",
+                           "{", IDENTIFICADOR, { ",", IDENTIFICADOR }, [","], "}" ;
+DECLARACAO_ENUM_SIN   = [VISIBILIDADE], "sin", IDENTIFICADOR, ":",
+                        "{", IDENTIFICADOR, { ",", IDENTIFICADOR }, [","], "}", ";" ;
 ```
 
 Exemplos:
@@ -201,12 +205,19 @@ publico sinonimo Estado: {
     Ativo,
     Inativo,
     Encerrado,
+}
+
+publico sin Situacao: {
+    Ativa,
+    Inativa,
+    Encerrada
 };
 ```
 
 - **Terminador de `estrutura`:** encerra-se exclusivamente com `}` (sem `;` após a chave de fechamento), conforme o caderno normativo.
 - **Separadores de campos:** campos consecutivos devem ser separados obrigatoriamente por `,`; após o último campo, é aceito `,`, `;` ou nenhum separador antes de `}`.
-- **Enumerações (`sinonimo` / `sin`):** o tipo declarado pode ser usado como tipo de variável e seus valores podem ser acessados com ponto (`Estado.Ativo`).
+- **Terminadores de enumeração:** a forma `sinonimo` encerra-se somente com `}`; a forma abreviada `sin` encerra-se com `};`. Não são terminadores intercambiáveis.
+- O tipo declarado pode ser usado como tipo de variável e seus valores podem ser acessados com ponto (`Estado.Ativo`).
 
 ### 4.5 Funções
 
@@ -241,8 +252,8 @@ BLOCO = "{", { INSTRUCAO }, "}" ;
 ```
 
 - O bloco é aberto por `{` e fechado por `}`.
-- **Regra de terminador de blocos:** `DECLARACAO_MODULO`, `DECLARACAO_FUNCAO`, `DECLARACAO_ENUM`, `INSTRUCAO_ENQUANTO`, `INSTRUCAO_PARA`, `INSTRUCAO_COMBINAR` e blocos isolados encerram-se com `};`.
-- **Exceções normativas sem `;` após `}`:** `DECLARACAO_ESTRUTURA` (seção 4.4) e `INSTRUCAO_SE` (seção 5.3) encerram-se apenas com `}`.
+- **Terminadores de bloco:** módulos, funções, a forma `sin` de enumeração, laços `enquanto`/ `para`, `combinar` e blocos isolados encerram-se com `};`.
+- **Exceções:** estruturas e a forma `sinonimo` de enumeração encerram-se somente com `}`. A condicional `se` sem `senao` encerra-se com `};`; a condicional com `senao` encerra-se com `}`, sem ponto e vírgula final.
 - O bloco intermediário de `senao` é ligado diretamente ao bloco do `se`, sem ponto e vírgula entre os dois.
 
 ### 5.2 Instruções
@@ -272,17 +283,17 @@ ATRIBUICAO          = ALVO_ATRIBUICAO, "=", EXPRESSAO, ";" ;
 ALVO_ATRIBUICAO     = IDENTIFICADOR, { (".", IDENTIFICADOR) | ("[", EXPRESSAO, "]") } ;
 INSTRUCAO_CHAMADA   = EXPRESSAO_POSFIXA, ";" ;
 INSTRUCAO_RETORNO   = ("retornar" | "retorne" | "volte" | "voltar"), [EXPRESSAO], ";" ;
-INSTRUCAO_PARAR     = ("parar" | "pare"), ";" ;
+INSTRUCAO_PARAR     = ("parar" | "pare") ;
 INSTRUCAO_CONTINUAR = ("continuar" | "continue" | "continua" | "prossiga"), ";" ;
 ```
 
-Toda instrução simples termina com ponto e vírgula. A quebra de linha não substitui o ponto e vírgula.
+Toda instrução simples termina com ponto e vírgula, exceto `parar` e `pare`, que são instruções de controle sem terminador próprio. A quebra de linha não substitui o ponto e vírgula.
 
 ### 5.3 Condicionais e laços
 
 ```ebnf
 INSTRUCAO_SE       = "se", "(", EXPRESSAO, ")", ":", BLOCO,
-                     [ "senao", ":", BLOCO ] ;
+                     ( "senao", ":", BLOCO | ";" ) ;
 
 INSTRUCAO_ENQUANTO = "enquanto", "(", EXPRESSAO, ")", ":", BLOCO, ";" ;
 
@@ -308,8 +319,9 @@ para (numero em numeros): {
 };
 ```
 
-- `INSTRUCAO_SE` encerra-se com `}` (tanto com `senao` quanto sem `senao`), sem `;` final.
-- `parar` (ou `pare`) e `continuar` (ou `continue`, `continua`, `prossiga`) só são válidos dentro de laços.
+- `se` sem `senao` exige `};`; `se` com `senao` encerra-se na chave do bloco alternativo, sem `;` final.
+- `parar` e `pare` não recebem `;`; `continuar`, `continue`, `continua` e `prossiga` são instruções simples e recebem `;`.
+- `parar` (ou `pare`) e as formas de `continuar` só são válidos dentro de laços.
 
 ### 5.4 Combinação de casos
 
@@ -376,7 +388,8 @@ EXPRESSAO_IGUALDADE      = EXPRESSAO_RELACIONAL, { ("==" | "!="), EXPRESSAO_RELA
 EXPRESSAO_RELACIONAL     = EXPRESSAO_ADITIVA, { ("<" | ">" | "<=" | ">="), EXPRESSAO_ADITIVA } ;
 EXPRESSAO_ADITIVA        = EXPRESSAO_MULTIPLICATIVA, { ("+" | "-"), EXPRESSAO_MULTIPLICATIVA } ;
 EXPRESSAO_MULTIPLICATIVA = EXPRESSAO_UNARIA, { ("*" | "/" | "%"), EXPRESSAO_UNARIA } ;
-EXPRESSAO_UNARIA         = [ "nao" | "-" | "+" ], EXPRESSAO_POSFIXA ;
+EXPRESSAO_UNARIA         = ( "nao" | "-" | "+" ), EXPRESSAO_UNARIA
+                          | EXPRESSAO_POSFIXA ;
 EXPRESSAO_POSFIXA        = EXPRESSAO_ATOMO, { (".", IDENTIFICADOR) | ("[", EXPRESSAO, "]") | ("(", [LISTA_ARGUMENTOS], ")") } ;
 ```
 
@@ -389,7 +402,7 @@ LITERAL = INTEIRO | DECIMAL | TEXTO | CARACTERE | BOOLEANO | NULO ;
 ## 7. Entrada e saída
 
 ```ebnf
-INSTRUCAO_EXIBIR  = ("exibir" | "mostrar" | "escrever" | "emitir"),
+INSTRUCAO_EXIBIR  = ("exibir" | "mostrar" | "escrever" | "emitir" | "saida"),
                     EXPRESSAO, ";" ;
 
 EXPRESSAO_LEITURA = "[", "leitura", "]", "(", EXPRESSAO, ")" ;
@@ -460,10 +473,10 @@ A ordem textual das declarações não deve impedir a referência a uma função
 
 Uma implementação está em conformidade com esta gramática quando:
 
-- reconhece as formas por extenso e abreviadas documentadas;
+- reconhece as formas por extenso e abreviadas documentadas, incluindo `saida` como alias reservado de exibição;
 - respeita a ordem e exclusividade dos modificadores de visibilidade e escopo global;
-- reconhece `;` como encerramento de instruções simples e dos blocos que exigem `;`, e `}` sem `;` em `estrutura` e `se`/`senao`;
-- valida os limites léxicos de números com `_`, literais de texto/caractere, comentários de bloco não fechados e prefixos `lista_`;
+- reconhece os terminadores específicos de `sinonimo`, `sin`, `se` com e sem `senao`, e `parar`;
+- valida os limites léxicos de números com `_`, literais de texto/caractere, comentários de bloco não fechados e tokens de tipo `lista_`;
 - constrói expressões com a precedência especificada sem recursão à esquerda;
 - rejeita sintaxe malformada com diagnóstico de linha e coluna;
 - não transforma silenciosamente uma forma inválida em outra construção.
