@@ -254,6 +254,10 @@ funcao operar(a: ValorRuntime, operador: OperadorBinario, b: ValorRuntime) -> Va
             se (b.decimal == 0.0): { definir_erro("Divisao por zero."); retornar valor_vazio(); };
             retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = a.decimal / b.decimal, booleano_valor = falso, texto_valor = "", itens = []);
         };
+        se (operador == OperadorBinario.Modulo): {
+            se (b.decimal == 0.0): { definir_erro("Modulo por zero."); retornar valor_vazio(); };
+            retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = a.decimal % b.decimal, booleano_valor = falso, texto_valor = "", itens = []);
+        };
         se (operador == OperadorBinario.Igual): { retornar valor_booleano(a.decimal == b.decimal); };
         se (operador == OperadorBinario.Diferente): { retornar valor_booleano(a.decimal != b.decimal); };
         se (operador == OperadorBinario.Menor): { retornar valor_booleano(a.decimal < b.decimal); };
@@ -281,6 +285,8 @@ funcao operar(a: ValorRuntime, operador: OperadorBinario, b: ValorRuntime) -> Va
         se (operador == OperadorBinario.Igual): { retornar valor_booleano(a.booleano_valor_valor == b.booleano_valor); };
         se (operador == OperadorBinario.Diferente): { retornar valor_booleano(a.booleano_valor != b.booleano_valor); };
     };
+    se (operador == OperadorBinario.Igual): { retornar valor_booleano(valores_iguais(a, b)); };
+    se (operador == OperadorBinario.Diferente): { retornar valor_booleano(nao valores_iguais(a, b)); };
     definir_erro("Operandos incompativeis para o operador '" + op + "'.");
     retornar valor_vazio();
 };
