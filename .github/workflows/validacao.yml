@@ -24,14 +24,7 @@ jobs:
           components: rustfmt, clippy
 
       - name: Verificar formatacao
-        run: |
-          cargo fmt --all
-          echo FORMATADO_VISITANTE
-          base64 -w0 src/ast/visitante.rs
-          echo
-          echo FORMATADO_VALIDACAO
-          base64 -w0 src/ast/validacao.rs
-          echo
+        run: cargo fmt --all -- --check
 
       - name: Analisar com Clippy
         run: cargo clippy --workspace --all-targets --all-features -- -D warnings
