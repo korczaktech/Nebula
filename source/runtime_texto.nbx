@@ -93,6 +93,10 @@ publico funcao comparar_i128(esquerda: texto, operador: texto, direita: texto) -
     retornar comparar_i128(esquerda, operador, direita);
 };
 
+publico funcao texto_de_d64(valor: d64) -> texto: {
+    retornar texto_de_d64(valor);
+};
+
 publico funcao converter_d64(valor: texto) -> ResultadoDecimal: {
     retornar converter_d64(valor);
 };
