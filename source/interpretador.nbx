@@ -265,9 +265,9 @@ funcao remover_variaveis_profundidade(profundidade: u64) -> vazio: {
     interpretador_variaveis = restantes;
 };
 
-funcao nome_qualificado(modulo: texto, nome: texto) -> texto: {
-    se (modulo == ""): { retornar nome; };
-    retornar modulo + "." + nome;
+funcao nome_qualificado(nome_modulo: texto, nome: texto) -> texto: {
+    se (nome_modulo == ""): { retornar nome; };
+    retornar nome_modulo + "." + nome;
 };
 
 funcao resolver_tipo_importado(nome: texto) -> texto: {
