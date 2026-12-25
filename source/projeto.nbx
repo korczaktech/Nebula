@@ -8,6 +8,7 @@ importar ast(Item);
 importar ast(Declaracao);
 importar ast(Instrucao);
 importar ast(TipoItem);
+importar ast(TipoDeclaracao);
 importar ast(Posicao);
 importar ast(TipoVisibilidade);
 importar ast(TipoArmazenamento);
