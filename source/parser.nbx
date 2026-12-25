@@ -496,10 +496,10 @@ funcao parser_construtor(nome: Token) -> Expressao: {
         var valor: Expressao = parser_expressao();
         campos = campos + [ValorCampo(nome = campo.valor, valor = valor, intervalo = parser_intervalo_desde(inicio))];
         se (nao parser_conferir(",")): {
-            parar
+            parar;
         };
         se (parser_eh(")")): {
-            parar
+            parar;
         };
     };
     parser_esperar(")");
@@ -526,7 +526,7 @@ funcao parser_lista_ou_leitura() -> Expressao: {
         enquanto (verdadeiro): {
             itens = itens + [parser_expressao()];
             se (nao parser_conferir(",")): {
-                parar
+                parar;
             };
         };
     };
@@ -739,7 +739,7 @@ funcao parser_estrutura(modificadores: Modificadores, inicio: Posicao) -> Estrut
             se (nao parser_eh(";")): {
                 parser_definir_erro("Esperada ',' entre campos ou ';' antes do fechamento da estrutura.");
             };
-            parar
+            parar;
         }
     };
     parser_esperar(";");
@@ -776,7 +776,7 @@ funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enume
                     parser_definir_erro("A forma 'sinonimo' exige virgula apos a ultima variante.");
                 };
             }
-            parar
+            parar;
         }
     };
     parser_esperar("}");
@@ -800,7 +800,7 @@ funcao parser_funcao(modificadores: Modificadores, inicio: Posicao) -> Funcao: {
             var tipo_parametro: Tipo = parser_tipo();
             parametros = parametros + [Parametro(nome = nome_parametro, tipo = tipo_parametro, intervalo = parser_intervalo_desde(inicio_parametro))];
             se (nao parser_conferir(",")): {
-                parar
+                parar;
             };
         };
     };
@@ -1089,6 +1089,7 @@ funcao parser_combinar() -> Instrucao: {
 
 funcao parser_parar() -> Instrucao: {
     var token: Token = parser_avancar();
+    parser_esperar(";");
     se (parser_profundidade_lacos == 0): {
         parser_definir_erro("'parar' so pode ser usado dentro de um laco.");
     };
