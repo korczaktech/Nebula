@@ -10,8 +10,8 @@ importar ast(Programa);
 
 funcao principal(): {
     var codigo: texto =
-        "estrutura CaixaTeste: { valor: i32, itens: lista_i32; }\n" +
-        "sinonimo EstadoTeste: { Pronto, Erro, }\n" +
+        "estrutura CaixaTeste: { valor: i32, itens: lista_i32; };\n" +
+        "sinonimo EstadoTeste: { Pronto, Erro, };\n" +
         "modulo MatematicaTeste: { publico funcao dobrar(numero: i32) -> i32: { retornar numero * 2; }; };\n" +
         "importar MatematicaTeste(dobrar);\n" +
         "funcao fatorial(n: i32) -> i32: { se (n <= 1): { retornar 1; }; retornar n * fatorial(n - 1); };\n" +
