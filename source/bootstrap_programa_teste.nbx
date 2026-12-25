@@ -36,7 +36,7 @@ funcao principal(): {
     senao: {
         exibir("BOOTSTRAP_TIPOS_E_LOOPS_FALHOU");
         bootstrap_ok = falso;
-    }
+    };
 
     [escrita]("/tmp/nebula_bootstrap_teste.txt", "Nebula");
     variavel conteudo: texto = [leitura]("/tmp/nebula_bootstrap_teste.txt");
@@ -46,12 +46,12 @@ funcao principal(): {
     senao: {
         exibir("BOOTSTRAP_IO_FALHOU");
         bootstrap_ok = falso;
-    }
+    };
 
     se (bootstrap_ok): {
         exibir("BOOTSTRAP_EXECUCAO_OK");
     };
     senao: {
         exibir("BOOTSTRAP_EXECUCAO_FALHOU");
-    }
+    };
 };
