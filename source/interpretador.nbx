@@ -282,7 +282,7 @@ funcao operar(a: ValorRuntime, operador: OperadorBinario, b: ValorRuntime) -> Va
     se (a.tipo == TipoValorRuntime.Booleano e b.tipo == TipoValorRuntime.Booleano): {
         se (operador == OperadorBinario.E): { retornar valor_booleano(a.booleano_valor e b.booleano_valor); };
         se (operador == OperadorBinario.Ou): { retornar valor_booleano(a.booleano_valor ou b.booleano_valor); };
-        se (operador == OperadorBinario.Igual): { retornar valor_booleano(a.booleano_valor_valor == b.booleano_valor); };
+        se (operador == OperadorBinario.Igual): { retornar valor_booleano(a.booleano_valor == b.booleano_valor); };
         se (operador == OperadorBinario.Diferente): { retornar valor_booleano(a.booleano_valor != b.booleano_valor); };
     };
     se (operador == OperadorBinario.Igual): { retornar valor_booleano(valores_iguais(a, b)); };
@@ -296,13 +296,40 @@ funcao valores_iguais(a: ValorRuntime, b: ValorRuntime) -> booleano: {
     combinar a.tipo: {
         caso TipoValorRuntime.Inteiro: { retornar comparar_i128(a.inteiro_texto, "==", b.inteiro_texto); };
         caso TipoValorRuntime.Decimal: { retornar a.decimal == b.decimal; };
-        caso TipoValorRuntime.Booleano: { retornar a.booleano_valor_valor == b.booleano_valor; };
+        caso TipoValorRuntime.Booleano: { retornar a.booleano_valor == b.booleano_valor; };
         caso TipoValorRuntime.Texto: { retornar a.texto_valor == b.texto_valor; };
         caso TipoValorRuntime.Enumeracao: { retornar a.inteiro_texto == b.inteiro_texto e a.texto_valor == b.texto_valor; };
         caso TipoValorRuntime.Nulo: { retornar verdadeiro; };
         caso TipoValorRuntime.Vazio: { retornar verdadeiro; };
-        caso TipoValorRuntime.Lista: { retornar falso; };
-        caso TipoValorRuntime.Estrutura: { retornar falso; };
+        caso TipoValorRuntime.Lista: {
+            se (tamanho_valores(a.itens) != tamanho_valores(b.itens)): { retornar falso; };
+            var indice_lista: u64 = 0;
+            para (item_lista em a.itens): {
+                se (nao valores_iguais(item_lista, argumento_em(b.itens, indice_lista))): {
+                    retornar falso;
+                };
+                indice_lista = indice_lista + 1;
+            };
+            retornar verdadeiro;
+        };
+        caso TipoValorRuntime.Estrutura: {
+            se (a.texto_valor != b.texto_valor ou tamanho_valores(a.itens) != tamanho_valores(b.itens)): {
+                retornar falso;
+            };
+            para (campo_a em a.itens): {
+                var encontrou_campo: booleano = falso;
+                para (campo_b em b.itens): {
+                    se (campo_a.texto_valor == campo_b.texto_valor e tamanho_valores(campo_a.itens) > 0 e tamanho_valores(campo_b.itens) > 0): {
+                        se (nao valores_iguais(campo_a.itens[0], campo_b.itens[0])): {
+                            retornar falso;
+                        };
+                        encontrou_campo = verdadeiro;
+                    };
+                };
+                se (nao encontrou_campo): { retornar falso; };
+            };
+            retornar verdadeiro;
+        };
     };
     retornar falso;
 };
@@ -321,7 +348,7 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
                 retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = expressao.literal.decimal, booleano_valor = falso, texto_valor = "", itens = []);
             };
             caso TipoLiteral.Texto: { retornar valor_texto(expressao.literal.texto_valor); };
-            caso TipoLiteral.Booleano: { retornar valor_booleano(expressao.literal.booleano_valor_valor); };
+            caso TipoLiteral.Booleano: { retornar valor_booleano(expressao.literal.booleano_valor); };
             caso TipoLiteral.Caractere: { retornar valor_texto(car_para_texto(expressao.literal.caractere_valor)); };
             caso TipoLiteral.Nulo: { retornar ValorRuntime(tipo = TipoValorRuntime.Nulo, inteiro_texto = "", decimal = 0.0, booleano_valor = falso, texto_valor = "", itens = []); };
         };
