@@ -1,7 +1,7 @@
 use std::fmt;
 
-pub mod visitante;
 pub mod validacao;
+pub mod visitante;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Posicao {
