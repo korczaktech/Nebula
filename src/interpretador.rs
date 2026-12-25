@@ -287,22 +287,31 @@ impl Interpretador {
                                 c.intervalo,
                             )?;
                         }
+                        Item::Declaracao(Declaracao::Importacao(importacao)) => {
+                            self.executar_declaracao(&Declaracao::Importacao(importacao.clone()))?;
+                        }
+                        Item::Declaracao(Declaracao::Modulo(modulo)) => {
+                            self.executar_declaracao(&Declaracao::Modulo(modulo.clone()))?;
+                        }
                         _ => {}
                     }
                 }
             }
             Declaracao::Importacao(i) => {
                 let qualificado = format!("{}.{}", i.biblioteca, i.recurso);
-                if !self.funcoes.contains_key(&qualificado) {
+                if self.funcoes.contains_key(&qualificado) {
+                    self.importacoes.insert(i.recurso.clone(), qualificado);
+                } else if let Some(valor) = self.buscar(&qualificado).cloned() {
+                    self.declarar(i.recurso.clone(), valor, false, i.intervalo)?;
+                } else {
                     return Err(self.erro(
                         format!(
-                            "Recurso importado '{}({})' nao possui implementacao local no V0.",
+                            "Recurso importado '{}({})' nao existe ou nao possui implementacao publica.",
                             i.biblioteca, i.recurso
                         ),
                         i.intervalo,
                     ));
                 }
-                self.importacoes.insert(i.recurso.clone(), qualificado);
             }
             _ => {}
         }
@@ -693,11 +702,22 @@ impl Interpretador {
             .get(nome)
             .map(String::as_str)
             .unwrap_or(nome);
-        let registrada = self
-            .funcoes
-            .get(nome_resolvido)
-            .cloned()
-            .ok_or_else(|| self.erro(format!("Funcao '{nome}' nao encontrada."), intervalo))?;
+        let registrada = self.funcoes.get(nome_resolvido).cloned().or_else(|| {
+            let sufixo = format!(".{nome_resolvido}");
+            let mut correspondencias = self
+                .funcoes
+                .iter()
+                .filter(|(nome_registrado, _)| nome_registrado.ends_with(&sufixo));
+            let primeira = correspondencias.next().map(|(_, funcao)| funcao.clone());
+            if correspondencias.next().is_some() {
+                None
+            } else {
+                primeira
+            }
+        }).ok_or_else(|| self.erro(
+            format!("Funcao '{nome}' nao encontrada ou ambigua entre modulos."),
+            intervalo,
+        ))?;
         if argumentos.len() != registrada.funcao.parametros.len() {
             return Err(self.erro(
                 format!(
