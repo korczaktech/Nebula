@@ -504,6 +504,16 @@ impl Lexer {
             .avancar()
             .ok_or_else(|| self.erro("Operador inesperado"))?;
 
+        if (primeiro == '<' && self.atual() == Some('<'))
+            || (primeiro == '>' && self.atual() == Some('>'))
+        {
+            return Err(self.erro_em(
+                "Deslocamento de bits nao pertence aos operadores da Fase 1",
+                linha,
+                coluna,
+            ));
+        }
+
         let valor = if primeiro == '-' && self.atual() == Some('>') {
             self.avancar();
             "->".to_string()
