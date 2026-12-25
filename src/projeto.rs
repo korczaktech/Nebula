@@ -148,10 +148,15 @@ impl Carregador {
 }
 
 fn imports_diretos(itens: &[Item]) -> Vec<Importacao> {
+    let mut nomes = HashSet::new();
     itens
         .iter()
         .filter_map(|item| match item {
-            Item::Declaracao(Declaracao::Importacao(importacao)) => Some(importacao.clone()),
+            Item::Declaracao(Declaracao::Importacao(importacao))
+                if nomes.insert(importacao.biblioteca.clone()) =>
+            {
+                Some(importacao.clone())
+            }
             _ => None,
         })
         .collect()
@@ -275,5 +280,43 @@ mod testes {
         dir.escrever("main.nbx", "importar token(gerar);");
         dir.escrever("token/main.nbx", "publico funcao gerar(): vazio { exibir(\"ok\"); }");
         assert_eq!(Projeto::carregar(dir.0.join("main.nbx")).unwrap().arquivos.len(), 1);
+    }
+
+    #[test]
+    fn executa_funcao_importada_e_chamada_privada_do_mesmo_modulo() {
+        let dir = DiretorioTemporario::novo();
+        dir.escrever(
+            "main.nbx",
+            "importar token(gerar); funcao principal(): vazio { gerar(); }",
+        );
+        dir.escrever(
+            "token.nbx",
+            "publico funcao gerar(): vazio { auxiliar(); } funcao auxiliar(): vazio { exibir(\"ok\"); }",
+        );
+        let projeto = Projeto::carregar(dir.0.join("main.nbx")).unwrap();
+        let resultado = crate::interpretador::Interpretador::executar(&projeto.programa, Vec::new())
+            .unwrap();
+        assert_eq!(resultado.saida, "ok\\n");
+    }
+
+    #[test]
+    fn importacoes_repetidas_nao_duplicam_o_modulo_carregado() {
+        let dir = DiretorioTemporario::novo();
+        dir.escrever(
+            "main.nbx",
+            "importar token(gerar); importar token(outro);",
+        );
+        dir.escrever(
+            "token.nbx",
+            "publico funcao gerar(): vazio {} publico funcao outro(): vazio {}",
+        );
+        let projeto = Projeto::carregar(dir.0.join("main.nbx")).unwrap();
+        assert_eq!(
+            projeto.programa.itens.iter().filter(|item| matches!(
+                item,
+                Item::Declaracao(Declaracao::Modulo(modulo)) if modulo.nome == "token"
+            )).count(),
+            1
+        );
     }
 }
