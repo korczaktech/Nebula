@@ -40,7 +40,6 @@ enum Simbolo {
     Estrutura { campos: HashMap<String, Tipo> },
     Enumeracao { variantes: HashSet<String> },
     Modulo,
-    Variante { tipo: Tipo },
 }
 
 #[derive(Default)]
@@ -67,11 +66,11 @@ impl Analisador {
     }
 
     fn declarar(&mut self, nome: &str, simbolo: Simbolo, intervalo: Intervalo) {
-        let escopo = self.escopos.last_mut().expect("escopo global existente");
-        if escopo.contains_key(nome) {
+        let duplicado = self.escopos.last().is_some_and(|escopo| escopo.contains_key(nome));
+        if duplicado {
             self.erro("SEM001", format!("'{nome}' ja foi declarado neste escopo."), intervalo);
         } else {
-            escopo.insert(nome.to_string(), simbolo);
+            self.escopos.last_mut().expect("escopo global existente").insert(nome.to_string(), simbolo);
         }
     }
 
@@ -458,7 +457,6 @@ impl Analisador {
             }),
             ExpressaoTipo::Identificador(nome) => match self.buscar(nome).cloned() {
                 Some(Simbolo::Variavel { tipo, .. }) => Some(tipo),
-                Some(Simbolo::Variante { tipo }) => Some(tipo),
                 Some(Simbolo::Funcao { .. }) => { self.erro("SEM070", format!("Funcao '{nome}' precisa ser chamada."), expressao.intervalo); None }
                 Some(_) => { self.erro("SEM071", format!("'{nome}' nao representa um valor."), expressao.intervalo); None }
                 None => { self.erro("SEM013", format!("Identificador '{nome}' nao declarado."), expressao.intervalo); None }
