@@ -296,7 +296,7 @@ publico estrutura Para: {
 publico estrutura Combinar: {
     valor: Expressao,
     casos: lista_Caso,
-    padrao: Bloco,
+    bloco_padrao: Bloco,
     tem_padrao: booleano,
     intervalo: Intervalo;
 }
