@@ -906,7 +906,9 @@ impl Analisador {
                         }) => {
                             self.erro(
                                 "SEM020",
-                                format!("Nao e permitido alterar a constante '{nome_modulo}.{membro}'."),
+                                format!(
+                                    "Nao e permitido alterar a constante '{nome_modulo}.{membro}'."
+                                ),
                                 alvo.intervalo,
                             );
                             None
@@ -982,7 +984,8 @@ impl Analisador {
                     && matches!(
                         exportacoes.get(membro),
                         Some(Simbolo::Variavel {
-                            constante: true, ..
+                            constante: true,
+                            ..
                         })
                     )
                 {
