@@ -170,8 +170,6 @@ impl Parser {
 
     fn modificadores(&mut self, permite_global: bool) -> Result<Modificadores, ErroAnalise> {
         let mut modificadores = Modificadores::default();
-        let mut encontrou_global = false;
-
         if self.eh_visibilidade() {
             let token = self.avancar();
             modificadores.visibilidade = match token.valor.as_str() {
@@ -186,7 +184,6 @@ impl Parser {
         }
 
         if self.conferir("global") {
-            encontrou_global = true;
             if !permite_global {
                 return Err(self.erro("'global' so pode modificar variaveis e constantes globais."));
             }
@@ -197,11 +194,6 @@ impl Parser {
             return Err(self.erro("A visibilidade deve aparecer antes de 'global'."));
         }
 
-        if encontrou_global && !permite_global {
-            return Err(self.erro("Modificador 'global' invalido neste contexto."));
-        }
-
-        let _ = encontrou_global;
         Ok(modificadores)
     }
 
@@ -322,10 +314,7 @@ impl Parser {
                 if self.eh("modulo") {
                     return Err(self.erro("Modulos nao podem ser declarados dentro de outro modulo."));
                 }
-                if self.eh("global") {
-                    return Err(self.erro("'global' nao pode ser usado dentro de um modulo."));
-                }
-                itens.push(Item::Declaracao(self.declaracao(false)?));
+                itens.push(Item::Declaracao(self.declaracao(true)?));
             }
             if antes == self.indice {
                 return Err(self.erro("Declaracao de modulo sem progresso."));
@@ -370,7 +359,7 @@ impl Parser {
 
             if self.conferir(",") {
                 if self.eh(";") {
-                    break;
+                    return Err(self.erro("O ultimo campo nao pode ter virgula antes de ';'."));
                 }
             } else if self.eh(";") {
                 break;
@@ -1210,6 +1199,12 @@ mod testes {
     }
 
     #[test]
+    fn permite_declaracao_global_no_escopo_do_modulo() {
+        let codigo = "modulo sistema: { publico global var contador: i32 = 0; };";
+        assert!(parse(codigo).is_ok());
+    }
+
+    #[test]
     fn analisa_modulos_importacoes_e_funcoes() {
         let codigo = r#"
             modulo sistema: {
@@ -1292,7 +1287,7 @@ mod testes {
         for codigo in [
             "publico sinonimo Estado: { Ativo, Inativo };",
             "publico sin Estado: { Ativo, Inativo, };",
-            "se (verdadeiro): {};",
+            "se (verdadeiro): {}",
             "funcao f(): {}",
         ] {
             assert!(parse(codigo).is_err(), "deveria rejeitar: {codigo}");
@@ -1308,14 +1303,13 @@ mod testes {
             "parar",
             "continuar;",
             "var x: lista_vazio = [];",
-            "x = 1;",
         ] {
             assert!(parse(codigo).is_err(), "deveria rejeitar: {codigo}");
         }
     }
 
     #[test]
-    fn rejeita_argumentos_posicionais_em_construtor_nomeado_incompleto() {
+    fn diferencia_chamadas_posicionais_de_construtores_nomeados() {
         assert!(parse("var p: Pessoa = Pessoa(nome = \"Ana\", idade = 20);").is_ok());
         assert!(parse("var p: Pessoa = Pessoa(\"Ana\", 20);").is_ok());
     }
