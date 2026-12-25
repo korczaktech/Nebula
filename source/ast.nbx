@@ -2,27 +2,27 @@ publico estrutura Posicao: {
     linha: u64,
     coluna: u64,
     deslocamento: u64;
-}
+};
 
 publico estrutura Intervalo: {
     inicio: Posicao,
     fim: Posicao;
-}
+};
 
 publico sinonimo TipoItem: {
     Declaracao,
     Instrucao,
-}
+};
 
 publico sinonimo TipoVisibilidade: {
     Publica,
     Privada,
-}
+};
 
 publico sinonimo TipoArmazenamento: {
     Padrao,
     Global,
-}
+};
 
 publico sinonimo TipoDeclaracao: {
     Importacao,
@@ -32,19 +32,19 @@ publico sinonimo TipoDeclaracao: {
     Estrutura,
     Enumeracao,
     Funcao,
-}
+};
 
 publico sinonimo TipoLarguraInteiro: {
     Bits8,
     Bits16,
     Bits32,
     Bits64,
-}
+};
 
 publico sinonimo TipoLarguraDecimal: {
     Bits32,
     Bits64,
-}
+};
 
 publico sinonimo ClasseTipo: {
     Inteiro,
@@ -56,7 +56,7 @@ publico sinonimo ClasseTipo: {
     Nulo,
     Lista,
     Nomeado,
-}
+};
 
 publico sinonimo TipoInstrucao: {
     Declaracao,
@@ -72,7 +72,7 @@ publico sinonimo TipoInstrucao: {
     Continuar,
     Bloco,
     Expressao,
-}
+};
 
 publico sinonimo TipoExpressao: {
     Literal,
@@ -87,7 +87,7 @@ publico sinonimo TipoExpressao: {
     LeituraArquivo,
     ArgumentosCli,
     Agrupada,
-}
+};
 
 publico sinonimo TipoLiteral: {
     Inteiro,
@@ -96,13 +96,13 @@ publico sinonimo TipoLiteral: {
     Caractere,
     Booleano,
     Nulo,
-}
+};
 
 publico sinonimo OperadorUnario: {
     Nao,
     Negativo,
     Positivo,
-}
+};
 
 publico sinonimo OperadorBinario: {
     Soma,
@@ -118,24 +118,24 @@ publico sinonimo OperadorBinario: {
     MaiorOuIgual,
     E,
     Ou,
-}
+};
 
 publico estrutura Modificadores: {
     visibilidade: TipoVisibilidade,
     armazenamento: TipoArmazenamento;
-}
+};
 
 publico estrutura Programa: {
     itens: lista_Item,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Item: {
     tipo: TipoItem,
     declaracao: Declaracao,
     instrucao: Instrucao,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Declaracao: {
     tipo: TipoDeclaracao,
@@ -147,20 +147,20 @@ publico estrutura Declaracao: {
     enumeracao: Enumeracao,
     declaracao_funcao: Funcao,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Importacao: {
     biblioteca: texto,
     recurso: texto,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Modulo: {
     nome: texto,
     modificadores: Modificadores,
     itens: lista_Item,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Variavel: {
     nome: texto,
@@ -168,7 +168,7 @@ publico estrutura Variavel: {
     inicializador: Expressao,
     modificadores: Modificadores,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Constante: {
     nome: texto,
@@ -176,32 +176,32 @@ publico estrutura Constante: {
     valor: Expressao,
     modificadores: Modificadores,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Estrutura: {
     nome: texto,
     campos: lista_Campo,
     modificadores: Modificadores,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Campo: {
     nome: texto,
     tipo: Tipo,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Enumeracao: {
     nome: texto,
     variantes: lista_VarianteEnumeracao,
     modificadores: Modificadores,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura VarianteEnumeracao: {
     nome: texto,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Funcao: {
     nome: texto,
@@ -211,13 +211,13 @@ publico estrutura Funcao: {
     corpo: Bloco,
     modificadores: Modificadores,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Parametro: {
     nome: texto,
     tipo: Tipo,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Tipo: {
     classe: ClasseTipo,
@@ -225,12 +225,12 @@ publico estrutura Tipo: {
     largura: u64,
     nome: texto,
     elementos: lista_Tipo;
-}
+};
 
 publico estrutura Bloco: {
     instrucoes: lista_Instrucao,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Instrucao: {
     tipo: TipoInstrucao,
@@ -246,31 +246,31 @@ publico estrutura Instrucao: {
     intervalo: Intervalo,
     expressao: Expressao,
     bloco: Bloco;
-}
+};
 
 publico estrutura Atribuicao: {
     nome: texto,
     alvo: Expressao,
     valor: Expressao,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Retorno: {
     valor: Expressao,
     tem_valor: booleano,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Exibicao: {
     valor: Expressao,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura EscritaArquivo: {
     caminho: Expressao,
     conteudo: Expressao,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Condicional: {
     condicao: Expressao,
@@ -278,20 +278,20 @@ publico estrutura Condicional: {
     alternativa: Bloco,
     tem_alternativa: booleano,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Enquanto: {
     condicao: Expressao,
     corpo: Bloco,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Para: {
     nome_variavel: texto,
     iteravel: Expressao,
     corpo: Bloco,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Combinar: {
     valor: Expressao,
@@ -299,13 +299,13 @@ publico estrutura Combinar: {
     bloco_padrao: Bloco,
     tem_padrao: booleano,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Caso: {
     valor: Expressao,
     corpo: Bloco,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Expressao: {
     tipo: TipoExpressao,
@@ -316,13 +316,13 @@ publico estrutura Expressao: {
     filhos: lista_Expressao,
     campos: lista_ValorCampo,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura ValorCampo: {
     nome: texto,
     valor: Expressao,
     intervalo: Intervalo;
-}
+};
 
 publico estrutura Literal: {
     tipo: TipoLiteral,
@@ -331,7 +331,7 @@ publico estrutura Literal: {
     texto_valor: texto,
     caractere_valor: car,
     booleano_valor: booleano;
-}
+};
 
 publico funcao posicao_nova(linha: u64, coluna: u64, deslocamento: u64) -> Posicao: {
     retornar Posicao(linha = linha, coluna = coluna, deslocamento = deslocamento);
