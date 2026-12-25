@@ -377,7 +377,7 @@ mod testes {
         );
         dir.escrever(
             "tipos.nbx",
-            "publico estrutura Pessoa: { nome: texto, idade: i32; } publico sin Estado: { Ativo, Inativo };",
+            "publico estrutura Pessoa: { nome: texto, idade: i32; }; publico sin Estado: { Ativo, Inativo };",
         );
         let projeto = Projeto::carregar(dir.0.join("main.nbx")).unwrap();
         let resultado =
