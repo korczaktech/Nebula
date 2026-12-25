@@ -310,7 +310,7 @@ funcao semantica_validar_tipo(tipo: Tipo, intervalo: Intervalo, permite_vazio: b
         }
         senao: {
             semantica_validar_tipo(tipo.elementos[0], intervalo, falso);
-        };
+        }
     };
     se (tipo.classe == ClasseTipo.Nomeado): {
         var busca: ResultadoBusca = semantica_buscar(tipo.nome);
