@@ -338,6 +338,23 @@ mod testes {
     }
 
     #[test]
+    fn inicializa_e_acessa_variaveis_privadas_do_modulo() {
+        let dir = DiretorioTemporario::novo();
+        dir.escrever(
+            "main.nbx",
+            "importar dados(obter); funcao principal() -> vazio: { exibir(obter()); };",
+        );
+        dir.escrever(
+            "dados.nbx",
+            "variavel base: i32 = 4; variavel dobro: i32 = base * 2; publico funcao obter() -> i32: { retornar dobro; };",
+        );
+        let projeto = Projeto::carregar(dir.0.join("main.nbx")).unwrap();
+        let resultado =
+            crate::interpretador::Interpretador::executar(&projeto.programa, Vec::new()).unwrap();
+        assert_eq!(resultado.saida, "8\n");
+    }
+
+    #[test]
     fn modulos_isolam_funcoes_privadas_com_nomes_iguais() {
         let dir = DiretorioTemporario::novo();
         dir.escrever(
