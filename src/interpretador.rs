@@ -223,11 +223,10 @@ impl Interpretador {
     fn executar_instrucao(&mut self, instrucao: &Instrucao) -> Result<Fluxo, ErroExecucao> {
         self.passo(instrucao.intervalo())?;
         match instrucao {
-            Instrucao::Declaracao(d) => self.executar_declaracao(d),
+            Instrucao::Declaracao(d) => { self.executar_declaracao(d)?; }
             Instrucao::Atribuicao(a) => {
                 let valor = self.avaliar(&a.valor)?;
                 self.atribuir(&a.alvo, valor, a.intervalo)?;
-                Ok(Fluxo::Normal)
             }
             Instrucao::Retorno(r) => {
                 self.retorno = if let Some(v) = &r.valor { self.avaliar(v)? } else { Valor::Vazio };
