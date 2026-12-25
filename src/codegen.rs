@@ -987,7 +987,17 @@ pub mod otimizacao {
 
     fn otimizar_expressao(expressao: &mut ExpressaoIr) {
         match &mut expressao.valor {
-            ExpressaoIrTipo::Unaria { operando, .. } | ExpressaoIrTipo::LerArquivo(operando) => otimizar_expressao(operando),
+            ExpressaoIrTipo::Unaria { operador, operando } => {
+                otimizar_expressao(operando);
+                let constante = match &operando.valor {
+                    ExpressaoIrTipo::Constante(valor) => calcular_unaria(valor, operador),
+                    _ => None,
+                };
+                if let Some(valor) = constante {
+                    expressao.valor = ExpressaoIrTipo::Constante(valor);
+                }
+            }
+            ExpressaoIrTipo::LerArquivo(operando) => otimizar_expressao(operando),
             ExpressaoIrTipo::Binaria { esquerda, direita, operador } => {
                 otimizar_expressao(esquerda);
                 otimizar_expressao(direita);
@@ -1010,6 +1020,16 @@ pub mod otimizacao {
         }
     }
 
+    fn calcular_unaria(valor: &ConstanteIr, operador: &str) -> Option<ConstanteIr> {
+        match (operador, valor) {
+            ("Nao", ConstanteIr::Booleano(valor)) => Some(ConstanteIr::Booleano(!*valor)),
+            ("Negativo", ConstanteIr::Inteiro(valor)) => valor.checked_neg().map(ConstanteIr::Inteiro),
+            ("Negativo", ConstanteIr::Decimal(valor)) => Some(ConstanteIr::Decimal(-*valor)),
+            ("Positivo", valor) => Some(valor.clone()),
+            _ => None,
+        }
+    }
+
     fn calcular_constante(a: &ConstanteIr, operador: &str, b: &ConstanteIr) -> Option<ConstanteIr> {
         match (a, operador, b) {
             (ConstanteIr::Inteiro(x), "Soma", ConstanteIr::Inteiro(y)) => x.checked_add(*y).map(ConstanteIr::Inteiro),
@@ -1017,6 +1037,21 @@ pub mod otimizacao {
             (ConstanteIr::Inteiro(x), "Multiplicacao", ConstanteIr::Inteiro(y)) => x.checked_mul(*y).map(ConstanteIr::Inteiro),
             (ConstanteIr::Inteiro(x), "Divisao", ConstanteIr::Inteiro(y)) if *y != 0 => x.checked_div(*y).map(ConstanteIr::Inteiro),
             (ConstanteIr::Inteiro(x), "Modulo", ConstanteIr::Inteiro(y)) if *y != 0 => x.checked_rem(*y).map(ConstanteIr::Inteiro),
+            (ConstanteIr::Decimal(x), "Soma", ConstanteIr::Decimal(y)) => Some(ConstanteIr::Decimal(*x + *y)),
+            (ConstanteIr::Decimal(x), "Subtracao", ConstanteIr::Decimal(y)) => Some(ConstanteIr::Decimal(*x - *y)),
+            (ConstanteIr::Decimal(x), "Multiplicacao", ConstanteIr::Decimal(y)) => Some(ConstanteIr::Decimal(*x * *y)),
+            (ConstanteIr::Decimal(x), "Divisao", ConstanteIr::Decimal(y)) if *y != 0.0 => Some(ConstanteIr::Decimal(*x / *y)),
+            (ConstanteIr::Decimal(x), "Modulo", ConstanteIr::Decimal(y)) if *y != 0.0 => Some(ConstanteIr::Decimal(*x % *y)),
+            (ConstanteIr::Decimal(x), "Igual", ConstanteIr::Decimal(y)) => Some(ConstanteIr::Booleano(x == y)),
+            (ConstanteIr::Decimal(x), "Diferente", ConstanteIr::Decimal(y)) => Some(ConstanteIr::Booleano(x != y)),
+            (ConstanteIr::Decimal(x), "Menor", ConstanteIr::Decimal(y)) => Some(ConstanteIr::Booleano(x < y)),
+            (ConstanteIr::Decimal(x), "Maior", ConstanteIr::Decimal(y)) => Some(ConstanteIr::Booleano(x > y)),
+            (ConstanteIr::Decimal(x), "MenorOuIgual", ConstanteIr::Decimal(y)) => Some(ConstanteIr::Booleano(x <= y)),
+            (ConstanteIr::Decimal(x), "MaiorOuIgual", ConstanteIr::Decimal(y)) => Some(ConstanteIr::Booleano(x >= y)),
+            (ConstanteIr::Texto(x), "Igual", ConstanteIr::Texto(y)) => Some(ConstanteIr::Booleano(x == y)),
+            (ConstanteIr::Texto(x), "Diferente", ConstanteIr::Texto(y)) => Some(ConstanteIr::Booleano(x != y)),
+            (ConstanteIr::Caractere(x), "Igual", ConstanteIr::Caractere(y)) => Some(ConstanteIr::Booleano(x == y)),
+            (ConstanteIr::Caractere(x), "Diferente", ConstanteIr::Caractere(y)) => Some(ConstanteIr::Booleano(x != y)),
             (ConstanteIr::Booleano(x), "E", ConstanteIr::Booleano(y)) => Some(ConstanteIr::Booleano(*x && *y)),
             (ConstanteIr::Booleano(x), "Ou", ConstanteIr::Booleano(y)) => Some(ConstanteIr::Booleano(*x || *y)),
             (ConstanteIr::Inteiro(x), "Igual", ConstanteIr::Inteiro(y)) => Some(ConstanteIr::Booleano(x == y)),
@@ -1089,6 +1124,21 @@ mod testes {
         };
         assert_eq!(valor.valor, ExpressaoIrTipo::Constante(ConstanteIr::Inteiro(14)));
         assert_eq!(programa.funcoes[0].corpo.instrucoes.len(), 2);
+    }
+
+    #[test]
+    fn otimiza_decimais_e_operadores_unarios() {
+        let mut programa = compilar(
+            "funcao calcular() -> d64: { retornar -(1.5 + 2.5); };",
+        );
+        otimizar(&mut programa);
+        let InstrucaoIr::Retorno(Some(expressao)) = &programa.funcoes[0].corpo.instrucoes[0] else {
+            panic!("retorno esperado");
+        };
+        assert_eq!(
+            expressao.valor,
+            ExpressaoIrTipo::Constante(ConstanteIr::Decimal(-4.0))
+        );
     }
 
     #[test]
