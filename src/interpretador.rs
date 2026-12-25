@@ -775,6 +775,7 @@ impl Interpretador {
                 | "converter_i128"
                 | "operar_i128"
                 | "comparar_i128"
+                | "texto_de_d64"
                 | "converter_d64"
         ) {
             return match nome {
@@ -923,6 +924,10 @@ impl Interpretador {
                         })
                     }
                     _ => Err(self.erro("converter_i128 espera um texto.", intervalo)),
+                },
+                "texto_de_d64" => match argumentos.as_slice() {
+                    [Valor::Decimal(valor)] => Ok(Valor::Texto(valor.to_string())),
+                    _ => Err(self.erro("texto_de_d64 espera um decimal.", intervalo)),
                 },
                 "converter_d64" => match argumentos.as_slice() {
                     [Valor::Texto(valor)] => {
