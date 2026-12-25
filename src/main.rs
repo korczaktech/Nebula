@@ -59,6 +59,9 @@ fn executar() -> Result<(), String> {
             println!("Nebula Compiler 0.1.0");
             Ok(())
         }
-        _ => Err("Uso: nebula tokens <arquivo.nbx> | nebula parse <arquivo.nbx> | nebula --version".to_string()),
+        _ => Err(
+            "Uso: nebula tokens <arquivo.nbx> | nebula parse <arquivo.nbx> | nebula --version"
+                .to_string(),
+        ),
     }
 }
