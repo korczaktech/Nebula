@@ -332,28 +332,30 @@ mod testes {
             "publico funcao gerar(): vazio { auxiliar(); } funcao auxiliar(): vazio { exibir(\"ok\"); }",
         );
         let projeto = Projeto::carregar(dir.0.join("main.nbx")).unwrap();
-        let resultado = crate::interpretador::Interpretador::executar(&projeto.programa, Vec::new())
-            .unwrap();
+        let resultado =
+            crate::interpretador::Interpretador::executar(&projeto.programa, Vec::new()).unwrap();
         assert_eq!(resultado.saida, "ok\\n");
     }
 
     #[test]
     fn importacoes_repetidas_nao_duplicam_o_modulo_carregado() {
         let dir = DiretorioTemporario::novo();
-        dir.escrever(
-            "main.nbx",
-            "importar token(gerar); importar token(outro);",
-        );
+        dir.escrever("main.nbx", "importar token(gerar); importar token(outro);");
         dir.escrever(
             "token.nbx",
             "publico funcao gerar(): vazio {} publico funcao outro(): vazio {}",
         );
         let projeto = Projeto::carregar(dir.0.join("main.nbx")).unwrap();
         assert_eq!(
-            projeto.programa.itens.iter().filter(|item| matches!(
-                item,
-                Item::Declaracao(Declaracao::Modulo(modulo)) if modulo.nome == "token"
-            )).count(),
+            projeto
+                .programa
+                .itens
+                .iter()
+                .filter(|item| matches!(
+                    item,
+                    Item::Declaracao(Declaracao::Modulo(modulo)) if modulo.nome == "token"
+                ))
+                .count(),
             1
         );
     }
