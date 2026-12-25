@@ -21,9 +21,9 @@ funcao principal() -> ResultadoExecucao: {
         retornar resultado_execucao_erro(resultado.mensagem);
     };
 
-    var escrita: ResultadoExecucao = escrever_arquivo("/tmp/nebula_backend_nbx.c", resultado.codigo);
-    se (nao escrita.ok): {
-        retornar escrita;
+    var resultado_escrita: ResultadoExecucao = escrever_arquivo("/tmp/nebula_backend_nbx.c", resultado.codigo);
+    se (nao resultado_escrita.ok): {
+        retornar resultado_escrita;
     };
 
     exibir("CODEGEN_BACKEND_NEBULA_OK");
