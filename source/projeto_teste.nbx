@@ -1,0 +1,15 @@
+importar projeto(projeto_carregar);
+importar projeto(Projeto);
+importar sistema(tamanho_lista);
+
+funcao principal(): {
+    var carregado: Projeto = projeto_carregar("source/parser_teste.nbx");
+
+    se (carregado.ok e tamanho_lista(carregado.arquivos) > 0): {
+        exibir("PROJETO_MODULOS_OK");
+    }
+    senao: {
+        exibir("PROJETO_MODULOS_FALHOU");
+        exibir(carregado.erro);
+    }
+};
