@@ -141,11 +141,17 @@ funcao executar() -> ResultadoExecucao: {
         };
 
         caso "--version": {
+            se (total_args > 1): {
+                retornar ResultadoExecucao(ok = falso, mensagem = "O comando --version nao recebe argumentos.");
+            };
             exibir("Nebula Compiler 0.1.0");
             retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
         };
 
         caso "-V": {
+            se (total_args > 1): {
+                retornar ResultadoExecucao(ok = falso, mensagem = "O comando -V nao recebe argumentos.");
+            };
             exibir("Nebula Compiler 0.1.0");
             retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
         };
