@@ -171,6 +171,22 @@ funcao parser_esperar_identificador() -> Token: {
     retornar parser_atual();
 };
 
+
+funcao parser_identificador_esperado() -> texto: {
+    var token: Token = parser_esperar_identificador();
+    retornar token.valor;
+};
+
+funcao parser_inicio_esperado(valor: texto) -> Posicao: {
+    var token: Token = parser_esperar(valor);
+    retornar token.intervalo.inicio;
+};
+
+funcao parser_inicio_avancado() -> Posicao: {
+    var token: Token = parser_avancar();
+    retornar token.intervalo.inicio;
+};
+
 funcao parser_intervalo_desde(inicio: Posicao) -> Intervalo: {
     var anterior: Token = parser_anterior();
     retornar intervalo_novo(inicio, anterior.intervalo.fim);
@@ -385,7 +401,7 @@ funcao parser_unaria() -> Expressao: {
         }
     }
     se (possui_operador): {
-        var inicio: Posicao = parser_avancar().intervalo.inicio;
+        var inicio: Posicao = parser_inicio_avancado();
         var operando: Expressao = parser_unaria();
         var expressao: Expressao = expressao_nova(TipoExpressao.Unaria, intervalo_novo(inicio, operando.intervalo.fim));
         expressao.operador_unario = operador;
@@ -620,7 +636,7 @@ publico funcao parser_analisar(codigo: texto) -> Programa: {
 
 funcao parser_declaracao_variavel(modificadores: Modificadores, inicio: Posicao) -> Variavel: {
     parser_avancar();
-    var nome: texto = parser_esperar_identificador().valor;
+    var nome: texto = parser_identificador_esperado();
     parser_esperar(":");
     var tipo: Tipo = parser_tipo();
     parser_esperar("=");
@@ -631,7 +647,7 @@ funcao parser_declaracao_variavel(modificadores: Modificadores, inicio: Posicao)
 
 funcao parser_declaracao_constante(modificadores: Modificadores, inicio: Posicao) -> Constante: {
     parser_avancar();
-    var nome: texto = parser_esperar_identificador().valor;
+    var nome: texto = parser_identificador_esperado();
     parser_esperar(":");
     var tipo: Tipo = parser_tipo();
     parser_esperar("=");
@@ -641,10 +657,10 @@ funcao parser_declaracao_constante(modificadores: Modificadores, inicio: Posicao
 };
 
 funcao parser_importacao() -> Declaracao: {
-    var inicio: Posicao = parser_esperar("importar").intervalo.inicio;
-    var biblioteca: texto = parser_esperar_identificador().valor;
+    var inicio: Posicao = parser_inicio_esperado("importar");
+    var biblioteca: texto = parser_identificador_esperado();
     parser_esperar("(");
-    var recurso: texto = parser_esperar_identificador().valor;
+    var recurso: texto = parser_identificador_esperado();
     parser_esperar(")");
     parser_esperar(";");
     var declaracao: Declaracao = declaracao_vazia(parser_intervalo_desde(inicio));
@@ -656,7 +672,7 @@ funcao parser_importacao() -> Declaracao: {
 
 funcao parser_modulo(modificadores: Modificadores, inicio: Posicao) -> Modulo: {
     parser_esperar("modulo");
-    var nome: texto = parser_esperar_identificador().valor;
+    var nome: texto = parser_identificador_esperado();
     parser_esperar(":");
     parser_esperar("{");
     var itens: lista_Item = [];
@@ -684,7 +700,7 @@ funcao parser_modulo(modificadores: Modificadores, inicio: Posicao) -> Modulo: {
 
 funcao parser_estrutura(modificadores: Modificadores, inicio: Posicao) -> Estrutura: {
     parser_esperar("estrutura");
-    var nome: texto = parser_esperar_identificador().valor;
+    var nome: texto = parser_identificador_esperado();
     parser_esperar(":");
     parser_esperar("{");
     var campos: lista_Campo = [];
@@ -694,7 +710,7 @@ funcao parser_estrutura(modificadores: Modificadores, inicio: Posicao) -> Estrut
     enquanto (nao parser_eh("}") e nao parser_fim() e nao parser_falhou): {
         var token_inicio_campo: Token = parser_atual();
         var inicio_campo: Posicao = token_inicio_campo.intervalo.inicio;
-        var nome_campo: texto = parser_esperar_identificador().valor;
+        var nome_campo: texto = parser_identificador_esperado();
         parser_esperar(":");
         var tipo: Tipo = parser_tipo();
         campos = campos + [Campo(nome = nome_campo, tipo = tipo, intervalo = parser_intervalo_desde(inicio_campo))];
@@ -720,7 +736,7 @@ funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enume
     se (nao eh_sinonimo): {
         parser_esperar("sin");
     };
-    var nome: texto = parser_esperar_identificador().valor;
+    var nome: texto = parser_identificador_esperado();
     parser_esperar(":");
     parser_esperar("{");
     var variantes: lista_VarianteEnumeracao = [];
@@ -756,14 +772,14 @@ funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enume
 
 funcao parser_funcao(modificadores: Modificadores, inicio: Posicao) -> Funcao: {
     parser_esperar("funcao");
-    var nome: texto = parser_esperar_identificador().valor;
+    var nome: texto = parser_identificador_esperado();
     parser_esperar("(");
     var parametros: lista_Parametro = [];
     se (nao parser_eh(")")): {
         enquanto (verdadeiro): {
             var token_inicio_parametro: Token = parser_atual();
             var inicio_parametro: Posicao = token_inicio_parametro.intervalo.inicio;
-            var nome_parametro: texto = parser_esperar_identificador().valor;
+            var nome_parametro: texto = parser_identificador_esperado();
             parser_esperar(":");
             var tipo_parametro: Tipo = parser_tipo();
             parametros = parametros + [Parametro(nome = nome_parametro, tipo = tipo_parametro, intervalo = parser_intervalo_desde(inicio_parametro))];
@@ -904,7 +920,7 @@ funcao parser_instrucao() -> Instrucao: {
 };
 
 funcao parser_retorno() -> Instrucao: {
-    var inicio: Posicao = parser_avancar().intervalo.inicio;
+    var inicio: Posicao = parser_inicio_avancado();
     var tem_valor: booleano = nao parser_eh(";");
     var valor: Expressao = expressao_nova(TipoExpressao.Literal, intervalo_vazio(inicio));
     se (tem_valor): {
@@ -919,7 +935,7 @@ funcao parser_retorno() -> Instrucao: {
 };
 
 funcao parser_exibicao() -> Instrucao: {
-    var inicio: Posicao = parser_avancar().intervalo.inicio;
+    var inicio: Posicao = parser_inicio_avancado();
     var valor: Expressao = parser_expressao();
     parser_esperar(";");
     var instrucao: Instrucao = instrucao_vazia(parser_intervalo_desde(inicio));
@@ -930,7 +946,7 @@ funcao parser_exibicao() -> Instrucao: {
 };
 
 funcao parser_escrita_arquivo() -> Instrucao: {
-    var inicio: Posicao = parser_esperar("[").intervalo.inicio;
+    var inicio: Posicao = parser_inicio_esperado("[");
     parser_esperar("escrita");
     parser_esperar("]");
     parser_esperar("(");
@@ -947,7 +963,7 @@ funcao parser_escrita_arquivo() -> Instrucao: {
 };
 
 funcao parser_condicional() -> Instrucao: {
-    var inicio: Posicao = parser_esperar("se").intervalo.inicio;
+    var inicio: Posicao = parser_inicio_esperado("se");
     parser_esperar("(");
     var condicao: Expressao = parser_expressao();
     parser_esperar(")");
@@ -971,7 +987,7 @@ funcao parser_condicional() -> Instrucao: {
 };
 
 funcao parser_enquanto() -> Instrucao: {
-    var inicio: Posicao = parser_esperar("enquanto").intervalo.inicio;
+    var inicio: Posicao = parser_inicio_esperado("enquanto");
     parser_esperar("(");
     var condicao: Expressao = parser_expressao();
     parser_esperar(")");
@@ -988,9 +1004,9 @@ funcao parser_enquanto() -> Instrucao: {
 };
 
 funcao parser_para() -> Instrucao: {
-    var inicio: Posicao = parser_esperar("para").intervalo.inicio;
+    var inicio: Posicao = parser_inicio_esperado("para");
     parser_esperar("(");
-    var nome_iteracao: texto = parser_esperar_identificador().valor;
+    var nome_iteracao: texto = parser_identificador_esperado();
     parser_esperar("em");
     var iteravel: Expressao = parser_expressao();
     parser_esperar(")");
@@ -1007,7 +1023,7 @@ funcao parser_para() -> Instrucao: {
 };
 
 funcao parser_combinar() -> Instrucao: {
-    var inicio: Posicao = parser_esperar("combinar").intervalo.inicio;
+    var inicio: Posicao = parser_inicio_esperado("combinar");
     var valor: Expressao = parser_expressao();
     parser_esperar(":");
     parser_esperar("{");
@@ -1064,7 +1080,7 @@ funcao parser_parar() -> Instrucao: {
 };
 
 funcao parser_continuar() -> Instrucao: {
-    var inicio: Posicao = parser_avancar().intervalo.inicio;
+    var inicio: Posicao = parser_inicio_avancado();
     se (parser_profundidade_lacos == 0): {
         parser_definir_erro("'continuar' so pode ser usado dentro de um laco.");
     };
