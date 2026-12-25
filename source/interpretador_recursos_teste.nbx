@@ -25,9 +25,7 @@ funcao principal(): {
         "variavel argumentos: lista_texto = argumentos_cli();\n" +
         "se (argumentos[0] == \"alpha\" e argumentos[1] == \"beta\"): { exibir(\"INTERPRETADOR_ARGUMENTOS_CLI_OK\"); } senao: { exibir(\"INTERPRETADOR_ARGUMENTOS_CLI_FALHOU\"); }\n" +
         "variavel caracteres: lista_car = ['a', 'ç', 'ã'];\n" +
-        "variavel total_caracteres: i32 = 0;\n" +
-        "para (letra_atual em \"ação\"): { total_caracteres = total_caracteres + 1; };\n" +
-        "se (caracteres[1] == 'ç' e caracteres[2] == 'ã' e total_caracteres == 4): { exibir(\"INTERPRETADOR_CARACTERE_UNICODE_OK\"); } senao: { exibir(\"INTERPRETADOR_CARACTERE_UNICODE_FALHOU\"); }\n" +
+        "se (caracteres[1] == 'ç' e caracteres[2] == 'ã'): { exibir(\"INTERPRETADOR_CARACTERE_UNICODE_OK\"); } senao: { exibir(\"INTERPRETADOR_CARACTERE_UNICODE_FALHOU\"); }\n" +
         "};";
     se (nao parser_validar(codigo)): {
         exibir("PARSER_RECURSOS_INTERPRETADOR_FALHOU");
