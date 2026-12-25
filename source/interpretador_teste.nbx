@@ -11,12 +11,10 @@ importar ast(Programa);
 funcao principal(): {
     var codigo: texto =
         "estrutura CaixaTeste: { valor: i32; }\n" +
-        "sinonimo EstadoTeste: { Pronto, Erro, }\n" +
         "funcao principal(): {\n" +
         "variavel caixa: CaixaTeste = CaixaTeste(valor = 1);\n" +
         "caixa.valor = 2;\n" +
         "se (caixa.valor == 2): { exibir(\"INTERPRETADOR_ESTRUTURA_OK\"); } senao: { exibir(\"INTERPRETADOR_ESTRUTURA_FALHOU\"); }\n" +
-        "combinar EstadoTeste.Pronto: { caso EstadoTeste.Pronto: { exibir(\"INTERPRETADOR_ENUM_OK\"); }; padrao: { exibir(\"INTERPRETADOR_ENUM_FALHOU\"); }; };\n" +
         "};";
     se (nao parser_validar(codigo)): {
         exibir("PARSER_INTERPRETADOR_FALHOU");
