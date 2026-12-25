@@ -937,7 +937,7 @@ Os símbolos abaixo são candidatos a tokens da Fase 1. A necessidade e o signif
 
 | Símbolo | Uso ilustrativo |
 |---|---|
-| `;` | Termina qualquer instrucao |
+| `;` | Terminador padrão de instruções simples e dos blocos que o exigem; há exceções explícitas para `parar`/`pare` e para determinados blocos |
 | `:` | Separar cabeçalho e bloco; introduzir tipo |
 | `,` | Separar parâmetros e argumentos |
 | `.` | Acessar membro de estrutura ou enum |
@@ -1131,7 +1131,7 @@ Definir se instruções terminam por quebra de linha, ponto e vírgula ou outra 
 **Sintaxe definitiva:**
 
 ```nebula
-utiliza-se ";"
+utiliza-se ";" como terminador padrão, respeitando as exceções específicas da seção 10.5 e da seção 11.6.
 ```
 
 ### 10.5 Delimitação de blocos
@@ -1141,7 +1141,7 @@ Definir como blocos começam, terminam e podem ser aninhados.
 **Sintaxe definitiva:**
 
 ```nebula
-Blocos sao abertos com "{" e fechados com "}". Quando o bloco conclui uma declaracao ou instrucao composta, usa-se ";" depois da chave: "};". O bloco intermediario de senao conecta-se diretamente ao bloco de se, sem ponto e virgula entre eles.
+Blocos sao abertos com "{" e fechados com "}". Como regra geral, blocos de modulo, funcao, enum introduzido por "sin", lacos "enquanto" e "para", "combinar" e blocos isolados terminam com "};". As excecoes sao: "estrutura" e enum introduzido por "sinonimo" terminam somente com "}"; "se" sem "senao" termina com "};"; "se" com "senao" termina com "}" apos o bloco alternativo, sem ";" final. O bloco intermediario de "senao" conecta-se diretamente ao bloco de "se", sem ponto e virgula entre eles. A instrucao "parar" (ou "pare") nao recebe ponto e virgula.
 ```
 
 ### 10.6 Comentários
@@ -1244,8 +1244,12 @@ Preencher depois de decidir a sintaxe concreta.
 // Declaracoes, atribuicoes, chamadas, retornos, exibicao e operacoes
 // de arquivo; blocos se/senao, enquanto, para e combinar;
 // parar e continuar somente dentro de lacos.
-// Cada instrucao simples termina com ponto e virgula.
-// Blocos terminam com };, exceto a ligacao intermediaria de senao.
+// Instrucoes simples terminam com ponto e virgula, exceto parar/pare.
+// Blocos de modulo, funcao, sin, enquanto, para, combinar e blocos isolados
+// terminam com };.
+// Estrutura e sinonimo terminam somente com }.
+// Se sem senao termina com };. Se com senao termina com } sem ; final.
+// O bloco de senao conecta-se ao bloco de se sem terminador intermediario.
 ```
 
 ---
@@ -1285,7 +1289,7 @@ Use esta seção para registrar decisões que afetem mais de uma construção da
 
 | Assunto | Decisão | Estado |
 |---|---|---|
-| Delimitação de blocos | Chaves; blocos compostos terminam com };, com ligação direta entre se e senao | Definido |
+| Delimitação de blocos | Chaves; terminadores específicos por construção, com exceções para estrutura, sinonimo, se/senao e parar | Definido |
 | Encerramento de instrução | Ponto e vírgula obrigatório em instruções simples | Definido |
 | Tipagem | Tipos explícitos nas declarações; aliases longos e abreviados conforme o tipo | Definido para a Fase 1 |
 | Visibilidade padrão | Privada; publico/pub tornam a declaração pública | Definido |
