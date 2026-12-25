@@ -188,6 +188,15 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
         projeto_caminhos_nomes = projeto_caminhos_nomes + [caminho];
     };
 
+    var profundidade_modulos: u64 = 0;
+    para (caminho_atual em projeto_caminhos_em_carga): {
+        profundidade_modulos = profundidade_modulos + 1;
+    };
+    se (profundidade_modulos >= 200): {
+        projeto_erro_atual = "Limite de profundidade de 200 modulos por projeto excedido.";
+        retornar projeto_modulo_vazio();
+    };
+
     var total_modulos: u64 = 0;
     para (caminho_atual em projeto_caminhos_carregados): {
         total_modulos = total_modulos + 1;
