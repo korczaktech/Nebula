@@ -140,12 +140,12 @@ publico estrutura Item: {
 publico estrutura Declaracao: {
     tipo: TipoDeclaracao,
     importacao: Importacao,
-    modulo: Modulo,
-    variavel: Variavel,
-    constante: Constante,
-    estrutura: Estrutura,
+    declaracao_modulo: Modulo,
+    declaracao_variavel: Variavel,
+    declaracao_constante: Constante,
+    declaracao_estrutura: Estrutura,
     enumeracao: Enumeracao,
-    funcao: Funcao,
+    declaracao_funcao: Funcao,
     intervalo: Intervalo;
 }
 
@@ -240,9 +240,9 @@ publico estrutura Instrucao: {
     exibicao: Exibicao,
     escrita_arquivo: EscritaArquivo,
     condicional: Condicional,
-    enquanto: Enquanto,
-    para: Para,
-    combinar: Combinar,
+    instrucao_enquanto: Enquanto,
+    instrucao_para: Para,
+    instrucao_combinar: Combinar,
     intervalo: Intervalo,
     expressao: Expressao,
     bloco: Bloco;
@@ -328,9 +328,9 @@ publico estrutura Literal: {
     tipo: TipoLiteral,
     inteiro_texto: texto,
     decimal: d64,
-    texto: texto,
-    caractere: car,
-    booleano: booleano;
+    texto_valor: texto,
+    caractere_valor: car,
+    booleano_valor: booleano;
 }
 
 publico funcao posicao_nova(linha: u64, coluna: u64, deslocamento: u64) -> Posicao: {
