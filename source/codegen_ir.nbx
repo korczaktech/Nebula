@@ -149,7 +149,7 @@ publico estrutura InstrucaoIr: {
     alternativa: BlocoIr,
     tem_alternativa: booleano,
     casos: lista_CasoIr,
-    padrao: BlocoIr,
+    bloco_padrao: BlocoIr,
     tem_padrao: booleano,
     eh_constante: booleano,
     intervalo: Intervalo;
@@ -217,7 +217,7 @@ publico funcao instrucao_ir_vazia(intervalo: Intervalo) -> InstrucaoIr: {
         alternativa = bloco_ir_vazio(),
         tem_alternativa = falso,
         casos = [],
-        padrao = bloco_ir_vazio(),
+        bloco_padrao = bloco_ir_vazio(),
         tem_padrao = falso,
         eh_constante = falso,
         intervalo = intervalo

@@ -352,7 +352,7 @@ publico funcao codegen_baixar_instrucao(instrucao_atual: Instrucao) -> Instrucao
             };
             resultado.tem_padrao = instrucao_atual.instrucao_combinar.tem_padrao;
             se (resultado.tem_padrao): {
-                resultado.padrao = codegen_baixar_bloco(instrucao_atual.instrucao_combinar.bloco_padrao);
+                resultado.bloco_padrao = codegen_baixar_bloco(instrucao_atual.instrucao_combinar.bloco_padrao);
             };
         };
         caso TipoInstrucao.Parar: { resultado.tipo = TipoInstrucaoIr.Parar; };
