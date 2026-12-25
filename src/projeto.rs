@@ -346,6 +346,23 @@ mod testes {
     }
 
     #[test]
+    fn importa_e_instancia_estruturas_e_enumeracoes_publicas() {
+        let dir = DiretorioTemporario::novo();
+        dir.escrever(
+            "main.nbx",
+            "importar tipos(Pessoa); importar tipos(Estado); funcao principal() -> vazio: { variavel pessoa: Pessoa = Pessoa(nome = \"Ana\", idade = 1); exibir(pessoa.nome); exibir(Estado.Ativo); };",
+        );
+        dir.escrever(
+            "tipos.nbx",
+            "publico estrutura Pessoa: { nome: texto, idade: i32; } publico sin Estado: { Ativo, Inativo };",
+        );
+        let projeto = Projeto::carregar(dir.0.join("main.nbx")).unwrap();
+        let resultado =
+            crate::interpretador::Interpretador::executar(&projeto.programa, Vec::new()).unwrap();
+        assert_eq!(resultado.saida, "Ana\ntipos.Estado.Ativo\n");
+    }
+
+    #[test]
     fn inicializa_e_acessa_variaveis_privadas_do_modulo() {
         let dir = DiretorioTemporario::novo();
         dir.escrever(
