@@ -265,7 +265,7 @@ funcao semantica_predeclarar(itens: lista_Item) -> vazio: {
                             semantica_exportacoes = semantica_exportacoes + [
                                 ExportacaoSemantica(nome_modulo = modulo_atual.nome, recurso = exportacao.nome, simbolo = exportacao)
                             ];
-                        };
+                        }
                     };
                 };
             };
