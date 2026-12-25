@@ -280,7 +280,10 @@ mod testes {
     #[test]
     fn carrega_dependencias_recursivas() {
         let dir = DiretorioTemporario::novo();
-        dir.escrever("main.nbx", "importar alpha(iniciar);");
+        dir.escrever(
+            "main.nbx",
+            "importar alpha(iniciar); funcao principal() -> vazio: { iniciar(); };",
+        );
         dir.escrever(
             "alpha.nbx",
             "importar beta(ajudar); publico funcao iniciar() -> vazio: { ajudar(); };",
@@ -291,6 +294,9 @@ mod testes {
         );
         let projeto = Projeto::carregar(dir.0.join("main.nbx")).unwrap();
         assert_eq!(projeto.arquivos.len(), 2);
+        let resultado =
+            crate::interpretador::Interpretador::executar(&projeto.programa, Vec::new()).unwrap();
+        assert_eq!(resultado.saida, "ok\n");
     }
 
     #[test]
