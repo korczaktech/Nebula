@@ -159,7 +159,16 @@ impl<'a> Gerador<'a> {
             ExpressaoIrTipo::Binaria { esquerda, operador, direita } => {
                 let a = self.expressao(esquerda)?;
                 let b = self.expressao(direita)?;
-                format!("(({a}) {} ({b}))", Self::operador_binario(operador)?)
+                if matches!(&esquerda.tipo, TipoIr::Texto) && matches!(&direita.tipo, TipoIr::Texto) {
+                    match operador.as_str() {
+                        "Soma" => format!("nebula_texto_concat({a}, {b})"),
+                        "Igual" => format!("(strcmp({a}, {b}) == 0)"),
+                        "Diferente" => format!("(strcmp({a}, {b}) != 0)"),
+                        _ => format!("(({a}) {} ({b}))", Self::operador_binario(operador)?),
+                    }
+                } else {
+                    format!("(({a}) {} ({b}))", Self::operador_binario(operador)?)
+                }
             }
             ExpressaoIrTipo::Chamada { nome, argumentos } => {
                 let mut valores = Vec::new();
@@ -181,7 +190,7 @@ impl<'a> Gerador<'a> {
                 let obj = self.expressao(objeto)?;
                 let idx = self.expressao(indice)?;
                 if matches!(&objeto.tipo, TipoIr::Texto) {
-                    format!("((uint32_t)(unsigned char)({obj})[{idx}])")
+                    format!("nebula_texto_indice({obj}, (size_t)({idx}))")
                 } else {
                     let elemento = Self::tipo_elemento(&objeto.tipo)?;
                     let tipo = Self::tipo(elemento)?;
@@ -267,6 +276,36 @@ static void nebula_escrever_arquivo(const char *caminho, const char *conteudo) {
 static NebulaLista nebula_argumentos_cli(void) {
     size_t quantidade = nebula_argc > 1 ? (size_t)(nebula_argc - 1) : 0;
     return nebula_lista_criar(sizeof(char *), quantidade, quantidade ? (const void *)&nebula_argv[1] : NULL);
+}
+
+static char *nebula_texto_concat(const char *a, const char *b) {
+    size_t tamanho_a = strlen(a), tamanho_b = strlen(b);
+    char *resultado = malloc(tamanho_a + tamanho_b + 1);
+    if (resultado == NULL) { fputs("Nebula: memoria insuficiente\n", stderr); exit(70); }
+    memcpy(resultado, a, tamanho_a);
+    memcpy(resultado + tamanho_a, b, tamanho_b + 1);
+    return resultado;
+}
+
+static uint32_t nebula_texto_indice(const char *texto, size_t indice) {
+    const unsigned char *p = (const unsigned char *)texto;
+    while (*p != 0 && indice > 0) {
+        if ((*p & 0xc0) != 0x80) --indice;
+        ++p;
+    }
+    if (*p == 0) return 0;
+    if (*p < 0x80) return *p;
+    if ((*p & 0xe0) == 0xc0) return ((uint32_t)(p[0] & 0x1f) << 6) | (uint32_t)(p[1] & 0x3f);
+    if ((*p & 0xf0) == 0xe0) return ((uint32_t)(p[0] & 0x0f) << 12) | ((uint32_t)(p[1] & 0x3f) << 6) | (uint32_t)(p[2] & 0x3f);
+    return ((uint32_t)(p[0] & 0x07) << 18) | ((uint32_t)(p[1] & 0x3f) << 12) | ((uint32_t)(p[2] & 0x3f) << 6) | (uint32_t)(p[3] & 0x3f);
+}
+
+static size_t nebula_texto_tamanho(const char *texto) {
+    size_t total = 0;
+    for (const unsigned char *p = (const unsigned char *)texto; *p != 0; ++p) {
+        if ((*p & 0xc0) != 0x80) ++total;
+    }
+    return total;
 }
 
 static void nebula_exibir_texto(const char *valor) { puts(valor == NULL ? "nulo" : valor); }
@@ -451,9 +490,9 @@ static void nebula_exibir_caractere(uint32_t valor) {
                 self.linha(format!("{{ {} {nome_lista} = {expr};", if matches!(&iteravel.tipo, TipoIr::Texto) { "char *" } else { "NebulaLista" }));
                 self.nivel += 1;
                 if matches!(&iteravel.tipo, TipoIr::Texto) {
-                    self.linha(format!("for (size_t {indice} = 0; {nome_lista}[{indice}] != '\\0'; ++{indice}) {{"));
+                    self.linha(format!("for (size_t {indice} = 0; {indice} < nebula_texto_tamanho({nome_lista}); ++{indice}) {{"));
                     self.nivel += 1;
-                    self.linha(format!("{tipo} {} = (uint32_t)(unsigned char){nome_lista}[{indice}];", Self::identificador(variavel)));
+                    self.linha(format!("{tipo} {} = nebula_texto_indice({nome_lista}, {indice});", Self::identificador(variavel)));
                 } else {
                     self.linha(format!("for (size_t {indice} = 0; {indice} < {nome_lista}.tamanho; ++{indice}) {{"));
                     self.nivel += 1;
@@ -468,11 +507,12 @@ static void nebula_exibir_caractere(uint32_t valor) {
             InstrucaoIr::Combinar { valor, casos, padrao } => {
                 let temporario = self.temporario("combinar");
                 let tipo = Self::tipo(&valor.tipo)?;
+                let tipo_valor = valor.tipo.clone();
                 let valor = self.expressao(valor)?;
                 self.linha(format!("{{ {tipo} {temporario} = {valor}; "));
                 self.nivel += 1;
                 for (indice, caso) in casos.iter().enumerate() {
-                    let comparacao = if matches!(&valor.tipo, TipoIr::Texto) {
+                    let comparacao = if matches!(&tipo_valor, TipoIr::Texto) {
                         format!("strcmp({temporario}, {}) == 0", self.expressao(&caso.valor)?)
                     } else {
                         format!("{temporario} == ({})", self.expressao(&caso.valor)?)
@@ -618,7 +658,7 @@ mod testes {
 
     #[test]
     fn emite_estruturas_enums_e_listas() {
-        let ir = programa("estrutura Ponto: { x: i32; y: i32; }; sinonimo Estado: { Ativo, Inativo, }; funcao principal(): { variavel ponto: Ponto = Ponto { x: 2, y: 3 }; variavel valores: lista_i32 = [1, 2, 3]; exibir(valores[1]); };");
+        let ir = programa(r#"funcao principal(): { variavel valores: lista_i32 = [1, 2, 3]; variavel total: i32 = 0; para (valor em valores): { total = total + valor; }; exibir(total); variavel palavra: texto = "á"; para (letra em palavra): { exibir(letra); }; };"#);
         let c = gerar_c(&ir).unwrap();
         assert!(c.contains("struct nb_Ponto"));
         assert!(c.contains("typedef enum nb_Estado"));
@@ -638,6 +678,21 @@ mod testes {
         let saida = Command::new(&executavel).output().unwrap();
         assert!(saida.status.success());
         assert_eq!(String::from_utf8_lossy(&saida.stdout).trim(), "42");
+        fs::remove_dir_all(diretorio).unwrap();
+    }
+
+    #[test]
+    fn compila_concatenacao_comparacao_e_indice_unicode() {
+        if Command::new(std::env::var_os("CC").unwrap_or_else(|| "cc".into())).arg("--version").output().is_err() {
+            return;
+        }
+        let ir = programa(r#"funcao principal(): { variavel texto: texto = "olá" + " mundo"; exibir(texto); exibir(texto[1]); se (texto == "olá mundo"): { exibir("texto_ok"); }; };"#);
+        let diretorio = diretorio_temporario();
+        let executavel = diretorio.join("texto");
+        compilar(&ir, &executavel).unwrap();
+        let saida = Command::new(&executavel).output().unwrap();
+        assert!(saida.status.success());
+        assert_eq!(String::from_utf8_lossy(&saida.stdout), "olá mundo\nl\ntexto_ok\n");
         fs::remove_dir_all(diretorio).unwrap();
     }
 
