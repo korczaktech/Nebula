@@ -1016,7 +1016,7 @@ impl Analisador {
                         );
                     }
                     tipo
-                },
+                }
                 Literal::Texto(_) => Tipo::Texto,
                 Literal::Caractere(_) => Tipo::Caractere,
                 Literal::Booleano(_) => Tipo::Booleano,
