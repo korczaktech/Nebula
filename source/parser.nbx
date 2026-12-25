@@ -701,7 +701,7 @@ funcao parser_estrutura(modificadores: Modificadores, inicio: Posicao) -> Estrut
 };
 
 funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enumeracao: {
-    var eh_sinonimo: booleano = parser_conferir("eh_sinonimo");
+    var eh_sinonimo: booleano = parser_conferir("sinonimo");
     se (nao eh_sinonimo): {
         parser_esperar("sin");
     };
@@ -726,7 +726,7 @@ funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enume
             }
             senao: {
                 se (eh_sinonimo): {
-                    parser_definir_erro("A forma 'eh_sinonimo' exige virgula apos a ultima variante.");
+                    parser_definir_erro("A forma 'sinonimo' exige virgula apos a ultima variante.");
                 }
             }
             parar
