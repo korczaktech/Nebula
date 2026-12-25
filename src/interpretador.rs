@@ -981,10 +981,11 @@ impl Interpretador {
                     [Valor::Texto(raiz), Valor::Texto(caminho)] => {
                         let raiz = Path::new(raiz).canonicalize();
                         let caminho = Path::new(caminho).canonicalize();
-                        Ok(Valor::Booleano(matches!(
-                            (raiz, caminho),
-                            (Ok(raiz), Ok(caminho)) if caminho.starts_with(raiz)
-                        )))
+                        let dentro = match (raiz, caminho) {
+                            (Ok(raiz), Ok(caminho)) => caminho.starts_with(&raiz),
+                            _ => false,
+                        };
+                        Ok(Valor::Booleano(dentro))
                     }
                     _ => Err(self.erro("caminho_dentro_de espera dois caminhos texto.", intervalo)),
                 },
