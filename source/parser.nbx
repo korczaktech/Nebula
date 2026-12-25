@@ -390,7 +390,8 @@ funcao parser_unaria() -> Expressao: {
 
 funcao parser_posfixa() -> Expressao: {
     var expressao: Expressao = parser_atomo();
-    enquanto (verdadeiro): {
+    var continuar_posfixo: booleano = verdadeiro;
+    enquanto (continuar_posfixo): {
         se (parser_conferir(".")): {
             var membro: Token = parser_esperar_identificador();
             var nova: Expressao = expressao_nova(TipoExpressao.AcessoMembro, intervalo_novo(expressao.intervalo.inicio, parser_anterior().intervalo.fim));
@@ -415,7 +416,7 @@ funcao parser_posfixa() -> Expressao: {
                     expressao = nova_chamada;
                 }
                 senao: {
-                    parar
+                    continuar_posfixo = falso;
                 }
             }
         }
@@ -428,10 +429,11 @@ funcao parser_argumentos_fechamento() -> lista_Expressao: {
     se (parser_eh(")")): {
         retornar argumentos;
     };
-    enquanto (verdadeiro): {
+    var continuar_argumentos: booleano = verdadeiro;
+    enquanto (continuar_argumentos): {
         argumentos = argumentos + [parser_expressao()];
         se (nao parser_conferir(",")): {
-            parar
+            continuar_argumentos = falso;
         };
     };
     retornar argumentos;
