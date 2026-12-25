@@ -75,8 +75,10 @@ jobs:
         run: |
           saida="$(timeout 300s cargo run -- run source/interpretador_teste.nbx)"
           printf '%s\\n' "$saida"
+          grep -Fq "INTERPRETADOR_ESTRUTURA_OK" <<<"$saida"
+          grep -Fq "INTERPRETADOR_ENUM_OK" <<<"$saida"
           grep -Fq "INTERPRETADOR_EXECUCAO_OK" <<<"$saida"
-          ! grep -Fq "INTERPRETADOR_EXECUCAO_FALHOU" <<<"$saida"
+          ! grep -Fq "FALHOU" <<<"$saida"
 
       - name: Testar CLI e bootstrap em Nebula
         run: |
