@@ -1,7 +1,7 @@
-#[Derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum TipoToken {
     Identificador,
-    Numero, 
+    Numero,
     Delimitador,
     Texto,
     Operador,
@@ -13,15 +13,17 @@ pub enum TipoToken {
     Pontuacao,
     FimArquivo,
 }
-#[Derive(Clone, Debug, PartialEq)]
-pub enum Valorliteral {
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum ValorLiteral {
     Inteiro(i64),
     Decimal(f64),
     Texto(String),
     Booleano(bool),
-    Caractere(char)
+    Caractere(char),
 }
-#[Derive(Clone, Debug)]
+
+#[derive(Clone, Debug)]
 pub struct Token {
     tipo: TipoToken,
     valor: String,
