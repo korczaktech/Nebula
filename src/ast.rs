@@ -218,6 +218,42 @@ impl LarguraDecimal {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum TipoElementoLista {
+    Inteiro {
+        sinalizado: bool,
+        largura: LarguraInteiro,
+    },
+    Decimal {
+        largura: LarguraDecimal,
+    },
+    Booleano,
+    Caractere,
+    Texto,
+    Nomeado(String),
+}
+
+impl fmt::Display for TipoElementoLista {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Inteiro {
+                sinalizado,
+                largura,
+            } => write!(
+                f,
+                "{}{}",
+                if *sinalizado { "i" } else { "u" },
+                largura.bits()
+            ),
+            Self::Decimal { largura } => write!(f, "d{}", largura.bits()),
+            Self::Booleano => f.write_str("booleano"),
+            Self::Caractere => f.write_str("caractere"),
+            Self::Texto => f.write_str("texto"),
+            Self::Nomeado(nome) => f.write_str(nome),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Tipo {
     Inteiro {
         sinalizado: bool,
@@ -231,7 +267,7 @@ pub enum Tipo {
     Texto,
     Vazio,
     Nulo,
-    Lista(Box<Tipo>),
+    Lista(TipoElementoLista),
     Nomeado(String),
 }
 
@@ -247,8 +283,8 @@ impl Tipo {
         Self::Decimal { largura }
     }
 
-    pub fn lista(elemento: Tipo) -> Self {
-        Self::Lista(Box::new(elemento))
+    pub fn lista(elemento: TipoElementoLista) -> Self {
+        Self::Lista(elemento)
     }
 
     pub fn nomeado(nome: impl Into<String>) -> Self {
@@ -572,7 +608,7 @@ mod testes {
             "u64"
         );
         assert_eq!(Tipo::decimal(LarguraDecimal::Bits64).to_string(), "d64");
-        assert_eq!(Tipo::lista(Tipo::Texto).to_string(), "lista_texto");
+        assert_eq!(Tipo::lista(TipoElementoLista::Texto).to_string(), "lista_texto");
         assert_eq!(Tipo::nomeado("Pessoa").to_string(), "Pessoa");
     }
 
