@@ -1,6 +1,7 @@
 importar projeto(Projeto);
 importar projeto(projeto_carregar);
 importar runtime_texto(contem_texto);
+importar sistema(tamanho_lista);
 
 funcao principal(): {
     var limite_aceito: Projeto = projeto_carregar("source/projeto_limite_tmp/entrada_512.nbx");
