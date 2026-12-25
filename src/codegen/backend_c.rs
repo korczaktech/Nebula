@@ -709,7 +709,7 @@ mod testes {
 
     #[test]
     fn emite_funcoes_operacoes_e_fluxo_de_controle() {
-        let ir = programa("funcao somar(a: i32, b: i32) -> i32: { se (a > b): { retornar a + b; }; senao: { retornar b - a; }; };");
+        let ir = programa("funcao somar(a: i32, b: i32) -> i32: { se (a > b): { retornar a + b; }; senao: { retornar b - a; }; }; funcao principal(): { exibir(somar(2, 1)); };");
         let c = gerar_c(&ir).unwrap();
         assert!(c.contains("int32_t nb_somar(int32_t nb_a, int32_t nb_b)"));
         assert!(c.contains("if (((nb_a) > (nb_b)))"));
