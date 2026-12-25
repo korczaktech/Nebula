@@ -112,6 +112,7 @@ pub struct Interpretador {
     estruturas: HashMap<String, Vec<String>>,
     enumeracoes: HashMap<String, Vec<String>>,
     importacoes: HashMap<(Option<String>, String), String>,
+    tipos_importados: HashMap<(Option<String>, String), String>,
     argumentos: Vec<String>,
     saida: String,
     passos: usize,
@@ -129,6 +130,7 @@ impl Interpretador {
             estruturas: HashMap::new(),
             enumeracoes: HashMap::new(),
             importacoes: HashMap::new(),
+            tipos_importados: HashMap::new(),
             argumentos,
             saida: String::new(),
             passos: 0,
@@ -212,14 +214,20 @@ impl Interpretador {
                     );
                 }
                 Declaracao::Estrutura(estrutura) => {
+                    let nome = modulo
+                        .map(|modulo| format!("{modulo}.{}", estrutura.nome))
+                        .unwrap_or_else(|| estrutura.nome.clone());
                     self.estruturas.insert(
-                        estrutura.nome.clone(),
+                        nome,
                         estrutura.campos.iter().map(|c| c.nome.clone()).collect(),
                     );
                 }
                 Declaracao::Enumeracao(enumeracao) => {
+                    let nome = modulo
+                        .map(|modulo| format!("{modulo}.{}", enumeracao.nome))
+                        .unwrap_or_else(|| enumeracao.nome.clone());
                     self.enumeracoes.insert(
-                        enumeracao.nome.clone(),
+                        nome,
                         enumeracao
                             .variantes
                             .iter()
@@ -313,6 +321,13 @@ impl Interpretador {
                 if self.funcoes.contains_key(&qualificado) {
                     self.importacoes
                         .insert((self.modulo_atual.clone(), i.recurso.clone()), qualificado);
+                } else if self.estruturas.contains_key(&qualificado)
+                    || self.enumeracoes.contains_key(&qualificado)
+                {
+                    self.tipos_importados.insert(
+                        (self.modulo_atual.clone(), i.recurso.clone()),
+                        qualificado,
+                    );
                 } else if let Some(valor) = self.buscar(&qualificado).cloned() {
                     if let Some(modulo) = &self.modulo_atual {
                         self.declarar_qualificado(
@@ -529,16 +544,30 @@ impl Interpretador {
                 self.chamar(&nome, valores, expressao.intervalo)
             }
             ExpressaoTipo::AcessoMembro { objeto, membro } => {
-                if let ExpressaoTipo::Identificador(tipo) = &objeto.tipo
-                    && self
+                if let ExpressaoTipo::Identificador(tipo) = &objeto.tipo {
+                    let tipo_qualificado = self
+                        .tipos_importados
+                        .get(&(self.modulo_atual.clone(), tipo.clone()))
+                        .or_else(|| self.tipos_importados.get(&(None, tipo.clone())))
+                        .cloned()
+                        .or_else(|| {
+                            let local = self
+                                .modulo_atual
+                                .as_ref()
+                                .map(|modulo| format!("{modulo}.{tipo}"));
+                            local.filter(|nome| self.enumeracoes.contains_key(nome))
+                        })
+                        .unwrap_or_else(|| tipo.clone());
+                    if self
                         .enumeracoes
-                        .get(tipo)
-                        .is_some_and(|v| v.contains(membro))
-                {
-                    return Ok(Valor::Enumeracao {
-                        tipo: tipo.clone(),
-                        variante: membro.clone(),
-                    });
+                        .get(&tipo_qualificado)
+                        .is_some_and(|variantes| variantes.contains(membro))
+                    {
+                        return Ok(Valor::Enumeracao {
+                            tipo: tipo_qualificado,
+                            variante: membro.clone(),
+                        });
+                    }
                 }
                 let qualificado = format!("{}.{}", self.nome_chamada(objeto)?, membro);
                 if let Some(valor) = self.buscar(&qualificado) {
@@ -589,12 +618,29 @@ impl Interpretador {
                 Ok(Valor::Lista(valores))
             }
             ExpressaoTipo::ConstrutorEstrutura { nome, campos } => {
-                let declarados = self.estruturas.get(nome).cloned().ok_or_else(|| {
-                    self.erro(
-                        format!("Estrutura '{nome}' nao declarada."),
-                        expressao.intervalo,
-                    )
-                })?;
+                let nome_qualificado = self
+                    .tipos_importados
+                    .get(&(self.modulo_atual.clone(), nome.clone()))
+                    .or_else(|| self.tipos_importados.get(&(None, nome.clone())))
+                    .cloned()
+                    .or_else(|| {
+                        let local = self
+                            .modulo_atual
+                            .as_ref()
+                            .map(|modulo| format!("{modulo}.{nome}"));
+                        local.filter(|nome| self.estruturas.contains_key(nome))
+                    })
+                    .unwrap_or_else(|| nome.clone());
+                let declarados = self
+                    .estruturas
+                    .get(&nome_qualificado)
+                    .cloned()
+                    .ok_or_else(|| {
+                        self.erro(
+                            format!("Estrutura '{nome}' nao declarada."),
+                            expressao.intervalo,
+                        )
+                    })?;
                 let mut valores = HashMap::new();
                 for campo in campos {
                     if !declarados.contains(&campo.nome) {
@@ -614,7 +660,7 @@ impl Interpretador {
                     }
                 }
                 Ok(Valor::Estrutura {
-                    tipo: nome.clone(),
+                    tipo: nome_qualificado,
                     campos: valores,
                 })
             }
