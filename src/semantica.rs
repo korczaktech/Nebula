@@ -1,3 +1,5 @@
+//! Analise semantica da Fase 1 do Nebula.
+
 use crate::ast::*;
 use std::collections::{HashMap, HashSet};
 use std::fmt;
