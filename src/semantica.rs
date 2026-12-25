@@ -182,7 +182,7 @@ impl Analisador {
                         self.declarar(&importacao.recurso, simbolo, importacao.intervalo);
                     }
                 }
-                Declaracao::Modulo(_) | Declaracao::Importacao(_) => {}
+                Declaracao::Modulo(_) => {}
                 Declaracao::Variavel(variavel) => {
                     self.declarar(
                         &variavel.nome,
@@ -946,6 +946,23 @@ impl Analisador {
                 }
             }},
             ExpressaoTipo::Unaria { operador, operando } => {
+                if *operador == OperadorUnario::Negativo
+                    && let ExpressaoTipo::Literal(Literal::Inteiro(valor)) = &operando.tipo
+                {
+                    let tipo = match esperado {
+                        Some(Tipo::Inteiro { sinalizado: true, largura }) => {
+                            Some(Tipo::inteiro(true, *largura))
+                        }
+                        None => Some(Tipo::inteiro(true, LarguraInteiro::Bits64)),
+                        _ => None,
+                    };
+                    if let Some(Tipo::Inteiro { largura, .. }) = &tipo {
+                        let limite = 1i128 << (largura.bits() - 1);
+                        if *valor == limite {
+                            return tipo;
+                        }
+                    }
+                }
                 let tipo = self.tipo_expressao(operando, esperado)?;
                 match operador {
                     OperadorUnario::Nao if tipo == Tipo::Booleano => Some(Tipo::Booleano),
@@ -1017,7 +1034,15 @@ impl Analisador {
                         retorno,
                         externa,
                     }) => {
-                        if !externa && parametros.len() != argumentos.len() {
+                        if externa {
+                            self.erro(
+                                "SEM090",
+                                format!(
+                                    "A assinatura de '{nome}' nao foi resolvida; a biblioteca externa precisa fornecer metadados semanticos."
+                                ),
+                                expressao.intervalo,
+                            );
+                        } else if parametros.len() != argumentos.len() {
                             self.erro(
                                 "SEM075",
                                 format!(
@@ -1442,6 +1467,45 @@ mod testes {
     fn permite_constante_derivada_de_constante_anterior() {
         let codigo = "constante BASE: i32 = 10; constante TOTAL: i32 = BASE + 5;";
         assert!(erros(codigo).is_empty(), "{:?}", erros(codigo));
+    }
+
+    #[test]
+    fn importa_funcao_publica_de_modulo_local() {
+        let codigo = r#"
+            modulo matematica: {
+                publico funcao dobro(x: i32) -> i32: { retornar x * 2; };
+            };
+            importar matematica(dobro);
+            funcao calcular() -> i32: { retornar dobro(4); };
+        "#;
+        assert!(erros(codigo).is_empty(), "{:?}", erros(codigo));
+    }
+
+    #[test]
+    fn rejeita_importacao_de_recurso_privado() {
+        let codigo = r#"
+            modulo interno: {
+                funcao segredo() -> i32: { retornar 1; };
+            };
+            importar interno(segredo);
+        "#;
+        assert!(erros(codigo).iter().any(|e| e.codigo == "SEM091"));
+    }
+
+    #[test]
+    fn rejeita_uso_de_importacao_externa_sem_assinatura() {
+        let codigo = "importar sistema(iniciar); funcao f(): { iniciar(); };";
+        assert!(erros(codigo).iter().any(|e| e.codigo == "SEM090"));
+    }
+
+    #[test]
+    fn aceita_limite_minimo_de_inteiro_com_sinal() {
+        assert!(erros("variavel minimo: i8 = -128;").is_empty());
+        assert!(
+            erros("variavel minimo: i8 = -129;")
+                .iter()
+                .any(|e| e.codigo == "SEM084")
+        );
     }
 
     #[test]
