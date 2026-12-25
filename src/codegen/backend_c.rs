@@ -244,7 +244,7 @@ static NebulaLista nebula_lista_criar(size_t tamanho_elemento, size_t tamanho, c
     NebulaLista lista = { NULL, tamanho, tamanho_elemento };
     if (tamanho == 0) return lista;
     lista.dados = malloc(tamanho_elemento * tamanho);
-    if (lista.dados == NULL) { fputs("Nebula: memoria insuficiente\\n", stderr); exit(70); }
+    if (lista.dados == NULL) { fputs("Nebula: memoria insuficiente\n", stderr); exit(70); }
     memcpy(lista.dados, dados, tamanho_elemento * tamanho);
     return lista;
 }
@@ -257,10 +257,10 @@ static char *nebula_ler_arquivo(const char *caminho) {
     if (tamanho < 0) { perror(caminho); exit(74); }
     rewind(arquivo);
     char *texto = malloc((size_t)tamanho + 1);
-    if (texto == NULL) { fputs("Nebula: memoria insuficiente\\n", stderr); exit(70); }
+    if (texto == NULL) { fputs("Nebula: memoria insuficiente\n", stderr); exit(70); }
     size_t lido = fread(texto, 1, (size_t)tamanho, arquivo);
     if (lido != (size_t)tamanho || ferror(arquivo)) { perror(caminho); exit(74); }
-    texto[lido] = '\\0';
+    texto[lido] = '\0';
     fclose(arquivo);
     return texto;
 }
