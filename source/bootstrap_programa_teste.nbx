@@ -22,7 +22,7 @@ funcao principal(): {
 
     para (item em valores): {
         se (item == 2): {
-            continuar
+            continuar;
         };
         se (item == 4): {
             parar
