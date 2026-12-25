@@ -280,7 +280,7 @@ funcao lexer_identificador(lex: Lexer) -> ResultadoInterno: {
             senao: {
                 retornar falha_interna(lexer_erro_em("Tipo de lista incompleto ou invalido", linha, coluna));
             }
-        }
+        };
     }
 
     var literal: ValorLiteral = valor_literal_nenhum();
