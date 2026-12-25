@@ -3,6 +3,7 @@ use crate::ast::{Intervalo, Posicao};
 #[derive(Clone, Debug, PartialEq)]
 pub enum TipoToken {
     Identificador,
+    TipoLista,
     Inteiro,
     Decimal,
     Texto,
