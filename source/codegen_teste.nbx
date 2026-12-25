@@ -118,14 +118,15 @@ funcao principal(): {
     para (funcao_atual em programa_enumeracao.funcoes): {
         se (funcao_atual.nome == "principal"): {
             para (instrucao_atual em funcao_atual.corpo.instrucoes): {
-                var expressao_enum: ExpressaoIr = instrucao_atual.valor;
-                var objeto_enum: ExpressaoIr = expressao_enum.filhos[0];
-                se (instrucao_atual.tipo == TipoInstrucaoIr.DeclaracaoLocal e
-                    expressao_enum.tipo_valor.classe == ClasseTipoIr.Nomeado e
-                    expressao_enum.tipo_valor.nome == "Estado" e
-                    objeto_enum.tipo_valor.classe == ClasseTipoIr.Nomeado e
-                    objeto_enum.tipo_valor.nome == "Estado"): {
-                    enumeracao_ok = verdadeiro;
+                se (instrucao_atual.tipo == TipoInstrucaoIr.DeclaracaoLocal): {
+                    var expressao_enum: ExpressaoIr = instrucao_atual.valor;
+                    var objeto_enum: ExpressaoIr = expressao_enum.filhos[0];
+                    se (expressao_enum.tipo_valor.classe == ClasseTipoIr.Nomeado e
+                        expressao_enum.tipo_valor.nome == "Estado" e
+                        objeto_enum.tipo_valor.classe == ClasseTipoIr.Nomeado e
+                        objeto_enum.tipo_valor.nome == "Estado"): {
+                        enumeracao_ok = verdadeiro;
+                    };
                 };
             };
         };
