@@ -1251,6 +1251,91 @@ mod testes {
     }
 
     #[test]
+    fn intrinsecos_textuais_preservam_unicode_e_utf8() {
+        let mut interpretador = Interpretador::novo(Vec::new());
+        let intervalo = Intervalo::default();
+
+        assert_eq!(
+            interpretador
+                .chamar(
+                    "caracteres_texto",
+                    vec![Valor::Texto("ação".to_string())],
+                    intervalo,
+                )
+                .unwrap(),
+            Valor::Lista(
+                "ação"
+                    .chars()
+                    .map(Valor::Caractere)
+                    .collect::<Vec<_>>()
+            )
+        );
+        assert_eq!(
+            interpretador
+                .chamar("eh_alfabetico", vec![Valor::Caractere('ç')], intervalo)
+                .unwrap(),
+            Valor::Booleano(true)
+        );
+        assert_eq!(
+            interpretador
+                .chamar("eh_espaco", vec![Valor::Caractere('\u{2003}')], intervalo)
+                .unwrap(),
+            Valor::Booleano(true)
+        );
+        assert_eq!(
+            interpretador
+                .chamar("tamanho_bytes_car", vec![Valor::Caractere('ç')], intervalo)
+                .unwrap(),
+            Valor::Inteiro(2)
+        );
+        assert_eq!(
+            interpretador
+                .chamar(
+                    "juntar_caracteres",
+                    vec![Valor::Lista(vec![
+                        Valor::Caractere('N'),
+                        Valor::Caractere('é'),
+                    ])],
+                    intervalo,
+                )
+                .unwrap(),
+            Valor::Texto("Né".to_string())
+        );
+    }
+
+    #[test]
+    fn intrinsecos_textuais_validam_conversoes_numericas() {
+        let mut interpretador = Interpretador::novo(Vec::new());
+        let intervalo = Intervalo::default();
+
+        let inteiro = interpretador
+            .chamar(
+                "converter_i128",
+                vec![Valor::Texto("170141183460469231731687303715884105727".to_string())],
+                intervalo,
+            )
+            .unwrap();
+        let Valor::Estrutura { campos, .. } = inteiro else {
+            panic!("converter_i128 deve retornar ResultadoInteiro");
+        };
+        assert_eq!(campos.get("ok"), Some(&Valor::Booleano(true)));
+
+        let decimal = interpretador
+            .chamar(
+                "converter_d64",
+                vec![Valor::Texto("1.25".to_string())],
+                intervalo,
+            )
+            .unwrap();
+        let Valor::Estrutura { campos, .. } = decimal else {
+            panic!("converter_d64 deve retornar ResultadoDecimal");
+        };
+        assert_eq!(campos.get("ok"), Some(&Valor::Booleano(true)));
+        assert_eq!(campos.get("finito"), Some(&Valor::Booleano(true)));
+        assert_eq!(campos.get("valor"), Some(&Valor::Decimal(1.25)));
+    }
+
+    #[test]
     fn executa_variaveis_expressoes_e_exibicao() {
         let resultado = executar("var total: i32 = 2 + 3; exibir(total * 2);").unwrap();
         assert_eq!(resultado.saida, "10\n");
