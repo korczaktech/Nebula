@@ -5,7 +5,7 @@ use crate::parser;
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::fs;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 const LIMITE_MODULOS: usize = 512;
 
