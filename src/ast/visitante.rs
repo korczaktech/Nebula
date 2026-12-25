@@ -3,6 +3,17 @@ use crate::ast::*;
 pub trait Visitante {
     fn visitar_programa(&mut self, no: &Programa) { caminhar_programa(self, no); }
     fn visitar_item(&mut self, no: &Item) { caminhar_item(self, no); }
+    fn visitar_importacao(&mut self, no: &Importacao) { caminhar_importacao(self, no); }
+    fn visitar_campo(&mut self, no: &Campo) { caminhar_campo(self, no); }
+    fn visitar_variante(&mut self, no: &VarianteEnumeracao) { caminhar_variante(self, no); }
+    fn visitar_parametro(&mut self, no: &Parametro) { caminhar_parametro(self, no); }
+    fn visitar_atribuicao(&mut self, no: &Atribuicao) { caminhar_atribuicao(self, no); }
+    fn visitar_retorno(&mut self, no: &Retorno) { caminhar_retorno(self, no); }
+    fn visitar_exibicao(&mut self, no: &Exibicao) { caminhar_exibicao(self, no); }
+    fn visitar_escrita_arquivo(&mut self, no: &EscritaArquivo) { caminhar_escrita_arquivo(self, no); }
+    fn visitar_caso(&mut self, no: &Caso) { caminhar_caso(self, no); }
+    fn visitar_valor_campo(&mut self, no: &ValorCampo) { caminhar_valor_campo(self, no); }
+    fn visitar_literal(&mut self, _no: &Literal) {}
     fn visitar_declaracao(&mut self, no: &Declaracao) { caminhar_declaracao(self, no); }
     fn visitar_instrucao(&mut self, no: &Instrucao) { caminhar_instrucao(self, no); }
     fn visitar_expressao(&mut self, no: &Expressao) { caminhar_expressao(self, no); }
@@ -32,7 +43,7 @@ pub fn caminhar_item<V: Visitante + ?Sized>(v: &mut V, n: &Item) {
 }
 pub fn caminhar_declaracao<V: Visitante + ?Sized>(v: &mut V, n: &Declaracao) {
     match n {
-        Declaracao::Importacao(_) => {}
+        Declaracao::Importacao(x) => v.visitar_importacao(x)
         Declaracao::Modulo(x) => v.visitar_modulo(x),
         Declaracao::Variavel(x) => v.visitar_variavel(x),
         Declaracao::Constante(x) => v.visitar_constante(x),
@@ -41,6 +52,17 @@ pub fn caminhar_declaracao<V: Visitante + ?Sized>(v: &mut V, n: &Declaracao) {
         Declaracao::Funcao(x) => v.visitar_funcao(x),
     }
 }
+pub fn caminhar_importacao<V: Visitante + ?Sized>(_v: &mut V, _n: &Importacao) {}
+pub fn caminhar_campo<V: Visitante + ?Sized>(v: &mut V, n: &Campo) { v.visitar_tipo(&n.tipo); }
+pub fn caminhar_variante<V: Visitante + ?Sized>(_v: &mut V, _n: &VarianteEnumeracao) {}
+pub fn caminhar_parametro<V: Visitante + ?Sized>(v: &mut V, n: &Parametro) { v.visitar_tipo(&n.tipo); }
+pub fn caminhar_atribuicao<V: Visitante + ?Sized>(v: &mut V, n: &Atribuicao) { v.visitar_expressao(&n.valor); }
+pub fn caminhar_retorno<V: Visitante + ?Sized>(v: &mut V, n: &Retorno) { if let Some(e) = &n.valor { v.visitar_expressao(e); } }
+pub fn caminhar_exibicao<V: Visitante + ?Sized>(v: &mut V, n: &Exibicao) { v.visitar_expressao(&n.valor); }
+pub fn caminhar_escrita_arquivo<V: Visitante + ?Sized>(v: &mut V, n: &EscritaArquivo) { v.visitar_expressao(&n.caminho); v.visitar_expressao(&n.conteudo); }
+pub fn caminhar_caso<V: Visitante + ?Sized>(v: &mut V, n: &Caso) { v.visitar_expressao(&n.valor); v.visitar_bloco(&n.corpo); }
+pub fn caminhar_valor_campo<V: Visitante + ?Sized>(v: &mut V, n: &ValorCampo) { v.visitar_expressao(&n.valor); }
+
 pub fn caminhar_modulo<V: Visitante + ?Sized>(v: &mut V, n: &Modulo) {
     for item in &n.itens { v.visitar_item(item); }
 }
@@ -51,11 +73,11 @@ pub fn caminhar_constante<V: Visitante + ?Sized>(v: &mut V, n: &Constante) {
     v.visitar_tipo(&n.tipo); v.visitar_expressao(&n.valor);
 }
 pub fn caminhar_estrutura<V: Visitante + ?Sized>(v: &mut V, n: &Estrutura) {
-    for campo in &n.campos { v.visitar_tipo(&campo.tipo); }
+    for campo in &n.campos { v.visitar_campo(campo); }
 }
-pub fn caminhar_enumeracao<V: Visitante + ?Sized>(_v: &mut V, _n: &Enumeracao) {}
+pub fn caminhar_enumeracao<V: Visitante + ?Sized>(v: &mut V, n: &Enumeracao) { for variante in &n.variantes { v.visitar_variante(variante); } }
 pub fn caminhar_funcao<V: Visitante + ?Sized>(v: &mut V, n: &Funcao) {
-    for parametro in &n.parametros { v.visitar_tipo(&parametro.tipo); }
+    for parametro in &n.parametros { v.visitar_parametro(parametro); }
     if let Some(tipo) = &n.retorno { v.visitar_tipo(tipo); }
     v.visitar_bloco(&n.corpo);
 }
@@ -66,10 +88,10 @@ pub fn caminhar_bloco<V: Visitante + ?Sized>(v: &mut V, n: &Bloco) {
 pub fn caminhar_instrucao<V: Visitante + ?Sized>(v: &mut V, n: &Instrucao) {
     match n {
         Instrucao::Declaracao(d) => v.visitar_declaracao(d),
-        Instrucao::Atribuicao(a) => v.visitar_expressao(&a.valor),
-        Instrucao::Retorno(r) => if let Some(e) = &r.valor { v.visitar_expressao(e); },
-        Instrucao::Exibicao(e) => v.visitar_expressao(&e.valor),
-        Instrucao::EscritaArquivo(e) => { v.visitar_expressao(&e.caminho); v.visitar_expressao(&e.conteudo); }
+        Instrucao::Atribuicao(a) => v.visitar_atribuicao(a),
+        Instrucao::Retorno(r) => v.visitar_retorno(r),
+        Instrucao::Exibicao(e) => v.visitar_exibicao(e),
+        Instrucao::EscritaArquivo(e) => v.visitar_escrita_arquivo(e),
         Instrucao::Condicional(x) => v.visitar_condicional(x),
         Instrucao::Enquanto(x) => v.visitar_enquanto(x),
         Instrucao::Para(x) => v.visitar_para(x),
@@ -91,12 +113,12 @@ pub fn caminhar_para<V: Visitante + ?Sized>(v: &mut V, n: &Para) {
 }
 pub fn caminhar_combinar<V: Visitante + ?Sized>(v: &mut V, n: &Combinar) {
     v.visitar_expressao(&n.valor);
-    for caso in &n.casos { v.visitar_expressao(&caso.valor); v.visitar_bloco(&caso.corpo); }
+    for caso in &n.casos { v.visitar_caso(caso); }
     if let Some(b) = &n.padrao { v.visitar_bloco(b); }
 }
 pub fn caminhar_expressao<V: Visitante + ?Sized>(v: &mut V, n: &Expressao) {
     match &n.tipo {
-        ExpressaoTipo::Literal(_) | ExpressaoTipo::Identificador(_) | ExpressaoTipo::ArgumentosCli => {}
+        ExpressaoTipo::Literal(literal) => v.visitar_literal(literal),\n        ExpressaoTipo::Identificador(_) | ExpressaoTipo::ArgumentosCli => {}
         ExpressaoTipo::Unaria { operando, .. } | ExpressaoTipo::Agrupada(operando) => v.visitar_expressao(operando),
         ExpressaoTipo::Binaria { esquerda, direita, .. } => { v.visitar_expressao(esquerda); v.visitar_expressao(direita); }
         ExpressaoTipo::Chamada { chamada, argumentos } => {
@@ -105,7 +127,7 @@ pub fn caminhar_expressao<V: Visitante + ?Sized>(v: &mut V, n: &Expressao) {
         ExpressaoTipo::AcessoMembro { objeto, .. } => v.visitar_expressao(objeto),
         ExpressaoTipo::AcessoIndice { objeto, indice } => { v.visitar_expressao(objeto); v.visitar_expressao(indice); }
         ExpressaoTipo::Lista(itens) => for item in itens { v.visitar_expressao(item); },
-        ExpressaoTipo::ConstrutorEstrutura { campos, .. } => for campo in campos { v.visitar_expressao(&campo.valor); },
+        ExpressaoTipo::ConstrutorEstrutura { campos, .. } => for campo in campos { v.visitar_valor_campo(campo); },
         ExpressaoTipo::LeituraArquivo { caminho } => v.visitar_expressao(caminho),
     }
 }
