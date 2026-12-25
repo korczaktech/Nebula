@@ -43,3 +43,6 @@ jobs:
 
       - name: Validar lexer escrito em Nebula
         run: cargo run -- check source/lexer.nbx
+
+      - name: Validar parser escrito em Nebula
+        run: cargo run -- check source/parser.nbx
