@@ -81,7 +81,6 @@ estrutura ErroAnalise: {
 
 global variavel parser_tokens: lista_Token = [];
 global variavel parser_indice: u64 = 0;
-global variavel parser_passos: u64 = 0;
 global variavel parser_profundidade_lacos: u64 = 0;
 global variavel parser_falhou: booleano = falso;
 global variavel parser_erro_atual: ErroAnalise = ErroAnalise(mensagem = "", linha = 0, coluna = 0);
@@ -111,12 +110,6 @@ funcao parser_fim() -> booleano: {
 };
 
 funcao parser_eh(valor: texto) -> booleano: {
-    parser_passos = parser_passos + 1;
-    se (parser_passos > 100): {
-        var token: Token = parser_atual();
-        parser_definir_erro("Limite interno de passos do parser no token '" + token.valor + "'.");
-        retornar falso;
-    };
     var token: Token = parser_atual();
     retornar token.valor == valor e (
         token.tipo == TipoToken.PalavraReservada ou
@@ -607,7 +600,6 @@ publico funcao parser_analisar(codigo: texto) -> Programa: {
     };
     parser_tokens = resultado_lexico.tokens;
     parser_indice = 0;
-    parser_passos = 0;
     parser_profundidade_lacos = 0;
     var itens: lista_Item = [];
     var token_inicio_analise: Token = parser_atual();
