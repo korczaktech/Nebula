@@ -224,12 +224,12 @@ Os comandos `nebula parse`, `nebula check` e `nebula run` carregam o grafo de m�
 
 ```ebnf
 DECLARACAO_ESTRUTURA = [VISIBILIDADE], "estrutura", IDENTIFICADOR, ":", "{",
-                       CAMPO, { ",", CAMPO }, ";", "}" ;
+                       CAMPO, { ",", CAMPO }, ";", "}", ";" ;
 CAMPO                = IDENTIFICADOR, ":", TIPO ;
 
 DECLARACAO_ENUM      = DECLARACAO_ENUM_SINONIMO | DECLARACAO_ENUM_SIN ;
 DECLARACAO_ENUM_SINONIMO = [VISIBILIDADE], "sinonimo", IDENTIFICADOR, ":",
-                           "{", IDENTIFICADOR, { ",", IDENTIFICADOR }, ",", "}" ;
+                           "{", IDENTIFICADOR, { ",", IDENTIFICADOR }, ",", "}", ";" ;
 DECLARACAO_ENUM_SIN   = [VISIBILIDADE], "sin", IDENTIFICADOR, ":",
                         "{", IDENTIFICADOR, { ",", IDENTIFICADOR }, "}", ";" ;
 ```
@@ -255,9 +255,9 @@ publico sin Situacao: {
 };
 ```
 
-- **Terminador de `estrutura`:** encerra-se exclusivamente com `}` (sem `;` após a chave de fechamento), conforme o caderno normativo.
+- **Terminador de `estrutura`:** encerra-se obrigatoriamente com `};`.
 - **Separadores de campos:** campos consecutivos devem ser separados por `,` e o último campo deve terminar obrigatoriamente com `;` antes de `}`.
-- **Terminadores de enumeração:** a forma `sinonimo` encerra-se somente com `}`; a forma abreviada `sin` encerra-se com `};`. Não são terminadores intercambiáveis.
+- **Terminadores de enumeração:** tanto `sinonimo` quanto `sin` encerram-se obrigatoriamente com `};`.
 - O tipo declarado pode ser usado como tipo de variável e seus valores podem ser acessados com ponto (`Estado.Ativo`).
 
 ### 4.5 Funções
@@ -294,8 +294,8 @@ BLOCO = "{", { INSTRUCAO }, "}" ;
 
 - O bloco é aberto por `{` e fechado por `}`.
 - **Terminadores de bloco:** módulos, funções, a forma `sin` de enumeração, laços `enquanto`/ `para`, `combinar` e blocos isolados encerram-se com `};`.
-- **Exceções:** estruturas e a forma `sinonimo` de enumeração encerram-se somente com `}`. A condicional `se` sem `senao` encerra-se com `};`; a condicional com `senao` encerra-se com `}`, sem ponto e vírgula final.
-- O bloco intermediário de `senao` é ligado diretamente ao bloco do `se`, sem ponto e vírgula entre os dois.
+- **Regra universal:** toda declaração e toda instrução composta que termina em bloco exige `};` após sua chave de fechamento. Isso inclui módulos, funções, estruturas, enumerações (`sinonimo` e `sin`), condicionais (`se` e o ramo `senao`), laços, `combinar` e blocos isolados.
+- Em uma condicional com alternativa, o ramo `se` termina com `};` antes de `senao`, e o ramo `senao` também termina com `};`.
 
 ### 5.2 Instruções
 
@@ -338,9 +338,8 @@ Toda instrução simples, inclusive `parar` e `pare`, termina obrigatoriamente c
 ### 5.3 Condicionais e laços
 
 ```ebnf
-INSTRUCAO_SE       = ("se", "(", EXPRESSAO, ")", ":", BLOCO,
-                      "senao", ":", BLOCO)
-                    | ("se", "(", EXPRESSAO, ")", ":", BLOCO, ";") ;
+INSTRUCAO_SE       = "se", "(", EXPRESSAO, ")", ":", BLOCO, ";",
+                      [ "senao", ":", BLOCO, ";" ] ;
 
 INSTRUCAO_ENQUANTO = "enquanto", "(", EXPRESSAO, ")", ":", BLOCO, ";" ;
 
@@ -352,10 +351,10 @@ Exemplos:
 ```nebula
 se (idade >= 18): {
     exibir("Maior de idade");
-}
+};
 senao: {
     exibir("Menor de idade");
-}
+};
 
 enquanto (contador < 10): {
     contador = contador + 1;
@@ -366,7 +365,7 @@ para (numero em numeros): {
 };
 ```
 
-- `se` sem `senao` exige `};`; `se` com `senao` encerra-se na chave do bloco alternativo, sem `;` final.
+- Tanto o bloco de `se` quanto o bloco de `senao` exigem `};` individualmente.
 - `parar`, `pare`, `continuar`, `continue`, `continua` e `prossiga` são instruções simples e recebem `;`.
 - `parar` (ou `pare`) e as formas de `continuar` só são válidos dentro de laços.
 
