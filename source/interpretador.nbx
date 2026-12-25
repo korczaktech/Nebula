@@ -100,6 +100,8 @@ publico sinonimo FluxoRuntime: {
 
 global variavel interpretador_variaveis: lista_VariavelRuntime = [];
 global variavel interpretador_funcoes: lista_FuncaoRuntime = [];
+global variavel interpretador_modulos_registrados: lista_texto = [];
+global variavel interpretador_modulos_inicializados: lista_texto = [];
 global variavel interpretador_argumentos: lista_texto = [];
 global variavel interpretador_profundidade: u64 = 0;
 global variavel interpretador_passos: u64 = 0;
@@ -493,7 +495,21 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
     retornar resultado;
 };
 
+funcao texto_esta_na_lista(valores: lista_texto, procurado: texto) -> booleano: {
+    para (valor_atual em valores): {
+        se (valor_atual == procurado): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
+
 funcao registrar_funcoes(itens: lista_Item, nome_modulo: texto) -> vazio: {
+    se (nome_modulo != ""): {
+        se (texto_esta_na_lista(interpretador_modulos_registrados, nome_modulo)): {
+            retornar;
+        };
+        interpretador_modulos_registrados = interpretador_modulos_registrados + [nome_modulo];
+    };
+
     para (item_atual em itens): {
         se (item_atual.tipo == TipoItem.Declaracao): {
             se (item_atual.declaracao.tipo == TipoDeclaracao.Funcao): {
@@ -509,6 +525,13 @@ funcao registrar_funcoes(itens: lista_Item, nome_modulo: texto) -> vazio: {
 };
 
 funcao inicializar_itens(itens: lista_Item, nome_modulo: texto) -> vazio: {
+    se (nome_modulo != ""): {
+        se (texto_esta_na_lista(interpretador_modulos_inicializados, nome_modulo)): {
+            retornar;
+        };
+        interpretador_modulos_inicializados = interpretador_modulos_inicializados + [nome_modulo];
+    };
+
     var modulo_anterior: texto = interpretador_modulo_atual;
     interpretador_modulo_atual = nome_modulo;
     para (item_atual em itens): {
@@ -652,6 +675,8 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
 publico funcao interpretador_executar(programa: Programa, argumentos: lista_texto) -> ResultadoExecucao: {
     interpretador_variaveis = [];
     interpretador_funcoes = [];
+    interpretador_modulos_registrados = [];
+    interpretador_modulos_inicializados = [];
     interpretador_argumentos = argumentos;
     interpretador_profundidade = 0;
     interpretador_passos = 0;
