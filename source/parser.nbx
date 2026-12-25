@@ -325,7 +325,8 @@ funcao parser_precedencia() -> u64: {
 };
 
 funcao parser_operador_binario() -> OperadorBinario: {
-    combinar parser_atual().valor: {
+    var token: Token = parser_atual();
+    combinar token.valor: {
         caso "ou": { retornar OperadorBinario.Ou; };
         caso "e": { retornar OperadorBinario.E; };
         caso "==": { retornar OperadorBinario.Igual; };
@@ -474,7 +475,8 @@ funcao parser_construtor(nome: Token) -> Expressao: {
         };
     };
     parser_esperar(")");
-    var expressao: Expressao = expressao_nova(TipoExpressao.ConstrutorEstrutura, intervalo_novo(nome.intervalo.inicio, parser_anterior().intervalo.fim));
+    var anterior_construtor: Token = parser_anterior();
+    var expressao: Expressao = expressao_nova(TipoExpressao.ConstrutorEstrutura, intervalo_novo(nome.intervalo.inicio, anterior_construtor.intervalo.fim));
     expressao.nome = nome.valor;
     expressao.campos = campos;
     retornar expressao;
@@ -690,7 +692,8 @@ funcao parser_estrutura(modificadores: Modificadores, inicio: Posicao) -> Estrut
         parser_definir_erro("Estrutura deve declarar ao menos um campo.");
     };
     enquanto (nao parser_eh("}") e nao parser_fim() e nao parser_falhou): {
-        var inicio_campo: Posicao = parser_atual().intervalo.inicio;
+        var token_inicio_campo: Token = parser_atual();
+        var inicio_campo: Posicao = token_inicio_campo.intervalo.inicio;
         var nome_campo: texto = parser_esperar_identificador().valor;
         parser_esperar(":");
         var tipo: Tipo = parser_tipo();
@@ -782,7 +785,8 @@ funcao parser_funcao(modificadores: Modificadores, inicio: Posicao) -> Funcao: {
 };
 
 funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
-    var inicio: Posicao = parser_atual().intervalo.inicio;
+    var token_inicio_declaracao: Token = parser_atual();
+    var inicio: Posicao = token_inicio_declaracao.intervalo.inicio;
     var modificadores: Modificadores = parser_modificadores(nivel_modulo);
     var declaracao: Declaracao = declaracao_vazia(intervalo_vazio(inicio));
     se (parser_falhou): {
@@ -848,7 +852,8 @@ funcao parser_bloco() -> Bloco: {
 
 funcao parser_instrucao() -> Instrucao: {
     se (parser_eh("variavel") ou parser_eh("var")): {
-        var inicio: Posicao = parser_atual().intervalo.inicio;
+        var token_inicio_variavel: Token = parser_atual();
+        var inicio: Posicao = token_inicio_variavel.intervalo.inicio;
         var declaracao: Declaracao = declaracao_vazia(intervalo_vazio(inicio));
         declaracao.tipo = TipoDeclaracao.Variavel;
         declaracao.declaracao_variavel = parser_declaracao_variavel(modificadores_padrao(), inicio);
