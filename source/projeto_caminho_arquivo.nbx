@@ -1,0 +1,7 @@
+publico funcao gerar(): {
+    retornar;
+};
+
+publico funcao outro(): {
+    retornar;
+};
