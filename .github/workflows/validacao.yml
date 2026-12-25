@@ -97,7 +97,11 @@ jobs:
           grep -Fq "Analise semantica concluida" <<<"$verificacao"
           saida="$(timeout 300s cargo run -- run source/main.nbx run source/bootstrap_programa_teste.nbx)"
           printf '%s\\n' "$saida"
+          grep -Fq "BOOTSTRAP_TIPOS_E_LOOPS_OK" <<<"$saida"
+          grep -Fq "BOOTSTRAP_IO_OK" <<<"$saida"
           grep -Fq "BOOTSTRAP_EXECUCAO_OK" <<<"$saida"
+          ! grep -Fq "BOOTSTRAP_TIPOS_E_LOOPS_FALHOU" <<<"$saida"
+          ! grep -Fq "BOOTSTRAP_IO_FALHOU" <<<"$saida"
           ! grep -Fq "BOOTSTRAP_EXECUCAO_FALHOU" <<<"$saida"
 
       - name: Testar execucao da semantica escrita em Nebula
