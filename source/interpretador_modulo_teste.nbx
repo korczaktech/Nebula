@@ -1,0 +1,34 @@
+importar parser(parser_obter_programa);
+importar parser(parser_validar);
+importar parser(parser_erro_mensagem);
+importar parser(parser_erro_linha);
+importar parser(parser_erro_coluna);
+importar interpretador(interpretador_executar);
+importar sistema(ResultadoExecucao);
+importar sistema(texto_de_u64);
+importar ast(Programa);
+
+funcao principal(): {
+    var codigo: texto =
+        "modulo ConfigTeste: { global variavel limite: i32 = 4; publico funcao incrementar() -> i32: { limite = limite + 1; retornar limite; }; };\n" +
+        "funcao principal(): {\n" +
+        "se (ConfigTeste.limite == 4): { exibir(\"INTERPRETADOR_GLOBAL_MODULO_LEITURA_OK\"); } senao: { exibir(\"INTERPRETADOR_GLOBAL_MODULO_LEITURA_FALHOU\"); }\n" +
+        "ConfigTeste.limite = 9;\n" +
+        "se (ConfigTeste.limite == 9): { exibir(\"INTERPRETADOR_GLOBAL_MODULO_ATRIBUICAO_OK\"); } senao: { exibir(\"INTERPRETADOR_GLOBAL_MODULO_ATRIBUICAO_FALHOU\"); }\n" +
+        "se (ConfigTeste.incrementar() == 10): { exibir(\"INTERPRETADOR_FUNCAO_MODULO_OK\"); } senao: { exibir(\"INTERPRETADOR_FUNCAO_MODULO_FALHOU\"); }\n" +
+        "};";
+    se (nao parser_validar(codigo)): {
+        exibir("PARSER_MODULO_INTERPRETADOR_FALHOU");
+        exibir(parser_erro_mensagem() + " na linha " + texto_de_u64(parser_erro_linha()) + ", coluna " + texto_de_u64(parser_erro_coluna()));
+        retornar;
+    };
+    var programa: Programa = parser_obter_programa(codigo);
+    var resultado: ResultadoExecucao = interpretador_executar(programa, []);
+    se (resultado.ok): {
+        exibir("INTERPRETADOR_MODULO_EXECUCAO_OK");
+    }
+    senao: {
+        exibir("INTERPRETADOR_MODULO_EXECUCAO_FALHOU");
+        exibir(resultado.mensagem);
+    }
+};
