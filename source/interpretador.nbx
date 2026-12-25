@@ -1017,6 +1017,18 @@ funcao atribuir_expressao(alvo: Expressao, valor: ValorRuntime) -> vazio: {
     };
     se (alvo.tipo == TipoExpressao.AcessoMembro): {
         var objeto_expr: Expressao = alvo.filhos[0];
+        se (objeto_expr.tipo == TipoExpressao.Identificador): {
+            var nome_variavel_qualificada: texto = objeto_expr.nome + "." + alvo.nome;
+            var busca_qualificada: ResultadoBuscaValor = buscar_variavel(nome_variavel_qualificada);
+            se (busca_qualificada.encontrado): {
+                se (busca_qualificada.eh_constante): {
+                    definir_erro("Nao e permitido atribuir a uma constante.");
+                    retornar;
+                };
+                atribuir_variavel(nome_variavel_qualificada, valor);
+                retornar;
+            };
+        };
         var objeto: ValorRuntime = avaliar(objeto_expr);
         se (objeto.tipo != TipoValorRuntime.Estrutura): {
             definir_erro("Atribuicao de membro exige estrutura.");
