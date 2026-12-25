@@ -730,7 +730,7 @@ funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enume
             senao: {
                 se (eh_sinonimo): {
                     parser_definir_erro("A forma 'sinonimo' exige virgula apos a ultima variante.");
-                }
+                };
             }
             parar
         }
