@@ -114,7 +114,7 @@ jobs:
           saida="$(timeout 300s cargo run -- run source/interpretador_modulo_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "INTERPRETADOR_GLOBAL_MODULO_LEITURA_OK" <<<"$saida"
-          grep -Fq "INTERPRETADOR_GLOBAL_MODULO_ATRIBUICAO_OK" <<<"$saida"
+          grep -Fq "INTERPRETADOR_GLOBAL_MODULO_IMPORT_OK" <<<"$saida"
           grep -Fq "INTERPRETADOR_FUNCAO_MODULO_OK" <<<"$saida"
           grep -Fq "INTERPRETADOR_MODULO_EXECUCAO_OK" <<<"$saida"
           ! grep -Fq "FALHOU" <<<"$saida"
