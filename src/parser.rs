@@ -32,7 +32,11 @@ impl From<ErroLexico> for ErroAnalise {
 
 impl fmt::Display for ErroAnalise {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} na linha {}, coluna {}", self.mensagem, self.linha, self.coluna)
+        write!(
+            f,
+            "{} na linha {}, coluna {}",
+            self.mensagem, self.linha, self.coluna
+        )
     }
 }
 
@@ -128,7 +132,10 @@ impl Parser {
         if self.eh(valor) {
             Ok(self.avancar())
         } else {
-            Err(self.erro(format!("Esperado '{valor}', encontrado {}.", self.descricao_atual())))
+            Err(self.erro(format!(
+                "Esperado '{valor}', encontrado {}.",
+                self.descricao_atual()
+            )))
         }
     }
 
@@ -136,7 +143,10 @@ impl Parser {
         if self.eh_tipo(TipoToken::Identificador) {
             Ok(self.avancar())
         } else {
-            Err(self.erro(format!("Esperado identificador, encontrado {}.", self.descricao_atual())))
+            Err(self.erro(format!(
+                "Esperado identificador, encontrado {}.",
+                self.descricao_atual()
+            )))
         }
     }
 
@@ -159,13 +169,23 @@ impl Parser {
     fn inicia_declaracao(&self) -> bool {
         matches!(
             self.atual().valor.as_str(),
-            "variavel" | "var" | "constante" | "const" | "modulo" |
-            "estrutura" | "sinonimo" | "sin" | "funcao"
+            "variavel"
+                | "var"
+                | "constante"
+                | "const"
+                | "modulo"
+                | "estrutura"
+                | "sinonimo"
+                | "sin"
+                | "funcao"
         )
     }
 
     fn eh_visibilidade(&self) -> bool {
-        matches!(self.atual().valor.as_str(), "publico" | "pub" | "privado" | "priv")
+        matches!(
+            self.atual().valor.as_str(),
+            "publico" | "pub" | "privado" | "priv"
+        )
     }
 
     fn modificadores(&mut self, permite_global: bool) -> Result<Modificadores, ErroAnalise> {
@@ -175,7 +195,12 @@ impl Parser {
             modificadores.visibilidade = match token.valor.as_str() {
                 "publico" | "pub" => Visibilidade::Publica,
                 "privado" | "priv" => Visibilidade::Privada,
-                _ => return Err(ErroAnalise::novo("Modificador de visibilidade invalido.", &token)),
+                _ => {
+                    return Err(ErroAnalise::novo(
+                        "Modificador de visibilidade invalido.",
+                        &token,
+                    ));
+                }
             };
         }
 
@@ -206,11 +231,12 @@ impl Parser {
                 if !nivel_modulo && modificadores.armazenamento == Armazenamento::Global {
                     return Err(self.erro("'global' nao e permitido em declaracoes locais."));
                 }
-                self.declaracao_variavel(modificadores, inicio).map(Declaracao::Variavel)
+                self.declaracao_variavel(modificadores, inicio)
+                    .map(Declaracao::Variavel)
             }
-            "constante" | "const" => {
-                self.declaracao_constante(modificadores, inicio).map(Declaracao::Constante)
-            }
+            "constante" | "const" => self
+                .declaracao_constante(modificadores, inicio)
+                .map(Declaracao::Constante),
             "modulo" => {
                 if modificadores.armazenamento == Armazenamento::Global {
                     return Err(self.erro("Modulo nao aceita o modificador 'global'."));
@@ -221,13 +247,15 @@ impl Parser {
                 if modificadores.armazenamento == Armazenamento::Global {
                     return Err(self.erro("Estrutura nao aceita o modificador 'global'."));
                 }
-                self.estrutura(modificadores, inicio).map(Declaracao::Estrutura)
+                self.estrutura(modificadores, inicio)
+                    .map(Declaracao::Estrutura)
             }
             "sinonimo" | "sin" => {
                 if modificadores.armazenamento == Armazenamento::Global {
                     return Err(self.erro("Enumeracao nao aceita o modificador 'global'."));
                 }
-                self.enumeracao(modificadores, inicio).map(Declaracao::Enumeracao)
+                self.enumeracao(modificadores, inicio)
+                    .map(Declaracao::Enumeracao)
             }
             "funcao" => {
                 if modificadores.armazenamento == Armazenamento::Global {
@@ -312,7 +340,9 @@ impl Parser {
                 itens.push(Item::Declaracao(self.importacao()?));
             } else {
                 if self.eh("modulo") {
-                    return Err(self.erro("Modulos nao podem ser declarados dentro de outro modulo."));
+                    return Err(
+                        self.erro("Modulos nao podem ser declarados dentro de outro modulo.")
+                    );
                 }
                 itens.push(Item::Declaracao(self.declaracao(true)?));
             }
@@ -364,7 +394,9 @@ impl Parser {
             } else if self.eh(";") {
                 break;
             } else {
-                return Err(self.erro("Esperada ',' entre campos ou ';' antes do fechamento da estrutura."));
+                return Err(
+                    self.erro("Esperada ',' entre campos ou ';' antes do fechamento da estrutura.")
+                );
             }
         }
 
@@ -409,11 +441,15 @@ impl Parser {
                     if sinonimo {
                         break;
                     }
-                    return Err(self.erro("A forma 'sin' nao aceita virgula apos a ultima variante."));
+                    return Err(
+                        self.erro("A forma 'sin' nao aceita virgula apos a ultima variante.")
+                    );
                 }
             } else if self.eh("}") {
                 if sinonimo {
-                    return Err(self.erro("A forma 'sinonimo' exige virgula apos a ultima variante."));
+                    return Err(
+                        self.erro("A forma 'sinonimo' exige virgula apos a ultima variante.")
+                    );
                 }
                 break;
             } else {
@@ -562,8 +598,12 @@ impl Parser {
                 sinalizado: false,
                 largura: LarguraInteiro::Bits64,
             },
-            "d32" => TipoElementoLista::Decimal { largura: LarguraDecimal::Bits32 },
-            "d64" => TipoElementoLista::Decimal { largura: LarguraDecimal::Bits64 },
+            "d32" => TipoElementoLista::Decimal {
+                largura: LarguraDecimal::Bits32,
+            },
+            "d64" => TipoElementoLista::Decimal {
+                largura: LarguraDecimal::Bits64,
+            },
             "texto" => TipoElementoLista::Texto,
             "car" | "caractere" => TipoElementoLista::Caractere,
             "booleano" => TipoElementoLista::Booleano,
@@ -579,15 +619,55 @@ impl Parser {
             && caracteres.all(|c| c.is_alphabetic() || c.is_ascii_digit() || c == '_')
             && !matches!(
                 nome,
-                "variavel" | "var" | "constante" | "const" | "global" | "publico" |
-                "pub" | "privado" | "priv" | "modulo" | "importar" | "estrutura" |
-                "sinonimo" | "sin" | "funcao" | "retornar" | "retorne" | "volte" |
-                "voltar" | "se" | "senao" | "enquanto" | "para" | "em" | "parar" |
-                "pare" | "continuar" | "continue" | "continua" | "prossiga" |
-                "combinar" | "caso" | "padrao" | "verdadeiro" | "falso" | "nulo" |
-                "e" | "ou" | "nao" | "exibir" | "mostrar" | "escrever" | "emitir" |
-                "saida" | "leitura" | "escrita" | "argumentos_cli" | "lista" |
-                "vazio"
+                "variavel"
+                    | "var"
+                    | "constante"
+                    | "const"
+                    | "global"
+                    | "publico"
+                    | "pub"
+                    | "privado"
+                    | "priv"
+                    | "modulo"
+                    | "importar"
+                    | "estrutura"
+                    | "sinonimo"
+                    | "sin"
+                    | "funcao"
+                    | "retornar"
+                    | "retorne"
+                    | "volte"
+                    | "voltar"
+                    | "se"
+                    | "senao"
+                    | "enquanto"
+                    | "para"
+                    | "em"
+                    | "parar"
+                    | "pare"
+                    | "continuar"
+                    | "continue"
+                    | "continua"
+                    | "prossiga"
+                    | "combinar"
+                    | "caso"
+                    | "padrao"
+                    | "verdadeiro"
+                    | "falso"
+                    | "nulo"
+                    | "e"
+                    | "ou"
+                    | "nao"
+                    | "exibir"
+                    | "mostrar"
+                    | "escrever"
+                    | "emitir"
+                    | "saida"
+                    | "leitura"
+                    | "escrita"
+                    | "argumentos_cli"
+                    | "lista"
+                    | "vazio"
             )
     }
 
@@ -604,7 +684,10 @@ impl Parser {
         }
 
         self.esperar("}")?;
-        Ok(Bloco::novo(instrucoes, self.intervalo_desde(abertura.intervalo.inicio)))
+        Ok(Bloco::novo(
+            instrucoes,
+            self.intervalo_desde(abertura.intervalo.inicio),
+        ))
     }
 
     fn instrucao(&mut self) -> Result<Instrucao, ErroAnalise> {
@@ -638,7 +721,9 @@ impl Parser {
     }
 
     fn proximo_valor(&self) -> Option<&str> {
-        self.tokens.get(self.indice + 1).map(|token| token.valor.as_str())
+        self.tokens
+            .get(self.indice + 1)
+            .map(|token| token.valor.as_str())
     }
 
     fn retorno(&mut self) -> Result<Instrucao, ErroAnalise> {
@@ -765,7 +850,9 @@ impl Parser {
                 });
             } else if self.conferir("padrao") {
                 if padrao.is_some() {
-                    return Err(self.erro("A instrucao 'combinar' aceita apenas um bloco 'padrao'."));
+                    return Err(
+                        self.erro("A instrucao 'combinar' aceita apenas um bloco 'padrao'.")
+                    );
                 }
                 self.esperar(":")?;
                 padrao = Some(self.bloco()?);
@@ -794,7 +881,10 @@ impl Parser {
     fn parar(&mut self) -> Result<Instrucao, ErroAnalise> {
         let token = self.avancar();
         if self.profundidade_lacos == 0 {
-            return Err(ErroAnalise::novo("'parar' so pode ser usado dentro de um laco.", &token));
+            return Err(ErroAnalise::novo(
+                "'parar' so pode ser usado dentro de um laco.",
+                &token,
+            ));
         }
         Ok(Instrucao::Parar(token.intervalo))
     }
@@ -802,10 +892,15 @@ impl Parser {
     fn continuar(&mut self) -> Result<Instrucao, ErroAnalise> {
         let token = self.avancar();
         if self.profundidade_lacos == 0 {
-            return Err(ErroAnalise::novo("'continuar' so pode ser usado dentro de um laco.", &token));
+            return Err(ErroAnalise::novo(
+                "'continuar' so pode ser usado dentro de um laco.",
+                &token,
+            ));
         }
         self.esperar(";")?;
-        Ok(Instrucao::Continuar(self.intervalo_desde(token.intervalo.inicio)))
+        Ok(Instrucao::Continuar(
+            self.intervalo_desde(token.intervalo.inicio),
+        ))
     }
 
     fn instrucao_expressao_ou_atribuicao(&mut self) -> Result<Instrucao, ErroAnalise> {
@@ -851,8 +946,8 @@ impl Parser {
     fn nome_raiz(expressao: &Expressao) -> Option<String> {
         match &expressao.tipo {
             ExpressaoTipo::Identificador(nome) => Some(nome.clone()),
-            ExpressaoTipo::AcessoMembro { objeto, .. } |
-            ExpressaoTipo::AcessoIndice { objeto, .. } => Self::nome_raiz(objeto),
+            ExpressaoTipo::AcessoMembro { objeto, .. }
+            | ExpressaoTipo::AcessoIndice { objeto, .. } => Self::nome_raiz(objeto),
             _ => None,
         }
     }
@@ -860,8 +955,10 @@ impl Parser {
     fn expressao_e_chamada_ou_construtor(expressao: &Expressao) -> bool {
         match &expressao.tipo {
             ExpressaoTipo::Chamada { .. } | ExpressaoTipo::ConstrutorEstrutura { .. } => true,
-            ExpressaoTipo::AcessoMembro { objeto, .. } |
-            ExpressaoTipo::AcessoIndice { objeto, .. } => Self::expressao_e_chamada_ou_construtor(objeto),
+            ExpressaoTipo::AcessoMembro { objeto, .. }
+            | ExpressaoTipo::AcessoIndice { objeto, .. } => {
+                Self::expressao_e_chamada_ou_construtor(objeto)
+            }
             _ => false,
         }
     }
@@ -938,7 +1035,8 @@ impl Parser {
         loop {
             if self.conferir(".") {
                 let membro = self.esperar_identificador()?.valor;
-                let intervalo = Intervalo::novo(expressao.intervalo.inicio, self.anterior().intervalo.fim);
+                let intervalo =
+                    Intervalo::novo(expressao.intervalo.inicio, self.anterior().intervalo.fim);
                 expressao = Expressao::nova(
                     ExpressaoTipo::AcessoMembro {
                         objeto: Box::new(expressao),
@@ -949,7 +1047,8 @@ impl Parser {
             } else if self.conferir("[") {
                 let indice = self.expressao()?;
                 self.esperar("]")?;
-                let intervalo = Intervalo::novo(expressao.intervalo.inicio, self.anterior().intervalo.fim);
+                let intervalo =
+                    Intervalo::novo(expressao.intervalo.inicio, self.anterior().intervalo.fim);
                 expressao = Expressao::nova(
                     ExpressaoTipo::AcessoIndice {
                         objeto: Box::new(expressao),
@@ -960,7 +1059,8 @@ impl Parser {
             } else if self.conferir("(") {
                 let argumentos = self.argumentos_ate_fechamento()?;
                 self.esperar(")")?;
-                let intervalo = Intervalo::novo(expressao.intervalo.inicio, self.anterior().intervalo.fim);
+                let intervalo =
+                    Intervalo::novo(expressao.intervalo.inicio, self.anterior().intervalo.fim);
                 expressao = Expressao::nova(
                     ExpressaoTipo::Chamada {
                         chamada: Box::new(expressao),
@@ -983,31 +1083,37 @@ impl Parser {
             TipoToken::Inteiro => {
                 self.avancar();
                 match token.literal {
-                    Some(ValorLiteral::Inteiro(valor)) => Ok(Expressao::literal(
-                        Literal::Inteiro(valor),
-                        token.intervalo,
+                    Some(ValorLiteral::Inteiro(valor)) => {
+                        Ok(Expressao::literal(Literal::Inteiro(valor), token.intervalo))
+                    }
+                    _ => Err(ErroAnalise::novo(
+                        "Token inteiro sem valor literal valido.",
+                        &token,
                     )),
-                    _ => Err(ErroAnalise::novo("Token inteiro sem valor literal valido.", &token)),
                 }
             }
             TipoToken::Decimal => {
                 self.avancar();
                 match token.literal {
-                    Some(ValorLiteral::Decimal(valor)) => Ok(Expressao::literal(
-                        Literal::Decimal(valor),
-                        token.intervalo,
+                    Some(ValorLiteral::Decimal(valor)) => {
+                        Ok(Expressao::literal(Literal::Decimal(valor), token.intervalo))
+                    }
+                    _ => Err(ErroAnalise::novo(
+                        "Token decimal sem valor literal valido.",
+                        &token,
                     )),
-                    _ => Err(ErroAnalise::novo("Token decimal sem valor literal valido.", &token)),
                 }
             }
             TipoToken::Texto => {
                 self.avancar();
                 match token.literal {
-                    Some(ValorLiteral::Texto(valor)) => Ok(Expressao::literal(
-                        Literal::Texto(valor),
-                        token.intervalo,
+                    Some(ValorLiteral::Texto(valor)) => {
+                        Ok(Expressao::literal(Literal::Texto(valor), token.intervalo))
+                    }
+                    _ => Err(ErroAnalise::novo(
+                        "Token de texto sem valor literal valido.",
+                        &token,
                     )),
-                    _ => Err(ErroAnalise::novo("Token de texto sem valor literal valido.", &token)),
                 }
             }
             TipoToken::Caractere => {
@@ -1017,7 +1123,10 @@ impl Parser {
                         Literal::Caractere(valor),
                         token.intervalo,
                     )),
-                    _ => Err(ErroAnalise::novo("Token de caractere sem valor literal valido.", &token)),
+                    _ => Err(ErroAnalise::novo(
+                        "Token de caractere sem valor literal valido.",
+                        &token,
+                    )),
                 }
             }
             TipoToken::Identificador => {
@@ -1028,7 +1137,10 @@ impl Parser {
                     Ok(Expressao::identificador(token.valor, token.intervalo))
                 }
             }
-            TipoToken::TipoLista => Err(ErroAnalise::novo("Tipo de lista nao pode ser usado como expressao.", &token)),
+            TipoToken::TipoLista => Err(ErroAnalise::novo(
+                "Tipo de lista nao pode ser usado como expressao.",
+                &token,
+            )),
             TipoToken::PalavraReservada => match token.valor.as_str() {
                 "verdadeiro" => {
                     self.avancar();
@@ -1036,7 +1148,10 @@ impl Parser {
                 }
                 "falso" => {
                     self.avancar();
-                    Ok(Expressao::literal(Literal::Booleano(false), token.intervalo))
+                    Ok(Expressao::literal(
+                        Literal::Booleano(false),
+                        token.intervalo,
+                    ))
                 }
                 "nulo" => {
                     self.avancar();
@@ -1046,10 +1161,16 @@ impl Parser {
                     self.avancar();
                     self.esperar("(")?;
                     self.esperar(")")?;
-                    Ok(Expressao::nova(ExpressaoTipo::ArgumentosCli, self.intervalo_desde(token.intervalo.inicio)))
+                    Ok(Expressao::nova(
+                        ExpressaoTipo::ArgumentosCli,
+                        self.intervalo_desde(token.intervalo.inicio),
+                    ))
                 }
                 _ => Err(ErroAnalise::novo(
-                    format!("Palavra reservada '{}' nao inicia uma expressao.", token.valor),
+                    format!(
+                        "Palavra reservada '{}' nao inicia uma expressao.",
+                        token.valor
+                    ),
                     &token,
                 )),
             },
@@ -1072,9 +1193,13 @@ impl Parser {
     }
 
     fn proximo_inicia_construtor(&self) -> bool {
-        self.tokens.get(self.indice + 1).is_some_and(|token| {
-            token.tipo == TipoToken::Identificador
-        }) && self.tokens.get(self.indice + 2).is_some_and(|token| token.valor == "=")
+        self.tokens
+            .get(self.indice + 1)
+            .is_some_and(|token| token.tipo == TipoToken::Identificador)
+            && self
+                .tokens
+                .get(self.indice + 2)
+                .is_some_and(|token| token.valor == "=")
     }
 
     fn construtor(&mut self, nome: Token) -> Result<Expressao, ErroAnalise> {
@@ -1193,9 +1318,18 @@ mod testes {
         "#;
         let programa = parse(codigo).expect("declaracoes validas");
         assert_eq!(programa.itens.len(), 7);
-        assert!(matches!(programa.itens[0], Item::Declaracao(Declaracao::Variavel(_))));
-        assert!(matches!(programa.itens[4], Item::Declaracao(Declaracao::Estrutura(_))));
-        assert!(matches!(programa.itens[5], Item::Declaracao(Declaracao::Enumeracao(_))));
+        assert!(matches!(
+            programa.itens[0],
+            Item::Declaracao(Declaracao::Variavel(_))
+        ));
+        assert!(matches!(
+            programa.itens[4],
+            Item::Declaracao(Declaracao::Estrutura(_))
+        ));
+        assert!(matches!(
+            programa.itens[5],
+            Item::Declaracao(Declaracao::Enumeracao(_))
+        ));
     }
 
     #[test]
@@ -1223,12 +1357,14 @@ mod testes {
 
     #[test]
     fn respeita_precedencia_e_unarios_encadeados() {
-        let programa = parse("variavel valor: i32 = -nao +2 * 3 + 4;")
-            .expect("expressao valida");
+        let programa = parse("variavel valor: i32 = -nao +2 * 3 + 4;").expect("expressao valida");
         let Item::Declaracao(Declaracao::Variavel(variavel)) = &programa.itens[0] else {
             panic!("variavel esperada");
         };
-        assert!(matches!(variavel.inicializador.tipo, ExpressaoTipo::Binaria { .. }));
+        assert!(matches!(
+            variavel.inicializador.tipo,
+            ExpressaoTipo::Binaria { .. }
+        ));
     }
 
     #[test]
@@ -1238,7 +1374,10 @@ mod testes {
         let Item::Instrucao(Instrucao::Atribuicao(atribuicao)) = &programa.itens[0] else {
             panic!("atribuicao esperada");
         };
-        assert!(matches!(atribuicao.alvo.tipo, ExpressaoTipo::AcessoMembro { .. }));
+        assert!(matches!(
+            atribuicao.alvo.tipo,
+            ExpressaoTipo::AcessoMembro { .. }
+        ));
     }
 
     #[test]
