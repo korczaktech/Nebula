@@ -45,10 +45,10 @@ publico estrutura Token: {
 publico funcao valor_literal_nenhum() -> ValorLiteral: {
     retornar ValorLiteral(
         tipo = TipoValorLiteral.Nenhum,
-        inteiro_texto = "",
+        inteiro_texto_valor = "",
         decimal = 0.0,
         texto_valor = "",
-        caractere = '\0',
+        caractere_valor = '\0',
         booleano_valor = falso
     );
 };
@@ -56,54 +56,54 @@ publico funcao valor_literal_nenhum() -> ValorLiteral: {
 publico funcao valor_literal_inteiro(valor: texto) -> ValorLiteral: {
     retornar ValorLiteral(
         tipo = TipoValorLiteral.Inteiro,
-        inteiro_texto = valor,
+        inteiro_texto_valor = valor,
         decimal = 0.0,
-        texto = "",
-        caractere = '\0',
-        booleano = falso
+        texto_valor = "",
+        caractere_valor = '\0',
+        booleano_valor = falso
     );
 };
 
 publico funcao valor_literal_decimal(valor: d64) -> ValorLiteral: {
     retornar ValorLiteral(
         tipo = TipoValorLiteral.Decimal,
-        inteiro_texto = "",
+        inteiro_texto_valor = "",
         decimal = valor,
-        texto = "",
-        caractere = '\0',
-        booleano = falso
+        texto_valor = "",
+        caractere_valor = '\0',
+        booleano_valor = falso
     );
 };
 
 publico funcao valor_literal_texto(valor: texto) -> ValorLiteral: {
     retornar ValorLiteral(
         tipo = TipoValorLiteral.Texto,
-        inteiro_texto = "",
+        inteiro_texto_valor = "",
         decimal = 0.0,
         texto_valor = valor,
-        caractere = '\0',
-        booleano = falso
+        caractere_valor = '\0',
+        booleano_valor = falso
     );
 };
 
 publico funcao valor_literal_caractere(valor: car) -> ValorLiteral: {
     retornar ValorLiteral(
         tipo = TipoValorLiteral.Caractere,
-        inteiro_texto = "",
+        inteiro_texto_valor = "",
         decimal = 0.0,
-        texto = "",
+        texto_valor = "",
         caractere_valor = valor,
-        booleano = falso
+        booleano_valor = falso
     );
 };
 
 publico funcao valor_literal_booleano(valor: booleano) -> ValorLiteral: {
     retornar ValorLiteral(
         tipo = TipoValorLiteral.Booleano,
-        inteiro_texto = "",
+        inteiro_texto_valor = "",
         decimal = 0.0,
-        texto = "",
-        caractere = '\0',
+        texto_valor = "",
+        caractere_valor = '\0',
         booleano_valor = valor
     );
 };
@@ -111,11 +111,11 @@ publico funcao valor_literal_booleano(valor: booleano) -> ValorLiteral: {
 publico funcao valor_literal_nulo() -> ValorLiteral: {
     retornar ValorLiteral(
         tipo = TipoValorLiteral.Nulo,
-        inteiro_texto = "",
+        inteiro_texto_valor = "",
         decimal = 0.0,
-        texto = "",
-        caractere = '\0',
-        booleano = falso
+        texto_valor = "",
+        caractere_valor = '\0',
+        booleano_valor = falso
     );
 };
 
