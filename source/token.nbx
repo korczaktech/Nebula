@@ -1,4 +1,5 @@
 importar ast(Intervalo);
+importar ast(Posicao);
 
 publico sinonimo TipoToken: {
     Identificador,
