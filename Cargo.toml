@@ -1,31 +1,6 @@
-[workspace]
-resolver = "2"
-members = [
-    "compilador/fonte",
-    "compilador/diagnosticos",
-    "compilador/sintaxe",
-    "compilador/semantica",
-    "compilador/ir",
-    "compilador/backend",
-    "compilador/cli",
-    "compilador/runtime",
-    "biblioteca",
-    "compilador/pacotes",
-    "compilador/seguranca",
-    "compilador/cache",
-    "compilador/lsp",
-]
-
-[workspace.package]
+[package]
+name = "Nebula"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
-license = "LicenseRef-Korczak-Nebula-Use-Only"
-repository = "https://github.com/korczaktech/Nebula"
 
-[workspace.lints.rust]
-unsafe_code = "forbid"
-missing_docs = "warn"
-
-[workspace.lints.clippy]
-all = "warn"
+[dependencies]

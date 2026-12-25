@@ -1,8 +1,0 @@
-// Fixture documental: separadores explícitos e implícitos.
-variavel nome = "Nebula"
-variavel versao = 1
-
-funcao principal(): {
-    exibir(nome)
-    exibir(versao);
-}
