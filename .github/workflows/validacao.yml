@@ -83,10 +83,12 @@ jobs:
           grep -Fxq "senao" <<<"$saida_c"
           grep -Fxq "arquivo_ok" <<<"$saida_c"
           grep -Fxq "[alpha, beta]" <<<"$saida_c"
-          saida_cli="$(timeout 120s cargo run -- run source/main.nbx emit-c source/codegen_backend_c_completo.nbx -o /tmp/nebula_backend_cli.c)"
+          saida_cli="$(timeout 120s cargo run -- run source/main.nbx emit-c source/codegen_backend_c_cli.nbx -o /tmp/nebula_backend_cli.c)"
           printf '%s\\n' "$saida_cli"
           grep -Fq "Codigo C11 gerado:" <<<"$saida_cli"
-          cmp /tmp/nebula_backend_nbx.c /tmp/nebula_backend_cli.c
+          cc -std=c11 -O2 /tmp/nebula_backend_cli.c -o /tmp/nebula_backend_cli -lm
+          saida_cli_c="$(/tmp/nebula_backend_cli)"
+          grep -Fxq "cli_emit_c_ok" <<<"$saida_cli_c"
 
       - name: Testar backend C11 do Codegen
         run: |
