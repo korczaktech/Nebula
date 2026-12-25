@@ -262,6 +262,17 @@ funcao operar(a: ValorRuntime, operador: OperadorBinario, b: ValorRuntime) -> Va
     se (a.tipo == TipoValorRuntime.Texto e b.tipo == TipoValorRuntime.Texto e operador == OperadorBinario.Soma): {
         retornar valor_texto(a.texto_valor + b.texto_valor);
     };
+    se (a.tipo == TipoValorRuntime.Lista e b.tipo == TipoValorRuntime.Lista e operador == OperadorBinario.Soma): {
+        retornar ValorRuntime(tipo = TipoValorRuntime.Lista, inteiro_texto = "", decimal = 0.0, booleano = falso, texto_valor = "", itens = a.itens + b.itens);
+    };
+    se (a.tipo == TipoValorRuntime.Texto e b.tipo == TipoValorRuntime.Texto): {
+        se (operador == OperadorBinario.Igual): { retornar valor_booleano(a.texto_valor == b.texto_valor); };
+        se (operador == OperadorBinario.Diferente): { retornar valor_booleano(a.texto_valor != b.texto_valor); };
+        se (operador == OperadorBinario.Menor): { retornar valor_booleano(a.texto_valor < b.texto_valor); };
+        se (operador == OperadorBinario.Maior): { retornar valor_booleano(a.texto_valor > b.texto_valor); };
+        se (operador == OperadorBinario.MenorOuIgual): { retornar valor_booleano(a.texto_valor <= b.texto_valor); };
+        se (operador == OperadorBinario.MaiorOuIgual): { retornar valor_booleano(a.texto_valor >= b.texto_valor); };
+    };
     se (a.tipo == TipoValorRuntime.Booleano e b.tipo == TipoValorRuntime.Booleano): {
         se (operador == OperadorBinario.E): { retornar valor_booleano(a.booleano e b.booleano); };
         se (operador == OperadorBinario.Ou): { retornar valor_booleano(a.booleano ou b.booleano); };
