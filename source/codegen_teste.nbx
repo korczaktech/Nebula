@@ -12,6 +12,7 @@ importar codegen_ir(InstrucaoIr);
 importar codegen_ir(ClasseTipoIr);
 importar codegen_ir(TipoIr);
 importar codegen_ir(TipoInstrucaoIr);
+importar codegen_ir(TipoExpressaoIr);
 
 funcao principal(): {
     var ast: Programa = parser_analisar(
@@ -81,5 +82,31 @@ funcao principal(): {
     };
     senao: {
         exibir("CODEGEN_OTIMIZACAO_FALHOU");
+    };
+
+    var ast_referencias: Programa = parser_analisar(
+        "modulo Matematica: { publico funcao dobro(valor: i32) -> i32: { retornar valor * 2; }; global variavel limite: i32 = 3; }; importar Matematica(dobro); importar Matematica(limite); funcao principal() -> i32: { retornar dobro(limite); };"
+    );
+    var programa_referencias: ProgramaIr = codegen_baixar_programa(ast_referencias);
+    var referencias_ok: booleano = falso;
+
+    para (funcao_atual em programa_referencias.funcoes): {
+        se (funcao_atual.nome == "principal"): {
+            para (instrucao_atual em funcao_atual.corpo.instrucoes): {
+                se (instrucao_atual.tipo == TipoInstrucaoIr.Retorno e
+                    instrucao_atual.valor.tipo == TipoExpressaoIr.Chamada e
+                    instrucao_atual.valor.nome == "Matematica.dobro" e
+                    instrucao_atual.valor.tipo_valor.classe == ClasseTipoIr.Inteiro): {
+                    referencias_ok = verdadeiro;
+                };
+            };
+        };
+    };
+
+    se (referencias_ok): {
+        exibir("CODEGEN_REFERENCIAS_OK");
+    };
+    senao: {
+        exibir("CODEGEN_REFERENCIAS_FALHOU");
     };
 };
