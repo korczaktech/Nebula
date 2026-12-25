@@ -47,9 +47,9 @@ publico funcao compilar_arquivo(caminho: texto) -> ResultadoCompilacao: {
 };
 
 publico funcao executar_arquivo(caminho: texto, argumentos: lista_texto) -> ResultadoExecucao: {
-    var compilacao: ResultadoCompilacao = compilar_arquivo(caminho);
-    se (nao compilacao.ok): {
-        retornar ResultadoExecucao(ok = falso, mensagem = compilacao.mensagem);
+    var carregado: Projeto = projeto_carregar(caminho);
+    se (nao carregado.ok): {
+        retornar ResultadoExecucao(ok = falso, mensagem = carregado.erro);
     };
-    retornar interpretador_executar(compilacao.programa, argumentos);
+    retornar interpretador_executar(carregado.programa, argumentos);
 };
