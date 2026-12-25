@@ -460,11 +460,11 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
             campo_valor.itens = [avaliar(campo_atual.valor)];
             campos_valor = campos_valor + [campo_valor];
         };
-        var estrutura: ValorRuntime = valor_vazio();
-        estrutura.tipo = TipoValorRuntime.Estrutura;
-        estrutura.texto_valor = expressao.nome;
-        estrutura.itens = campos_valor;
-        retornar estrutura;
+        var valor_estrutura: ValorRuntime = valor_vazio();
+        valor_estrutura.tipo = TipoValorRuntime.Estrutura;
+        valor_estrutura.texto_valor = expressao.nome;
+        valor_estrutura.itens = campos_valor;
+        retornar valor_estrutura;
     };
     se (expressao.tipo == TipoExpressao.LeituraArquivo): {
         var caminho_leitura: ValorRuntime = avaliar(expressao.filhos[0]);
