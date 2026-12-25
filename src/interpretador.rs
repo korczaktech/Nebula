@@ -332,9 +332,9 @@ impl Interpretador {
                 self.saida.push_str(&valor.to_string());
                 self.saida.push('\n');
                 println!("{valor}");
-                io::stdout()
-                    .flush()
-                    .map_err(|erro| self.erro(format!("Falha ao escrever saida: {erro}"), e.intervalo))?;
+                io::stdout().flush().map_err(|erro| {
+                    self.erro(format!("Falha ao escrever saida: {erro}"), e.intervalo)
+                })?;
             }
             Instrucao::EscritaArquivo(e) => {
                 let caminho = self.avaliar(&e.caminho)?;
