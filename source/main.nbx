@@ -1,13 +1,17 @@
 importar lexer(Lexer);
+importar lexer(ResultadoLexico);
+importar lexer(lexer_novo);
+importar lexer(lexer_tokenizar);
 importar projeto(Projeto);
-importar interpretador(Interpretador);
+importar projeto(projeto_carregar);
+importar interpretador(interpretador_executar);
 importar semantica(analisar);
-importar sistema(encerrar, tamanho_lista, texto_de_i32);
-
-estrutura ResultadoExecucao: {
-    ok: booleano,
-    mensagem: texto;
-}
+importar semantica(ResultadoSemantica);
+importar sistema(ResultadoExecucao);
+importar sistema(encerrar);
+importar sistema(tamanho_lista);
+importar sistema(texto_de_u64);
+importar token(tipo_token_texto);
 
 funcao principal() -> vazio: {
     var resultado: ResultadoExecucao = executar();
@@ -20,7 +24,7 @@ funcao principal() -> vazio: {
 
 funcao executar() -> ResultadoExecucao: {
     var args: lista_texto = argumentos_cli();
-    var total_args: i32 = tamanho_lista(args);
+    var total_args: u64 = tamanho_lista(args);
 
     se (total_args < 2): {
         retornar ResultadoExecucao(
@@ -41,14 +45,14 @@ funcao executar() -> ResultadoExecucao: {
             };
 
             var caminho: texto = args[2];
-            var proj: Projeto = Projeto.carregar(caminho);
+            var proj: Projeto = projeto_carregar(caminho);
 
             se (nao proj.ok): {
                 retornar ResultadoExecucao(ok = falso, mensagem = proj.erro);
             };
 
             exibir(proj.programa);
-            var qtd_arquivos: texto = texto_de_i32(tamanho_lista(proj.arquivos) + 1);
+            var qtd_arquivos: texto = texto_de_u64(tamanho_lista(proj.arquivos) + 1);
             exibir("Projeto analisado: " + qtd_arquivos + " arquivo(s), incluindo a entrada.");
             retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
         };
@@ -60,20 +64,19 @@ funcao executar() -> ResultadoExecucao: {
 
             var caminho: texto = args[2];
             var args_programa: lista_texto = [];
-            var i: i32 = 3;
+            var i: u64 = 3;
 
             enquanto (i < total_args): {
                 args_programa = args_programa + [args[i]];
                 i = i + 1;
             };
 
-            var proj: Projeto = Projeto.carregar(caminho);
+            var proj: Projeto = projeto_carregar(caminho);
             se (nao proj.ok): {
                 retornar ResultadoExecucao(ok = falso, mensagem = proj.erro);
             };
 
-            var exec: ResultadoExecucao = Interpretador.executar(proj.programa, args_programa);
-            retornar exec;
+            retornar interpretador_executar(proj.programa, args_programa);
         };
 
         caso "check": {
@@ -85,14 +88,14 @@ funcao executar() -> ResultadoExecucao: {
             };
 
             var caminho: texto = args[2];
-            var proj: Projeto = Projeto.carregar(caminho);
+            var proj: Projeto = projeto_carregar(caminho);
             se (nao proj.ok): {
                 retornar ResultadoExecucao(ok = falso, mensagem = proj.erro);
             };
 
             var resultado: ResultadoSemantica = analisar(proj.programa);
-            se (resultado.valido()): {
-                var qtd_arquivos: texto = texto_de_i32(tamanho_lista(proj.arquivos) + 1);
+            se (resultado.valido): {
+                var qtd_arquivos: texto = texto_de_u64(tamanho_lista(proj.arquivos) + 1);
                 exibir("Analise semantica concluida: nenhum erro encontrado em " + qtd_arquivos + " arquivo(s).");
                 retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
             }
@@ -100,7 +103,7 @@ funcao executar() -> ResultadoExecucao: {
                 para (erro em resultado.erros): {
                     exibir(erro);
                 };
-                var total_erros: texto = texto_de_i32(tamanho_lista(resultado.erros));
+                var total_erros: texto = texto_de_u64(tamanho_lista(resultado.erros));
                 retornar ResultadoExecucao(
                     ok = falso,
                     mensagem = total_erros + " erro(s) semantico(s) encontrado(s)."
@@ -118,13 +121,22 @@ funcao executar() -> ResultadoExecucao: {
 
             var caminho: texto = args[2];
             var codigo: texto = [leitura](caminho);
-            var lex: Lexer = Lexer.novo(codigo);
-            var tokens: lista_Token = lex.tokenizar();
+            var lex: Lexer = lexer_novo(codigo);
+            var resultado_lexico: ResultadoLexico = lexer_tokenizar(lex);
 
-            para (token em tokens): {
-                var linha: texto = texto_de_i32(token.linha);
-                var coluna: texto = texto_de_i32(token.coluna);
-                exibir(linha + ":" + coluna + "  " + token.tipo + "  " + token.valor);
+            se (nao resultado_lexico.ok): {
+                retornar ResultadoExecucao(
+                    ok = falso,
+                    mensagem = resultado_lexico.erro.mensagem + " na linha " +
+                        texto_de_u64(resultado_lexico.erro.linha) + ", coluna " +
+                        texto_de_u64(resultado_lexico.erro.coluna)
+                );
+            };
+
+            para (token_atual em resultado_lexico.tokens): {
+                var linha: texto = texto_de_u64(token_atual.linha);
+                var coluna: texto = texto_de_u64(token_atual.coluna);
+                exibir(linha + ":" + coluna + "  " + tipo_token_texto(token_atual.tipo) + "  " + token_atual.valor);
             };
 
             retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
