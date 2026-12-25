@@ -130,12 +130,7 @@ impl Lexer {
         self.erro_em(mensagem, self.linha, self.coluna)
     }
 
-    fn erro_em(
-        &self,
-        mensagem: impl Into<String>,
-        linha: usize,
-        coluna: usize,
-    ) -> ErroLexico {
+    fn erro_em(&self, mensagem: impl Into<String>, linha: usize, coluna: usize) -> ErroLexico {
         ErroLexico {
             mensagem: mensagem.into(),
             linha,
@@ -340,11 +335,7 @@ impl Lexer {
 
         if decimal {
             let numero = normalizado.parse::<f64>().map_err(|_| {
-                self.erro_em(
-                    format!("Literal decimal invalido: {valor}"),
-                    linha,
-                    coluna,
-                )
+                self.erro_em(format!("Literal decimal invalido: {valor}"), linha, coluna)
             })?;
 
             if !numero.is_finite() {
@@ -404,11 +395,7 @@ impl Lexer {
             && !sequencia.contains("__");
 
         if !separadores_validos {
-            return Err(self.erro_em(
-                "Separador '_' deve ficar entre digitos",
-                linha,
-                coluna,
-            ));
+            return Err(self.erro_em("Separador '_' deve ficar entre digitos", linha, coluna));
         }
 
         Ok(())
@@ -453,11 +440,7 @@ impl Lexer {
             }
         }
 
-        Err(self.erro_em(
-            "Texto sem aspas de fechamento",
-            linha,
-            coluna,
-        ))
+        Err(self.erro_em("Texto sem aspas de fechamento", linha, coluna))
     }
 
     fn caractere(&mut self) -> Result<(), ErroLexico> {
@@ -472,11 +455,7 @@ impl Lexer {
                 self.ler_escape(linha, coluna)?
             }
             Some('\'') | Some('\n') | Some('\r') | None => {
-                return Err(self.erro_em(
-                    "Literal de caractere invalido",
-                    linha,
-                    coluna,
-                ));
+                return Err(self.erro_em("Literal de caractere invalido", linha, coluna));
             }
             Some(caractere) => {
                 self.avancar();
@@ -512,11 +491,7 @@ impl Lexer {
             Some('"') => Ok('"'),
             Some('\'') => Ok('\''),
             Some('\\') => Ok('\\'),
-            Some(_) => Err(self.erro_em(
-                "Sequencia de escape nao reconhecida",
-                linha,
-                coluna,
-            )),
+            Some(_) => Err(self.erro_em("Sequencia de escape nao reconhecida", linha, coluna)),
             None => Err(self.erro_em("Escape incompleto", linha, coluna)),
         }
     }
@@ -532,9 +507,7 @@ impl Lexer {
         let valor = if primeiro == '-' && self.atual() == Some('>') {
             self.avancar();
             "->".to_string()
-        } else if matches!(primeiro, '=' | '!' | '<' | '>')
-            && self.atual() == Some('=')
-        {
+        } else if matches!(primeiro, '=' | '!' | '<' | '>') && self.atual() == Some('=') {
             self.avancar();
             format!("{primeiro}=")
         } else {
@@ -637,10 +610,12 @@ mod testes {
         let palavras = "variavel var constante const global publico pub privado priv modulo importar estrutura sinonimo sin funcao retornar retorne volte voltar se senao enquanto para em parar pare continuar continue continua prossiga combinar caso padrao verdadeiro falso nulo e ou nao exibir mostrar escrever emitir saida leitura escrita argumentos_cli lista texto caractere car booleano vazio i8 i16 i32 i64 u8 u16 u32 u64 d32 d64 inteiro_i8 inteiro_i16 inteiro_i32 inteiro_i64 inteiro_u8 inteiro_u16 inteiro_u32 inteiro_u64";
         let tokens = Lexer::novo(palavras).tokenizar().expect("tokens validos");
 
-        assert!(tokens
-            .iter()
-            .take_while(|token| token.tipo != TipoToken::FimArquivo)
-            .all(|token| token.tipo == TipoToken::PalavraReservada));
+        assert!(
+            tokens
+                .iter()
+                .take_while(|token| token.tipo != TipoToken::FimArquivo)
+                .all(|token| token.tipo == TipoToken::PalavraReservada)
+        );
     }
 
     #[test]
@@ -806,11 +781,9 @@ mod testes {
 
     #[test]
     fn ignora_comentarios_de_linha_e_bloco() {
-        let tokens = Lexer::novo(
-            "variavel a: i32 = 1; // comentario\n/* bloco */ a = 2;",
-        )
-        .tokenizar()
-        .expect("comentarios validos");
+        let tokens = Lexer::novo("variavel a: i32 = 1; // comentario\n/* bloco */ a = 2;")
+            .tokenizar()
+            .expect("comentarios validos");
 
         assert!(!tokens.iter().any(|token| token.valor == "bloco"));
         assert_eq!(tokens.iter().filter(|token| token.valor == ";").count(), 2);
