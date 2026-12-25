@@ -73,6 +73,12 @@ struct FuncaoRegistrada {
     funcao: Funcao,
 }
 
+#[derive(Clone, Debug)]
+enum SegmentoAcesso {
+    Campo(String),
+    Indice(usize),
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Fluxo {
     Normal,
@@ -486,51 +492,67 @@ impl Interpretador {
     }
 
     fn atribuir(&mut self, alvo: &Expressao, valor: Valor, intervalo: Intervalo) -> Result<(), ErroExecucao> {
-        match &alvo.tipo {
-            ExpressaoTipo::Identificador(nome) => {
+        let (nome, caminho) = self.caminho_alvo(alvo, intervalo)?;
+        if caminho.len() == 1 {
+            if let SegmentoAcesso::Campo(campo) = &caminho[0] {
+                let qualificado = format!("{nome}.{campo}");
                 for indice in (0..self.escopos.len()).rev() {
-                    if self.escopos[indice].contains_key(nome) {
-                        if self.constantes[indice].get(nome).copied().unwrap_or(false) { return Err(self.erro(format!("Nao e permitido alterar a constante '{nome}'."), intervalo)); }
-                        self.escopos[indice].insert(nome.clone(), valor);
+                    if self.escopos[indice].contains_key(&qualificado) {
+                        if self.constantes[indice].get(&qualificado).copied().unwrap_or(false) {
+                            return Err(self.erro(format!("Nao e permitido alterar a constante '{qualificado}'."), intervalo));
+                        }
+                        self.escopos[indice].insert(qualificado, valor);
                         return Ok(());
                     }
                 }
-                Err(self.erro(format!("Variavel '{nome}' nao declarada."), intervalo))
             }
+        }
+        for indice in (0..self.escopos.len()).rev() {
+            if self.escopos[indice].contains_key(&nome) {
+                if self.constantes[indice].get(&nome).copied().unwrap_or(false) {
+                    return Err(self.erro(format!("Nao e permitido alterar a constante '{nome}'."), intervalo));
+                }
+                let resultado = Self::alterar_valor(self.escopos[indice].get_mut(&nome).unwrap(), &caminho, valor);
+                return resultado.map_err(|mensagem| self.erro(mensagem, intervalo));
+            }
+        }
+        Err(self.erro(format!("Variavel '{nome}' nao declarada."), intervalo))
+    }
+
+    fn caminho_alvo(&mut self, expressao: &Expressao, intervalo: Intervalo) -> Result<(String, Vec<SegmentoAcesso>), ErroExecucao> {
+        match &expressao.tipo {
+            ExpressaoTipo::Identificador(nome) => Ok((nome.clone(), Vec::new())),
             ExpressaoTipo::AcessoMembro { objeto, membro } => {
-                if let ExpressaoTipo::Identificador(modulo) = &objeto.tipo {
-                    let qualificado = format!("{modulo}.{membro}");
-                    for indice in (0..self.escopos.len()).rev() {
-                        if self.escopos[indice].contains_key(&qualificado) {
-                            if self.constantes[indice].get(&qualificado).copied().unwrap_or(false) {
-                                return Err(self.erro(format!("Nao e permitido alterar a constante '{qualificado}'."), intervalo));
-                            }
-                            self.escopos[indice].insert(qualificado, valor);
-                            return Ok(());
-                        }
-                    }
-                }
-                let ExpressaoTipo::Identificador(nome) = &objeto.tipo else { return Err(self.erro("Atribuicao a campo exige variavel de estrutura.", intervalo)); };
-                for escopo in self.escopos.iter_mut().rev() {
-                    if let Some(Valor::Estrutura { campos, .. }) = escopo.get_mut(nome) {
-                        if campos.contains_key(membro) { campos.insert(membro.clone(), valor); return Ok(()); }
-                    }
-                }
-                Err(self.erro(format!("Campo '{membro}' nao encontrado no alvo."), intervalo))
+                let (nome, mut caminho) = self.caminho_alvo(objeto, intervalo)?;
+                caminho.push(SegmentoAcesso::Campo(membro.clone()));
+                Ok((nome, caminho))
             }
             ExpressaoTipo::AcessoIndice { objeto, indice } => {
-                let ExpressaoTipo::Identificador(nome) = &objeto.tipo else { return Err(self.erro("Atribuicao por indice exige variavel lista.", intervalo)); };
+                let (nome, mut caminho) = self.caminho_alvo(objeto, intervalo)?;
                 let valor_indice = self.avaliar(indice)?;
-                let indice = self.como_indice(valor_indice, intervalo)?;
-                for escopo in self.escopos.iter_mut().rev() {
-                    if let Some(Valor::Lista(itens)) = escopo.get_mut(nome) {
-                        let Some(slot) = itens.get_mut(indice) else { return Err(self.erro("Indice fora dos limites.", intervalo)); };
-                        *slot = valor; return Ok(());
-                    }
-                }
-                Err(self.erro(format!("Lista '{nome}' nao encontrada."), intervalo))
+                caminho.push(SegmentoAcesso::Indice(self.como_indice(valor_indice, intervalo)?));
+                Ok((nome, caminho))
             }
             _ => Err(self.erro("Alvo de atribuicao nao suportado.", intervalo)),
+        }
+    }
+
+    fn alterar_valor(valor: &mut Valor, caminho: &[SegmentoAcesso], novo: Valor) -> Result<(), String> {
+        let Some((segmento, restante)) = caminho.split_first() else {
+            *valor = novo;
+            return Ok(());
+        };
+        match (segmento, valor) {
+            (SegmentoAcesso::Campo(nome), Valor::Estrutura { campos, .. }) => {
+                let campo = campos.get_mut(nome).ok_or_else(|| format!("Campo '{nome}' nao encontrado."))?;
+                Self::alterar_valor(campo, restante, novo)
+            }
+            (SegmentoAcesso::Indice(indice), Valor::Lista(itens)) => {
+                let item = itens.get_mut(*indice).ok_or_else(|| format!("Indice {indice} fora dos limites."))?;
+                Self::alterar_valor(item, restante, novo)
+            }
+            (SegmentoAcesso::Campo(nome), _) => Err(format!("Acesso ao campo '{nome}' exige uma estrutura.")),
+            (SegmentoAcesso::Indice(_), _) => Err("Acesso por indice exige uma lista.".to_string()),
         }
     }
 
