@@ -332,12 +332,9 @@ impl Interpretador {
                 self.saida.push_str(&valor.to_string());
                 self.saida.push('\n');
                 println!("{valor}");
-                io::stdout().flush().map_err(|e| {
-                    self.erro(
-                        format!("Falha ao escrever saida: {e}"),
-                        e_intervalo(e.to_string().len()),
-                    )
-                })?;
+                io::stdout()
+                    .flush()
+                    .map_err(|erro| self.erro(format!("Falha ao escrever saida: {erro}"), e.intervalo))?;
             }
             Instrucao::EscritaArquivo(e) => {
                 let caminho = self.avaliar(&e.caminho)?;
@@ -964,10 +961,6 @@ impl IntervaloInstrucao for Instrucao {
             Self::Expressao(v) => v.intervalo,
         }
     }
-}
-
-fn e_intervalo(texto: usize) -> Intervalo {
-    Intervalo::vazio(Posicao::nova(1, texto + 1, texto))
 }
 
 #[cfg(test)]
