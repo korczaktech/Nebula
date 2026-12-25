@@ -279,7 +279,14 @@ funcao resolver_tipo_importado(nome: texto) -> texto: {
             retornar importacao_atual.nome_completo;
         };
     };
-    retornar nome_qualificado(interpretador_modulo_atual, nome);
+    var nome_local: texto = nome_qualificado(interpretador_modulo_atual, nome);
+    para (estrutura_atual em interpretador_estruturas): {
+        se (estrutura_atual.nome == nome_local): { retornar nome_local; };
+    };
+    para (enumeracao_atual em interpretador_enumeracoes): {
+        se (enumeracao_atual.nome == nome_local): { retornar nome_local; };
+    };
+    retornar nome;
 };
 
 funcao resolver_funcao_importada(nome: texto) -> texto: {
@@ -517,8 +524,11 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
     se (expressao.tipo == TipoExpressao.Binaria): {
         var esquerda: ValorRuntime = avaliar(expressao.filhos[0]);
         se (expressao.operador_binario == OperadorBinario.E e esquerda.tipo == TipoValorRuntime.Booleano e nao esquerda.booleano_valor): { retornar valor_booleano(falso); };
+        se (interpretador_erro != ""): { retornar valor_vazio(); };
         se (expressao.operador_binario == OperadorBinario.Ou e esquerda.tipo == TipoValorRuntime.Booleano e esquerda.booleano_valor): { retornar valor_booleano(verdadeiro); };
-        retornar operar(esquerda, expressao.operador_binario, avaliar(expressao.filhos[1]));
+        var direita: ValorRuntime = avaliar(expressao.filhos[1]);
+        se (interpretador_erro != ""): { retornar valor_vazio(); };
+        retornar operar(esquerda, expressao.operador_binario, direita);
     };
     se (expressao.tipo == TipoExpressao.Chamada): {
         var chamada: Expressao = expressao.filhos[0];
@@ -1079,6 +1089,7 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
         };
         caso TipoInstrucao.Condicional: {
             var condicao: ValorRuntime = avaliar(instrucao_atual.condicional.condicao);
+            se (interpretador_erro != ""): { retornar; };
             se (condicao.tipo != TipoValorRuntime.Booleano): { definir_erro("Condicao de 'se' deve ser booleana."); }
             senao: {
                 se (condicao.booleano_valor): { executar_bloco(instrucao_atual.condicional.corpo); }
@@ -1088,7 +1099,8 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
         caso TipoInstrucao.Enquanto: {
             enquanto (verdadeiro): {
                 var condicao_laco: ValorRuntime = avaliar(instrucao_atual.instrucao_enquanto.condicao);
-                se (condicao_laco.tipo != TipoValorRuntime.Booleano ou interpretador_erro != ""): { definir_erro("Condicao de laco invalida."); parar };
+                se (interpretador_erro != ""): { parar };
+            se (condicao_laco.tipo != TipoValorRuntime.Booleano): { definir_erro("Condicao de laco deve ser booleana."); parar };
                 se (nao condicao_laco.booleano_valor): { parar };
                 executar_bloco(instrucao_atual.instrucao_enquanto.corpo);
                 se (interpretador_fluxo == FluxoRuntime.Parar): { interpretador_fluxo = FluxoRuntime.Normal; parar };
@@ -1098,6 +1110,7 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
         };
         caso TipoInstrucao.Para: {
             var iteravel: ValorRuntime = avaliar(instrucao_atual.instrucao_para.iteravel);
+            se (interpretador_erro != ""): { retornar; };
             var itens_iteracao: lista_ValorRuntime = [];
             se (iteravel.tipo == TipoValorRuntime.Lista): {
                 itens_iteracao = iteravel.itens;
@@ -1114,13 +1127,16 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             }
             para (item_iteracao em itens_iteracao): {
                 interpretador_profundidade = interpretador_profundidade + 1;
+                var profundidade_iteracao: u64 = interpretador_profundidade;
                 declarar_variavel(instrucao_atual.instrucao_para.nome_variavel, item_iteracao, falso);
                 executar_bloco(instrucao_atual.instrucao_para.corpo);
+                remover_variaveis_profundidade(profundidade_iteracao);
                 interpretador_profundidade = interpretador_profundidade - 1;
                 se (interpretador_fluxo == FluxoRuntime.Parar): { interpretador_fluxo = FluxoRuntime.Normal; parar };
                 se (interpretador_fluxo == FluxoRuntime.Continuar): { interpretador_fluxo = FluxoRuntime.Normal; };
                 se (interpretador_fluxo == FluxoRuntime.Retorno ou interpretador_erro != ""): { parar };
             };
+            se (interpretador_erro != ""): { retornar; };
         };
         caso TipoInstrucao.Combinar: {
             var valor_alvo: ValorRuntime = avaliar(instrucao_atual.instrucao_combinar.valor);
