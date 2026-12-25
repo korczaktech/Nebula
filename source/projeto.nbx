@@ -75,6 +75,8 @@ global variavel projeto_caminhos_em_carga: lista_texto = [];
 global variavel projeto_nomes_modulos: lista_texto = [];
 global variavel projeto_caminhos_nomes: lista_texto = [];
 global variavel projeto_arquivos: lista_texto = [];
+global variavel projeto_total_modulos_carregados: u64 = 0;
+global variavel projeto_total_modulos_em_carga: u64 = 0;
 
 funcao projeto_lista_contem(valores: lista_texto, procurado: texto) -> booleano: {
     para (valor_atual em valores): {
@@ -120,12 +122,19 @@ funcao projeto_descrever_ciclo(caminho: texto) -> texto: {
 
 funcao projeto_remover_em_carga(caminho: texto): {
     var caminhos_restantes: lista_texto = [];
+    var removido: booleano = falso;
     para (caminho_atual em projeto_caminhos_em_carga): {
         se (caminho_atual != caminho): {
             caminhos_restantes = caminhos_restantes + [caminho_atual];
+        }
+        senao: {
+            removido = verdadeiro;
         };
     };
     projeto_caminhos_em_carga = caminhos_restantes;
+    se (removido e projeto_total_modulos_em_carga > 0): {
+        projeto_total_modulos_em_carga = projeto_total_modulos_em_carga - 1;
+    };
 };
 
 funcao projeto_resolver_caminho(importador: texto, nome: texto) -> texto: {
@@ -204,27 +213,17 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
         projeto_caminhos_nomes = projeto_caminhos_nomes + [caminho];
     };
 
-    var profundidade_modulos: u64 = 0;
-    para (caminho_atual em projeto_caminhos_em_carga): {
-        profundidade_modulos = profundidade_modulos + 1;
-    };
-    se (profundidade_modulos >= 200): {
+    se (projeto_total_modulos_em_carga >= 200): {
         projeto_erro_atual = "Limite de profundidade de 200 modulos por projeto excedido.";
         retornar projeto_modulo_vazio();
     };
 
-    var total_modulos: u64 = 0;
-    para (caminho_atual em projeto_caminhos_carregados): {
-        total_modulos = total_modulos + 1;
-    };
-    para (caminho_atual em projeto_caminhos_em_carga): {
-        total_modulos = total_modulos + 1;
-    };
-    se (total_modulos >= 512): {
+    se (projeto_total_modulos_carregados + projeto_total_modulos_em_carga >= 512): {
         projeto_erro_atual = "Limite de 512 modulos por projeto excedido.";
         retornar projeto_modulo_vazio();
     };
     projeto_caminhos_em_carga = projeto_caminhos_em_carga + [caminho];
+    projeto_total_modulos_em_carga = projeto_total_modulos_em_carga + 1;
     var codigo: texto = [leitura](caminho);
     var programa_modulo: Programa = parser_obter_programa(codigo);
     se (nao parser_resultado_valido()): {
@@ -264,6 +263,7 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
     projeto_remover_em_carga(caminho);
     projeto_caminhos_carregados = projeto_caminhos_carregados + [caminho];
     projeto_modulos_carregados = projeto_modulos_carregados + [modulo_carregado];
+    projeto_total_modulos_carregados = projeto_total_modulos_carregados + 1;
     projeto_arquivos = projeto_arquivos + [caminho];
     retornar modulo_carregado;
 };
@@ -276,6 +276,8 @@ publico funcao projeto_carregar(caminho: texto) -> Projeto: {
     projeto_nomes_modulos = [];
     projeto_caminhos_nomes = [];
     projeto_arquivos = [];
+    projeto_total_modulos_carregados = 0;
+    projeto_total_modulos_em_carga = 0;
 
     var caminho_solicitado: texto = caminho;
     caminho = caminho_canonico(caminho);
