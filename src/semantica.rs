@@ -1088,17 +1088,16 @@ impl Analisador {
                 operador,
                 direita,
             } => {
-                let (esq, dir) = if esperado.is_none()
-                    && Self::literal_numerico_contextual(esquerda)
-                {
-                    let dir = self.tipo_expressao(direita, None)?;
-                    let esq = self.tipo_expressao(esquerda, Some(&dir))?;
-                    (esq, dir)
-                } else {
-                    let esq = self.tipo_expressao(esquerda, esperado)?;
-                    let dir = self.tipo_expressao(direita, Some(&esq))?;
-                    (esq, dir)
-                };
+                let (esq, dir) =
+                    if esperado.is_none() && Self::literal_numerico_contextual(esquerda) {
+                        let dir = self.tipo_expressao(direita, None)?;
+                        let esq = self.tipo_expressao(esquerda, Some(&dir))?;
+                        (esq, dir)
+                    } else {
+                        let esq = self.tipo_expressao(esquerda, esperado)?;
+                        let dir = self.tipo_expressao(direita, Some(&esq))?;
+                        (esq, dir)
+                    };
                 use OperadorBinario::*;
                 match operador {
                     Soma if esq == Tipo::Texto && dir == Tipo::Texto => Some(Tipo::Texto),
@@ -1454,9 +1453,7 @@ impl Analisador {
                 operador: OperadorUnario::Negativo | OperadorUnario::Positivo,
                 operando,
             }
-            | ExpressaoTipo::Agrupada(operando) => {
-                Self::literal_numerico_contextual(operando)
-            }
+            | ExpressaoTipo::Agrupada(operando) => Self::literal_numerico_contextual(operando),
             _ => false,
         }
     }
