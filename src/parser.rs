@@ -928,7 +928,10 @@ impl Parser {
                 &token,
             ));
         }
-        Ok(Instrucao::Parar(token.intervalo))
+        self.esperar(";")?;
+        Ok(Instrucao::Parar(
+            self.intervalo_desde(token.intervalo.inicio),
+        ))
     }
 
     fn continuar(&mut self) -> Result<Instrucao, ErroAnalise> {
@@ -1482,7 +1485,7 @@ mod testes {
                     exibir "nao";
                 }
                 enquanto (verdadeiro): {
-                    parar
+                    parar;
                 };
                 para (item em argumentos_cli()): {
                     continuar;
@@ -1530,7 +1533,7 @@ mod testes {
             "global publico var x: i32 = 0;",
             "publico privado var x: i32 = 0;",
             "global funcao f(): {};",
-            "parar",
+            "parar;",
             "continuar;",
             "var x: lista_vazio = [];",
         ] {
