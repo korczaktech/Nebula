@@ -245,14 +245,14 @@ funcao semantica_criar_simbolo(declaracao: Declaracao) -> SimboloSemantico: {
     retornar simbolo;
 };
 
-funcao semantica_predeclarar(itens: lista_Item) -> vazio: {
-    para (item_atual em itens): {
-        se (item_atual.tipo == TipoItem.Declaracao e item_atual.declaracao.tipo == TipoDeclaracao.Modulo): {
-            var modulo_atual: Modulo = item_atual.declaracao.declaracao_modulo;
-            var simbolo_modulo: SimboloSemantico = semantica_criar_simbolo(item_atual.declaracao);
-            semantica_declarar(simbolo_modulo, modulo_atual.intervalo);
-            para (item_modulo em modulo_atual.itens): {
-                se (item_modulo.tipo == TipoItem.Declaracao e item_modulo.declaracao.tipo != TipoDeclaracao.Importacao): {
+funcao semantica_coletar_exportacoes(modulo_atual: Modulo) -> vazio: {
+    para (item_modulo em modulo_atual.itens): {
+        se (item_modulo.tipo == TipoItem.Declaracao): {
+            se (item_modulo.declaracao.tipo == TipoDeclaracao.Modulo): {
+                semantica_coletar_exportacoes(item_modulo.declaracao.declaracao_modulo);
+            }
+            senao: {
+                se (item_modulo.declaracao.tipo != TipoDeclaracao.Importacao): {
                     var exportacao: SimboloSemantico = semantica_criar_simbolo(item_modulo.declaracao);
                     se (exportacao.visibilidade == TipoVisibilidade.Publica): {
                         var duplicada: booleano = falso;
@@ -261,17 +261,25 @@ funcao semantica_predeclarar(itens: lista_Item) -> vazio: {
                                 duplicada = verdadeiro;
                             };
                         };
-                        se (duplicada): {
-                            semantica_erro("SEM001", "'" + exportacao.nome + "' foi exportado mais de uma vez pelo modulo '" + modulo_atual.nome + "'.", item_modulo.intervalo);
-                        }
-                        senao: {
+                        se (nao duplicada): {
                             semantica_exportacoes = semantica_exportacoes + [
                                 ExportacaoSemantica(nome_modulo = modulo_atual.nome, recurso = exportacao.nome, simbolo = exportacao)
                             ];
-                        }
+                        };
                     };
                 };
             };
+        };
+    };
+};
+
+funcao semantica_predeclarar(itens: lista_Item) -> vazio: {
+    para (item_atual em itens): {
+        se (item_atual.tipo == TipoItem.Declaracao e item_atual.declaracao.tipo == TipoDeclaracao.Modulo): {
+            var modulo_atual: Modulo = item_atual.declaracao.declaracao_modulo;
+            var simbolo_modulo: SimboloSemantico = semantica_criar_simbolo(item_atual.declaracao);
+            semantica_declarar(simbolo_modulo, modulo_atual.intervalo);
+            semantica_coletar_exportacoes(modulo_atual);
         };
     };
 
