@@ -1,3 +1,5 @@
+global variavel limite: i32 = 5;
+
 estrutura Pessoa: {
     nome: texto,
     idade: i32;
@@ -31,7 +33,7 @@ funcao principal(): {
         exibir("erro");
     };
 
-    enquanto (total < 5): {
+    enquanto (total < limite): {
         total = total + 1;
     };
 
