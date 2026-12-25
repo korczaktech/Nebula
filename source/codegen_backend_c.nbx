@@ -103,7 +103,7 @@ funcao backend_identificador(nome: texto) -> texto: {
         var parte: texto = car_para_texto(caractere_atual);
         se (parte == "." ou parte == "-" ou parte == " "): {
             resultado = resultado + "_";
-        } senao: {
+        }; senao: {
             resultado = resultado + parte;
         };
     };
@@ -156,19 +156,19 @@ funcao backend_literal_texto(valor: texto) -> texto: {
         var parte: texto = car_para_texto(caractere_atual);
         se (parte == "\\"): {
             resultado = resultado + "\\\\";
-        } senao: {
+        }; senao: {
             se (parte == "\""): {
                 resultado = resultado + "\\\"";
-            } senao: {
+            }; senao: {
                 se (parte == "\n"): {
                     resultado = resultado + "\\n";
-                } senao: {
+                }; senao: {
                     se (parte == "\r"): {
                         resultado = resultado + "\\r";
-                    } senao: {
+                    }; senao: {
                         se (parte == "\t"): {
                             resultado = resultado + "\\t";
-                        } senao: {
+                        }; senao: {
                             resultado = resultado + parte;
                         };
                     };
@@ -358,7 +358,7 @@ funcao backend_emitir_exibicao_tipo(tipo: TipoIr, expressao: texto) -> vazio: {
         caso ClasseTipoIr.Inteiro: {
             se (tipo.sinalizado): {
                 backend_linha("printf(\"%lld\", (long long)(" + expressao + "));");
-            } senao: {
+            }; senao: {
                 backend_linha("printf(\"%llu\", (unsigned long long)(" + expressao + "));");
             };
         };
@@ -420,7 +420,7 @@ funcao backend_emitir_exibicao(valor: ExpressaoIr) -> vazio: {
     se (valor.tipo_valor.classe == ClasseTipoIr.Vazio): {
         backend_linha(expressao + ";");
         backend_linha("putchar('\\n');");
-    } senao: {
+    }; senao: {
         var temporario: texto = backend_temporario("exibido");
         backend_linha(backend_tipo(valor.tipo_valor) + " " + temporario + " = " + expressao + ";");
         backend_emitir_exibicao_tipo(valor.tipo_valor, temporario);
@@ -439,7 +439,7 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
         caso TipoInstrucaoIr.Retorno: {
             se (instrucao.tem_valor): {
                 backend_linha("return " + backend_c_expressao(instrucao.valor) + ";");
-            } senao: {
+            }; senao: {
                 backend_linha("return;");
             };
         };
@@ -471,7 +471,7 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
                 backend_linha("for (size_t " + indice + " = 0; " + indice + " < nebula_texto_tamanho(" + nome_lista + "); ++" + indice + ") {");
                 backend_nivel = backend_nivel + 1;
                 backend_linha(tipo + " " + backend_identificador(instrucao.nome) + " = nebula_texto_indice(" + nome_lista + ", " + indice + ");");
-            } senao: {
+            }; senao: {
                 backend_linha("NebulaLista " + nome_lista + " = " + expressao + ";");
                 backend_linha("for (size_t " + indice + " = 0; " + indice + " < " + nome_lista + ".tamanho; ++" + indice + ") {");
                 backend_nivel = backend_nivel + 1;
@@ -494,12 +494,12 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
                 var comparacao: texto = "";
                 se (tipo_valor.classe == ClasseTipoIr.Texto): {
                     comparacao = "strcmp(" + temporario + ", " + backend_c_expressao(caso_atual.valor) + ") == 0";
-                } senao: {
+                }; senao: {
                     comparacao = temporario + " == (" + backend_c_expressao(caso_atual.valor) + ")";
                 };
                 se (indice_caso == 0): {
                     backend_linha("if (" + comparacao + ")");
-                } senao: {
+                }; senao: {
                     backend_linha("else if (" + comparacao + ")");
                 };
                 backend_emitir_bloco(caso_atual.corpo);
@@ -649,7 +649,7 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
     se (principal_retorno.classe == ClasseTipoIr.Vazio): {
         backend_linha("nb_principal();");
         backend_linha("return 0;");
-    } senao: {
+    }; senao: {
         backend_linha("return (int)nb_principal();");
     };
     backend_nivel = backend_nivel - 1;
