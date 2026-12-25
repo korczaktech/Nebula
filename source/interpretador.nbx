@@ -49,6 +49,7 @@ importar runtime_texto(operar_i128);
 importar runtime_texto(comparar_i128);
 importar runtime_texto(texto_de_d64);
 importar runtime_texto(texto_de_u64);
+importar runtime_texto(contem_texto);
 importar runtime_texto(car_para_texto);
 importar runtime_texto(caracteres_texto);
 
