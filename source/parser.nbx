@@ -602,3 +602,487 @@ publico funcao parser_analisar(codigo: texto) -> ResultadoParser: {
     };
     retornar ResultadoParser(ok = verdadeiro, programa = programa, erro = ErroAnalise(mensagem = "", linha = 0, coluna = 0));
 };
+
+funcao parser_declaracao_variavel(modificadores: Modificadores, inicio: Posicao) -> Variavel: {
+    parser_avancar();
+    var nome: texto = parser_esperar_identificador().valor;
+    parser_esperar(":");
+    var tipo: Tipo = parser_tipo();
+    parser_esperar("=");
+    var inicializador: Expressao = parser_expressao();
+    parser_esperar(";");
+    retornar Variavel(nome = nome, tipo = tipo, inicializador = inicializador, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
+};
+
+funcao parser_declaracao_constante(modificadores: Modificadores, inicio: Posicao) -> Constante: {
+    parser_avancar();
+    var nome: texto = parser_esperar_identificador().valor;
+    parser_esperar(":");
+    var tipo: Tipo = parser_tipo();
+    parser_esperar("=");
+    var valor: Expressao = parser_expressao();
+    parser_esperar(";");
+    retornar Constante(nome = nome, tipo = tipo, valor = valor, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
+};
+
+funcao parser_importacao() -> Declaracao: {
+    var inicio: Posicao = parser_esperar("importar").intervalo.inicio;
+    var biblioteca: texto = parser_esperar_identificador().valor;
+    parser_esperar("(");
+    var recurso: texto = parser_esperar_identificador().valor;
+    parser_esperar(")");
+    parser_esperar(";");
+    var declaracao: Declaracao = declaracao_vazia(parser_intervalo_desde(inicio));
+    declaracao.tipo = TipoDeclaracao.Importacao;
+    declaracao.importacao = Importacao(biblioteca = biblioteca, recurso = recurso, intervalo = parser_intervalo_desde(inicio));
+    declaracao.intervalo = parser_intervalo_desde(inicio);
+    retornar declaracao;
+};
+
+funcao parser_modulo(modificadores: Modificadores, inicio: Posicao) -> Modulo: {
+    parser_esperar("modulo");
+    var nome: texto = parser_esperar_identificador().valor;
+    parser_esperar(":");
+    parser_esperar("{");
+    var itens: lista_Item = [];
+    enquanto (nao parser_eh("}") e nao parser_fim() e nao parser_falhou): {
+        var antes: u64 = parser_indice;
+        se (parser_eh("importar")): {
+            itens = itens + [item_declaracao_novo(parser_importacao())];
+        }
+        senao: {
+            se (parser_eh("modulo")): {
+                parser_definir_erro("Modulos nao podem ser declarados dentro de outro modulo.");
+            }
+            senao: {
+                itens = itens + [item_declaracao_novo(parser_declaracao(verdadeiro))];
+            }
+        };
+        se (parser_indice == antes): {
+            parser_definir_erro("Declaracao de modulo sem progresso.");
+        };
+    };
+    parser_esperar("}");
+    parser_esperar(";");
+    retornar Modulo(nome = nome, modificadores = modificadores, itens = itens, intervalo = parser_intervalo_desde(inicio));
+};
+
+funcao parser_estrutura(modificadores: Modificadores, inicio: Posicao) -> Estrutura: {
+    parser_esperar("estrutura");
+    var nome: texto = parser_esperar_identificador().valor;
+    parser_esperar(":");
+    parser_esperar("{");
+    var campos: lista_Campo = [];
+    se (parser_eh("}")): {
+        parser_definir_erro("Estrutura deve declarar ao menos um campo.");
+    };
+    enquanto (nao parser_eh("}") e nao parser_fim() e nao parser_falhou): {
+        var inicio_campo: Posicao = parser_atual().intervalo.inicio;
+        var nome_campo: texto = parser_esperar_identificador().valor;
+        parser_esperar(":");
+        var tipo: Tipo = parser_tipo();
+        campos = campos + [Campo(nome = nome_campo, tipo = tipo, intervalo = parser_intervalo_desde(inicio_campo))];
+        se (parser_conferir(",")): {
+            se (parser_eh(";")): {
+                parser_definir_erro("O ultimo campo nao pode ter virgula antes de ';'.");
+            };
+        }
+        senao: {
+            se (nao parser_eh(";")): {
+                parser_definir_erro("Esperada ',' entre campos ou ';' antes do fechamento da estrutura.");
+            };
+            parar
+        };
+    };
+    parser_esperar(";");
+    parser_esperar("}");
+    retornar Estrutura(nome = nome, campos = campos, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
+};
+
+funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enumeracao: {
+    var sinonimo: booleano = parser_conferir("sinonimo");
+    se (nao sinonimo): {
+        parser_esperar("sin");
+    };
+    var nome: texto = parser_esperar_identificador().valor;
+    parser_esperar(":");
+    parser_esperar("{");
+    var variantes: lista_VarianteEnumeracao = [];
+    se (parser_eh("}")): {
+        parser_definir_erro("Enumeracao deve possuir ao menos uma variante.");
+    };
+    enquanto (nao parser_eh("}") e nao parser_fim() e nao parser_falhou): {
+        var variante: Token = parser_esperar_identificador();
+        variantes = variantes + [VarianteEnumeracao(nome = variante.valor, intervalo = variante.intervalo)];
+        se (parser_conferir(",")): {
+            se (parser_eh("}") e nao sinonimo): {
+                parser_definir_erro("A forma 'sin' nao aceita virgula apos a ultima variante.");
+            };
+        }
+        senao: {
+            se (nao parser_eh("}")): {
+                parser_definir_erro("Esperada ',' entre variantes de enumeracao.");
+            }
+            senao: {
+                se (sinonimo): {
+                    parser_definir_erro("A forma 'sinonimo' exige virgula apos a ultima variante.");
+                };
+            };
+            parar
+        };
+    };
+    parser_esperar("}");
+    se (nao sinonimo): {
+        parser_esperar(";");
+    };
+    retornar Enumeracao(nome = nome, variantes = variantes, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
+};
+
+funcao parser_funcao(modificadores: Modificadores, inicio: Posicao) -> Funcao: {
+    parser_esperar("funcao");
+    var nome: texto = parser_esperar_identificador().valor;
+    parser_esperar("(");
+    var parametros: lista_Parametro = [];
+    se (nao parser_eh(")")): {
+        enquanto (verdadeiro): {
+            var inicio_parametro: Posicao = parser_atual().intervalo.inicio;
+            var nome_parametro: texto = parser_esperar_identificador().valor;
+            parser_esperar(":");
+            var tipo_parametro: Tipo = parser_tipo();
+            parametros = parametros + [Parametro(nome = nome_parametro, tipo = tipo_parametro, intervalo = parser_intervalo_desde(inicio_parametro))];
+            se (nao parser_conferir(",")): {
+                parar
+            };
+        };
+    };
+    parser_esperar(")");
+    var retorno: Tipo = tipo_simples(ClasseTipo.Vazio);
+    var tem_retorno: booleano = parser_conferir("->");
+    se (tem_retorno): {
+        retorno = parser_tipo();
+    };
+    parser_esperar(":");
+    var corpo: Bloco = parser_bloco();
+    parser_esperar(";");
+    retornar Funcao(nome = nome, parametros = parametros, retorno = retorno, tem_retorno = tem_retorno, corpo = corpo, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
+};
+
+funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
+    var inicio: Posicao = parser_atual().intervalo.inicio;
+    var modificadores: Modificadores = parser_modificadores(nivel_modulo);
+    var declaracao: Declaracao = declaracao_vazia(intervalo_vazio(inicio));
+    se (parser_falhou): {
+        retornar declaracao;
+    };
+    se (parser_eh("variavel") ou parser_eh("var")): {
+        se (nao nivel_modulo e modificadores.armazenamento == TipoArmazenamento.Global): {
+            parser_definir_erro("'global' nao e permitido em declaracoes locais.");
+        };
+        declaracao.tipo = TipoDeclaracao.Variavel;
+        declaracao.declaracao_variavel = parser_declaracao_variavel(modificadores, inicio);
+    }
+    senao: {
+        se (parser_eh("constante") ou parser_eh("const")): {
+            declaracao.tipo = TipoDeclaracao.Constante;
+            declaracao.declaracao_constante = parser_declaracao_constante(modificadores, inicio);
+        }
+        senao: {
+            se (parser_eh("modulo")): {
+                declaracao.tipo = TipoDeclaracao.Modulo;
+                declaracao.declaracao_modulo = parser_modulo(modificadores, inicio);
+            }
+            senao: {
+                se (parser_eh("estrutura")): {
+                    declaracao.tipo = TipoDeclaracao.Estrutura;
+                    declaracao.declaracao_estrutura = parser_estrutura(modificadores, inicio);
+                }
+                senao: {
+                    se (parser_eh("sinonimo") ou parser_eh("sin")): {
+                        declaracao.tipo = TipoDeclaracao.Enumeracao;
+                        declaracao.enumeracao = parser_enumeracao(modificadores, inicio);
+                    }
+                    senao: {
+                        se (parser_eh("funcao")): {
+                            declaracao.tipo = TipoDeclaracao.Funcao;
+                            declaracao.declaracao_funcao = parser_funcao(modificadores, inicio);
+                        }
+                        senao: {
+                            parser_definir_erro("Esperada uma declaracao valida apos os modificadores.");
+                        }
+                    }
+                }
+            }
+        }
+    };
+    declaracao.intervalo = parser_intervalo_desde(inicio);
+    retornar declaracao;
+};
+
+funcao parser_bloco() -> Bloco: {
+    var abertura: Token = parser_esperar("{");
+    var instrucoes: lista_Instrucao = [];
+    enquanto (nao parser_eh("}") e nao parser_fim() e nao parser_falhou): {
+        var antes: u64 = parser_indice;
+        instrucoes = instrucoes + [parser_instrucao()];
+        se (antes == parser_indice): {
+            parser_definir_erro("Instrucao sem progresso dentro do bloco.");
+        };
+    };
+    parser_esperar("}");
+    retornar bloco_novo(instrucoes, parser_intervalo_desde(abertura.intervalo.inicio));
+};
+
+funcao parser_instrucao() -> Instrucao: {
+    se (parser_eh("variavel") ou parser_eh("var")): {
+        var inicio: Posicao = parser_atual().intervalo.inicio;
+        var declaracao: Declaracao = declaracao_vazia(intervalo_vazio(inicio));
+        declaracao.tipo = TipoDeclaracao.Variavel;
+        declaracao.declaracao_variavel = parser_declaracao_variavel(modificadores_padrao(), inicio);
+        declaracao.intervalo = parser_intervalo_desde(inicio);
+        var instrucao: Instrucao = instrucao_vazia(declaracao.intervalo);
+        instrucao.tipo = TipoInstrucao.Declaracao;
+        instrucao.declaracao = declaracao;
+        retornar instrucao;
+    };
+    se (parser_eh("constante") ou parser_eh("const")): {
+        var inicio_constante: Posicao = parser_atual().intervalo.inicio;
+        var declaracao_constante: Declaracao = declaracao_vazia(intervalo_vazio(inicio_constante));
+        declaracao_constante.tipo = TipoDeclaracao.Constante;
+        declaracao_constante.declaracao_constante = parser_declaracao_constante(modificadores_padrao(), inicio_constante);
+        declaracao_constante.intervalo = parser_intervalo_desde(inicio_constante);
+        var instrucao_constante: Instrucao = instrucao_vazia(declaracao_constante.intervalo);
+        instrucao_constante.tipo = TipoInstrucao.Declaracao;
+        instrucao_constante.declaracao = declaracao_constante;
+        retornar instrucao_constante;
+    };
+    se (parser_eh("retornar") ou parser_eh("retorne") ou parser_eh("volte") ou parser_eh("voltar")): {
+        retornar parser_retorno();
+    };
+    se (parser_eh("exibir") ou parser_eh("mostrar") ou parser_eh("escrever") ou parser_eh("emitir") ou parser_eh("saida")): {
+        retornar parser_exibicao();
+    };
+    se (parser_eh("se")): { retornar parser_condicional(); };
+    se (parser_eh("enquanto")): { retornar parser_enquanto(); };
+    se (parser_eh("para")): { retornar parser_para(); };
+    se (parser_eh("combinar")): { retornar parser_combinar(); };
+    se (parser_eh("parar") ou parser_eh("pare")): { retornar parser_parar(); };
+    se (parser_eh("continuar") ou parser_eh("continue") ou parser_eh("continua") ou parser_eh("prossiga")): {
+        retornar parser_continuar();
+    };
+    se (parser_eh("[") e parser_tokens[parser_indice + 1].valor == "escrita"): {
+        retornar parser_escrita_arquivo();
+    };
+    se (parser_eh("{")): {
+        var bloco: Bloco = parser_bloco();
+        parser_esperar(";");
+        var instrucao_bloco: Instrucao = instrucao_vazia(bloco.intervalo);
+        instrucao_bloco.tipo = TipoInstrucao.Bloco;
+        instrucao_bloco.bloco = bloco;
+        retornar instrucao_bloco;
+    };
+    retornar parser_instrucao_expressao();
+};
+
+funcao parser_retorno() -> Instrucao: {
+    var inicio: Posicao = parser_avancar().intervalo.inicio;
+    var tem_valor: booleano = nao parser_eh(";");
+    var valor: Expressao = expressao_nova(TipoExpressao.Literal, intervalo_vazio(inicio));
+    se (tem_valor): {
+        valor = parser_expressao();
+    };
+    parser_esperar(";");
+    var instrucao: Instrucao = instrucao_vazia(parser_intervalo_desde(inicio));
+    instrucao.tipo = TipoInstrucao.Retorno;
+    instrucao.retorno = Retorno(valor = valor, tem_valor = tem_valor, intervalo = parser_intervalo_desde(inicio));
+    instrucao.intervalo = parser_intervalo_desde(inicio);
+    retornar instrucao;
+};
+
+funcao parser_exibicao() -> Instrucao: {
+    var inicio: Posicao = parser_avancar().intervalo.inicio;
+    var valor: Expressao = parser_expressao();
+    parser_esperar(";");
+    var instrucao: Instrucao = instrucao_vazia(parser_intervalo_desde(inicio));
+    instrucao.tipo = TipoInstrucao.Exibicao;
+    instrucao.exibicao = Exibicao(valor = valor, intervalo = parser_intervalo_desde(inicio));
+    instrucao.intervalo = parser_intervalo_desde(inicio);
+    retornar instrucao;
+};
+
+funcao parser_escrita_arquivo() -> Instrucao: {
+    var inicio: Posicao = parser_esperar("[").intervalo.inicio;
+    parser_esperar("escrita");
+    parser_esperar("]");
+    parser_esperar("(");
+    var caminho: Expressao = parser_expressao();
+    parser_esperar(",");
+    var conteudo: Expressao = parser_expressao();
+    parser_esperar(")");
+    parser_esperar(";");
+    var instrucao: Instrucao = instrucao_vazia(parser_intervalo_desde(inicio));
+    instrucao.tipo = TipoInstrucao.EscritaArquivo;
+    instrucao.escrita_arquivo = EscritaArquivo(caminho = caminho, conteudo = conteudo, intervalo = parser_intervalo_desde(inicio));
+    instrucao.intervalo = parser_intervalo_desde(inicio);
+    retornar instrucao;
+};
+
+funcao parser_condicional() -> Instrucao: {
+    var inicio: Posicao = parser_esperar("se").intervalo.inicio;
+    parser_esperar("(");
+    var condicao: Expressao = parser_expressao();
+    parser_esperar(")");
+    parser_esperar(":");
+    var corpo: Bloco = parser_bloco();
+    var alternativa: Bloco = bloco_novo([], intervalo_vazio(parser_anterior().intervalo.fim));
+    var tem_alternativa: booleano = parser_conferir("senao");
+    se (tem_alternativa): {
+        parser_esperar(":");
+        alternativa = parser_bloco();
+    }
+    senao: {
+        parser_esperar(";");
+    };
+    var instrucao: Instrucao = instrucao_vazia(parser_intervalo_desde(inicio));
+    instrucao.tipo = TipoInstrucao.Condicional;
+    instrucao.condicional = Condicional(condicao = condicao, corpo = corpo, alternativa = alternativa, tem_alternativa = tem_alternativa, intervalo = parser_intervalo_desde(inicio));
+    instrucao.intervalo = parser_intervalo_desde(inicio);
+    retornar instrucao;
+};
+
+funcao parser_enquanto() -> Instrucao: {
+    var inicio: Posicao = parser_esperar("enquanto").intervalo.inicio;
+    parser_esperar("(");
+    var condicao: Expressao = parser_expressao();
+    parser_esperar(")");
+    parser_esperar(":");
+    parser_profundidade_lacos = parser_profundidade_lacos + 1;
+    var corpo: Bloco = parser_bloco();
+    parser_profundidade_lacos = parser_profundidade_lacos - 1;
+    parser_esperar(";");
+    var instrucao: Instrucao = instrucao_vazia(parser_intervalo_desde(inicio));
+    instrucao.tipo = TipoInstrucao.Enquanto;
+    instrucao.instrucao_enquanto = Enquanto(condicao = condicao, corpo = corpo, intervalo = parser_intervalo_desde(inicio));
+    instrucao.intervalo = parser_intervalo_desde(inicio);
+    retornar instrucao;
+};
+
+funcao parser_para() -> Instrucao: {
+    var inicio: Posicao = parser_esperar("para").intervalo.inicio;
+    parser_esperar("(");
+    var variavel: texto = parser_esperar_identificador().valor;
+    parser_esperar("em");
+    var iteravel: Expressao = parser_expressao();
+    parser_esperar(")");
+    parser_esperar(":");
+    parser_profundidade_lacos = parser_profundidade_lacos + 1;
+    var corpo: Bloco = parser_bloco();
+    parser_profundidade_lacos = parser_profundidade_lacos - 1;
+    parser_esperar(";");
+    var instrucao: Instrucao = instrucao_vazia(parser_intervalo_desde(inicio));
+    instrucao.tipo = TipoInstrucao.Para;
+    instrucao.instrucao_para = Para(nome_variavel = variavel, iteravel = iteravel, corpo = corpo, intervalo = parser_intervalo_desde(inicio));
+    instrucao.intervalo = parser_intervalo_desde(inicio);
+    retornar instrucao;
+};
+
+funcao parser_combinar() -> Instrucao: {
+    var inicio: Posicao = parser_esperar("combinar").intervalo.inicio;
+    var valor: Expressao = parser_expressao();
+    parser_esperar(":");
+    parser_esperar("{");
+    var casos: lista_Caso = [];
+    var bloco_padrao: Bloco = bloco_novo([], intervalo_vazio(parser_atual().intervalo.inicio));
+    var tem_padrao: booleano = falso;
+    enquanto (nao parser_eh("}") e nao parser_fim() e nao parser_falhou): {
+        se (parser_conferir("caso")): {
+            var inicio_caso: Posicao = parser_anterior().intervalo.inicio;
+            var valor_caso: Expressao = parser_expressao();
+            parser_esperar(":");
+            var corpo_caso: Bloco = parser_bloco();
+            parser_esperar(";");
+            casos = casos + [Caso(valor = valor_caso, corpo = corpo_caso, intervalo = parser_intervalo_desde(inicio_caso))];
+        }
+        senao: {
+            se (parser_conferir("padrao")): {
+                se (tem_padrao): {
+                    parser_definir_erro("A instrucao 'combinar' aceita apenas um bloco 'padrao'.");
+                };
+                parser_esperar(":");
+                bloco_padrao = parser_bloco();
+                tem_padrao = verdadeiro;
+                parser_esperar(";");
+                se (nao parser_eh("}")): {
+                    parser_definir_erro("'padrao' deve ser o ultimo ramo de 'combinar'.");
+                };
+            }
+            senao: {
+                parser_definir_erro("Esperado 'caso', 'padrao' ou '}' em 'combinar'.");
+            }
+        };
+    };
+    parser_esperar("}");
+    parser_esperar(";");
+    var instrucao: Instrucao = instrucao_vazia(parser_intervalo_desde(inicio));
+    instrucao.tipo = TipoInstrucao.Combinar;
+    instrucao.instrucao_combinar = Combinar(valor = valor, casos = casos, bloco_padrao = bloco_padrao, tem_padrao = tem_padrao, intervalo = parser_intervalo_desde(inicio));
+    instrucao.intervalo = parser_intervalo_desde(inicio);
+    retornar instrucao;
+};
+
+funcao parser_parar() -> Instrucao: {
+    var token: Token = parser_avancar();
+    se (parser_profundidade_lacos == 0): {
+        parser_definir_erro("'parar' so pode ser usado dentro de um laco.");
+    };
+    var instrucao: Instrucao = instrucao_vazia(token.intervalo);
+    instrucao.tipo = TipoInstrucao.Parar;
+    instrucao.intervalo = token.intervalo;
+    retornar instrucao;
+};
+
+funcao parser_continuar() -> Instrucao: {
+    var inicio: Posicao = parser_avancar().intervalo.inicio;
+    se (parser_profundidade_lacos == 0): {
+        parser_definir_erro("'continuar' so pode ser usado dentro de um laco.");
+    };
+    parser_esperar(";");
+    var instrucao: Instrucao = instrucao_vazia(parser_intervalo_desde(inicio));
+    instrucao.tipo = TipoInstrucao.Continuar;
+    instrucao.intervalo = parser_intervalo_desde(inicio);
+    retornar instrucao;
+};
+
+funcao parser_alvo_atribuicao_valido(expressao: Expressao) -> booleano: {
+    retornar expressao.tipo == TipoExpressao.Identificador ou
+        expressao.tipo == TipoExpressao.AcessoMembro ou
+        expressao.tipo == TipoExpressao.AcessoIndice;
+};
+
+funcao parser_expressao_chamada_ou_construtor(expressao: Expressao) -> booleano: {
+    retornar expressao.tipo == TipoExpressao.Chamada ou
+        expressao.tipo == TipoExpressao.ConstrutorEstrutura;
+};
+
+funcao parser_instrucao_expressao() -> Instrucao: {
+    var expressao: Expressao = parser_expressao();
+    se (parser_conferir("=")): {
+        se (nao parser_alvo_atribuicao_valido(expressao)): {
+            parser_definir_erro("O lado esquerdo de uma atribuicao deve ser identificador, membro ou indice.");
+        };
+        var valor: Expressao = parser_expressao();
+        parser_esperar(";");
+        var instrucao: Instrucao = instrucao_vazia(parser_intervalo_desde(expressao.intervalo.inicio));
+        instrucao.tipo = TipoInstrucao.Atribuicao;
+        instrucao.atribuicao = Atribuicao(nome = expressao.nome, alvo = expressao, valor = valor, intervalo = parser_intervalo_desde(expressao.intervalo.inicio));
+        instrucao.intervalo = parser_intervalo_desde(expressao.intervalo.inicio);
+        retornar instrucao;
+    };
+    parser_esperar(";");
+    se (nao parser_expressao_chamada_ou_construtor(expressao)): {
+        parser_definir_erro("Uma instrucao de expressao deve ser chamada de funcao ou construtor de estrutura.");
+    };
+    var instrucao_expressao: Instrucao = instrucao_vazia(expressao.intervalo);
+    instrucao_expressao.tipo = TipoInstrucao.Expressao;
+    instrucao_expressao.expressao = expressao;
+    retornar instrucao_expressao;
+};
