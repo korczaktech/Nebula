@@ -107,7 +107,7 @@ funcao codegen_validar_bloco(bloco: BlocoIr, profundidade_lacos: u64, retorno_es
                 codegen_validar_tipo(instrucao_atual.tipo_valor);
                 codegen_validar_expressao(instrucao_atual.valor);
                 se (nao codegen_tipos_compativeis(instrucao_atual.tipo_valor, instrucao_atual.valor.tipo_valor)): {
-                    codegen_validacao_erro("IR003", "Inicializador local possui tipo incompativel.");
+                    codegen_validacao_erro("IR003", "Inicializador local possui tipo incompativel: " + instrucao_atual.nome);
                 };
             };
             caso TipoInstrucaoIr.Atribuicao: {
