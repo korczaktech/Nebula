@@ -49,7 +49,6 @@ struct Analisador {
     retorno_atual: Option<Tipo>,
     dentro_funcao: bool,
     profundidade_lacos: usize,
-    tipos_declarados: HashSet<String>,
 }
 
 pub fn analisar(programa: &Programa) -> ResultadoSemantico {
@@ -118,12 +117,10 @@ impl Analisador {
                     );
                 }
                 Declaracao::Estrutura(estrutura) => {
-                    self.tipos_declarados.insert(estrutura.nome.clone());
                     let campos = estrutura.campos.iter().map(|c| (c.nome.clone(), c.tipo.clone())).collect();
                     self.declarar(&estrutura.nome, Simbolo::Estrutura { campos }, estrutura.intervalo);
                 }
                 Declaracao::Enumeracao(enumeracao) => {
-                    self.tipos_declarados.insert(enumeracao.nome.clone());
                     let variantes = enumeracao.variantes.iter().map(|v| v.nome.clone()).collect();
                     self.declarar(&enumeracao.nome, Simbolo::Enumeracao { variantes }, enumeracao.intervalo);
                 }
@@ -337,8 +334,8 @@ impl Analisador {
     fn validar_tipo(&mut self, tipo: &Tipo, intervalo: Intervalo) {
         match tipo {
             Tipo::Nomeado(nome) => {
-                if !self.tipos_declarados.contains(nome) && !matches!(self.buscar(nome), Some(Simbolo::Estrutura { .. } | Simbolo::Enumeracao { .. })) {
-                    self.erro("SEM011", format!("Tipo '{nome}' nao declarado."), intervalo);
+                if !matches!(self.buscar(nome), Some(Simbolo::Estrutura { .. } | Simbolo::Enumeracao { .. })) {
+                    self.erro("SEM011", format!("Tipo '{nome}' nao declarado ou fora do escopo."), intervalo);
                 }
             }
             Tipo::Lista(elemento) => self.validar_elemento_lista(elemento, intervalo),
@@ -349,8 +346,8 @@ impl Analisador {
     fn validar_elemento_lista(&mut self, elemento: &TipoElementoLista, intervalo: Intervalo) {
         match elemento {
             TipoElementoLista::Nomeado(nome) => {
-                if !self.tipos_declarados.contains(nome) && !matches!(self.buscar(nome), Some(Simbolo::Estrutura { .. } | Simbolo::Enumeracao { .. })) {
-                    self.erro("SEM011", format!("Tipo de elemento '{nome}' nao declarado."), intervalo);
+                if !matches!(self.buscar(nome), Some(Simbolo::Estrutura { .. } | Simbolo::Enumeracao { .. })) {
+                    self.erro("SEM011", format!("Tipo de elemento '{nome}' nao declarado ou fora do escopo."), intervalo);
                 }
             }
             TipoElementoLista::Lista(interno) => self.validar_elemento_lista(interno, intervalo),
