@@ -1040,6 +1040,19 @@ mod testes {
     }
 
     #[test]
+    fn executa_leitura_e_escrita_de_arquivo() {
+        let caminho = std::env::temp_dir().join(format!("nebula-v0-{}.txt", std::process::id()));
+        let codigo = format!(
+            "[escrita](\"{}\", \"conteudo\"); var texto: texto = [leitura](\"{}\"); exibir(texto);",
+            caminho.display(),
+            caminho.display()
+        );
+        let resultado = executar(&codigo).unwrap();
+        assert_eq!(resultado.saida, "conteudo\n");
+        std::fs::remove_file(caminho).unwrap();
+    }
+
+    #[test]
     fn rejeita_divisao_por_zero() {
         let resultado = executar("var valor: i32 = 10 / 0; exibir(valor);");
         assert!(resultado.is_err());
