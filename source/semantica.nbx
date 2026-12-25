@@ -189,7 +189,7 @@ funcao semantica_declarar(simbolo: SimboloSemantico, intervalo: Intervalo) -> va
     var existente: ResultadoBusca = semantica_buscar_no_escopo(simbolo.nome, semantica_profundidade);
     se (existente.encontrado): {
         semantica_erro("SEM001", "'" + simbolo.nome + "' ja foi declarado neste escopo.", intervalo);
-    }
+    };
     senao: {
         var novo: SimboloSemantico = simbolo;
         novo.profundidade = semantica_profundidade;
@@ -250,7 +250,7 @@ funcao semantica_coletar_exportacoes(modulo_atual: Modulo) -> vazio: {
         se (item_modulo.tipo == TipoItem.Declaracao): {
             se (item_modulo.declaracao.tipo == TipoDeclaracao.Modulo): {
                 semantica_coletar_exportacoes(item_modulo.declaracao.declaracao_modulo);
-            }
+            };
             senao: {
                 se (item_modulo.declaracao.tipo != TipoDeclaracao.Importacao): {
                     var exportacao: SimboloSemantico = semantica_criar_simbolo(item_modulo.declaracao);
@@ -300,7 +300,7 @@ funcao semantica_predeclarar(itens: lista_Item) -> vazio: {
                 se (nao encontrou_exportacao): {
                     semantica_erro("SEM091", "O recurso '" + importacao_atual.recurso + "' nao existe ou nao e publico no modulo '" + importacao_atual.biblioteca + "'.", importacao_atual.intervalo);
                 };
-            }
+            };
             senao: {
                 se (declaracao_atual.tipo != TipoDeclaracao.Modulo): {
                     var simbolo_atual: SimboloSemantico = semantica_criar_simbolo(declaracao_atual);
@@ -318,7 +318,7 @@ funcao semantica_validar_tipo(tipo: Tipo, intervalo: Intervalo, permite_vazio: b
     se (tipo.classe == ClasseTipo.Lista): {
         se (semantica_tamanho_tipos(tipo.elementos) == 0): {
             semantica_erro("SEM032", "Tipo de lista sem tipo de elemento.", intervalo);
-        }
+        };
         senao: {
             semantica_validar_tipo(tipo.elementos[0], intervalo, falso);
         }
@@ -510,7 +510,7 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
         para (filho_atual em expressao.filhos): {
             se (ignorar_funcao): {
                 ignorar_funcao = falso;
-            }
+            };
             senao: {
                 argumentos = argumentos + [filho_atual];
             }
@@ -670,12 +670,12 @@ funcao semantica_analisar_instrucao(instrucao_atual: Instrucao) -> vazio: {
         caso TipoInstrucao.Retorno: {
             se (nao semantica_dentro_funcao): {
                 semantica_erro("SEM081", "'retornar' so pode ser usado dentro de uma funcao.", instrucao_atual.intervalo);
-            }
+            };
             senao: {
                 se (instrucao_atual.retorno.tem_valor): {
                     var tipo_retorno: Tipo = semantica_tipo_expressao(instrucao_atual.retorno.valor);
                     semantica_exigir_compativel(semantica_retorno_atual, tipo_retorno, instrucao_atual.retorno.valor, instrucao_atual.intervalo);
-                }
+                };
                 senao: {
                     se (semantica_retorno_atual.classe != ClasseTipo.Vazio): {
                         semantica_erro("SEM082", "A funcao exige um valor de retorno.", instrucao_atual.intervalo);
@@ -716,7 +716,7 @@ funcao semantica_analisar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             var iteravel: Tipo = semantica_tipo_expressao(instrucao_atual.instrucao_para.iteravel);
             se (iteravel.classe != ClasseTipo.Lista ou semantica_tamanho_tipos(iteravel.elementos) == 0): {
                 semantica_erro("SEM086", "'para' exige uma lista iteravel.", instrucao_atual.intervalo);
-            }
+            };
             senao: {
                 semantica_profundidade = semantica_profundidade + 1;
                 var simbolo_iteracao: SimboloSemantico = semantica_simbolo_vazio();
@@ -763,7 +763,7 @@ funcao semantica_analisar_itens(itens: lista_Item) -> vazio: {
     para (item_atual em itens): {
         se (item_atual.tipo == TipoItem.Declaracao): {
             semantica_analisar_declaracao(item_atual.declaracao);
-        }
+        };
         senao: {
             semantica_analisar_instrucao(item_atual.instrucao);
         }
