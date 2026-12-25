@@ -3,12 +3,21 @@ importar projeto(projeto_carregar);
 importar runtime_texto(contem_texto);
 
 funcao principal(): {
-    var resultado: Projeto = projeto_carregar("source/projeto_limite_tmp/entrada.nbx");
-    se (nao resultado.ok e contem_texto(resultado.erro, "Limite de 512 modulos")): {
-        exibir("PROJETO_LIMITE_MODULOS_OK");
+    var limite_aceito: Projeto = projeto_carregar("source/projeto_limite_tmp/entrada_512.nbx");
+    se (limite_aceito.ok e tamanho_lista(limite_aceito.arquivos) == 512): {
+        exibir("PROJETO_LIMITE_ACEITO_OK");
     }
     senao: {
-        exibir("PROJETO_LIMITE_MODULOS_FALHOU");
-        exibir(resultado.erro);
+        exibir("PROJETO_LIMITE_ACEITO_FALHOU");
+        exibir(limite_aceito.erro);
+    }
+
+    var limite_excedido: Projeto = projeto_carregar("source/projeto_limite_tmp/entrada_513.nbx");
+    se (nao limite_excedido.ok e contem_texto(limite_excedido.erro, "Limite de 512 modulos")): {
+        exibir("PROJETO_LIMITE_EXCEDIDO_OK");
+    }
+    senao: {
+        exibir("PROJETO_LIMITE_EXCEDIDO_FALHOU");
+        exibir(limite_excedido.erro);
     }
 };
