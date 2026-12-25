@@ -136,19 +136,13 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
         indice_carregado = indice_carregado + 1;
     };
 
-    se (projeto_nomes_modulos == []): {
+    var nome_registrado: booleano = falso;
+    para (nome_atual em projeto_nomes_modulos): {
+        se (nome_atual == importacao.biblioteca): { nome_registrado = verdadeiro; };
+    };
+    se (nao nome_registrado): {
         projeto_nomes_modulos = projeto_nomes_modulos + [importacao.biblioteca];
         projeto_caminhos_nomes = projeto_caminhos_nomes + [caminho];
-    }
-    senao: {
-        var nome_registrado: booleano = falso;
-        para (nome_atual em projeto_nomes_modulos): {
-            se (nome_atual == importacao.biblioteca): { nome_registrado = verdadeiro; };
-        };
-        se (nao nome_registrado): {
-            projeto_nomes_modulos = projeto_nomes_modulos + [importacao.biblioteca];
-            projeto_caminhos_nomes = projeto_caminhos_nomes + [caminho];
-        };
     };
 
     projeto_caminhos_em_carga = projeto_caminhos_em_carga + [caminho];
