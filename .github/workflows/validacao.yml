@@ -119,12 +119,12 @@ jobs:
             nome="$(printf 'profundidade_%03d' "$indice")"
             proximo="$(printf 'profundidade_%03d' "$((indice + 1))")"
             if [ "$indice" -lt 200 ]; then
-              printf 'importar %s(recurso);\\n' "$proximo" > "source/projeto_profundidade_tmp/$nome.nbx"
+              printf 'importar %s(recurso);\n' "$proximo" > "source/projeto_profundidade_tmp/$nome.nbx"
             else
               : > "source/projeto_profundidade_tmp/$nome.nbx"
             fi
           done
-          printf 'importar profundidade_000(recurso);\\n' > source/projeto_profundidade_tmp/entrada.nbx
+          printf 'importar profundidade_000(recurso);\n' > source/projeto_profundidade_tmp/entrada.nbx
           saida="$(timeout 300s cargo run -- run source/projeto_profundidade_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "PROJETO_PROFUNDIDADE_OK" <<<"$saida"
