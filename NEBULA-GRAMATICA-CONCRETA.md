@@ -25,7 +25,7 @@ Os nomes em maiúsculas, como `IDENTIFICADOR`, representam classes de tokens rec
 
 A origem do arquivo é interpretada como texto Unicode UTF-8. Espaços, tabulações (`\t`) e quebras de linha (`\n`, `\r\n`, `\r`) separam tokens, mas não encerram instruções. O encerramento de instruções simples e declarações de bloco que exigem terminador é sempre o token `;`.
 
-Identificadores aceitam letras Unicode, números depois do primeiro caractere e sublinhado. O primeiro caractere deve ser uma letra ou sublinhado. São aceitos os estilos camelCase, PascalCase e snake_case.
+Identificadores aceitam letras Unicode, dígitos ASCII depois do primeiro caractere e sublinhado. O primeiro caractere deve ser uma letra Unicode ou sublinhado. São aceitos os estilos camelCase, PascalCase e snake_case.
 
 ```ebnf
 LETRA          = letra Unicode ;
@@ -94,7 +94,7 @@ O Lexer deve reservar as seguintes palavras-chave (não podem ser usadas como `I
 
 ### 2.6 Reconhecimento lexical de tipos de lista (`lista_`)
 
-O Lexer lê qualquer sequência contínua de letras, dígitos e `_` como um único token de palavra. Em seguida, classifica o lexema na seguinte ordem de prioridade:
+O Lexer lê qualquer sequência contínua de letras Unicode, dígitos ASCII e `_` como um único token de palavra. Em seguida, classifica o lexema na seguinte ordem de prioridade:
 
 1. **Palavras reservadas exatas** da seção 2.5.
 2. **Tipo de lista (`TipoToken::TipoLista` / `TOKEN_TIPO_LISTA`):** todo lexema iniciado por `lista_` cujo sufixo seja um identificador válido. O token preserva o lexema completo (por exemplo, `lista_i32`, `lista_texto`, `lista_lista_i32`); a validação do tipo contido no sufixo é feita pelo Parser/resolvedor de tipos.
@@ -471,7 +471,7 @@ A ordem textual das declarações não deve impedir a referência a uma função
 
 1. `pub` é tratado como abreviação de `publico`; `priv` como abreviação de `privado`.
 2. `sinonimo` e `sin` são os introdutores de enumeração definidos no caderno.
-3. Os campos de estrutura exigem `,` entre campos e aceitam `,` ou `;` opcional no último campo, encerrando a estrutura com `}` sem `;`.
+3. Os campos de estrutura são separados por `,`; o último campo exige `;` antes de `}`, e a declaração de estrutura não recebe outro terminador após a chave.
 4. O bloco do `senao` liga-se ao `se` sem terminador intermediário; sem `senao`, o bloco de `se` exige `};`, e com `senao` o bloco alternativo termina apenas com `}`.
 5. `exibir` (e seus sinônimos) aceita chamadas com ou sem parênteses por meio de `EXPRESSAO`.
 6. `[leitura](caminho)` funciona como expressão que retorna `texto`, permitindo uso com `var`, `variavel`, `const` ou reatribuição.
