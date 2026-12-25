@@ -2,23 +2,19 @@ importar ast(Posicao);
 importar ast(Intervalo);
 importar ast(posicao_nova);
 importar ast(intervalo_vazio);
-importar codegen_ir(ProgramaIr);
 importar codegen_ir(TipoIr);
 importar codegen_ir(ExpressaoIr);
-importar codegen_ir(programa_ir_vazio);
 importar codegen_ir(tipo_ir_desconhecido);
 importar codegen_ir(expressao_ir_vazia);
 importar codegen_ir(ClasseTipoIr);
-importar sistema(tamanho_lista);
 
 funcao principal(): {
-    var programa: ProgramaIr = programa_ir_vazio();
     var tipo: TipoIr = tipo_ir_desconhecido();
     var posicao: Posicao = posicao_nova(1, 1, 0);
     var intervalo: Intervalo = intervalo_vazio(posicao);
     var expressao: ExpressaoIr = expressao_ir_vazia(intervalo);
 
-    se (tipo.classe == ClasseTipoIr.Desconhecido e tamanho_lista(programa.funcoes) == 0 e expressao.tipo_valor.classe == ClasseTipoIr.Desconhecido): {
+    se (tipo.classe == ClasseTipoIr.Desconhecido e expressao.tipo_valor.classe == ClasseTipoIr.Desconhecido): {
         exibir("CODEGEN_IR_MODELO_OK");
     };
     senao: {

@@ -40,9 +40,20 @@ importar codegen_ir(tipo_ir_desconhecido);
 importar codegen_ir(expressao_ir_vazia);
 importar codegen_ir(instrucao_ir_vazia);
 importar codegen_ir(programa_ir_vazio);
-importar sistema(tamanho_lista);
 
 global variavel codegen_programa_atual: ProgramaIr = programa_ir_vazio();
+
+funcao codegen_tamanho_tipos(valores: lista_Tipo) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao codegen_tamanho_expressoes(valores: lista_Expressao) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
 
 publico funcao codegen_tipo_ir(tipo_atual: Tipo) -> TipoIr: {
     var resultado: TipoIr = tipo_ir_desconhecido();
@@ -73,7 +84,7 @@ publico funcao codegen_tipo_ir(tipo_atual: Tipo) -> TipoIr: {
         caso ClasseTipo.Nulo: { resultado.classe = ClasseTipoIr.Nulo; };
         caso ClasseTipo.Lista: {
             resultado.classe = ClasseTipoIr.Lista;
-            se (tamanho_lista(tipo_atual.elementos) > 0): {
+            se (codegen_tamanho_tipos(tipo_atual.elementos) > 0): {
                 resultado.elementos = [codegen_tipo_ir(tipo_atual.elementos[0])];
             };
         };
@@ -174,7 +185,7 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
         };
         caso TipoExpressao.Lista: {
             var resultado: TipoIr = TipoIr(classe = ClasseTipoIr.Lista, sinalizado = falso, largura = 0, nome = "", elementos = []);
-            se (tamanho_lista(expressao.filhos) > 0): {
+            se (codegen_tamanho_expressoes(expressao.filhos) > 0): {
                 resultado.elementos = [codegen_tipo_expressao_ir(expressao.filhos[0])];
             };
             retornar resultado;
@@ -223,7 +234,7 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
             resultado.tipo = TipoExpressaoIr.Chamada;
             resultado.nome = codegen_nome_referencia(expressao.filhos[0]);
             var indice: u64 = 1;
-            enquanto (indice < tamanho_lista(expressao.filhos)): {
+            enquanto (indice < codegen_tamanho_expressoes(expressao.filhos)): {
                 resultado.filhos = resultado.filhos + [codegen_baixar_expressao(expressao.filhos[indice])];
                 indice = indice + 1;
             };
