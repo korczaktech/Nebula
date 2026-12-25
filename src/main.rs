@@ -30,6 +30,30 @@ fn executar() -> Result<(), String> {
             println!("{programa:#?}");
             Ok(())
         }
+        Some("check") => {
+            let caminho = argumentos
+                .next()
+                .ok_or_else(|| "Uso: nebula check <arquivo.nbx>".to_string())?;
+
+            if argumentos.next().is_some() {
+                return Err("Informe apenas um arquivo por execucao.".to_string());
+            }
+
+            let codigo = fs::read_to_string(&caminho)
+                .map_err(|erro| format!("Nao foi possivel ler '{caminho}': {erro}"))?;
+            let programa = parser::analisar(&codigo).map_err(|erro| erro.to_string())?;
+            let resultado = nebula::semantica::analisar(&programa);
+
+            if resultado.valido() {
+                println!("Analise semantica concluida: nenhum erro encontrado.");
+                Ok(())
+            } else {
+                for erro in &resultado.erros {
+                    eprintln!("{erro}");
+                }
+                Err(format!("{} erro(s) semantico(s) encontrado(s).", resultado.erros.len()))
+            }
+        }
         Some("tokens") => {
             let caminho = argumentos
                 .next()
@@ -60,7 +84,7 @@ fn executar() -> Result<(), String> {
             Ok(())
         }
         _ => Err(
-            "Uso: nebula tokens <arquivo.nbx> | nebula parse <arquivo.nbx> | nebula --version"
+            "Uso: nebula tokens <arquivo.nbx> | nebula parse <arquivo.nbx> | nebula check <arquivo.nbx> | nebula --version"
                 .to_string(),
         ),
     }
