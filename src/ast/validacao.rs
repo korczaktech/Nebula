@@ -1,5 +1,5 @@
-use crate::ast::*;
 use crate::ast::visitante::{self, Visitante};
+use crate::ast::*;
 use std::collections::HashSet;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -11,14 +11,22 @@ pub struct ErroAst {
 
 impl ErroAst {
     fn novo(codigo: &'static str, mensagem: impl Into<String>, intervalo: Intervalo) -> Self {
-        Self { codigo, mensagem: mensagem.into(), intervalo }
+        Self {
+            codigo,
+            mensagem: mensagem.into(),
+            intervalo,
+        }
     }
 }
 
 pub fn validar(programa: &Programa) -> Vec<ErroAst> {
     let mut auditor = Auditor::default();
     if !programa.intervalo.valido() {
-        auditor.erros.push(ErroAst::novo("AST001", "Intervalo do programa invertido.", programa.intervalo));
+        auditor.erros.push(ErroAst::novo(
+            "AST001",
+            "Intervalo do programa invertido.",
+            programa.intervalo,
+        ));
     }
     visitante::visitar(&mut auditor, programa);
     auditor.erros
@@ -32,21 +40,38 @@ struct Auditor {
 impl Auditor {
     fn intervalo(&mut self, intervalo: Intervalo, contexto: &str) {
         if !intervalo.valido() {
-            self.erros.push(ErroAst::novo("AST001", format!("Intervalo invalido em {contexto}."), intervalo));
+            self.erros.push(ErroAst::novo(
+                "AST001",
+                format!("Intervalo invalido em {contexto}."),
+                intervalo,
+            ));
         }
     }
 
     fn nome(&mut self, nome: &str, contexto: &str, intervalo: Intervalo) {
         if nome.trim().is_empty() {
-            self.erros.push(ErroAst::novo("AST002", format!("Nome vazio em {contexto}."), intervalo));
+            self.erros.push(ErroAst::novo(
+                "AST002",
+                format!("Nome vazio em {contexto}."),
+                intervalo,
+            ));
         }
     }
 
-    fn duplicados<'a>(&mut self, nomes: impl IntoIterator<Item = &'a str>, contexto: &str, intervalo: Intervalo) {
+    fn duplicados<'a>(
+        &mut self,
+        nomes: impl IntoIterator<Item = &'a str>,
+        contexto: &str,
+        intervalo: Intervalo,
+    ) {
         let mut vistos = HashSet::new();
         for nome in nomes {
             if !vistos.insert(nome) {
-                self.erros.push(ErroAst::novo("AST003", format!("Nome duplicado '{nome}' em {contexto}."), intervalo));
+                self.erros.push(ErroAst::novo(
+                    "AST003",
+                    format!("Nome duplicado '{nome}' em {contexto}."),
+                    intervalo,
+                ));
             }
         }
     }
@@ -96,7 +121,11 @@ impl Visitante for Auditor {
     fn visitar_estrutura(&mut self, no: &Estrutura) {
         self.nome(&no.nome, "estrutura", no.intervalo);
         self.intervalo(no.intervalo, "estrutura");
-        self.duplicados(no.campos.iter().map(|x| x.nome.as_str()), "estrutura", no.intervalo);
+        self.duplicados(
+            no.campos.iter().map(|x| x.nome.as_str()),
+            "estrutura",
+            no.intervalo,
+        );
         for campo in &no.campos {
             self.nome(&campo.nome, "campo", campo.intervalo);
             self.intervalo(campo.intervalo, "campo");
@@ -107,7 +136,11 @@ impl Visitante for Auditor {
     fn visitar_enumeracao(&mut self, no: &Enumeracao) {
         self.nome(&no.nome, "enumeracao", no.intervalo);
         self.intervalo(no.intervalo, "enumeracao");
-        self.duplicados(no.variantes.iter().map(|x| x.nome.as_str()), "enumeracao", no.intervalo);
+        self.duplicados(
+            no.variantes.iter().map(|x| x.nome.as_str()),
+            "enumeracao",
+            no.intervalo,
+        );
         for variante in &no.variantes {
             self.nome(&variante.nome, "variante", variante.intervalo);
             self.intervalo(variante.intervalo, "variante");
@@ -118,7 +151,11 @@ impl Visitante for Auditor {
     fn visitar_funcao(&mut self, no: &Funcao) {
         self.nome(&no.nome, "funcao", no.intervalo);
         self.intervalo(no.intervalo, "funcao");
-        self.duplicados(no.parametros.iter().map(|x| x.nome.as_str()), "parametros da funcao", no.intervalo);
+        self.duplicados(
+            no.parametros.iter().map(|x| x.nome.as_str()),
+            "parametros da funcao",
+            no.intervalo,
+        );
         for parametro in &no.parametros {
             self.nome(&parametro.nome, "parametro", parametro.intervalo);
             self.intervalo(parametro.intervalo, "parametro");
@@ -179,7 +216,11 @@ impl Visitante for Auditor {
             ExpressaoTipo::Identificador(nome) => self.nome(nome, "identificador", no.intervalo),
             ExpressaoTipo::ConstrutorEstrutura { nome, campos } => {
                 self.nome(nome, "construtor de estrutura", no.intervalo);
-                self.duplicados(campos.iter().map(|x| x.nome.as_str()), "campos do construtor", no.intervalo);
+                self.duplicados(
+                    campos.iter().map(|x| x.nome.as_str()),
+                    "campos do construtor",
+                    no.intervalo,
+                );
                 for campo in campos {
                     self.nome(&campo.nome, "campo do construtor", campo.intervalo);
                     self.intervalo(campo.intervalo, "campo do construtor");
@@ -213,9 +254,21 @@ mod testes {
         let estrutura = Estrutura {
             nome: "Pessoa".into(),
             campos: vec![
-                Campo { nome: "nome".into(), tipo: Tipo::Texto, intervalo: i },
-                Campo { nome: "nome".into(), tipo: Tipo::Texto, intervalo: i },
-                Campo { nome: "".into(), tipo: Tipo::Texto, intervalo: i },
+                Campo {
+                    nome: "nome".into(),
+                    tipo: Tipo::Texto,
+                    intervalo: i,
+                },
+                Campo {
+                    nome: "nome".into(),
+                    tipo: Tipo::Texto,
+                    intervalo: i,
+                },
+                Campo {
+                    nome: "".into(),
+                    tipo: Tipo::Texto,
+                    intervalo: i,
+                },
             ],
             modificadores: Modificadores::default(),
             intervalo: i,
@@ -232,8 +285,22 @@ mod testes {
         let funcao = Funcao {
             nome: "somar".into(),
             parametros: vec![
-                Parametro { nome: "x".into(), tipo: Tipo::Inteiro { sinalizado: true, largura: LarguraInteiro::Bits32 }, intervalo: i },
-                Parametro { nome: "x".into(), tipo: Tipo::Inteiro { sinalizado: true, largura: LarguraInteiro::Bits32 }, intervalo: i },
+                Parametro {
+                    nome: "x".into(),
+                    tipo: Tipo::Inteiro {
+                        sinalizado: true,
+                        largura: LarguraInteiro::Bits32,
+                    },
+                    intervalo: i,
+                },
+                Parametro {
+                    nome: "x".into(),
+                    tipo: Tipo::Inteiro {
+                        sinalizado: true,
+                        largura: LarguraInteiro::Bits32,
+                    },
+                    intervalo: i,
+                },
             ],
             retorno: None,
             corpo: Bloco::novo(vec![], i),
