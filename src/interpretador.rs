@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use std::fmt;
 use std::fs;
 use std::io::{self, Write};
+use std::path::Path;
 
 const LIMITE_PASSOS: usize = 1_000_000;
 const LIMITE_RECURSAO: usize = 256;
@@ -776,6 +777,9 @@ impl Interpretador {
                 | "operar_i128"
                 | "comparar_i128"
                 | "texto_de_d64"
+                | "arquivo_existe"
+                | "diretorio_de"
+                | "juntar_caminho"
                 | "converter_d64"
         ) {
             return match nome {
@@ -939,6 +943,29 @@ impl Interpretador {
                         })
                     }
                     _ => Err(self.erro("converter_i128 espera um texto.", intervalo)),
+                },
+                "arquivo_existe" => match argumentos.as_slice() {
+                    [Valor::Texto(caminho)] => {
+                        Ok(Valor::Booleano(Path::new(caminho).is_file()))
+                    }
+                    _ => Err(self.erro("arquivo_existe espera um caminho texto.", intervalo)),
+                },
+                "diretorio_de" => match argumentos.as_slice() {
+                    [Valor::Texto(caminho)] => {
+                        let diretorio = Path::new(caminho)
+                            .parent()
+                            .unwrap_or_else(|| Path::new("."));
+                        Ok(Valor::Texto(diretorio.to_string_lossy().into_owned()))
+                    }
+                    _ => Err(self.erro("diretorio_de espera um caminho texto.", intervalo)),
+                },
+                "juntar_caminho" => match argumentos.as_slice() {
+                    [Valor::Texto(diretorio), Valor::Texto(parte)] => {
+                        Ok(Valor::Texto(
+                            Path::new(diretorio).join(parte).to_string_lossy().into_owned(),
+                        ))
+                    }
+                    _ => Err(self.erro("juntar_caminho espera dois textos.", intervalo)),
                 },
                 "texto_de_d64" => match argumentos.as_slice() {
                     [Valor::Decimal(valor)] => Ok(Valor::Texto(valor.to_string())),
