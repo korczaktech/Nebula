@@ -53,5 +53,11 @@ jobs:
           printf '%s\\n' "$saida"
           grep -Fxq "1" <<<"$saida"
 
-      - name: Depurar execucao do parser escrito em Nebula
-        run: cargo run -- run source/parser_teste.nbx
+      - name: Testar execucao do parser escrito em Nebula
+        run: |
+          saida="$(cargo run -- run source/parser_teste.nbx)"
+          printf '%s\\n' "$saida"
+          grep -Fq "PARSER_FUNC_DECL_OK" <<<"$saida"
+          grep -Fq "PARSER_EXPR_OK" <<<"$saida"
+          grep -Fq "PARSER_ERRO_OK" <<<"$saida"
+          ! grep -Fq "FALHOU" <<<"$saida"
