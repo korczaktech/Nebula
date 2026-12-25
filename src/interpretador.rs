@@ -1522,7 +1522,7 @@ mod testes {
 
     #[test]
     fn executa_chamada_recursiva() {
-        let codigo = "funcao fatorial(n: i32) -> i32: { se (n <= 1): { retornar 1; } senao: { retornar n * fatorial(n - 1); } }; funcao principal(): { exibir(fatorial(5)); };";
+        let codigo = "funcao fatorial(n: i32) -> i32: { se (n <= 1): { retornar 1; }; senao: { retornar n * fatorial(n - 1); }; }; funcao principal(): { exibir(fatorial(5)); };";
         let resultado = executar(codigo).unwrap();
         assert_eq!(resultado.saida, "120\n");
     }
