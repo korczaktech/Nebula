@@ -1,3 +1,4 @@
+use crate::ast::{Intervalo, Posicao};
 use crate::token::{TipoToken, Token, ValorLiteral};
 use std::fmt;
 
@@ -25,6 +26,7 @@ pub struct Lexer {
     posicao: usize,
     linha: usize,
     coluna: usize,
+    deslocamento_bytes: usize,
     tokens: Vec<Token>,
 }
 
@@ -35,6 +37,7 @@ impl Lexer {
             posicao: 0,
             linha: 1,
             coluna: 1,
+            deslocamento_bytes: 0,
             tokens: Vec::new(),
         }
     }
@@ -80,11 +83,15 @@ impl Lexer {
             }
         }
 
-        self.tokens.push(Token::novo(
-            TipoToken::FimArquivo,
-            "",
+        let posicao_final = Posicao::nova(
             self.linha,
             self.coluna,
+            self.deslocamento_bytes,
+        );
+        self.tokens.push(Token::novo_com_intervalo(
+            TipoToken::FimArquivo,
+            "",
+            Intervalo::vazio(posicao_final),
         ));
 
         Ok(self.tokens)
@@ -101,6 +108,7 @@ impl Lexer {
     fn avancar(&mut self) -> Option<char> {
         let caractere = self.atual()?;
         self.posicao += 1;
+        self.deslocamento_bytes += caractere.len_utf8();
 
         if caractere == '\n' {
             self.linha += 1;
@@ -126,9 +134,14 @@ impl Lexer {
         valor: String,
         linha: usize,
         coluna: usize,
+        deslocamento_inicio: usize,
         literal: Option<ValorLiteral>,
     ) {
-        let mut token = Token::novo(tipo, valor, linha, coluna);
+        let intervalo = Intervalo::novo(
+            Posicao::nova(linha, coluna, deslocamento_inicio),
+            Posicao::nova(self.linha, self.coluna, self.deslocamento_bytes),
+        );
+        let mut token = Token::novo_com_intervalo(tipo, valor, intervalo);
         token.literal = literal;
         self.tokens.push(token);
     }
@@ -167,6 +180,7 @@ impl Lexer {
     fn identificador(&mut self) {
         let linha = self.linha;
         let coluna = self.coluna;
+        let deslocamento_inicio = self.deslocamento_bytes;
         let inicio = self.posicao;
 
         while let Some(caractere) = self.atual() {
@@ -191,7 +205,7 @@ impl Lexer {
             _ => None,
         };
 
-        self.adicionar(tipo, valor, linha, coluna, literal);
+        self.adicionar(tipo, valor, linha, coluna, deslocamento_inicio, literal);
     }
 
     fn eh_palavra_reservada(valor: &str) -> bool {
@@ -274,6 +288,7 @@ impl Lexer {
     fn numero(&mut self) -> Result<(), ErroLexico> {
         let linha = self.linha;
         let coluna = self.coluna;
+        let deslocamento_inicio = self.deslocamento_bytes;
         let inicio = self.posicao;
 
         while matches!(self.atual(), Some(c) if c.is_ascii_digit() || c == '_') {
@@ -303,6 +318,7 @@ impl Lexer {
                 valor,
                 linha,
                 coluna,
+                deslocamento_inicio,
                 Some(ValorLiteral::Decimal(numero)),
             );
         } else {
@@ -316,6 +332,7 @@ impl Lexer {
                 valor,
                 linha,
                 coluna,
+                deslocamento_inicio,
                 Some(ValorLiteral::Inteiro(numero)),
             );
         }
@@ -326,6 +343,7 @@ impl Lexer {
     fn texto(&mut self) -> Result<(), ErroLexico> {
         let linha = self.linha;
         let coluna = self.coluna;
+        let deslocamento_inicio = self.deslocamento_bytes;
         self.avancar();
         let mut valor = String::new();
 
@@ -338,6 +356,7 @@ impl Lexer {
                         valor.clone(),
                         linha,
                         coluna,
+                        deslocamento_inicio,
                         Some(ValorLiteral::Texto(valor)),
                     );
                     return Ok(());
@@ -370,6 +389,7 @@ impl Lexer {
     fn caractere(&mut self) -> Result<(), ErroLexico> {
         let linha = self.linha;
         let coluna = self.coluna;
+        let deslocamento_inicio = self.deslocamento_bytes;
         self.avancar();
 
         let valor = match self.atual() {
@@ -404,6 +424,7 @@ impl Lexer {
             valor.to_string(),
             linha,
             coluna,
+            deslocamento_inicio,
             Some(ValorLiteral::Caractere(valor)),
         );
         Ok(())
@@ -433,6 +454,7 @@ impl Lexer {
     fn operador_ou_seta(&mut self) {
         let linha = self.linha;
         let coluna = self.coluna;
+        let deslocamento_inicio = self.deslocamento_bytes;
         let primeiro = self.avancar().unwrap();
 
         let valor = if matches!(
@@ -455,21 +477,37 @@ impl Lexer {
             TipoToken::Operador
         };
 
-        self.adicionar(tipo, valor, linha, coluna, None);
+        self.adicionar(tipo, valor, linha, coluna, deslocamento_inicio, None);
     }
 
     fn delimitador(&mut self) {
         let linha = self.linha;
         let coluna = self.coluna;
+        let deslocamento_inicio = self.deslocamento_bytes;
         let valor = self.avancar().unwrap().to_string();
-        self.adicionar(TipoToken::Delimitador, valor, linha, coluna, None);
+        self.adicionar(
+            TipoToken::Delimitador,
+            valor,
+            linha,
+            coluna,
+            deslocamento_inicio,
+            None,
+        );
     }
 
     fn pontuacao(&mut self) {
         let linha = self.linha;
         let coluna = self.coluna;
+        let deslocamento_inicio = self.deslocamento_bytes;
         let valor = self.avancar().unwrap().to_string();
-        self.adicionar(TipoToken::Pontuacao, valor, linha, coluna, None);
+        self.adicionar(
+            TipoToken::Pontuacao,
+            valor,
+            linha,
+            coluna,
+            deslocamento_inicio,
+            None,
+        );
     }
 }
 
