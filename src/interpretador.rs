@@ -209,6 +209,7 @@ impl Interpretador {
             Instrucao::Atribuicao(a) => {
                 let valor = self.avaliar(&a.valor)?;
                 self.atribuir(&a.alvo, valor, a.intervalo)?;
+                Ok(Fluxo::Normal)
             }
             Instrucao::Retorno(r) => {
                 self.retorno = if let Some(v) = &r.valor { self.avaliar(v)? } else { Valor::Vazio };
