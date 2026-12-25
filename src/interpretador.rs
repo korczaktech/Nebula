@@ -293,7 +293,9 @@ impl Interpretador {
                                 )?;
                             }
                             Item::Declaracao(Declaracao::Importacao(importacao)) => {
-                                self.executar_declaracao(&Declaracao::Importacao(importacao.clone()))?;
+                                self.executar_declaracao(&Declaracao::Importacao(
+                                    importacao.clone(),
+                                ))?;
                             }
                             Item::Declaracao(Declaracao::Modulo(modulo)) => {
                                 self.executar_declaracao(&Declaracao::Modulo(modulo.clone()))?;
@@ -309,10 +311,8 @@ impl Interpretador {
             Declaracao::Importacao(i) => {
                 let qualificado = format!("{}.{}", i.biblioteca, i.recurso);
                 if self.funcoes.contains_key(&qualificado) {
-                    self.importacoes.insert(
-                        (self.modulo_atual.clone(), i.recurso.clone()),
-                        qualificado,
-                    );
+                    self.importacoes
+                        .insert((self.modulo_atual.clone(), i.recurso.clone()), qualificado);
                 } else if let Some(valor) = self.buscar(&qualificado).cloned() {
                     if let Some(modulo) = &self.modulo_atual {
                         self.declarar_qualificado(
