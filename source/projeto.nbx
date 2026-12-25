@@ -1,0 +1,40 @@
+importar parser(parser_validar);
+importar parser(parser_obter_programa);
+importar parser(parser_erro_mensagem);
+importar parser(parser_erro_linha);
+importar parser(parser_erro_coluna);
+importar ast(Programa);
+importar runtime_texto(texto_de_u64);
+
+publico estrutura Projeto: {
+    ok: booleano,
+    erro: texto,
+    entrada: texto,
+    programa: Programa,
+    arquivos: lista_texto;
+}
+
+publico funcao projeto_carregar(caminho: texto) -> Projeto: {
+    var codigo: texto = [leitura](caminho);
+
+    se (nao parser_validar(codigo)): {
+        retornar Projeto(
+            ok = falso,
+            erro = parser_erro_mensagem() + " na linha " +
+                texto_de_u64(parser_erro_linha()) + ", coluna " +
+                texto_de_u64(parser_erro_coluna()),
+            entrada = caminho,
+            programa = parser_obter_programa(codigo),
+            arquivos = []
+        );
+    };
+
+    var programa: Programa = parser_obter_programa(codigo);
+    retornar Projeto(
+        ok = verdadeiro,
+        erro = "",
+        entrada = caminho,
+        programa = programa,
+        arquivos = [caminho]
+    );
+};
