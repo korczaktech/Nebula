@@ -174,40 +174,48 @@ jobs:
           ! grep -Fq "BOOTSTRAP_IO_FALHOU" <<<"$saida"
           ! grep -Fq "BOOTSTRAP_EXECUCAO_FALHOU" <<<"$saida"
 
-      - name: Testar erros, ajuda, versao e argumentos da CLI Nebula
+      - name: Testar ajuda e versao da CLI Nebula
         run: |
-          sem_argumentos="$(timeout 300s cargo run --quiet -- run source/main.nbx)"
-          printf '%s\\n' "$sem_argumentos"
+          sem_argumentos="$(timeout 60s cargo run --quiet -- run source/main.nbx)"
           grep -Fq "Uso:" <<<"$sem_argumentos"
-          ajuda="$(timeout 300s cargo run --quiet -- run source/main.nbx --help)"
+          ajuda="$(timeout 60s cargo run --quiet -- run source/main.nbx --help)"
           grep -Fq "Comandos:" <<<"$ajuda"
-          versao="$(timeout 300s cargo run --quiet -- run source/main.nbx --version)"
+          versao="$(timeout 60s cargo run --quiet -- run source/main.nbx --version)"
           grep -Fq "Nebula Compiler 0.1.0" <<<"$versao"
-          if saida="$(timeout 300s cargo run --quiet -- run source/main.nbx comando_inexistente 2>&1)"; then
+
+      - name: Testar rejeicao de comandos e argumentos invalidos da CLI
+        run: |
+          if saida="$(timeout 60s cargo run --quiet -- run source/main.nbx comando_inexistente 2>&1)"; then
             printf '%s\\n' "$saida"
             echo "A CLI aceitou um comando inexistente."
             exit 1
           fi
           grep -Fq "Comando desconhecido" <<<"$saida"
-          if saida="$(timeout 300s cargo run --quiet -- run source/main.nbx tokens 2>&1)"; then
+          if saida="$(timeout 60s cargo run --quiet -- run source/main.nbx tokens 2>&1)"; then
             printf '%s\\n' "$saida"
             echo "A CLI aceitou tokens sem caminho."
             exit 1
           fi
           grep -Fq "Uso: nebula tokens" <<<"$saida"
-          if saida="$(timeout 300s cargo run --quiet -- run source/main.nbx tokens source/arquivo_inexistente.nbx 2>&1)"; then
+
+      - name: Testar erros de arquivo e semantica pela CLI
+        run: |
+          if saida="$(timeout 60s cargo run --quiet -- run source/main.nbx tokens source/arquivo_inexistente.nbx 2>&1)"; then
             printf '%s\\n' "$saida"
             echo "A CLI aceitou arquivo inexistente."
             exit 1
           fi
           grep -Fq "Arquivo de entrada nao encontrado" <<<"$saida"
-          if saida="$(timeout 300s cargo run --quiet -- run source/main.nbx check source/main_semantica_invalida_teste.nbx 2>&1)"; then
+          if saida="$(timeout 60s cargo run --quiet -- run source/main.nbx check source/main_semantica_invalida_teste.nbx 2>&1)"; then
             printf '%s\\n' "$saida"
             echo "A CLI aceitou programa semanticamente invalido."
             exit 1
           fi
           grep -Fq "Programa reprovado na analise semantica" <<<"$saida"
-          encaminhados="$(timeout 300s cargo run --quiet -- run source/main.nbx run source/main_argumentos_teste.nbx alpha beta)"
+
+      - name: Testar encaminhamento de argumentos pela CLI
+        run: |
+          encaminhados="$(timeout 60s cargo run --quiet -- run source/main.nbx run source/main_argumentos_teste.nbx alpha beta)"
           printf '%s\\n' "$encaminhados"
           grep -Fq "MAIN_ARGUMENTOS_ENCAMINHADOS_OK" <<<"$encaminhados"
           ! grep -Fq "MAIN_ARGUMENTOS_ENCAMINHADOS_FALHOU" <<<"$encaminhados"
