@@ -1,0 +1,9 @@
+importar projeto_caminho_diretorio_main(iniciar);
+importar projeto_caminho_diretorio_mod(valor);
+importar projeto_caminho_diretorio_nome(valor);
+importar projeto_caminho_arquivo(gerar);
+importar projeto_caminho_arquivo(outro);
+
+funcao principal(): {
+    retornar;
+};
