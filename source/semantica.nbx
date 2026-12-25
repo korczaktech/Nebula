@@ -1,0 +1,757 @@
+importar ast(Posicao);
+importar ast(Intervalo);
+importar ast(TipoVisibilidade);
+importar ast(TipoDeclaracao);
+importar ast(ClasseTipo);
+importar ast(TipoInstrucao);
+importar ast(TipoExpressao);
+importar ast(TipoLiteral);
+importar ast(OperadorUnario);
+importar ast(OperadorBinario);
+importar ast(Programa);
+importar ast(Item);
+importar ast(Declaracao);
+importar ast(Importacao);
+importar ast(Modulo);
+importar ast(Variavel);
+importar ast(Constante);
+importar ast(Estrutura);
+importar ast(Campo);
+importar ast(Enumeracao);
+importar ast(VarianteEnumeracao);
+importar ast(Funcao);
+importar ast(Parametro);
+importar ast(Tipo);
+importar ast(Bloco);
+importar ast(Instrucao);
+importar ast(Atribuicao);
+importar ast(Retorno);
+importar ast(Exibicao);
+importar ast(EscritaArquivo);
+importar ast(Condicional);
+importar ast(Enquanto);
+importar ast(Para);
+importar ast(Combinar);
+importar ast(Caso);
+importar ast(Expressao);
+importar ast(ValorCampo);
+importar ast(Literal);
+importar ast(tipo_inteiro);
+importar ast(tipo_decimal);
+importar ast(tipo_simples);
+importar ast(tipo_lista);
+importar ast(tipo_nomeado);
+importar runtime_texto(texto_de_u64);
+
+publico estrutura ResultadoSemantica: {
+    valido: booleano,
+    erros: lista_texto;
+}
+
+sinonimo CategoriaSimbolo: {
+    Variavel,
+    Funcao,
+    Estrutura,
+    Enumeracao,
+    Modulo,
+}
+
+estrutura SimboloSemantico: {
+    nome: texto,
+    categoria: CategoriaSimbolo,
+    tipo: Tipo,
+    constante: booleano,
+    parametros: lista_Tipo,
+    retorno: Tipo,
+    tem_retorno: booleano,
+    externa: booleano,
+    campos: lista_Campo,
+    variantes: lista_VarianteEnumeracao,
+    visibilidade: TipoVisibilidade,
+    profundidade: u64;
+}
+
+estrutura ExportacaoSemantica: {
+    modulo: texto,
+    recurso: texto,
+    simbolo: SimboloSemantico;
+}
+
+estrutura ResultadoBusca: {
+    encontrado: booleano,
+    simbolo: SimboloSemantico;
+}
+
+global variavel semantica_erros: lista_texto = [];
+global variavel semantica_simbolos: lista_SimboloSemantico = [];
+global variavel semantica_exportacoes: lista_ExportacaoSemantica = [];
+global variavel semantica_profundidade: u64 = 0;
+global variavel semantica_dentro_funcao: booleano = falso;
+global variavel semantica_retorno_atual: Tipo = Tipo(classe = ClasseTipo.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []);
+global variavel semantica_profundidade_lacos: u64 = 0;
+
+funcao semantica_erro(codigo: texto, mensagem: texto, intervalo: Intervalo) -> vazio: {
+    semantica_erros = semantica_erros + [
+        codigo + ": " + mensagem + " na linha " +
+        texto_de_u64(intervalo.inicio.linha) + ", coluna " +
+        texto_de_u64(intervalo.inicio.coluna)
+    ];
+};
+
+funcao semantica_simbolo_vazio() -> SimboloSemantico: {
+    retornar SimboloSemantico(
+        nome = "",
+        categoria = CategoriaSimbolo.Variavel,
+        tipo = tipo_simples(ClasseTipo.Vazio),
+        constante = falso,
+        parametros = [],
+        retorno = tipo_simples(ClasseTipo.Vazio),
+        tem_retorno = falso,
+        externa = falso,
+        campos = [],
+        variantes = [],
+        visibilidade = TipoVisibilidade.Privada,
+        profundidade = semantica_profundidade
+    );
+};
+
+funcao semantica_tipo_igual(a: Tipo, b: Tipo) -> booleano: {
+    se (a.classe != b.classe): {
+        retornar falso;
+    };
+    se (a.classe == ClasseTipo.Inteiro): {
+        retornar a.sinalizado == b.sinalizado e a.largura == b.largura;
+    };
+    se (a.classe == ClasseTipo.Decimal): {
+        retornar a.largura == b.largura;
+    };
+    se (a.classe == ClasseTipo.Nomeado): {
+        retornar a.nome == b.nome;
+    };
+    se (a.classe == ClasseTipo.Lista): {
+        se (a.elementos == [] ou b.elementos == []): {
+            retornar falso;
+        };
+        retornar semantica_tipo_igual(a.elementos[0], b.elementos[0]);
+    };
+    retornar verdadeiro;
+};
+
+funcao semantica_numerico(tipo: Tipo) -> booleano: {
+    retornar tipo.classe == ClasseTipo.Inteiro ou tipo.classe == ClasseTipo.Decimal;
+};
+
+funcao semantica_compativel(esperado: Tipo, obtido: Tipo, expressao: Expressao) -> booleano: {
+    se (semantica_tipo_igual(esperado, obtido)): {
+        retornar verdadeiro;
+    };
+    se (expressao.tipo == TipoExpressao.Literal): {
+        se (expressao.literal.tipo == TipoLiteral.Inteiro e esperado.classe == ClasseTipo.Inteiro): {
+            retornar verdadeiro;
+        };
+        se (expressao.literal.tipo == TipoLiteral.Decimal e esperado.classe == ClasseTipo.Decimal): {
+            retornar verdadeiro;
+        };
+    };
+    retornar falso;
+};
+
+funcao semantica_buscar_no_escopo(nome: texto, profundidade: u64) -> ResultadoBusca: {
+    var resultado: ResultadoBusca = ResultadoBusca(encontrado = falso, simbolo = semantica_simbolo_vazio());
+    para (simbolo_atual em semantica_simbolos): {
+        se (simbolo_atual.nome == nome e simbolo_atual.profundidade == profundidade): {
+            resultado.encontrado = verdadeiro;
+            resultado.simbolo = simbolo_atual;
+        };
+    };
+    retornar resultado;
+};
+
+funcao semantica_buscar(nome: texto) -> ResultadoBusca: {
+    var resultado: ResultadoBusca = ResultadoBusca(encontrado = falso, simbolo = semantica_simbolo_vazio());
+    var melhor_profundidade: u64 = 0;
+    para (simbolo_atual em semantica_simbolos): {
+        se (simbolo_atual.nome == nome e simbolo_atual.profundidade <= semantica_profundidade): {
+            se (nao resultado.encontrado ou simbolo_atual.profundidade >= melhor_profundidade): {
+                resultado.encontrado = verdadeiro;
+                resultado.simbolo = simbolo_atual;
+                melhor_profundidade = simbolo_atual.profundidade;
+            };
+        };
+    };
+    retornar resultado;
+};
+
+funcao semantica_declarar(simbolo: SimboloSemantico, intervalo: Intervalo) -> vazio: {
+    var existente: ResultadoBusca = semantica_buscar_no_escopo(simbolo.nome, semantica_profundidade);
+    se (existente.encontrado): {
+        semantica_erro("SEM001", "'" + simbolo.nome + "' ja foi declarado neste escopo.", intervalo);
+    }
+    senao: {
+        var novo: SimboloSemantico = simbolo;
+        novo.profundidade = semantica_profundidade;
+        semantica_simbolos = semantica_simbolos + [novo];
+    }
+};
+
+funcao semantica_criar_simbolo(declaracao: Declaracao) -> SimboloSemantico: {
+    var simbolo: SimboloSemantico = semantica_simbolo_vazio();
+    combinar declaracao.tipo: {
+        caso TipoDeclaracao.Variavel: {
+            simbolo.nome = declaracao.declaracao_variavel.nome;
+            simbolo.categoria = CategoriaSimbolo.Variavel;
+            simbolo.tipo = declaracao.declaracao_variavel.tipo;
+            simbolo.visibilidade = declaracao.declaracao_variavel.modificadores.visibilidade;
+        };
+        caso TipoDeclaracao.Constante: {
+            simbolo.nome = declaracao.declaracao_constante.nome;
+            simbolo.categoria = CategoriaSimbolo.Variavel;
+            simbolo.tipo = declaracao.declaracao_constante.tipo;
+            simbolo.constante = verdadeiro;
+            simbolo.visibilidade = declaracao.declaracao_constante.modificadores.visibilidade;
+        };
+        caso TipoDeclaracao.Funcao: {
+            simbolo.nome = declaracao.declaracao_funcao.nome;
+            simbolo.categoria = CategoriaSimbolo.Funcao;
+            simbolo.retorno = declaracao.declaracao_funcao.retorno;
+            simbolo.tem_retorno = declaracao.declaracao_funcao.tem_retorno;
+            simbolo.visibilidade = declaracao.declaracao_funcao.modificadores.visibilidade;
+            para (parametro_atual em declaracao.declaracao_funcao.parametros): {
+                simbolo.parametros = simbolo.parametros + [parametro_atual.tipo];
+            };
+        };
+        caso TipoDeclaracao.Estrutura: {
+            simbolo.nome = declaracao.declaracao_estrutura.nome;
+            simbolo.categoria = CategoriaSimbolo.Estrutura;
+            simbolo.campos = declaracao.declaracao_estrutura.campos;
+            simbolo.visibilidade = declaracao.declaracao_estrutura.modificadores.visibilidade;
+        };
+        caso TipoDeclaracao.Enumeracao: {
+            simbolo.nome = declaracao.enumeracao.nome;
+            simbolo.categoria = CategoriaSimbolo.Enumeracao;
+            simbolo.variantes = declaracao.enumeracao.variantes;
+            simbolo.visibilidade = declaracao.enumeracao.modificadores.visibilidade;
+        };
+        caso TipoDeclaracao.Modulo: {
+            simbolo.nome = declaracao.declaracao_modulo.nome;
+            simbolo.categoria = CategoriaSimbolo.Modulo;
+            simbolo.visibilidade = declaracao.declaracao_modulo.modificadores.visibilidade;
+        };
+        padrao: {};
+    };
+    retornar simbolo;
+};
+
+funcao semantica_predeclarar(itens: lista_Item) -> vazio: {
+    para (item_atual em itens): {
+        se (item_atual.tipo == TipoItem.Declaracao e item_atual.declaracao.tipo == TipoDeclaracao.Modulo): {
+            var modulo_atual: Modulo = item_atual.declaracao.declaracao_modulo;
+            var simbolo_modulo: SimboloSemantico = semantica_criar_simbolo(item_atual.declaracao);
+            semantica_declarar(simbolo_modulo, modulo_atual.intervalo);
+            para (item_modulo em modulo_atual.itens): {
+                se (item_modulo.tipo == TipoItem.Declaracao e item_modulo.declaracao.tipo != TipoDeclaracao.Importacao): {
+                    var exportacao: SimboloSemantico = semantica_criar_simbolo(item_modulo.declaracao);
+                    se (exportacao.visibilidade == TipoVisibilidade.Publica): {
+                        var duplicada: booleano = falso;
+                        para (exportacao_existente em semantica_exportacoes): {
+                            se (exportacao_existente.modulo == modulo_atual.nome e exportacao_existente.recurso == exportacao.nome): {
+                                duplicada = verdadeiro;
+                            };
+                        };
+                        se (duplicada): {
+                            semantica_erro("SEM001", "'" + exportacao.nome + "' foi exportado mais de uma vez pelo modulo '" + modulo_atual.nome + "'.", item_modulo.intervalo);
+                        }
+                        senao: {
+                            semantica_exportacoes = semantica_exportacoes + [
+                                ExportacaoSemantica(modulo = modulo_atual.nome, recurso = exportacao.nome, simbolo = exportacao)
+                            ];
+                        };
+                    };
+                };
+            };
+        };
+    };
+
+    para (item_atual em itens): {
+        se (item_atual.tipo == TipoItem.Declaracao): {
+            var declaracao_atual: Declaracao = item_atual.declaracao;
+            se (declaracao_atual.tipo == TipoDeclaracao.Importacao): {
+                var importacao_atual: Importacao = declaracao_atual.importacao;
+                var encontrou_exportacao: booleano = falso;
+                para (exportacao_atual em semantica_exportacoes): {
+                    se (exportacao_atual.modulo == importacao_atual.biblioteca e exportacao_atual.recurso == importacao_atual.recurso): {
+                        var importado: SimboloSemantico = exportacao_atual.simbolo;
+                        importado.profundidade = semantica_profundidade;
+                        semantica_declarar(importado, importacao_atual.intervalo);
+                        encontrou_exportacao = verdadeiro;
+                    };
+                };
+                se (nao encontrou_exportacao): {
+                    semantica_erro("SEM091", "O recurso '" + importacao_atual.recurso + "' nao existe ou nao e publico no modulo '" + importacao_atual.biblioteca + "'.", importacao_atual.intervalo);
+                };
+            }
+            senao: {
+                se (declaracao_atual.tipo != TipoDeclaracao.Modulo): {
+                    var simbolo_atual: SimboloSemantico = semantica_criar_simbolo(declaracao_atual);
+                    semantica_declarar(simbolo_atual, declaracao_atual.intervalo);
+                };
+            };
+        };
+    };
+};
+
+funcao semantica_validar_tipo(tipo: Tipo, intervalo: Intervalo, permite_vazio: booleano) -> vazio: {
+    se (tipo.classe == ClasseTipo.Vazio e nao permite_vazio): {
+        semantica_erro("SEM031", "O tipo 'vazio' nao pode ser usado nesta declaracao.", intervalo);
+    };
+    se (tipo.classe == ClasseTipo.Lista): {
+        se (tipo.elementos == []): {
+            semantica_erro("SEM032", "Tipo de lista sem tipo de elemento.", intervalo);
+        }
+        senao: {
+            semantica_validar_tipo(tipo.elementos[0], intervalo, falso);
+        };
+    };
+    se (tipo.classe == ClasseTipo.Nomeado): {
+        var busca: ResultadoBusca = semantica_buscar(tipo.nome);
+        se (nao busca.encontrado ou (busca.simbolo.categoria != CategoriaSimbolo.Estrutura e busca.simbolo.categoria != CategoriaSimbolo.Enumeracao)): {
+            semantica_erro("SEM033", "Tipo '" + tipo.nome + "' nao foi declarado como estrutura ou enumeracao.", intervalo);
+        };
+    };
+};
+
+funcao semantica_exigir_compativel(esperado: Tipo, obtido: Tipo, expressao: Expressao, intervalo: Intervalo) -> vazio: {
+    se (nao semantica_compativel(esperado, obtido, expressao)): {
+        semantica_erro("SEM041", "Tipo incompativel: esperado '" + esperado.nome + "' e obtido '" + obtido.nome + "'.", intervalo);
+    };
+};
+
+funcao semantica_tamanho_expressoes(valores: lista_Expressao) -> u64: {
+    var total: u64 = 0;
+    para (valor_atual em valores): {
+        total = total + 1;
+    };
+    retornar total;
+};
+
+funcao semantica_tamanho_tipos(valores: lista_Tipo) -> u64: {
+    var total: u64 = 0;
+    para (valor_atual em valores): {
+        total = total + 1;
+    };
+    retornar total;
+};
+
+funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
+    se (expressao.tipo == TipoExpressao.Literal): {
+        combinar expressao.literal.tipo: {
+            caso TipoLiteral.Inteiro: { retornar tipo_inteiro(verdadeiro, 32); };
+            caso TipoLiteral.Decimal: { retornar tipo_decimal(64); };
+            caso TipoLiteral.Texto: { retornar tipo_simples(ClasseTipo.Texto); };
+            caso TipoLiteral.Caractere: { retornar tipo_simples(ClasseTipo.Caractere); };
+            caso TipoLiteral.Booleano: { retornar tipo_simples(ClasseTipo.Booleano); };
+            caso TipoLiteral.Nulo: { retornar tipo_simples(ClasseTipo.Nulo); };
+        };
+    };
+    se (expressao.tipo == TipoExpressao.Identificador): {
+        var busca: ResultadoBusca = semantica_buscar(expressao.nome);
+        se (nao busca.encontrado): {
+            semantica_erro("SEM011", "Identificador '" + expressao.nome + "' nao declarado.", expressao.intervalo);
+            retornar tipo_simples(ClasseTipo.Vazio);
+        };
+        se (busca.simbolo.categoria == CategoriaSimbolo.Variavel): {
+            retornar busca.simbolo.tipo;
+        };
+        semantica_erro("SEM012", "'" + expressao.nome + "' nao e um valor utilizavel nesta expressao.", expressao.intervalo);
+        retornar tipo_simples(ClasseTipo.Vazio);
+    };
+    se (expressao.tipo == TipoExpressao.Agrupada): {
+        retornar semantica_tipo_expressao(expressao.filhos[0]);
+    };
+    se (expressao.tipo == TipoExpressao.Lista): {
+        se (expressao.filhos == []): {
+            semantica_erro("SEM051", "Lista vazia nao permite inferir o tipo do elemento.", expressao.intervalo);
+            retornar tipo_lista(tipo_simples(ClasseTipo.Vazio));
+        };
+        var primeiro_tipo: Tipo = semantica_tipo_expressao(expressao.filhos[0]);
+        para (elemento_atual em expressao.filhos): {
+            var tipo_atual: Tipo = semantica_tipo_expressao(elemento_atual);
+            se (nao semantica_tipo_igual(primeiro_tipo, tipo_atual) e elemento_atual.tipo != TipoExpressao.Literal): {
+                semantica_erro("SEM052", "Todos os elementos da lista devem possuir o mesmo tipo.", elemento_atual.intervalo);
+            };
+        };
+        retornar tipo_lista(primeiro_tipo);
+    };
+    se (expressao.tipo == TipoExpressao.LeituraArquivo): {
+        retornar tipo_simples(ClasseTipo.Texto);
+    };
+    se (expressao.tipo == TipoExpressao.ArgumentosCli): {
+        retornar tipo_lista(tipo_simples(ClasseTipo.Texto));
+    };
+    se (expressao.tipo == TipoExpressao.AcessoIndice): {
+        var objeto: Tipo = semantica_tipo_expressao(expressao.filhos[0]);
+        var indice: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+        se (indice.classe != ClasseTipo.Inteiro): {
+            semantica_erro("SEM053", "O indice de uma lista deve ser inteiro.", expressao.filhos[1].intervalo);
+        };
+        se (objeto.classe != ClasseTipo.Lista ou objeto.elementos == []): {
+            semantica_erro("SEM054", "Acesso por indice exige uma lista.", expressao.intervalo);
+            retornar tipo_simples(ClasseTipo.Vazio);
+        };
+        retornar objeto.elementos[0];
+    };
+    se (expressao.tipo == TipoExpressao.AcessoMembro): {
+        var objeto_membro: Tipo = semantica_tipo_expressao(expressao.filhos[0]);
+        se (objeto_membro.classe == ClasseTipo.Nomeado): {
+            var estrutura: ResultadoBusca = semantica_buscar(objeto_membro.nome);
+            se (estrutura.encontrado e estrutura.simbolo.categoria == CategoriaSimbolo.Estrutura): {
+                para (campo_atual em estrutura.simbolo.campos): {
+                    se (campo_atual.nome == expressao.nome): {
+                        retornar campo_atual.tipo;
+                    };
+                };
+            };
+        };
+        semantica_erro("SEM055", "Membro '" + expressao.nome + "' nao encontrado no tipo.", expressao.intervalo);
+        retornar tipo_simples(ClasseTipo.Vazio);
+    };
+    se (expressao.tipo == TipoExpressao.Unaria): {
+        var operando: Tipo = semantica_tipo_expressao(expressao.filhos[0]);
+        se (expressao.operador_unario == OperadorUnario.Nao): {
+            se (operando.classe != ClasseTipo.Booleano): {
+                semantica_erro("SEM056", "O operador 'nao' exige booleano.", expressao.intervalo);
+            };
+            retornar tipo_simples(ClasseTipo.Booleano);
+        };
+        se (nao semantica_numerico(operando)): {
+            semantica_erro("SEM057", "O operador unario exige um numero.", expressao.intervalo);
+        };
+        se (expressao.operador_unario == OperadorUnario.Negativo e operando.classe == ClasseTipo.Inteiro e nao operando.sinalizado): {
+            semantica_erro("SEM058", "Negacao de inteiro sem sinal nao e permitida.", expressao.intervalo);
+        };
+        retornar operando;
+    };
+    se (expressao.tipo == TipoExpressao.Binaria): {
+        var esquerda: Tipo = semantica_tipo_expressao(expressao.filhos[0]);
+        var direita: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+        se (expressao.operador_binario == OperadorBinario.E ou expressao.operador_binario == OperadorBinario.Ou): {
+            se (esquerda.classe != ClasseTipo.Booleano ou direita.classe != ClasseTipo.Booleano): {
+                semantica_erro("SEM059", "Os operadores logicos exigem operandos booleanos.", expressao.intervalo);
+            };
+            retornar tipo_simples(ClasseTipo.Booleano);
+        };
+        se (expressao.operador_binario == OperadorBinario.Igual ou expressao.operador_binario == OperadorBinario.Diferente ou
+            expressao.operador_binario == OperadorBinario.Menor ou expressao.operador_binario == OperadorBinario.Maior ou
+            expressao.operador_binario == OperadorBinario.MenorOuIgual ou expressao.operador_binario == OperadorBinario.MaiorOuIgual): {
+            se (nao semantica_tipo_igual(esquerda, direita)): {
+                semantica_erro("SEM060", "Comparacao entre tipos incompativeis.", expressao.intervalo);
+            };
+            retornar tipo_simples(ClasseTipo.Booleano);
+        };
+        se (expressao.operador_binario == OperadorBinario.Soma e esquerda.classe == ClasseTipo.Texto e direita.classe == ClasseTipo.Texto): {
+            retornar tipo_simples(ClasseTipo.Texto);
+        };
+        se (expressao.operador_binario == OperadorBinario.Soma e esquerda.classe == ClasseTipo.Lista e semantica_tipo_igual(esquerda, direita)): {
+            retornar esquerda;
+        };
+        se (nao semantica_numerico(esquerda) ou nao semantica_numerico(direita)): {
+            semantica_erro("SEM061", "Operacao aritmetica exige operandos numericos compativeis.", expressao.intervalo);
+            retornar tipo_simples(ClasseTipo.Vazio);
+        };
+        se (nao semantica_tipo_igual(esquerda, direita) e expressao.filhos[0].tipo != TipoExpressao.Literal e expressao.filhos[1].tipo != TipoExpressao.Literal): {
+            semantica_erro("SEM062", "Operacao aritmetica entre tipos numericos incompativeis.", expressao.intervalo);
+        };
+        retornar esquerda;
+    };
+    se (expressao.tipo == TipoExpressao.Chamada): {
+        var nome_chamada: texto = "";
+        var chamada: Expressao = expressao.filhos[0];
+        se (chamada.tipo == TipoExpressao.Identificador): {
+            nome_chamada = chamada.nome;
+        };
+        se (nome_chamada == ""): {
+            semantica_erro("SEM063", "Alvo de chamada invalido.", expressao.intervalo);
+            retornar tipo_simples(ClasseTipo.Vazio);
+        };
+        var funcao: ResultadoBusca = semantica_buscar(nome_chamada);
+        se (nao funcao.encontrado ou funcao.simbolo.categoria != CategoriaSimbolo.Funcao): {
+            semantica_erro("SEM064", "Funcao '" + nome_chamada + "' nao declarada.", expressao.intervalo);
+            retornar tipo_simples(ClasseTipo.Vazio);
+        };
+        var argumentos: lista_Expressao = [];
+        var ignorar_funcao: booleano = verdadeiro;
+        para (filho_atual em expressao.filhos): {
+            se (ignorar_funcao): {
+                ignorar_funcao = falso;
+            }
+            senao: {
+                argumentos = argumentos + [filho_atual];
+            };
+        };
+        var total_argumentos: u64 = semantica_tamanho_expressoes(argumentos);
+        var total_parametros: u64 = semantica_tamanho_tipos(funcao.simbolo.parametros);
+        se (total_argumentos != total_parametros): {
+            semantica_erro("SEM065", "Quantidade de argumentos incompativel na chamada de '" + nome_chamada + "'.", expressao.intervalo);
+        };
+        var indice_argumento: u64 = 0;
+        para (parametro_tipo em funcao.simbolo.parametros): {
+            se (indice_argumento < total_argumentos): {
+                var argumento: Expressao = argumentos[indice_argumento];
+                var tipo_argumento: Tipo = semantica_tipo_expressao(argumento);
+                se (nao semantica_compativel(parametro_tipo, tipo_argumento, argumento)): {
+                    semantica_erro("SEM066", "Argumento incompativel na chamada de '" + nome_chamada + "'.", argumento.intervalo);
+                };
+            };
+            indice_argumento = indice_argumento + 1;
+        };
+        retornar funcao.simbolo.retorno;
+    };
+    se (expressao.tipo == TipoExpressao.ConstrutorEstrutura): {
+        var estrutura: ResultadoBusca = semantica_buscar(expressao.nome);
+        se (nao estrutura.encontrado ou estrutura.simbolo.categoria != CategoriaSimbolo.Estrutura): {
+            semantica_erro("SEM067", "Estrutura '" + expressao.nome + "' nao declarada.", expressao.intervalo);
+            retornar tipo_simples(ClasseTipo.Vazio);
+        };
+        para (valor_campo em expressao.campos): {
+            var encontrou_campo: booleano = falso;
+            para (campo_definido em estrutura.simbolo.campos): {
+                se (campo_definido.nome == valor_campo.nome): {
+                    encontrou_campo = verdadeiro;
+                    var tipo_valor_campo: Tipo = semantica_tipo_expressao(valor_campo.valor);
+                    se (nao semantica_compativel(campo_definido.tipo, tipo_valor_campo, valor_campo.valor)): {
+                        semantica_erro("SEM068", "Tipo incompativel para o campo '" + valor_campo.nome + "'.", valor_campo.intervalo);
+                    };
+                };
+            };
+            se (nao encontrou_campo): {
+                semantica_erro("SEM069", "Campo '" + valor_campo.nome + "' nao existe na estrutura.", valor_campo.intervalo);
+            };
+        };
+        retornar tipo_nomeado(expressao.nome);
+    };
+    semantica_erro("SEM070", "Expressao nao suportada pelo analisador semantico.", expressao.intervalo);
+    retornar tipo_simples(ClasseTipo.Vazio);
+};
+
+funcao semantica_tipo_alvo(alvo: Expressao) -> Tipo: {
+    se (alvo.tipo == TipoExpressao.Identificador): {
+        var busca: ResultadoBusca = semantica_buscar(alvo.nome);
+        se (nao busca.encontrado ou busca.simbolo.categoria != CategoriaSimbolo.Variavel): {
+            semantica_erro("SEM071", "Variavel '" + alvo.nome + "' nao declarada.", alvo.intervalo);
+            retornar tipo_simples(ClasseTipo.Vazio);
+        };
+        se (busca.simbolo.constante): {
+            semantica_erro("SEM072", "Nao e permitido atribuir a uma constante.", alvo.intervalo);
+        };
+        retornar busca.simbolo.tipo;
+    };
+    se (alvo.tipo == TipoExpressao.AcessoIndice ou alvo.tipo == TipoExpressao.AcessoMembro): {
+        retornar semantica_tipo_expressao(alvo);
+    };
+    semantica_erro("SEM073", "Alvo de atribuicao invalido.", alvo.intervalo);
+    retornar tipo_simples(ClasseTipo.Vazio);
+};
+
+funcao semantica_analisar_bloco(bloco: Bloco, criar_escopo: booleano) -> vazio: {
+    se (criar_escopo): {
+        semantica_profundidade = semantica_profundidade + 1;
+    };
+    para (instrucao_atual em bloco.instrucoes): {
+        semantica_analisar_instrucao(instrucao_atual);
+    };
+    se (criar_escopo): {
+        semantica_profundidade = semantica_profundidade - 1;
+    };
+};
+
+funcao semantica_analisar_funcao(funcao_atual: Funcao) -> vazio: {
+    var profundidade_anterior: u64 = semantica_profundidade;
+    var retorno_anterior: Tipo = semantica_retorno_atual;
+    var dentro_anterior: booleano = semantica_dentro_funcao;
+    semantica_profundidade = semantica_profundidade + 1;
+    semantica_dentro_funcao = verdadeiro;
+    semantica_retorno_atual = funcao_atual.retorno;
+    para (parametro_atual em funcao_atual.parametros): {
+        semantica_validar_tipo(parametro_atual.tipo, parametro_atual.intervalo, falso);
+        var simbolo_parametro: SimboloSemantico = semantica_simbolo_vazio();
+        simbolo_parametro.nome = parametro_atual.nome;
+        simbolo_parametro.categoria = CategoriaSimbolo.Variavel;
+        simbolo_parametro.tipo = parametro_atual.tipo;
+        semantica_declarar(simbolo_parametro, parametro_atual.intervalo);
+    };
+    semantica_analisar_bloco(funcao_atual.corpo, falso);
+    semantica_profundidade = profundidade_anterior;
+    semantica_retorno_atual = retorno_anterior;
+    semantica_dentro_funcao = dentro_anterior;
+};
+
+funcao semantica_analisar_declaracao(declaracao: Declaracao) -> vazio: {
+    combinar declaracao.tipo: {
+        caso TipoDeclaracao.Variavel: {
+            var variavel_atual: Variavel = declaracao.declaracao_variavel;
+            semantica_validar_tipo(variavel_atual.tipo, variavel_atual.intervalo, falso);
+            var existente: ResultadoBusca = semantica_buscar_no_escopo(variavel_atual.nome, semantica_profundidade);
+            se (nao existente.encontrado): {
+                var simbolo_variavel: SimboloSemantico = semantica_criar_simbolo(declaracao);
+                semantica_declarar(simbolo_variavel, variavel_atual.intervalo);
+            };
+            var tipo_inicializador: Tipo = semantica_tipo_expressao(variavel_atual.inicializador);
+            semantica_exigir_compativel(variavel_atual.tipo, tipo_inicializador, variavel_atual.inicializador, variavel_atual.intervalo);
+        };
+        caso TipoDeclaracao.Constante: {
+            var constante_atual: Constante = declaracao.declaracao_constante;
+            semantica_validar_tipo(constante_atual.tipo, constante_atual.intervalo, falso);
+            var existente_constante: ResultadoBusca = semantica_buscar_no_escopo(constante_atual.nome, semantica_profundidade);
+            se (nao existente_constante.encontrado): {
+                var simbolo_constante: SimboloSemantico = semantica_criar_simbolo(declaracao);
+                semantica_declarar(simbolo_constante, constante_atual.intervalo);
+            };
+            var tipo_constante: Tipo = semantica_tipo_expressao(constante_atual.valor);
+            semantica_exigir_compativel(constante_atual.tipo, tipo_constante, constante_atual.valor, constante_atual.intervalo);
+        };
+        caso TipoDeclaracao.Funcao: {
+            semantica_analisar_funcao(declaracao.declaracao_funcao);
+        };
+        caso TipoDeclaracao.Estrutura: {
+            para (campo_atual em declaracao.declaracao_estrutura.campos): {
+                semantica_validar_tipo(campo_atual.tipo, campo_atual.intervalo, falso);
+            };
+        };
+        caso TipoDeclaracao.Enumeracao: {};
+        caso TipoDeclaracao.Modulo: {
+            var modulo_atual: Modulo = declaracao.declaracao_modulo;
+            var profundidade_anterior: u64 = semantica_profundidade;
+            semantica_profundidade = semantica_profundidade + 1;
+            semantica_predeclarar(modulo_atual.itens);
+            semantica_analisar_itens(modulo_atual.itens);
+            semantica_profundidade = profundidade_anterior;
+        };
+        caso TipoDeclaracao.Importacao: {};
+    };
+};
+
+funcao semantica_analisar_instrucao(instrucao_atual: Instrucao) -> vazio: {
+    combinar instrucao_atual.tipo: {
+        caso TipoInstrucao.Declaracao: {
+            semantica_analisar_declaracao(instrucao_atual.declaracao);
+        };
+        caso TipoInstrucao.Atribuicao: {
+            var tipo_alvo: Tipo = semantica_tipo_alvo(instrucao_atual.atribuicao.alvo);
+            var tipo_valor: Tipo = semantica_tipo_expressao(instrucao_atual.atribuicao.valor);
+            semantica_exigir_compativel(tipo_alvo, tipo_valor, instrucao_atual.atribuicao.valor, instrucao_atual.intervalo);
+        };
+        caso TipoInstrucao.Retorno: {
+            se (nao semantica_dentro_funcao): {
+                semantica_erro("SEM081", "'retornar' so pode ser usado dentro de uma funcao.", instrucao_atual.intervalo);
+            }
+            senao: {
+                se (instrucao_atual.retorno.tem_valor): {
+                    var tipo_retorno: Tipo = semantica_tipo_expressao(instrucao_atual.retorno.valor);
+                    semantica_exigir_compativel(semantica_retorno_atual, tipo_retorno, instrucao_atual.retorno.valor, instrucao_atual.intervalo);
+                }
+                senao: {
+                    se (semantica_retorno_atual.classe != ClasseTipo.Vazio): {
+                        semantica_erro("SEM082", "A funcao exige um valor de retorno.", instrucao_atual.intervalo);
+                    };
+                };
+            };
+        };
+        caso TipoInstrucao.Exibicao: {
+            semantica_tipo_expressao(instrucao_atual.exibicao.valor);
+        };
+        caso TipoInstrucao.EscritaArquivo: {
+            var caminho: Tipo = semantica_tipo_expressao(instrucao_atual.escrita_arquivo.caminho);
+            var conteudo: Tipo = semantica_tipo_expressao(instrucao_atual.escrita_arquivo.conteudo);
+            se (caminho.classe != ClasseTipo.Texto ou conteudo.classe != ClasseTipo.Texto): {
+                semantica_erro("SEM083", "Escrita em arquivo exige caminho e conteudo do tipo texto.", instrucao_atual.intervalo);
+            };
+        };
+        caso TipoInstrucao.Condicional: {
+            var condicao: Tipo = semantica_tipo_expressao(instrucao_atual.condicional.condicao);
+            se (condicao.classe != ClasseTipo.Booleano): {
+                semantica_erro("SEM084", "A condicao de 'se' deve ser booleana.", instrucao_atual.intervalo);
+            };
+            semantica_analisar_bloco(instrucao_atual.condicional.corpo, verdadeiro);
+            se (instrucao_atual.condicional.tem_alternativa): {
+                semantica_analisar_bloco(instrucao_atual.condicional.alternativa, verdadeiro);
+            };
+        };
+        caso TipoInstrucao.Enquanto: {
+            var condicao_laco: Tipo = semantica_tipo_expressao(instrucao_atual.instrucao_enquanto.condicao);
+            se (condicao_laco.classe != ClasseTipo.Booleano): {
+                semantica_erro("SEM085", "A condicao de 'enquanto' deve ser booleana.", instrucao_atual.intervalo);
+            };
+            semantica_profundidade_lacos = semantica_profundidade_lacos + 1;
+            semantica_analisar_bloco(instrucao_atual.instrucao_enquanto.corpo, verdadeiro);
+            semantica_profundidade_lacos = semantica_profundidade_lacos - 1;
+        };
+        caso TipoInstrucao.Para: {
+            var iteravel: Tipo = semantica_tipo_expressao(instrucao_atual.instrucao_para.iteravel);
+            se (iteravel.classe != ClasseTipo.Lista ou iteravel.elementos == []): {
+                semantica_erro("SEM086", "'para' exige uma lista iteravel.", instrucao_atual.intervalo);
+            }
+            senao: {
+                semantica_profundidade = semantica_profundidade + 1;
+                var simbolo_iteracao: SimboloSemantico = semantica_simbolo_vazio();
+                simbolo_iteracao.nome = instrucao_atual.instrucao_para.nome_variavel;
+                simbolo_iteracao.categoria = CategoriaSimbolo.Variavel;
+                simbolo_iteracao.tipo = iteravel.elementos[0];
+                semantica_declarar(simbolo_iteracao, instrucao_atual.intervalo);
+                semantica_profundidade_lacos = semantica_profundidade_lacos + 1;
+                semantica_analisar_bloco(instrucao_atual.instrucao_para.corpo, falso);
+                semantica_profundidade_lacos = semantica_profundidade_lacos - 1;
+                semantica_profundidade = semantica_profundidade - 1;
+            };
+        };
+        caso TipoInstrucao.Combinar: {
+            semantica_tipo_expressao(instrucao_atual.instrucao_combinar.valor);
+            para (caso_atual em instrucao_atual.instrucao_combinar.casos): {
+                semantica_tipo_expressao(caso_atual.valor);
+                semantica_analisar_bloco(caso_atual.corpo, verdadeiro);
+            };
+            se (instrucao_atual.instrucao_combinar.tem_padrao): {
+                semantica_analisar_bloco(instrucao_atual.instrucao_combinar.bloco_padrao, verdadeiro);
+            };
+        };
+        caso TipoInstrucao.Parar: {
+            se (semantica_profundidade_lacos == 0): {
+                semantica_erro("SEM087", "'parar' so pode ser usado dentro de um laco.", instrucao_atual.intervalo);
+            };
+        };
+        caso TipoInstrucao.Continuar: {
+            se (semantica_profundidade_lacos == 0): {
+                semantica_erro("SEM088", "'continuar' so pode ser usado dentro de um laco.", instrucao_atual.intervalo);
+            };
+        };
+        caso TipoInstrucao.Bloco: {
+            semantica_analisar_bloco(instrucao_atual.bloco, verdadeiro);
+        };
+        caso TipoInstrucao.Expressao: {
+            semantica_tipo_expressao(instrucao_atual.expressao);
+        };
+    };
+};
+
+funcao semantica_analisar_itens(itens: lista_Item) -> vazio: {
+    para (item_atual em itens): {
+        se (item_atual.tipo == TipoItem.Declaracao): {
+            semantica_analisar_declaracao(item_atual.declaracao);
+        }
+        senao: {
+            semantica_analisar_instrucao(item_atual.instrucao);
+        };
+    };
+};
+
+publico funcao analisar(programa: Programa) -> ResultadoSemantica: {
+    semantica_erros = [];
+    semantica_simbolos = [];
+    semantica_exportacoes = [];
+    semantica_profundidade = 0;
+    semantica_dentro_funcao = falso;
+    semantica_retorno_atual = tipo_simples(ClasseTipo.Vazio);
+    semantica_profundidade_lacos = 0;
+    semantica_predeclarar(programa.itens);
+    semantica_analisar_itens(programa.itens);
+    retornar ResultadoSemantica(valido = semantica_erros == [], erros = semantica_erros);
+};
