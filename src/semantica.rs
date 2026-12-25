@@ -14,8 +14,7 @@ impl fmt::Display for ErroSemantico {
         write!(
             f,
             "{}: {} na linha {}, coluna {}",
-            self.codigo, self.mensagem, self.intervalo.inicio.linha,
-            self.intervalo.inicio.coluna
+            self.codigo, self.mensagem, self.intervalo.inicio.linha, self.intervalo.inicio.coluna
         )
     }
 }
@@ -35,10 +34,21 @@ impl ResultadoSemantico {
 
 #[derive(Clone, Debug)]
 enum Simbolo {
-    Variavel { tipo: Tipo, constante: bool },
-    Funcao { parametros: Vec<Tipo>, retorno: Option<Tipo>, externa: bool },
-    Estrutura { campos: HashMap<String, Tipo> },
-    Enumeracao { variantes: HashSet<String> },
+    Variavel {
+        tipo: Tipo,
+        constante: bool,
+    },
+    Funcao {
+        parametros: Vec<Tipo>,
+        retorno: Option<Tipo>,
+        externa: bool,
+    },
+    Estrutura {
+        campos: HashMap<String, Tipo>,
+    },
+    Enumeracao {
+        variantes: HashSet<String>,
+    },
     Modulo,
 }
 
@@ -56,35 +66,60 @@ pub fn analisar(programa: &Programa) -> ResultadoSemantico {
     analisador.escopos.push(HashMap::new());
     analisador.predeclarar(&programa.itens);
     analisador.analisar_itens(&programa.itens, false);
-    ResultadoSemantico { erros: analisador.erros }
+    ResultadoSemantico {
+        erros: analisador.erros,
+    }
 }
 
 impl Analisador {
     fn erro(&mut self, codigo: &'static str, mensagem: impl Into<String>, intervalo: Intervalo) {
-        self.erros.push(ErroSemantico { codigo, mensagem: mensagem.into(), intervalo });
+        self.erros.push(ErroSemantico {
+            codigo,
+            mensagem: mensagem.into(),
+            intervalo,
+        });
     }
 
     fn declarar(&mut self, nome: &str, simbolo: Simbolo, intervalo: Intervalo) {
-        let duplicado = self.escopos.last().is_some_and(|escopo| escopo.contains_key(nome));
+        let duplicado = self
+            .escopos
+            .last()
+            .is_some_and(|escopo| escopo.contains_key(nome));
         if duplicado {
-            self.erro("SEM001", format!("'{nome}' ja foi declarado neste escopo."), intervalo);
+            self.erro(
+                "SEM001",
+                format!("'{nome}' ja foi declarado neste escopo."),
+                intervalo,
+            );
         } else {
-            self.escopos.last_mut().expect("escopo global existente").insert(nome.to_string(), simbolo);
+            self.escopos
+                .last_mut()
+                .expect("escopo global existente")
+                .insert(nome.to_string(), simbolo);
         }
     }
 
     fn buscar(&self, nome: &str) -> Option<&Simbolo> {
-        self.escopos.iter().rev().find_map(|escopo| escopo.get(nome))
+        self.escopos
+            .iter()
+            .rev()
+            .find_map(|escopo| escopo.get(nome))
     }
 
     fn predeclarar(&mut self, itens: &[Item]) {
         for item in itens {
-            let Item::Declaracao(declaracao) = item else { continue };
+            let Item::Declaracao(declaracao) = item else {
+                continue;
+            };
             match declaracao {
                 Declaracao::Importacao(importacao) => {
                     self.declarar(
                         &importacao.recurso,
-                        Simbolo::Funcao { parametros: Vec::new(), retorno: None, externa: true },
+                        Simbolo::Funcao {
+                            parametros: Vec::new(),
+                            retorno: None,
+                            externa: true,
+                        },
                         importacao.intervalo,
                     );
                 }
@@ -94,14 +129,20 @@ impl Analisador {
                 Declaracao::Variavel(variavel) => {
                     self.declarar(
                         &variavel.nome,
-                        Simbolo::Variavel { tipo: variavel.tipo.clone(), constante: false },
+                        Simbolo::Variavel {
+                            tipo: variavel.tipo.clone(),
+                            constante: false,
+                        },
                         variavel.intervalo,
                     );
                 }
                 Declaracao::Constante(constante) => {
                     self.declarar(
                         &constante.nome,
-                        Simbolo::Variavel { tipo: constante.tipo.clone(), constante: true },
+                        Simbolo::Variavel {
+                            tipo: constante.tipo.clone(),
+                            constante: true,
+                        },
                         constante.intervalo,
                     );
                 }
@@ -117,26 +158,48 @@ impl Analisador {
                     );
                 }
                 Declaracao::Estrutura(estrutura) => {
-                    let campos = estrutura.campos.iter().map(|c| (c.nome.clone(), c.tipo.clone())).collect();
-                    self.declarar(&estrutura.nome, Simbolo::Estrutura { campos }, estrutura.intervalo);
+                    let campos = estrutura
+                        .campos
+                        .iter()
+                        .map(|c| (c.nome.clone(), c.tipo.clone()))
+                        .collect();
+                    self.declarar(
+                        &estrutura.nome,
+                        Simbolo::Estrutura { campos },
+                        estrutura.intervalo,
+                    );
                 }
                 Declaracao::Enumeracao(enumeracao) => {
-                    let variantes = enumeracao.variantes.iter().map(|v| v.nome.clone()).collect();
-                    self.declarar(&enumeracao.nome, Simbolo::Enumeracao { variantes }, enumeracao.intervalo);
+                    let variantes = enumeracao
+                        .variantes
+                        .iter()
+                        .map(|v| v.nome.clone())
+                        .collect();
+                    self.declarar(
+                        &enumeracao.nome,
+                        Simbolo::Enumeracao { variantes },
+                        enumeracao.intervalo,
+                    );
                 }
             }
         }
     }
 
     fn analisar_itens(&mut self, itens: &[Item], criar_escopo: bool) {
-        if criar_escopo { self.escopos.push(HashMap::new()); }
+        if criar_escopo {
+            self.escopos.push(HashMap::new());
+        }
         for item in itens {
             match item {
                 Item::Declaracao(d) => self.analisar_declaracao(d),
-                Item::Instrucao(i) => { self.analisar_instrucao(i); }
+                Item::Instrucao(i) => {
+                    self.analisar_instrucao(i);
+                }
             }
         }
-        if criar_escopo { self.escopos.pop(); }
+        if criar_escopo {
+            self.escopos.pop();
+        }
     }
 
     fn analisar_declaracao(&mut self, declaracao: &Declaracao) {
@@ -151,18 +214,28 @@ impl Analisador {
             Declaracao::Variavel(v) => {
                 self.validar_tipo(&v.tipo, v.intervalo);
                 let encontrado = self.tipo_expressao(&v.inicializador, Some(&v.tipo));
-                if let Some(tipo) = encontrado { self.exigir_compativel(&v.tipo, &tipo, v.inicializador.intervalo); }
+                if let Some(tipo) = encontrado {
+                    self.exigir_compativel(&v.tipo, &tipo, v.inicializador.intervalo);
+                }
             }
             Declaracao::Constante(c) => {
                 self.validar_tipo(&c.tipo, c.intervalo);
                 let encontrado = self.tipo_expressao(&c.valor, Some(&c.tipo));
-                if let Some(tipo) = encontrado { self.exigir_compativel(&c.tipo, &tipo, c.valor.intervalo); }
+                if let Some(tipo) = encontrado {
+                    self.exigir_compativel(&c.tipo, &tipo, c.valor.intervalo);
+                }
                 if !self.eh_constante(&c.valor) {
-                    self.erro("SEM021", "O inicializador de uma constante deve ser uma expressao constante.", c.valor.intervalo);
+                    self.erro(
+                        "SEM021",
+                        "O inicializador de uma constante deve ser uma expressao constante.",
+                        c.valor.intervalo,
+                    );
                 }
             }
             Declaracao::Estrutura(e) => {
-                for campo in &e.campos { self.validar_tipo(&campo.tipo, campo.intervalo); }
+                for campo in &e.campos {
+                    self.validar_tipo(&campo.tipo, campo.intervalo);
+                }
             }
             Declaracao::Enumeracao(_) => {}
             Declaracao::Funcao(f) => self.analisar_funcao(f),
@@ -178,11 +251,25 @@ impl Analisador {
         self.escopos.push(HashMap::new());
         for parametro in &funcao.parametros {
             self.validar_tipo(&parametro.tipo, parametro.intervalo);
-            self.declarar(&parametro.nome, Simbolo::Variavel { tipo: parametro.tipo.clone(), constante: false }, parametro.intervalo);
+            self.declarar(
+                &parametro.nome,
+                Simbolo::Variavel {
+                    tipo: parametro.tipo.clone(),
+                    constante: false,
+                },
+                parametro.intervalo,
+            );
         }
         let retorna = self.analisar_bloco(&funcao.corpo, false);
         if retorno != Tipo::Vazio && !retorna {
-            self.erro("SEM030", format!("A funcao '{}' pode terminar sem retornar {retorno}.", funcao.nome), funcao.corpo.intervalo);
+            self.erro(
+                "SEM030",
+                format!(
+                    "A funcao '{}' pode terminar sem retornar {retorno}.",
+                    funcao.nome
+                ),
+                funcao.corpo.intervalo,
+            );
         }
         self.escopos.pop();
         self.dentro_funcao = funcao_anterior;
@@ -190,13 +277,19 @@ impl Analisador {
     }
 
     fn analisar_bloco(&mut self, bloco: &Bloco, novo_escopo: bool) -> bool {
-        if novo_escopo { self.escopos.push(HashMap::new()); }
+        if novo_escopo {
+            self.escopos.push(HashMap::new());
+        }
         let mut retorna = false;
         for instrucao in &bloco.instrucoes {
             let fluxo = self.analisar_instrucao(instrucao);
-            if !retorna { retorna = fluxo; }
+            if !retorna {
+                retorna = fluxo;
+            }
         }
-        if novo_escopo { self.escopos.pop(); }
+        if novo_escopo {
+            self.escopos.pop();
+        }
         retorna
     }
 
@@ -207,24 +300,48 @@ impl Analisador {
                     Declaracao::Variavel(v) => {
                         self.validar_tipo(&v.tipo, v.intervalo);
                         let tipo = self.tipo_expressao(&v.inicializador, Some(&v.tipo));
-                        if let Some(tipo) = tipo { self.exigir_compativel(&v.tipo, &tipo, v.inicializador.intervalo); }
-                        self.declarar(&v.nome, Simbolo::Variavel { tipo: v.tipo.clone(), constante: false }, v.intervalo);
+                        if let Some(tipo) = tipo {
+                            self.exigir_compativel(&v.tipo, &tipo, v.inicializador.intervalo);
+                        }
+                        self.declarar(
+                            &v.nome,
+                            Simbolo::Variavel {
+                                tipo: v.tipo.clone(),
+                                constante: false,
+                            },
+                            v.intervalo,
+                        );
                     }
                     Declaracao::Constante(c) => {
                         self.validar_tipo(&c.tipo, c.intervalo);
                         let tipo = self.tipo_expressao(&c.valor, Some(&c.tipo));
-                        if let Some(tipo) = tipo { self.exigir_compativel(&c.tipo, &tipo, c.valor.intervalo); }
-                        if !self.eh_constante(&c.valor) { self.erro("SEM021", "O inicializador de uma constante deve ser uma expressao constante.", c.valor.intervalo); }
-                        self.declarar(&c.nome, Simbolo::Variavel { tipo: c.tipo.clone(), constante: true }, c.intervalo);
+                        if let Some(tipo) = tipo {
+                            self.exigir_compativel(&c.tipo, &tipo, c.valor.intervalo);
+                        }
+                        if !self.eh_constante(&c.valor) {
+                            self.erro("SEM021", "O inicializador de uma constante deve ser uma expressao constante.", c.valor.intervalo);
+                        }
+                        self.declarar(
+                            &c.nome,
+                            Simbolo::Variavel {
+                                tipo: c.tipo.clone(),
+                                constante: true,
+                            },
+                            c.intervalo,
+                        );
                     }
-                    _ => self.erro("SEM002", "Esta declaracao nao e permitida neste bloco.", match d {
-                        Declaracao::Modulo(x) => x.intervalo,
-                        Declaracao::Funcao(x) => x.intervalo,
-                        Declaracao::Estrutura(x) => x.intervalo,
-                        Declaracao::Enumeracao(x) => x.intervalo,
-                        Declaracao::Importacao(x) => x.intervalo,
-                        _ => Intervalo::default(),
-                    }),
+                    _ => self.erro(
+                        "SEM002",
+                        "Esta declaracao nao e permitida neste bloco.",
+                        match d {
+                            Declaracao::Modulo(x) => x.intervalo,
+                            Declaracao::Funcao(x) => x.intervalo,
+                            Declaracao::Estrutura(x) => x.intervalo,
+                            Declaracao::Enumeracao(x) => x.intervalo,
+                            Declaracao::Importacao(x) => x.intervalo,
+                            _ => Intervalo::default(),
+                        },
+                    ),
                 }
                 false
             }
@@ -238,14 +355,26 @@ impl Analisador {
             }
             Instrucao::Retorno(r) => {
                 if !self.dentro_funcao {
-                    self.erro("SEM003", "retornar so pode ser usado dentro de uma funcao.", r.intervalo);
+                    self.erro(
+                        "SEM003",
+                        "retornar so pode ser usado dentro de uma funcao.",
+                        r.intervalo,
+                    );
                     return true;
                 }
                 let esperado = self.retorno_atual.clone().unwrap_or(Tipo::Vazio);
                 match (&r.valor, esperado) {
                     (None, Tipo::Vazio) => {}
-                    (None, tipo) => self.erro("SEM031", format!("Retorno ausente; a funcao exige {tipo}."), r.intervalo),
-                    (Some(_), Tipo::Vazio) => self.erro("SEM032", "Funcao vazia nao pode retornar um valor.", r.intervalo),
+                    (None, tipo) => self.erro(
+                        "SEM031",
+                        format!("Retorno ausente; a funcao exige {tipo}."),
+                        r.intervalo,
+                    ),
+                    (Some(_), Tipo::Vazio) => self.erro(
+                        "SEM032",
+                        "Funcao vazia nao pode retornar um valor.",
+                        r.intervalo,
+                    ),
                     (Some(expr), tipo) => {
                         if let Some(obtido) = self.tipo_expressao(expr, Some(&tipo)) {
                             self.exigir_compativel(&tipo, &obtido, expr.intervalo);
@@ -254,18 +383,36 @@ impl Analisador {
                 }
                 true
             }
-            Instrucao::Exibicao(e) => { self.tipo_expressao(&e.valor, None); false }
+            Instrucao::Exibicao(e) => {
+                self.tipo_expressao(&e.valor, None);
+                false
+            }
             Instrucao::EscritaArquivo(e) => {
                 let caminho = self.tipo_expressao(&e.caminho, None);
                 let conteudo = self.tipo_expressao(&e.conteudo, None);
-                if caminho.is_some_and(|t| t != Tipo::Texto) { self.erro("SEM040", "O caminho de escrita deve ser texto.", e.caminho.intervalo); }
-                if conteudo.is_some_and(|t| t != Tipo::Texto) { self.erro("SEM041", "O conteudo escrito deve ser texto.", e.conteudo.intervalo); }
+                if caminho.is_some_and(|t| t != Tipo::Texto) {
+                    self.erro(
+                        "SEM040",
+                        "O caminho de escrita deve ser texto.",
+                        e.caminho.intervalo,
+                    );
+                }
+                if conteudo.is_some_and(|t| t != Tipo::Texto) {
+                    self.erro(
+                        "SEM041",
+                        "O conteudo escrito deve ser texto.",
+                        e.conteudo.intervalo,
+                    );
+                }
                 false
             }
             Instrucao::Condicional(c) => {
                 self.exigir_booleano(&c.condicao);
                 let sim = self.analisar_bloco(&c.corpo, true);
-                let nao = c.alternativa.as_ref().is_some_and(|b| self.analisar_bloco(b, true));
+                let nao = c
+                    .alternativa
+                    .as_ref()
+                    .is_some_and(|b| self.analisar_bloco(b, true));
                 sim && nao && c.alternativa.is_some()
             }
             Instrucao::Enquanto(l) => {
@@ -281,7 +428,11 @@ impl Analisador {
                     Some(Tipo::Lista(elemento)) => Some(Self::tipo_de_elemento_lista(&elemento)),
                     Some(Tipo::Texto) => Some(Tipo::Caractere),
                     Some(outro) => {
-                        self.erro("SEM050", format!("O valor de 'para' nao e iteravel: {outro}."), l.iteravel.intervalo);
+                        self.erro(
+                            "SEM050",
+                            format!("O valor de 'para' nao e iteravel: {outro}."),
+                            l.iteravel.intervalo,
+                        );
                         None
                     }
                     None => None,
@@ -289,7 +440,14 @@ impl Analisador {
                 self.profundidade_lacos += 1;
                 self.escopos.push(HashMap::new());
                 if let Some(tipo) = tipo_item {
-                    self.declarar(&l.variavel, Simbolo::Variavel { tipo, constante: true }, l.intervalo);
+                    self.declarar(
+                        &l.variavel,
+                        Simbolo::Variavel {
+                            tipo,
+                            constante: true,
+                        },
+                        l.intervalo,
+                    );
                 }
                 self.analisar_bloco(&l.corpo, false);
                 self.escopos.pop();
@@ -301,21 +459,32 @@ impl Analisador {
                 let mut vistos = HashSet::new();
                 for caso in &c.casos {
                     if let Some(tipo_caso) = self.tipo_expressao(&caso.valor, tipo_base.as_ref()) {
-                        if let Some(base) = &tipo_base { self.exigir_compativel(base, &tipo_caso, caso.valor.intervalo); }
+                        if let Some(base) = &tipo_base {
+                            self.exigir_compativel(base, &tipo_caso, caso.valor.intervalo);
+                        }
                     }
                     let chave = format!("{:?}", caso.valor.tipo);
-                    if !vistos.insert(chave) { self.erro("SEM060", "Caso duplicado em combinar.", caso.intervalo); }
+                    if !vistos.insert(chave) {
+                        self.erro("SEM060", "Caso duplicado em combinar.", caso.intervalo);
+                    }
                     self.analisar_bloco(&caso.corpo, true);
                 }
-                if let Some(padrao) = &c.padrao { self.analisar_bloco(padrao, true); }
+                if let Some(padrao) = &c.padrao {
+                    self.analisar_bloco(padrao, true);
+                }
                 false
             }
             Instrucao::Parar(i) | Instrucao::Continuar(i) => {
-                if self.profundidade_lacos == 0 { self.erro("SEM004", "Controle de laco fora de um laco.", *i); }
+                if self.profundidade_lacos == 0 {
+                    self.erro("SEM004", "Controle de laco fora de um laco.", *i);
+                }
                 false
             }
             Instrucao::Bloco(b) => self.analisar_bloco(b, true),
-            Instrucao::Expressao(e) => { self.tipo_expressao(e, None); false }
+            Instrucao::Expressao(e) => {
+                self.tipo_expressao(e, None);
+                false
+            }
         }
     }
 
@@ -327,15 +496,26 @@ impl Analisador {
 
     fn exigir_compativel(&mut self, esperado: &Tipo, obtido: &Tipo, intervalo: Intervalo) {
         if esperado != obtido {
-            self.erro("SEM010", format!("Tipo incompativel: esperado {esperado}, encontrado {obtido}."), intervalo);
+            self.erro(
+                "SEM010",
+                format!("Tipo incompativel: esperado {esperado}, encontrado {obtido}."),
+                intervalo,
+            );
         }
     }
 
     fn validar_tipo(&mut self, tipo: &Tipo, intervalo: Intervalo) {
         match tipo {
             Tipo::Nomeado(nome) => {
-                if !matches!(self.buscar(nome), Some(Simbolo::Estrutura { .. } | Simbolo::Enumeracao { .. })) {
-                    self.erro("SEM011", format!("Tipo '{nome}' nao declarado ou fora do escopo."), intervalo);
+                if !matches!(
+                    self.buscar(nome),
+                    Some(Simbolo::Estrutura { .. } | Simbolo::Enumeracao { .. })
+                ) {
+                    self.erro(
+                        "SEM011",
+                        format!("Tipo '{nome}' nao declarado ou fora do escopo."),
+                        intervalo,
+                    );
                 }
             }
             Tipo::Lista(elemento) => self.validar_elemento_lista(elemento, intervalo),
@@ -346,8 +526,15 @@ impl Analisador {
     fn validar_elemento_lista(&mut self, elemento: &TipoElementoLista, intervalo: Intervalo) {
         match elemento {
             TipoElementoLista::Nomeado(nome) => {
-                if !matches!(self.buscar(nome), Some(Simbolo::Estrutura { .. } | Simbolo::Enumeracao { .. })) {
-                    self.erro("SEM011", format!("Tipo de elemento '{nome}' nao declarado ou fora do escopo."), intervalo);
+                if !matches!(
+                    self.buscar(nome),
+                    Some(Simbolo::Estrutura { .. } | Simbolo::Enumeracao { .. })
+                ) {
+                    self.erro(
+                        "SEM011",
+                        format!("Tipo de elemento '{nome}' nao declarado ou fora do escopo."),
+                        intervalo,
+                    );
                 }
             }
             TipoElementoLista::Lista(interno) => self.validar_elemento_lista(interno, intervalo),
@@ -357,7 +544,13 @@ impl Analisador {
 
     fn tipo_de_elemento_lista(elemento: &TipoElementoLista) -> Tipo {
         match elemento {
-            TipoElementoLista::Inteiro { sinalizado, largura } => Tipo::Inteiro { sinalizado: *sinalizado, largura: *largura },
+            TipoElementoLista::Inteiro {
+                sinalizado,
+                largura,
+            } => Tipo::Inteiro {
+                sinalizado: *sinalizado,
+                largura: *largura,
+            },
             TipoElementoLista::Decimal { largura } => Tipo::Decimal { largura: *largura },
             TipoElementoLista::Booleano => Tipo::Booleano,
             TipoElementoLista::Caractere => Tipo::Caractere,
@@ -369,7 +562,13 @@ impl Analisador {
 
     fn tipo_para_elemento_lista(tipo: &Tipo) -> Option<TipoElementoLista> {
         match tipo {
-            Tipo::Inteiro { sinalizado, largura } => Some(TipoElementoLista::Inteiro { sinalizado: *sinalizado, largura: *largura }),
+            Tipo::Inteiro {
+                sinalizado,
+                largura,
+            } => Some(TipoElementoLista::Inteiro {
+                sinalizado: *sinalizado,
+                largura: *largura,
+            }),
             Tipo::Decimal { largura } => Some(TipoElementoLista::Decimal { largura: *largura }),
             Tipo::Booleano => Some(TipoElementoLista::Booleano),
             Tipo::Caractere => Some(TipoElementoLista::Caractere),
@@ -383,8 +582,18 @@ impl Analisador {
     fn tipo_alvo(&mut self, alvo: &Expressao) -> Option<Tipo> {
         if !matches!(&alvo.tipo, ExpressaoTipo::Identificador(_)) {
             if let Some(raiz) = Self::raiz_identificador(alvo) {
-                if matches!(self.buscar(raiz), Some(Simbolo::Variavel { constante: true, .. })) {
-                    self.erro("SEM020", format!("Nao e permitido alterar o valor da constante '{raiz}'."), alvo.intervalo);
+                if matches!(
+                    self.buscar(raiz),
+                    Some(Simbolo::Variavel {
+                        constante: true,
+                        ..
+                    })
+                ) {
+                    self.erro(
+                        "SEM020",
+                        format!("Nao e permitido alterar o valor da constante '{raiz}'."),
+                        alvo.intervalo,
+                    );
                     return None;
                 }
             }
@@ -392,17 +601,44 @@ impl Analisador {
         match &alvo.tipo {
             ExpressaoTipo::Identificador(nome) => match self.buscar(nome).cloned() {
                 Some(Simbolo::Variavel { tipo, constante }) => {
-                    if constante { self.erro("SEM020", format!("Nao e permitido alterar a constante '{nome}'."), alvo.intervalo); }
+                    if constante {
+                        self.erro(
+                            "SEM020",
+                            format!("Nao e permitido alterar a constante '{nome}'."),
+                            alvo.intervalo,
+                        );
+                    }
                     Some(tipo)
                 }
-                Some(_) => { self.erro("SEM012", format!("'{nome}' nao e uma variavel atribuivel."), alvo.intervalo); None }
-                None => { self.erro("SEM013", format!("Identificador '{nome}' nao declarado."), alvo.intervalo); None }
+                Some(_) => {
+                    self.erro(
+                        "SEM012",
+                        format!("'{nome}' nao e uma variavel atribuivel."),
+                        alvo.intervalo,
+                    );
+                    None
+                }
+                None => {
+                    self.erro(
+                        "SEM013",
+                        format!("Identificador '{nome}' nao declarado."),
+                        alvo.intervalo,
+                    );
+                    None
+                }
             },
             ExpressaoTipo::AcessoMembro { objeto, membro } => {
                 let tipo_objeto = self.tipo_expressao(objeto, None)?;
                 match self.buscar_tipo_estrutura(&tipo_objeto, membro) {
                     Some(tipo) => Some(tipo),
-                    None => { self.erro("SEM014", format!("Membro '{membro}' inexistente em {tipo_objeto}."), alvo.intervalo); None }
+                    None => {
+                        self.erro(
+                            "SEM014",
+                            format!("Membro '{membro}' inexistente em {tipo_objeto}."),
+                            alvo.intervalo,
+                        );
+                        None
+                    }
                 }
             }
             ExpressaoTipo::AcessoIndice { objeto, indice } => {
@@ -414,17 +650,28 @@ impl Analisador {
                 match tipo_objeto {
                     Tipo::Lista(elemento) => Some(Self::tipo_de_elemento_lista(&elemento)),
                     Tipo::Texto => Some(Tipo::Caractere),
-                    _ => { self.erro("SEM016", format!("{tipo_objeto} nao aceita indexacao."), alvo.intervalo); None }
+                    _ => {
+                        self.erro(
+                            "SEM016",
+                            format!("{tipo_objeto} nao aceita indexacao."),
+                            alvo.intervalo,
+                        );
+                        None
+                    }
                 }
             }
-            _ => { self.erro("SEM017", "Destino de atribuicao invalido.", alvo.intervalo); None }
+            _ => {
+                self.erro("SEM017", "Destino de atribuicao invalido.", alvo.intervalo);
+                None
+            }
         }
     }
 
     fn raiz_identificador(expressao: &Expressao) -> Option<&str> {
         match &expressao.tipo {
             ExpressaoTipo::Identificador(nome) => Some(nome),
-            ExpressaoTipo::AcessoMembro { objeto, .. } | ExpressaoTipo::AcessoIndice { objeto, .. } => Self::raiz_identificador(objeto),
+            ExpressaoTipo::AcessoMembro { objeto, .. }
+            | ExpressaoTipo::AcessoIndice { objeto, .. } => Self::raiz_identificador(objeto),
             _ => None,
         }
     }
@@ -444,10 +691,20 @@ impl Analisador {
             ExpressaoTipo::Literal(l) => Some(match l {
                 Literal::Inteiro(valor) => {
                     let tipo = match esperado {
-                        Some(Tipo::Inteiro { sinalizado, largura }) => Tipo::Inteiro { sinalizado: *sinalizado, largura: *largura },
+                        Some(Tipo::Inteiro {
+                            sinalizado,
+                            largura,
+                        }) => Tipo::Inteiro {
+                            sinalizado: *sinalizado,
+                            largura: *largura,
+                        },
                         _ => Tipo::inteiro(true, LarguraInteiro::Bits64),
                     };
-                    if let Tipo::Inteiro { sinalizado, largura } = &tipo {
+                    if let Tipo::Inteiro {
+                        sinalizado,
+                        largura,
+                    } = &tipo
+                    {
                         let bits = largura.bits();
                         let valido = if *sinalizado {
                             let limite = 1i128 << (bits - 1);
@@ -455,9 +712,17 @@ impl Analisador {
                         } else {
                             *valor >= 0 && (bits == 64 || *valor < (1i128 << bits))
                         };
-                        if !valido { self.erro("SEM084", format!("Literal inteiro {valor} fora do intervalo de {tipo}."), expressao.intervalo); }
+                        if !valido {
+                            self.erro(
+                                "SEM084",
+                                format!("Literal inteiro {valor} fora do intervalo de {tipo}."),
+                                expressao.intervalo,
+                            );
+                        }
                         tipo
-                    } else { tipo }
+                    } else {
+                        tipo
+                    }
                 }
                 Literal::Decimal(_) => match esperado {
                     Some(Tipo::Decimal { largura }) => Tipo::Decimal { largura: *largura },
@@ -470,117 +735,279 @@ impl Analisador {
             }),
             ExpressaoTipo::Identificador(nome) => match self.buscar(nome).cloned() {
                 Some(Simbolo::Variavel { tipo, .. }) => Some(tipo),
-                Some(Simbolo::Funcao { .. }) => { self.erro("SEM070", format!("Funcao '{nome}' precisa ser chamada."), expressao.intervalo); None }
-                Some(_) => { self.erro("SEM071", format!("'{nome}' nao representa um valor."), expressao.intervalo); None }
-                None => { self.erro("SEM013", format!("Identificador '{nome}' nao declarado."), expressao.intervalo); None }
+                Some(Simbolo::Funcao { .. }) => {
+                    self.erro(
+                        "SEM070",
+                        format!("Funcao '{nome}' precisa ser chamada."),
+                        expressao.intervalo,
+                    );
+                    None
+                }
+                Some(_) => {
+                    self.erro(
+                        "SEM071",
+                        format!("'{nome}' nao representa um valor."),
+                        expressao.intervalo,
+                    );
+                    None
+                }
+                None => {
+                    self.erro(
+                        "SEM013",
+                        format!("Identificador '{nome}' nao declarado."),
+                        expressao.intervalo,
+                    );
+                    None
+                }
             },
             ExpressaoTipo::Unaria { operador, operando } => {
                 let tipo = self.tipo_expressao(operando, esperado)?;
                 match operador {
                     OperadorUnario::Nao if tipo == Tipo::Booleano => Some(Tipo::Booleano),
-                    OperadorUnario::Negativo | OperadorUnario::Positivo if Self::numerico(&tipo) => Some(tipo),
-                    _ => { self.erro("SEM072", format!("Operador unario invalido para {tipo}."), expressao.intervalo); None }
+                    OperadorUnario::Negativo | OperadorUnario::Positivo
+                        if Self::numerico(&tipo) =>
+                    {
+                        Some(tipo)
+                    }
+                    _ => {
+                        self.erro(
+                            "SEM072",
+                            format!("Operador unario invalido para {tipo}."),
+                            expressao.intervalo,
+                        );
+                        None
+                    }
                 }
             }
-            ExpressaoTipo::Binaria { esquerda, operador, direita } => {
+            ExpressaoTipo::Binaria {
+                esquerda,
+                operador,
+                direita,
+            } => {
                 let esq = self.tipo_expressao(esquerda, esperado)?;
                 let dir = self.tipo_expressao(direita, Some(&esq))?;
                 use OperadorBinario::*;
                 match operador {
                     Soma if esq == Tipo::Texto && dir == Tipo::Texto => Some(Tipo::Texto),
-                    Soma | Subtracao | Multiplicacao | Divisao | Modulo if Self::numerico(&esq) && esq == dir => Some(esq),
+                    Soma | Subtracao | Multiplicacao | Divisao | Modulo
+                        if Self::numerico(&esq) && esq == dir =>
+                    {
+                        Some(esq)
+                    }
                     Igual | Diferente if esq == dir && esq != Tipo::Vazio => Some(Tipo::Booleano),
-                    Menor | Maior | MenorOuIgual | MaiorOuIgual if esq == dir && Self::numerico(&esq) => Some(Tipo::Booleano),
-                    E | Ou if esq == Tipo::Booleano && dir == Tipo::Booleano => Some(Tipo::Booleano),
-                    _ => { self.erro("SEM073", format!("Operacao binaria incompativel entre {esq} e {dir}."), expressao.intervalo); None }
+                    Menor | Maior | MenorOuIgual | MaiorOuIgual
+                        if esq == dir && Self::numerico(&esq) =>
+                    {
+                        Some(Tipo::Booleano)
+                    }
+                    E | Ou if esq == Tipo::Booleano && dir == Tipo::Booleano => {
+                        Some(Tipo::Booleano)
+                    }
+                    _ => {
+                        self.erro(
+                            "SEM073",
+                            format!("Operacao binaria incompativel entre {esq} e {dir}."),
+                            expressao.intervalo,
+                        );
+                        None
+                    }
                 }
             }
-            ExpressaoTipo::Chamada { chamada, argumentos } => {
+            ExpressaoTipo::Chamada {
+                chamada,
+                argumentos,
+            } => {
                 let nome = Self::nome_chamada(chamada);
                 let Some(nome) = nome else {
-                    self.erro("SEM074", "Expressao chamada nao possui funcao identificavel.", chamada.intervalo);
+                    self.erro(
+                        "SEM074",
+                        "Expressao chamada nao possui funcao identificavel.",
+                        chamada.intervalo,
+                    );
                     return None;
                 };
                 match self.buscar(&nome).cloned() {
-                    Some(Simbolo::Funcao { parametros, retorno, externa }) => {
+                    Some(Simbolo::Funcao {
+                        parametros,
+                        retorno,
+                        externa,
+                    }) => {
                         if !externa && parametros.len() != argumentos.len() {
-                            self.erro("SEM075", format!("Funcao '{nome}' espera {} argumento(s), recebeu {}.", parametros.len(), argumentos.len()), expressao.intervalo);
+                            self.erro(
+                                "SEM075",
+                                format!(
+                                    "Funcao '{nome}' espera {} argumento(s), recebeu {}.",
+                                    parametros.len(),
+                                    argumentos.len()
+                                ),
+                                expressao.intervalo,
+                            );
                         }
                         for (indice, argumento) in argumentos.iter().enumerate() {
                             let tipo_esperado = parametros.get(indice);
                             let tipo = self.tipo_expressao(argumento, tipo_esperado);
-                            if let (Some(e), Some(o)) = (tipo_esperado, tipo) { self.exigir_compativel(e, &o, argumento.intervalo); }
+                            if let (Some(e), Some(o)) = (tipo_esperado, tipo) {
+                                self.exigir_compativel(e, &o, argumento.intervalo);
+                            }
                         }
                         retorno
                     }
-                    Some(_) => { self.erro("SEM076", format!("'{nome}' nao e uma funcao."), chamada.intervalo); None }
-                    None => { self.erro("SEM013", format!("Funcao '{nome}' nao declarada."), chamada.intervalo); None }
+                    Some(_) => {
+                        self.erro(
+                            "SEM076",
+                            format!("'{nome}' nao e uma funcao."),
+                            chamada.intervalo,
+                        );
+                        None
+                    }
+                    None => {
+                        self.erro(
+                            "SEM013",
+                            format!("Funcao '{nome}' nao declarada."),
+                            chamada.intervalo,
+                        );
+                        None
+                    }
                 }
             }
             ExpressaoTipo::AcessoMembro { objeto, membro } => {
                 if let ExpressaoTipo::Identificador(nome_enum) = &objeto.tipo {
                     if let Some(Simbolo::Enumeracao { variantes }) = self.buscar(nome_enum) {
-                        if variantes.contains(membro) { return Some(Tipo::Nomeado(nome_enum.clone())); }
-                        self.erro("SEM077", format!("Variante '{membro}' nao existe em '{nome_enum}'."), expressao.intervalo);
+                        if variantes.contains(membro) {
+                            return Some(Tipo::Nomeado(nome_enum.clone()));
+                        }
+                        self.erro(
+                            "SEM077",
+                            format!("Variante '{membro}' nao existe em '{nome_enum}'."),
+                            expressao.intervalo,
+                        );
                         return None;
                     }
                 }
                 let tipo = self.tipo_expressao(objeto, None)?;
                 match self.buscar_tipo_estrutura(&tipo, membro) {
                     Some(tipo) => Some(tipo),
-                    None => { self.erro("SEM014", format!("Membro '{membro}' inexistente em {tipo}."), expressao.intervalo); None }
+                    None => {
+                        self.erro(
+                            "SEM014",
+                            format!("Membro '{membro}' inexistente em {tipo}."),
+                            expressao.intervalo,
+                        );
+                        None
+                    }
                 }
             }
             ExpressaoTipo::AcessoIndice { objeto, indice } => {
                 let tipo = self.tipo_expressao(objeto, None)?;
                 let indice_tipo = self.tipo_expressao(indice, None);
-                if !matches!(indice_tipo, Some(Tipo::Inteiro { .. })) { self.erro("SEM015", "Indice deve ser um inteiro.", indice.intervalo); }
+                if !matches!(indice_tipo, Some(Tipo::Inteiro { .. })) {
+                    self.erro("SEM015", "Indice deve ser um inteiro.", indice.intervalo);
+                }
                 match tipo {
                     Tipo::Lista(elemento) => Some(Self::tipo_de_elemento_lista(&elemento)),
                     Tipo::Texto => Some(Tipo::Caractere),
-                    _ => { self.erro("SEM016", format!("{tipo} nao aceita indexacao."), expressao.intervalo); None }
+                    _ => {
+                        self.erro(
+                            "SEM016",
+                            format!("{tipo} nao aceita indexacao."),
+                            expressao.intervalo,
+                        );
+                        None
+                    }
                 }
             }
             ExpressaoTipo::Lista(itens) => {
                 if itens.is_empty() {
-                    if let Some(Tipo::Lista(elemento)) = esperado { return Some(Tipo::Lista(elemento.clone())); }
-                    self.erro("SEM078", "Lista vazia exige tipo contextual declarado.", expressao.intervalo);
+                    if let Some(Tipo::Lista(elemento)) = esperado {
+                        return Some(Tipo::Lista(elemento.clone()));
+                    }
+                    self.erro(
+                        "SEM078",
+                        "Lista vazia exige tipo contextual declarado.",
+                        expressao.intervalo,
+                    );
                     return None;
                 }
                 let primeiro = self.tipo_expressao(&itens[0], None)?;
                 let Some(elemento) = Self::tipo_para_elemento_lista(&primeiro) else {
-                    self.erro("SEM079", format!("Tipo {primeiro} nao pode ser elemento de lista."), itens[0].intervalo);
+                    self.erro(
+                        "SEM079",
+                        format!("Tipo {primeiro} nao pode ser elemento de lista."),
+                        itens[0].intervalo,
+                    );
                     return None;
                 };
                 for item in itens.iter().skip(1) {
-                    if let Some(tipo) = self.tipo_expressao(item, Some(&primeiro)) { self.exigir_compativel(&primeiro, &tipo, item.intervalo); }
+                    if let Some(tipo) = self.tipo_expressao(item, Some(&primeiro)) {
+                        self.exigir_compativel(&primeiro, &tipo, item.intervalo);
+                    }
                 }
                 Some(Tipo::Lista(elemento))
             }
             ExpressaoTipo::ConstrutorEstrutura { nome, campos } => {
                 let definicao = match self.buscar(nome).cloned() {
                     Some(Simbolo::Estrutura { campos }) => campos,
-                    Some(_) => { self.erro("SEM080", format!("'{nome}' nao e uma estrutura."), expressao.intervalo); return None; }
-                    None => { self.erro("SEM011", format!("Estrutura '{nome}' nao declarada."), expressao.intervalo); return None; }
+                    Some(_) => {
+                        self.erro(
+                            "SEM080",
+                            format!("'{nome}' nao e uma estrutura."),
+                            expressao.intervalo,
+                        );
+                        return None;
+                    }
+                    None => {
+                        self.erro(
+                            "SEM011",
+                            format!("Estrutura '{nome}' nao declarada."),
+                            expressao.intervalo,
+                        );
+                        return None;
+                    }
                 };
                 let mut recebidos = HashSet::new();
                 for campo in campos {
-                    if !recebidos.insert(campo.nome.as_str()) { self.erro("SEM081", format!("Campo '{}' repetido no construtor.", campo.nome), campo.intervalo); }
+                    if !recebidos.insert(campo.nome.as_str()) {
+                        self.erro(
+                            "SEM081",
+                            format!("Campo '{}' repetido no construtor.", campo.nome),
+                            campo.intervalo,
+                        );
+                    }
                     match definicao.get(&campo.nome) {
                         Some(tipo_esperado) => {
-                            if let Some(tipo) = self.tipo_expressao(&campo.valor, Some(tipo_esperado)) { self.exigir_compativel(tipo_esperado, &tipo, campo.valor.intervalo); }
+                            if let Some(tipo) =
+                                self.tipo_expressao(&campo.valor, Some(tipo_esperado))
+                            {
+                                self.exigir_compativel(tipo_esperado, &tipo, campo.valor.intervalo);
+                            }
                         }
-                        None => self.erro("SEM082", format!("Campo '{}' nao existe em '{nome}'.", campo.nome), campo.intervalo),
+                        None => self.erro(
+                            "SEM082",
+                            format!("Campo '{}' nao existe em '{nome}'.", campo.nome),
+                            campo.intervalo,
+                        ),
                     }
                 }
                 for campo in definicao.keys() {
-                    if !recebidos.contains(campo.as_str()) { self.erro("SEM083", format!("Campo '{campo}' ausente no construtor de '{nome}'."), expressao.intervalo); }
+                    if !recebidos.contains(campo.as_str()) {
+                        self.erro(
+                            "SEM083",
+                            format!("Campo '{campo}' ausente no construtor de '{nome}'."),
+                            expressao.intervalo,
+                        );
+                    }
                 }
                 Some(Tipo::Nomeado(nome.clone()))
             }
             ExpressaoTipo::LeituraArquivo { caminho } => {
                 if let Some(tipo) = self.tipo_expressao(caminho, None) {
-                    if tipo != Tipo::Texto { self.erro("SEM040", "O caminho de leitura deve ser texto.", caminho.intervalo); }
+                    if tipo != Tipo::Texto {
+                        self.erro(
+                            "SEM040",
+                            "O caminho de leitura deve ser texto.",
+                            caminho.intervalo,
+                        );
+                    }
                 }
                 Some(Tipo::Texto)
             }
@@ -592,7 +1019,9 @@ impl Analisador {
     fn nome_chamada(expressao: &Expressao) -> Option<String> {
         match &expressao.tipo {
             ExpressaoTipo::Identificador(nome) => Some(nome.clone()),
-            ExpressaoTipo::AcessoMembro { objeto, membro } => Self::nome_chamada(objeto).map(|nome| format!("{nome}.{membro}")),
+            ExpressaoTipo::AcessoMembro { objeto, membro } => {
+                Self::nome_chamada(objeto).map(|nome| format!("{nome}.{membro}"))
+            }
             _ => None,
         }
     }
@@ -604,8 +1033,12 @@ impl Analisador {
     fn eh_constante(expressao: &Expressao) -> bool {
         match &expressao.tipo {
             ExpressaoTipo::Literal(_) => true,
-            ExpressaoTipo::Unaria { operando, .. } | ExpressaoTipo::Agrupada(operando) => Self::eh_constante(operando),
-            ExpressaoTipo::Binaria { esquerda, direita, .. } => Self::eh_constante(esquerda) && Self::eh_constante(direita),
+            ExpressaoTipo::Unaria { operando, .. } | ExpressaoTipo::Agrupada(operando) => {
+                Self::eh_constante(operando)
+            }
+            ExpressaoTipo::Binaria {
+                esquerda, direita, ..
+            } => Self::eh_constante(esquerda) && Self::eh_constante(direita),
             ExpressaoTipo::Lista(itens) => itens.iter().all(Self::eh_constante),
             _ => false,
         }
@@ -638,17 +1071,29 @@ mod testes {
 
     #[test]
     fn rejeita_identificador_nao_declarado() {
-        assert!(erros("funcao f(): { exibir(naoExiste); };").iter().any(|e| e.codigo == "SEM013"));
+        assert!(
+            erros("funcao f(): { exibir(naoExiste); };")
+                .iter()
+                .any(|e| e.codigo == "SEM013")
+        );
     }
 
     #[test]
     fn rejeita_atribuicao_a_constante() {
-        assert!(erros("funcao f(): { constante X: i32 = 1; X = 2; };").iter().any(|e| e.codigo == "SEM020"));
+        assert!(
+            erros("funcao f(): { constante X: i32 = 1; X = 2; };")
+                .iter()
+                .any(|e| e.codigo == "SEM020")
+        );
     }
 
     #[test]
     fn rejeita_condicao_nao_booleana() {
-        assert!(erros("funcao f(): { se (1): {}; };").iter().any(|e| e.codigo == "SEM010"));
+        assert!(
+            erros("funcao f(): { se (1): {}; };")
+                .iter()
+                .any(|e| e.codigo == "SEM010")
+        );
     }
 
     #[test]
@@ -682,26 +1127,52 @@ mod testes {
 
     #[test]
     fn valida_variantes_de_enumeracao() {
-        assert!(erros("sin Estado: { Ativo, Inativo }; funcao f(): { exibir(Estado.Ativo); };").is_empty());
-        assert!(erros("sin Estado: { Ativo, Inativo }; funcao f(): { exibir(Estado.Fantasma); };").iter().any(|e| e.codigo == "SEM077"));
+        assert!(
+            erros("sin Estado: { Ativo, Inativo }; funcao f(): { exibir(Estado.Ativo); };")
+                .is_empty()
+        );
+        assert!(
+            erros("sin Estado: { Ativo, Inativo }; funcao f(): { exibir(Estado.Fantasma); };")
+                .iter()
+                .any(|e| e.codigo == "SEM077")
+        );
     }
 
     #[test]
     fn valida_listas_homogeneas_e_indices() {
-        assert!(erros("funcao f(): { variavel xs: lista_i32 = [1, 2, 3]; exibir(xs[0]); };").is_empty());
-        assert!(erros("funcao f(): { variavel xs: lista_i32 = [1, verdadeiro]; };").iter().any(|e| e.codigo == "SEM010"));
+        assert!(
+            erros("funcao f(): { variavel xs: lista_i32 = [1, 2, 3]; exibir(xs[0]); };").is_empty()
+        );
+        assert!(
+            erros("funcao f(): { variavel xs: lista_i32 = [1, verdadeiro]; };")
+                .iter()
+                .any(|e| e.codigo == "SEM010")
+        );
     }
 
     #[test]
     fn valida_retorno_obrigatorio_em_todos_os_caminhos_condicionais() {
-        let codigo = "funcao f(x: booleano) -> i32: { se (x): { retornar 1; } senao: { retornar 2; } };";
+        let codigo =
+            "funcao f(x: booleano) -> i32: { se (x): { retornar 1; } senao: { retornar 2; } };";
         assert!(erros(codigo).is_empty(), "{:?}", erros(codigo));
-        assert!(erros("funcao f() -> i32: { se (verdadeiro): { retornar 1; }; };").iter().any(|e| e.codigo == "SEM030"));
+        assert!(
+            erros("funcao f() -> i32: { se (verdadeiro): { retornar 1; }; };")
+                .iter()
+                .any(|e| e.codigo == "SEM030")
+        );
     }
 
     #[test]
     fn detecta_parar_fora_de_laco_e_tipo_nao_iteravel() {
-        assert!(erros("funcao f(): { parar };").iter().any(|e| e.codigo == "SEM004"));
-        assert!(erros("funcao f(): { para (x em 1): {}; };").iter().any(|e| e.codigo == "SEM050"));
+        assert!(
+            erros("funcao f(): { parar };")
+                .iter()
+                .any(|e| e.codigo == "SEM004")
+        );
+        assert!(
+            erros("funcao f(): { para (x em 1): {}; };")
+                .iter()
+                .any(|e| e.codigo == "SEM050")
+        );
     }
 }
