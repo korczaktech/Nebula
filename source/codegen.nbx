@@ -193,7 +193,7 @@ publico funcao codegen_tipo_ir(tipo_atual: Tipo) -> TipoIr: {
 funcao codegen_tipo_literal_ir(literal: Literal) -> TipoIr: {
     combinar literal.tipo: {
         caso TipoLiteral.Inteiro: {
-            retornar TipoIr(classe = ClasseTipoIr.Inteiro, sinalizado = verdadeiro, largura = 64, nome = "", elementos = []);
+            retornar TipoIr(classe = ClasseTipoIr.Inteiro, sinalizado = verdadeiro, largura = 32, nome = "", elementos = []);
         };
         caso TipoLiteral.Decimal: { retornar TipoIr(classe = ClasseTipoIr.Decimal, sinalizado = falso, largura = 64, nome = "", elementos = []); };
         caso TipoLiteral.Texto: { retornar TipoIr(classe = ClasseTipoIr.Texto, sinalizado = falso, largura = 0, nome = "", elementos = []); };
