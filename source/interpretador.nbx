@@ -103,6 +103,22 @@ estrutura FuncaoRuntime: {
     funcao_ast: Funcao;
 }
 
+estrutura EstruturaRuntime: {
+    nome: texto,
+    campos: lista_texto;
+}
+
+estrutura EnumeracaoRuntime: {
+    nome: texto,
+    variantes: lista_texto;
+}
+
+estrutura ImportacaoRuntime: {
+    modulo_contexto: texto,
+    nome_local: texto,
+    nome_completo: texto;
+}
+
 estrutura ResultadoBuscaValor: {
     encontrado: booleano,
     valor: ValorRuntime,
@@ -118,10 +134,15 @@ publico sinonimo FluxoRuntime: {
 
 global variavel interpretador_variaveis: lista_VariavelRuntime = [];
 global variavel interpretador_funcoes: lista_FuncaoRuntime = [];
+global variavel interpretador_estruturas: lista_EstruturaRuntime = [];
+global variavel interpretador_enumeracoes: lista_EnumeracaoRuntime = [];
+global variavel interpretador_importacoes_funcoes: lista_ImportacaoRuntime = [];
+global variavel interpretador_importacoes_tipos: lista_ImportacaoRuntime = [];
 global variavel interpretador_modulos_registrados: lista_texto = [];
 global variavel interpretador_modulos_inicializados: lista_texto = [];
 global variavel interpretador_argumentos: lista_texto = [];
 global variavel interpretador_profundidade: u64 = 0;
+global variavel interpretador_profundidade_chamadas: u64 = 0;
 global variavel interpretador_passos: u64 = 0;
 global variavel interpretador_modulo_atual: texto = "";
 global variavel interpretador_erro: texto = "";
@@ -204,7 +225,52 @@ funcao buscar_variavel(nome: texto) -> ResultadoBuscaValor: {
 funcao declarar_variavel(nome: texto, valor: ValorRuntime, eh_constante: booleano) -> vazio: {
     var nome_completo: texto = nome;
     se (interpretador_modulo_atual != ""): { nome_completo = interpretador_modulo_atual + "." + nome; };
+    para (variavel_atual em interpretador_variaveis): {
+        se (variavel_atual.nome == nome_completo e variavel_atual.profundidade == interpretador_profundidade): {
+            definir_erro("Variavel '" + nome + "' ja declarada neste escopo.");
+            retornar;
+        };
+    };
     interpretador_variaveis = interpretador_variaveis + [VariavelRuntime(nome = nome_completo, valor = valor, eh_constante = eh_constante, profundidade = interpretador_profundidade)];
+};
+
+funcao remover_variaveis_profundidade(profundidade: u64) -> vazio: {
+    var restantes: lista_VariavelRuntime = [];
+    para (variavel_atual em interpretador_variaveis): {
+        se (variavel_atual.profundidade != profundidade): {
+            restantes = restantes + [variavel_atual];
+        };
+    };
+    interpretador_variaveis = restantes;
+};
+
+funcao nome_qualificado(modulo: texto, nome: texto) -> texto: {
+    se (modulo == ""): { retornar nome; };
+    retornar modulo + "." + nome;
+};
+
+funcao resolver_tipo_importado(nome: texto) -> texto: {
+    para (importacao_atual em interpretador_importacoes_tipos): {
+        se (importacao_atual.modulo_contexto == interpretador_modulo_atual e importacao_atual.nome_local == nome): {
+            retornar importacao_atual.nome_completo;
+        };
+        se (importacao_atual.modulo_contexto == "" e importacao_atual.nome_local == nome): {
+            retornar importacao_atual.nome_completo;
+        };
+    };
+    retornar nome_qualificado(interpretador_modulo_atual, nome);
+};
+
+funcao resolver_funcao_importada(nome: texto) -> texto: {
+    para (importacao_atual em interpretador_importacoes_funcoes): {
+        se (importacao_atual.modulo_contexto == interpretador_modulo_atual e importacao_atual.nome_local == nome): {
+            retornar importacao_atual.nome_completo;
+        };
+        se (importacao_atual.modulo_contexto == "" e importacao_atual.nome_local == nome): {
+            retornar importacao_atual.nome_completo;
+        };
+    };
+    retornar nome;
 };
 
 funcao atribuir_variavel(nome: texto, valor: ValorRuntime) -> vazio: {
@@ -672,15 +738,64 @@ funcao registrar_funcoes(itens: lista_Item, nome_modulo: texto) -> vazio: {
 
     para (item_atual em itens): {
         se (item_atual.tipo == TipoItem.Declaracao): {
-            se (item_atual.declaracao.tipo == TipoDeclaracao.Funcao): {
-                interpretador_funcoes = interpretador_funcoes + [FuncaoRuntime(nome_modulo = nome_modulo, funcao_ast = item_atual.declaracao.declaracao_funcao)];
-            };
-            se (item_atual.declaracao.tipo == TipoDeclaracao.Modulo): {
-                var interno: texto = item_atual.declaracao.declaracao_modulo.nome;
-                registrar_funcoes(item_atual.declaracao.declaracao_modulo.itens, interno);
+            combinar item_atual.declaracao.tipo: {
+                caso TipoDeclaracao.Funcao: {
+                    interpretador_funcoes = interpretador_funcoes + [FuncaoRuntime(nome_modulo = nome_modulo, funcao_ast = item_atual.declaracao.declaracao_funcao)];
+                };
+                caso TipoDeclaracao.Estrutura: {
+                    var nomes_campos: lista_texto = [];
+                    para (campo_atual em item_atual.declaracao.declaracao_estrutura.campos): {
+                        nomes_campos = nomes_campos + [campo_atual.nome];
+                    };
+                    interpretador_estruturas = interpretador_estruturas + [EstruturaRuntime(nome = nome_qualificado(nome_modulo, item_atual.declaracao.declaracao_estrutura.nome), campos = nomes_campos)];
+                };
+                caso TipoDeclaracao.Enumeracao: {
+                    var nomes_variantes: lista_texto = [];
+                    para (variante_atual em item_atual.declaracao.enumeracao.variantes): {
+                        nomes_variantes = nomes_variantes + [variante_atual.nome];
+                    };
+                    interpretador_enumeracoes = interpretador_enumeracoes + [EnumeracaoRuntime(nome = nome_qualificado(nome_modulo, item_atual.declaracao.enumeracao.nome), variantes = nomes_variantes)];
+                };
+                caso TipoDeclaracao.Modulo: {
+                    var nome_interno: texto = nome_qualificado(nome_modulo, item_atual.declaracao.declaracao_modulo.nome);
+                    registrar_funcoes(item_atual.declaracao.declaracao_modulo.itens, nome_interno);
+                };
+                padrao: {};
             };
         };
     };
+};
+
+funcao executar_importacao(importacao: Importacao) -> vazio: {
+    var nome_completo: texto = importacao.biblioteca + "." + importacao.recurso;
+    var modulo_contexto: texto = interpretador_modulo_atual;
+    var encontrou_funcao: booleano = falso;
+    var encontrou_tipo: booleano = falso;
+
+    para (funcao_atual em interpretador_funcoes): {
+        se (nome_qualificado(funcao_atual.nome_modulo, funcao_atual.funcao_ast.nome) == nome_completo): {
+            interpretador_importacoes_funcoes = interpretador_importacoes_funcoes + [ImportacaoRuntime(modulo_contexto = modulo_contexto, nome_local = importacao.recurso, nome_completo = nome_completo)];
+            encontrou_funcao = verdadeiro;
+        };
+    };
+    para (estrutura_atual em interpretador_estruturas): {
+        se (estrutura_atual.nome == nome_completo): { encontrou_tipo = verdadeiro; };
+    };
+    para (enumeracao_atual em interpretador_enumeracoes): {
+        se (enumeracao_atual.nome == nome_completo): { encontrou_tipo = verdadeiro; };
+    };
+    se (encontrou_tipo): {
+        interpretador_importacoes_tipos = interpretador_importacoes_tipos + [ImportacaoRuntime(modulo_contexto = modulo_contexto, nome_local = importacao.recurso, nome_completo = nome_completo)];
+        retornar;
+    };
+    se (encontrou_funcao): { retornar; };
+
+    var busca_variavel: ResultadoBuscaValor = buscar_variavel(nome_completo);
+    se (busca_variavel.encontrado): {
+        declarar_variavel(importacao.recurso, busca_variavel.valor, busca_variavel.eh_constante);
+        retornar;
+    };
+    definir_erro("Recurso importado '" + nome_completo + "' nao existe no interpretador.");
 };
 
 funcao inicializar_itens(itens: lista_Item, nome_modulo: texto) -> vazio: {
@@ -703,27 +818,37 @@ funcao inicializar_itens(itens: lista_Item, nome_modulo: texto) -> vazio: {
                     declarar_variavel(item_atual.declaracao.declaracao_constante.nome, avaliar(item_atual.declaracao.declaracao_constante.valor), verdadeiro);
                 };
                 caso TipoDeclaracao.Modulo: {
-                    var interno: texto = item_atual.declaracao.declaracao_modulo.nome;
+                    var interno: texto = nome_qualificado(nome_modulo, item_atual.declaracao.declaracao_modulo.nome);
                     inicializar_itens(item_atual.declaracao.declaracao_modulo.itens, interno);
+                };
+                caso TipoDeclaracao.Importacao: {
+                    executar_importacao(item_atual.declaracao.importacao);
                 };
                 padrao: {};
             };
         }
         senao: {
             executar_instrucao(item_atual.instrucao);
+            se (interpretador_fluxo != FluxoRuntime.Normal): {
+                definir_erro("Instrucao de controle de fluxo nao permitida no escopo global.");
+                interpretador_fluxo = FluxoRuntime.Normal;
+            };
         }
+        se (interpretador_erro != ""): { parar };
     };
     interpretador_modulo_atual = modulo_anterior;
 };
 
 funcao executar_bloco(bloco: Bloco) -> vazio: {
     interpretador_profundidade = interpretador_profundidade + 1;
+    var profundidade_bloco: u64 = interpretador_profundidade;
     para (instrucao_atual em bloco.instrucoes): {
         se (interpretador_fluxo != FluxoRuntime.Normal ou interpretador_erro != ""): {
             parar
         };
         executar_instrucao(instrucao_atual);
     };
+    remover_variaveis_profundidade(profundidade_bloco);
     interpretador_profundidade = interpretador_profundidade - 1;
 };
 
@@ -917,10 +1042,15 @@ funcao erros_semanticos_texto(resultado: ResultadoSemantica) -> texto: {
 publico funcao interpretador_executar(programa: Programa, argumentos: lista_texto) -> ResultadoExecucao: {
     interpretador_variaveis = [];
     interpretador_funcoes = [];
+    interpretador_estruturas = [];
+    interpretador_enumeracoes = [];
+    interpretador_importacoes_funcoes = [];
+    interpretador_importacoes_tipos = [];
     interpretador_modulos_registrados = [];
     interpretador_modulos_inicializados = [];
     interpretador_argumentos = argumentos;
     interpretador_profundidade = 0;
+    interpretador_profundidade_chamadas = 0;
     interpretador_passos = 0;
     interpretador_modulo_atual = "";
     interpretador_erro = "";
