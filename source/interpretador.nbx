@@ -517,7 +517,6 @@ funcao registrar_funcoes(itens: lista_Item, nome_modulo: texto) -> vazio: {
             };
             se (item_atual.declaracao.tipo == TipoDeclaracao.Modulo): {
                 var interno: texto = item_atual.declaracao.declaracao_modulo.nome;
-                se (nome_modulo != ""): { interno = nome_modulo + "." + interno; };
                 registrar_funcoes(item_atual.declaracao.declaracao_modulo.itens, interno);
             };
         };
@@ -545,7 +544,6 @@ funcao inicializar_itens(itens: lista_Item, nome_modulo: texto) -> vazio: {
                 };
                 caso TipoDeclaracao.Modulo: {
                     var interno: texto = item_atual.declaracao.declaracao_modulo.nome;
-                    se (nome_modulo != ""): { interno = nome_modulo + "." + interno; };
                     inicializar_itens(item_atual.declaracao.declaracao_modulo.itens, interno);
                 };
                 padrao: {};
