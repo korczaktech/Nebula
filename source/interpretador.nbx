@@ -695,10 +695,10 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         para (argumento_atual em interpretador_argumentos): {
             valores_argumentos = valores_argumentos + [valor_texto(argumento_atual)];
         };
-        var lista_argumentos: ValorRuntime = valor_vazio();
-        lista_argumentos.tipo = TipoValorRuntime.Lista;
-        lista_argumentos.itens = valores_argumentos;
-        retornar lista_argumentos;
+        var valores_cli_runtime: ValorRuntime = valor_vazio();
+        valores_cli_runtime.tipo = TipoValorRuntime.Lista;
+        valores_cli_runtime.itens = valores_argumentos;
+        retornar valores_cli_runtime;
     };
     se (nome == "caracteres_texto"): {
         var caracteres: lista_ValorRuntime = [];
