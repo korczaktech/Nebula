@@ -46,6 +46,16 @@ importar ast(ValorCampo);
 importar ast(Literal);
 importar ast(Intervalo);
 importar runtime_texto(texto_de_u64);
+importar ast(modificadores_padrao);
+importar ast(declaracao_vazia);
+importar ast(item_declaracao_novo);
+importar ast(programa_novo);
+importar ast(intervalo_vazio);
+importar ast(posicao_nova);
+importar runtime_texto(arquivo_existe);
+importar runtime_texto(diretorio_de);
+importar runtime_texto(juntar_caminho);
+importar runtime_texto(contem_texto);
 
 publico estrutura Projeto: {
     ok: booleano,
@@ -55,15 +65,150 @@ publico estrutura Projeto: {
     arquivos: lista_texto;
 }
 
-publico funcao projeto_carregar(caminho: texto) -> Projeto: {
-    var codigo: texto = [leitura](caminho);
+global variavel projeto_erro_atual: texto = "";
+global variavel projeto_modulos_carregados: lista_Modulo = [];
+global variavel projeto_caminhos_carregados: lista_texto = [];
+global variavel projeto_caminhos_em_carga: lista_texto = [];
+global variavel projeto_nomes_modulos: lista_texto = [];
+global variavel projeto_caminhos_nomes: lista_texto = [];
+global variavel projeto_arquivos: lista_texto = [];
 
+funcao projeto_modulo_vazio() -> Modulo: {
+    var intervalo: Intervalo = intervalo_vazio(posicao_nova(1, 1, 0));
+    retornar Modulo(nome = "", modificadores = modificadores_padrao(), itens = [], intervalo = intervalo);
+};
+
+funcao projeto_resolver_caminho(importador: texto, nome: texto) -> texto: {
+    se (nome == "" ou contem_texto(nome, "..") ou contem_texto(nome, "/") ou contem_texto(nome, "\\\\")): {
+        retornar "";
+    };
+    var diretorio: texto = diretorio_de(importador);
+    var candidato: texto = juntar_caminho(diretorio, nome + ".nbx");
+    se (arquivo_existe(candidato)): { retornar candidato; };
+    candidato = juntar_caminho(juntar_caminho(diretorio, nome), "main.nbx");
+    se (arquivo_existe(candidato)): { retornar candidato; };
+    candidato = juntar_caminho(juntar_caminho(diretorio, nome), "mod.nbx");
+    se (arquivo_existe(candidato)): { retornar candidato; };
+    candidato = juntar_caminho(juntar_caminho(diretorio, nome), nome + ".nbx");
+    se (arquivo_existe(candidato)): { retornar candidato; };
+    retornar "";
+};
+
+funcao projeto_buscar_modulo(caminho: texto) -> Modulo: {
+    var indice: u64 = 0;
+    para (caminho_atual em projeto_caminhos_carregados): {
+        se (caminho_atual == caminho): {
+            retornar projeto_modulos_carregados[indice];
+        };
+        indice = indice + 1;
+    };
+    retornar projeto_modulo_vazio();
+};
+
+funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Modulo: {
+    var caminho: texto = projeto_resolver_caminho(importador, importacao.biblioteca);
+    se (caminho == ""): {
+        projeto_erro_atual = "Modulo '" + importacao.biblioteca + "' nao encontrado.";
+        retornar projeto_modulo_vazio();
+    };
+
+    var indice_nome: u64 = 0;
+    para (nome_atual em projeto_nomes_modulos): {
+        se (nome_atual == importacao.biblioteca e projeto_caminhos_nomes[indice_nome] != caminho): {
+            projeto_erro_atual = "O nome de modulo '" + importacao.biblioteca + "' resolve para mais de um arquivo.";
+            retornar projeto_modulo_vazio();
+        };
+        indice_nome = indice_nome + 1;
+    };
+
+    para (caminho_em_carga em projeto_caminhos_em_carga): {
+        se (caminho_em_carga == caminho): {
+            projeto_erro_atual = "Ciclo de importacao detectado em '" + importacao.biblioteca + "'.";
+            retornar projeto_modulo_vazio();
+        };
+    };
+
+    var indice_carregado: u64 = 0;
+    para (caminho_carregado em projeto_caminhos_carregados): {
+        se (caminho_carregado == caminho): {
+            retornar projeto_modulos_carregados[indice_carregado];
+        };
+        indice_carregado = indice_carregado + 1;
+    };
+
+    se (projeto_nomes_modulos == []): {
+        projeto_nomes_modulos = projeto_nomes_modulos + [importacao.biblioteca];
+        projeto_caminhos_nomes = projeto_caminhos_nomes + [caminho];
+    }
+    senao: {
+        var nome_registrado: booleano = falso;
+        para (nome_atual em projeto_nomes_modulos): {
+            se (nome_atual == importacao.biblioteca): { nome_registrado = verdadeiro; };
+        };
+        se (nao nome_registrado): {
+            projeto_nomes_modulos = projeto_nomes_modulos + [importacao.biblioteca];
+            projeto_caminhos_nomes = projeto_caminhos_nomes + [caminho];
+        };
+    };
+
+    projeto_caminhos_em_carga = projeto_caminhos_em_carga + [caminho];
+    var codigo: texto = [leitura](caminho);
+    se (nao parser_validar(codigo)): {
+        projeto_erro_atual = "Erro ao analisar modulo '" + importacao.biblioteca + "': " +
+            parser_erro_mensagem() + " na linha " + texto_de_u64(parser_erro_linha()) +
+            ", coluna " + texto_de_u64(parser_erro_coluna());
+        retornar projeto_modulo_vazio();
+    };
+    var programa_modulo: Programa = parser_obter_programa(codigo);
+    var dependencias: lista_Item = [];
+    para (item_atual em programa_modulo.itens): {
+        se (item_atual.tipo == TipoItem.Declaracao e item_atual.declaracao.tipo == TipoDeclaracao.Importacao): {
+            var dependencia: Modulo = projeto_carregar_modulo(caminho, item_atual.declaracao.importacao);
+            se (projeto_erro_atual != ""): { retornar projeto_modulo_vazio(); };
+            var declaracao_modulo: Declaracao = declaracao_vazia(item_atual.intervalo);
+            declaracao_modulo.tipo = TipoDeclaracao.Modulo;
+            declaracao_modulo.declaracao_modulo = dependencia;
+            dependencias = dependencias + [item_declaracao_novo(declaracao_modulo)];
+        };
+    };
+    dependencias = dependencias + programa_modulo.itens;
+    var modulo: Modulo = Modulo(
+        nome = importacao.biblioteca,
+        modificadores = modificadores_padrao(),
+        itens = dependencias,
+        intervalo = programa_modulo.intervalo
+    );
+
+    var em_carga_atualizada: lista_texto = [];
+    para (caminho_atual em projeto_caminhos_em_carga): {
+        se (caminho_atual != caminho): { em_carga_atualizada = em_carga_atualizada + [caminho_atual]; };
+    };
+    projeto_caminhos_em_carga = em_carga_atualizada;
+    projeto_caminhos_carregados = projeto_caminhos_carregados + [caminho];
+    projeto_modulos_carregados = projeto_modulos_carregados + [modulo];
+    projeto_arquivos = projeto_arquivos + [caminho];
+    retornar modulo;
+};
+
+publico funcao projeto_carregar(caminho: texto) -> Projeto: {
+    projeto_erro_atual = "";
+    projeto_modulos_carregados = [];
+    projeto_caminhos_carregados = [];
+    projeto_caminhos_em_carga = [];
+    projeto_nomes_modulos = [];
+    projeto_caminhos_nomes = [];
+    projeto_arquivos = [];
+
+    se (nao arquivo_existe(caminho)): {
+        retornar Projeto(ok = falso, erro = "Arquivo de entrada nao encontrado: " + caminho, entrada = caminho, programa = parser_obter_programa(""), arquivos = []);
+    };
+
+    var codigo: texto = [leitura](caminho);
     se (nao parser_validar(codigo)): {
         retornar Projeto(
             ok = falso,
-            erro = parser_erro_mensagem() + " na linha " +
-                texto_de_u64(parser_erro_linha()) + ", coluna " +
-                texto_de_u64(parser_erro_coluna()),
+            erro = parser_erro_mensagem() + " na linha " + texto_de_u64(parser_erro_linha()) +
+                ", coluna " + texto_de_u64(parser_erro_coluna()),
             entrada = caminho,
             programa = parser_obter_programa(codigo),
             arquivos = []
@@ -71,11 +216,19 @@ publico funcao projeto_carregar(caminho: texto) -> Projeto: {
     };
 
     var programa: Programa = parser_obter_programa(codigo);
-    retornar Projeto(
-        ok = verdadeiro,
-        erro = "",
-        entrada = caminho,
-        programa = programa,
-        arquivos = [caminho]
-    );
+    var modulos: lista_Item = [];
+    para (item_atual em programa.itens): {
+        se (item_atual.tipo == TipoItem.Declaracao e item_atual.declaracao.tipo == TipoDeclaracao.Importacao): {
+            var modulo: Modulo = projeto_carregar_modulo(caminho, item_atual.declaracao.importacao);
+            se (projeto_erro_atual != ""): {
+                retornar Projeto(ok = falso, erro = projeto_erro_atual, entrada = caminho, programa = programa, arquivos = projeto_arquivos);
+            };
+            var declaracao_modulo: Declaracao = declaracao_vazia(item_atual.intervalo);
+            declaracao_modulo.tipo = TipoDeclaracao.Modulo;
+            declaracao_modulo.declaracao_modulo = modulo;
+            modulos = modulos + [item_declaracao_novo(declaracao_modulo)];
+        };
+    };
+    programa.itens = modulos + programa.itens;
+    retornar Projeto(ok = verdadeiro, erro = "", entrada = caminho, programa = programa, arquivos = projeto_arquivos);
 };
