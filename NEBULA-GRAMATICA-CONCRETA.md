@@ -181,6 +181,45 @@ importar sistema(iniciar);
 importar bibliotecaTexto(converter);
 ```
 
+**Resolução de módulos externos no compilador V0:**
+
+A declaração `importar biblioteca(recurso);` resolve um arquivo relativo ao diretório do arquivo que contém a importação. O carregador procura, nesta ordem:
+
+1. `biblioteca.nbx`;
+2. `biblioteca/main.nbx`;
+3. `biblioteca/mod.nbx`;
+4. `biblioteca/biblioteca.nbx`.
+
+O arquivo carregado forma o módulo identificado por `biblioteca`. Somente declarações marcadas como `publico` podem ser importadas por outro arquivo. Declarações privadas continuam acessíveis dentro do próprio módulo. Importações podem ser transitivas; ciclos, arquivos ausentes e recursos não exportados são erros. Os caminhos são relativos ao arquivo importador, não ao diretório de execução do processo.
+
+Exemplo de projeto:
+
+```text
+projeto/
+├── main.nbx
+└── token.nbx
+```
+
+`main.nbx`:
+
+```nebula
+importar token(gerar);
+
+funcao principal() -> vazio: {
+    gerar();
+};
+```
+
+`token.nbx`:
+
+```nebula
+publico funcao gerar() -> vazio: {
+    exibir("Token carregado");
+};
+```
+
+Os comandos `nebula parse`, `nebula check` e `nebula run` carregam o grafo de módulos a partir do arquivo informado. O comando `nebula tokens` continua analisando somente o arquivo indicado.
+
 ### 4.4 Estruturas e enumerações
 
 ```ebnf
