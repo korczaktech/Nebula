@@ -2,7 +2,7 @@
 
 use crate::ast::*;
 use crate::semantica;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::fs;
 use std::io::{self, Write};
@@ -120,6 +120,7 @@ pub struct Interpretador {
     profundidade: usize,
     retorno: Valor,
     modulo_atual: Option<String>,
+    modulos_inicializados: HashSet<String>,
 }
 
 impl Interpretador {
@@ -138,6 +139,7 @@ impl Interpretador {
             profundidade: 0,
             retorno: Valor::Vazio,
             modulo_atual: None,
+            modulos_inicializados: HashSet::new(),
         }
     }
 
@@ -278,6 +280,9 @@ impl Interpretador {
                 self.declarar(c.nome.clone(), valor, true, c.intervalo)?;
             }
             Declaracao::Modulo(m) => {
+                if !self.modulos_inicializados.insert(m.nome.clone()) {
+                    return Ok(Fluxo::Normal);
+                }
                 let modulo_anterior = self.modulo_atual.clone();
                 self.modulo_atual = Some(m.nome.clone());
                 let execucao = (|| {
