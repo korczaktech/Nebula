@@ -1,0 +1,5 @@
+importar projeto_teste_submodulo(valor);
+
+publico funcao iniciar(): {
+    retornar;
+};
