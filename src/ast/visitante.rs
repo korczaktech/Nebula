@@ -120,6 +120,7 @@ pub fn caminhar_parametro<V: Visitante + ?Sized>(v: &mut V, n: &Parametro) {
     v.visitar_tipo(&n.tipo);
 }
 pub fn caminhar_atribuicao<V: Visitante + ?Sized>(v: &mut V, n: &Atribuicao) {
+    v.visitar_expressao(&n.alvo);
     v.visitar_expressao(&n.valor);
 }
 pub fn caminhar_retorno<V: Visitante + ?Sized>(v: &mut V, n: &Retorno) {
