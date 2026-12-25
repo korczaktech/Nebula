@@ -253,8 +253,14 @@ mod testes {
     #[test]
     fn carrega_modulo_externo_e_preserva_importacao() {
         let dir = DiretorioTemporario::novo();
-        dir.escrever("main.nbx", "importar token(gerar);\nfuncao principal(): vazio { gerar(); }");
-        dir.escrever("token.nbx", "publico funcao gerar(): vazio { exibir(\"ok\"); }");
+        dir.escrever(
+            "main.nbx",
+            "importar token(gerar);\nfuncao principal(): vazio { gerar(); }",
+        );
+        dir.escrever(
+            "token.nbx",
+            "publico funcao gerar(): vazio { exibir(\"ok\"); }",
+        );
         let projeto = Projeto::carregar(dir.0.join("main.nbx")).unwrap();
         assert_eq!(projeto.arquivos.len(), 1);
         assert!(projeto.programa.itens.iter().any(|item| matches!(
@@ -267,8 +273,14 @@ mod testes {
     fn carrega_dependencias_recursivas() {
         let dir = DiretorioTemporario::novo();
         dir.escrever("main.nbx", "importar alpha(iniciar);");
-        dir.escrever("alpha.nbx", "importar beta(ajudar); publico funcao iniciar(): vazio { ajudar(); }");
-        dir.escrever("beta.nbx", "publico funcao ajudar(): vazio { exibir(\"ok\"); }");
+        dir.escrever(
+            "alpha.nbx",
+            "importar beta(ajudar); publico funcao iniciar(): vazio { ajudar(); }",
+        );
+        dir.escrever(
+            "beta.nbx",
+            "publico funcao ajudar(): vazio { exibir(\"ok\"); }",
+        );
         let projeto = Projeto::carregar(dir.0.join("main.nbx")).unwrap();
         assert_eq!(projeto.arquivos.len(), 2);
     }
@@ -295,8 +307,17 @@ mod testes {
     fn aceita_modulo_em_diretorio_com_main() {
         let dir = DiretorioTemporario::novo();
         dir.escrever("main.nbx", "importar token(gerar);");
-        dir.escrever("token/main.nbx", "publico funcao gerar(): vazio { exibir(\"ok\"); }");
-        assert_eq!(Projeto::carregar(dir.0.join("main.nbx")).unwrap().arquivos.len(), 1);
+        dir.escrever(
+            "token/main.nbx",
+            "publico funcao gerar(): vazio { exibir(\"ok\"); }",
+        );
+        assert_eq!(
+            Projeto::carregar(dir.0.join("main.nbx"))
+                .unwrap()
+                .arquivos
+                .len(),
+            1
+        );
     }
 
     #[test]
