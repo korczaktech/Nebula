@@ -1382,11 +1382,11 @@ mod testes {
             publico estrutura Pessoa: {
                 nome: texto,
                 idade: i32;
-            }
+            };
             publico sinonimo Estado: {
                 Ativo,
                 Inativo,
-            }
+            };
             publico sin Situacao: {
                 Aberta,
                 Fechada
@@ -1481,10 +1481,10 @@ mod testes {
             funcao executar(condicao: booleano): {
                 se (condicao): {
                     exibir("sim");
-                }
+                };
                 senao: {
                     exibir "nao";
-                }
+                };
                 enquanto (verdadeiro): {
                     parar;
                 };
@@ -1519,7 +1519,11 @@ mod testes {
     #[test]
     fn rejeita_terminadores_incorretos() {
         for codigo in [
-            "publico sinonimo Estado: { Ativo, Inativo };",
+            "publico estrutura Pessoa: { idade: i32; }",
+            "publico sinonimo Estado: { Ativo, Inativo, }",
+            "se (verdadeiro): {}",
+            "se (verdadeiro): {} senao: {}",
+
             "publico sin Estado: { Ativo, Inativo, };",
             "se (verdadeiro): {}",
             "funcao f(): {}",
@@ -1558,13 +1562,13 @@ mod testes {
     }
 
     #[test]
-    fn preserva_excecoes_de_terminacao_de_declaracoes_e_blocos() {
+    fn exige_terminador_universal_em_declaracoes_e_blocos() {
         let validos = [
-            "estrutura Pessoa: { idade: i32; }",
-            "sinonimo Estado: { Ativo, Inativo, }",
+            "estrutura Pessoa: { idade: i32; };",
+            "sinonimo Estado: { Ativo, Inativo, };",
             "sin Estado: { Ativo, Inativo };",
             "se (verdadeiro): {};",
-            "se (verdadeiro): {} senao: {}",
+            "se (verdadeiro): {}; senao: {};",
             "enquanto (falso): {};",
             "para (item em argumentos_cli()): {};",
             "combinar 1: {};",
@@ -1573,6 +1577,20 @@ mod testes {
         ];
         for codigo in validos {
             assert!(parse(codigo).is_ok(), "deveria aceitar: {codigo}");
+        }
+
+        let invalidos = [
+            "estrutura Pessoa: { idade: i32; }",
+            "sinonimo Estado: { Ativo, Inativo, }",
+            "sin Estado: { Ativo, Inativo }",
+            "se (verdadeiro): {}",
+            "se (verdadeiro): {}; senao: {}",
+            "se (verdadeiro): {} senao: {};",
+            "enquanto (falso): {}",
+            "funcao executar(): {}",
+        ];
+        for codigo in invalidos {
+            assert!(parse(codigo).is_err(), "deveria rejeitar: {codigo}");
         }
     }
 
