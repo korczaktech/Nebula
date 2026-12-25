@@ -6,7 +6,7 @@ importar runtime_texto(arquivo_existe);
 publico estrutura ResultadoExecucao: {
     ok: booleano,
     mensagem: texto;
-}
+};
 
 publico funcao resultado_execucao_sucesso() -> ResultadoExecucao: {
     retornar ResultadoExecucao(ok = verdadeiro, mensagem = "");
