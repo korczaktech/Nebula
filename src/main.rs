@@ -30,6 +30,16 @@ fn executar() -> Result<(), String> {
             println!("{programa:#?}");
             Ok(())
         }
+        Some("run") => {
+            let caminho = argumentos.next().ok_or_else(|| "Uso: nebula run <arquivo.nbx> [argumentos...]".to_string())?;
+            let codigo = fs::read_to_string(&caminho)
+                .map_err(|erro| format!("Nao foi possivel ler '{caminho}': {erro}"))?;
+            let programa = parser::analisar(&codigo).map_err(|erro| erro.to_string())?;
+            let argumentos = argumentos.collect::<Vec<_>>();
+            nebula::interpretador::Interpretador::executar(&programa, argumentos)
+                .map_err(|erro| erro.to_string())?;
+            Ok(())
+        }
         Some("check") => {
             let caminho = argumentos
                 .next()
@@ -84,7 +94,7 @@ fn executar() -> Result<(), String> {
             Ok(())
         }
         _ => Err(
-            "Uso: nebula tokens <arquivo.nbx> | nebula parse <arquivo.nbx> | nebula check <arquivo.nbx> | nebula --version"
+            "Uso: nebula tokens <arquivo.nbx> | nebula parse <arquivo.nbx> | nebula check <arquivo.nbx> | nebula run <arquivo.nbx> [argumentos...] | nebula --version"
                 .to_string(),
         ),
     }
