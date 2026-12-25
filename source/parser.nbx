@@ -438,8 +438,11 @@ funcao parser_argumentos_fechamento() -> lista_Expressao: {
 };
 
 funcao parser_proximo_inicia_construtor() -> booleano: {
-    retornar parser_tokens[parser_indice + 1].tipo == TipoToken.Identificador e
-        parser_tokens[parser_indice + 2].valor == "=";
+    var primeiro: Token = parser_tokens[parser_indice + 1];
+    se (primeiro.tipo != TipoToken.Identificador): {
+        retornar falso;
+    };
+    retornar parser_tokens[parser_indice + 2].valor == "=";
 };
 
 funcao parser_construtor(nome: Token) -> Expressao: {
