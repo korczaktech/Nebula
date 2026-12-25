@@ -1154,6 +1154,10 @@ publico funcao parser_obter_programa(codigo: texto) -> Programa: {
     retornar parser_analisar(codigo);
 };
 
+publico funcao parser_resultado_valido() -> booleano: {
+    retornar nao parser_falhou;
+};
+
 publico funcao parser_erro_mensagem() -> texto: {
     retornar parser_erro_atual.mensagem;
 };
