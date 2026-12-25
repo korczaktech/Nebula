@@ -53,8 +53,6 @@ importar runtime_texto(texto_de_d64);
 importar runtime_texto(texto_de_u64);
 importar runtime_texto(contem_texto);
 importar runtime_texto(car_para_texto);
-importar runtime_texto(caractere_menor);
-importar runtime_texto(caractere_maior);
 importar runtime_texto(caracteres_texto);
 importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(tamanho_bytes_car);
@@ -396,20 +394,6 @@ funcao operar(a: ValorRuntime, operador: OperadorBinario, b: ValorRuntime) -> Va
         se (operador == OperadorBinario.Maior): { retornar valor_booleano(a.decimal > b.decimal); };
         se (operador == OperadorBinario.MenorOuIgual): { retornar valor_booleano(a.decimal <= b.decimal); };
         se (operador == OperadorBinario.MaiorOuIgual): { retornar valor_booleano(a.decimal >= b.decimal); };
-    };
-    se (a.tipo == TipoValorRuntime.Caractere e b.tipo == TipoValorRuntime.Caractere): {
-        var caracteres_a: lista_car = caracteres_texto(a.texto_valor);
-        var caracteres_b: lista_car = caracteres_texto(b.texto_valor);
-        se (tamanho_lista_car(caracteres_a) == 0 ou tamanho_lista_car(caracteres_b) == 0): {
-            definir_erro("Caractere invalido para comparacao.");
-            retornar valor_vazio();
-        };
-        se (operador == OperadorBinario.Menor): {
-            retornar valor_booleano(caractere_menor(caracteres_a[0], caracteres_b[0]));
-        };
-        se (operador == OperadorBinario.Maior): {
-            retornar valor_booleano(caractere_maior(caracteres_a[0], caracteres_b[0]));
-        };
     };
     se (a.tipo == TipoValorRuntime.Texto e b.tipo == TipoValorRuntime.Texto e operador == OperadorBinario.Soma): {
         retornar valor_texto(a.texto_valor + b.texto_valor);
