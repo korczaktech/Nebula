@@ -28,7 +28,7 @@ publico funcao compilar_arquivo(caminho: texto) -> ResultadoCompilacao: {
     se (nao resultado_semantica.valido): {
         var mensagem: texto = "Programa reprovado na analise semantica.";
         para (erro_atual em resultado_semantica.erros): {
-            mensagem = mensagem + "\\n" + erro_atual;
+            mensagem = mensagem + "\n" + erro_atual;
         };
         retornar ResultadoCompilacao(
             ok = falso,
