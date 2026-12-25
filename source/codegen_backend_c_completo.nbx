@@ -55,6 +55,27 @@ funcao principal(): {
         exibir(palavra);
     };
 
+    exibir(valores[0]);
+    exibir(palavra[0]);
+
+    variavel negativo: i32 = -2;
+    variavel invertido: booleano = nao falso;
+    exibir(negativo);
+    exibir(invertido);
+    exibir(nulo);
+
+    para (car em palavra): {
+        exibir(car);
+    };
+
+    se (falso): {
+        exibir("erro");
+    }; senao: {
+        exibir("senao");
+    };
+
+    somar(1, 1);
+
     variavel ativo: booleano = verdadeiro;
     variavel medida: d64 = 1.5;
     variavel letra: caractere = 'ç';
