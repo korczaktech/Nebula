@@ -1,3 +1,7 @@
+importar ast(Intervalo);
+importar ast(OperadorUnario);
+importar ast(OperadorBinario);
+
 publico sinonimo ClasseTipoIr: {
     Inteiro,
     Decimal,
