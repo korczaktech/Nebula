@@ -24,6 +24,7 @@ importar runtime_texto(caracteres_texto);
 importar runtime_texto(tamanho_lista_car);
 
 global variavel codegen_pgo_proximo_ramo: u64 = 0;
+global variavel codegen_pgo_proximo_loop: u64 = 0;
 
 funcao anexar_lista_expressao_ir(valores: lista_ExpressaoIr, novos: lista_ExpressaoIr) -> lista_ExpressaoIr: {
     retornar valores + novos;
@@ -552,9 +553,15 @@ funcao codegen_pgo_anotar_bloco(bloco: BlocoIr, nome_funcao: texto, perfil: list
                 };
             };
             caso TipoInstrucaoIr.Enquanto: {
+                codegen_pgo_proximo_loop = codegen_pgo_proximo_loop + 1;
+                instrucao.pgo_id = codegen_pgo_proximo_loop;
+                instrucao.pgo_tendencia = 2;
                 instrucao.corpo = codegen_pgo_anotar_bloco(instrucao.corpo, nome_funcao, perfil);
             };
             caso TipoInstrucaoIr.Para: {
+                codegen_pgo_proximo_loop = codegen_pgo_proximo_loop + 1;
+                instrucao.pgo_id = codegen_pgo_proximo_loop;
+                instrucao.pgo_tendencia = 2;
                 instrucao.corpo = codegen_pgo_anotar_bloco(instrucao.corpo, nome_funcao, perfil);
             };
             caso TipoInstrucaoIr.Bloco: {
@@ -939,6 +946,7 @@ publico funcao codegen_otimizar_programa_pgo(programa: ProgramaIr, perfil: lista
         funcao_atual.pgo_quente = execucoes_pgo >= 8;
         funcao_atual.pgo_fria = codegen_inline_perfil_tem_registro(perfil, funcao_atual.nome) e execucoes_pgo <= 1;
         codegen_pgo_proximo_ramo = 0;
+        codegen_pgo_proximo_loop = 0;
         funcao_atual.corpo = codegen_pgo_anotar_bloco(funcao_atual.corpo, funcao_atual.nome, perfil);
         funcao_atual.corpo = codegen_inline_bloco(funcao_atual.corpo, resultado, perfil);
         funcao_atual.corpo = codegen_simd_anotar_bloco(funcao_atual.corpo, funcao_atual.corpo);
