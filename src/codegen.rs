@@ -1197,18 +1197,18 @@ mod testes {
             panic!("lista local esperada");
         };
         assert_eq!(lista.tipo, tipo_lista.clone());
-        let InstrucaoIr::DeclaracaoLocal { tipo: tipo_i64, valor: literal, .. } = &instrucoes[2] else {
+        let InstrucaoIr::DeclaracaoLocal { tipo: tipo_i64, valor: literal, .. } = &instrucoes[1] else {
             panic!("lista numerica esperada");
         };
         let TipoIr::Lista(elemento) = tipo_i64 else {
             panic!("tipo lista esperado");
         };
         assert_eq!(literal.tipo, TipoIr::Lista(elemento.clone()));
-        let InstrucaoIr::DeclaracaoLocal { tipo: tipo_total, valor: inicializador, .. } = &instrucoes[3] else {
+        let InstrucaoIr::DeclaracaoLocal { tipo: tipo_total, valor: inicializador, .. } = &instrucoes[2] else {
             panic!("variavel numerica esperada");
         };
         assert_eq!(inicializador.tipo, tipo_total.clone());
-        let InstrucaoIr::Atribuicao { valor: atribuicao, .. } = &instrucoes[4] else {
+        let InstrucaoIr::Atribuicao { valor: atribuicao, .. } = &instrucoes[3] else {
             panic!("atribuicao esperada");
         };
         assert_eq!(atribuicao.tipo, tipo_total.clone());
