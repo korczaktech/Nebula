@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - ".github/workflows/compilacao-stage0-stage1.yml"
+      - ".github/workflows/validacao.yml"
       - "src/**"
       - "source/**"
       - "testes/**"
