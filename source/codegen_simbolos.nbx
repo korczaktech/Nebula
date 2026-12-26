@@ -18,7 +18,7 @@ importar ast(Parametro);
 importar codegen_ir(ClasseTipoIr);
 importar codegen_ir(TipoIr);
 importar codegen_ir(CampoIr);
-importar runtime_texto(car_para_texto);
+importar runtime_texto(runtime_car_para_texto);
 
 publico estrutura SimboloIr: {
     nome: texto,
@@ -294,7 +294,7 @@ funcao codegen_simbolos_nome_curto(nome: texto) -> texto: {
         se (item_car == '.'): {
             resultado = "";
         }; senao: {
-            resultado = resultado + car_para_texto(item_car);
+            resultado = resultado + runtime_car_para_texto(item_car);
         };
     };
     retornar resultado;
