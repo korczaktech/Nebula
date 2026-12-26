@@ -63,18 +63,8 @@ jobs:
           saida="$(NEBULA_PGO_FILE=/tmp/nebula-teste.pgo timeout 30s /tmp/nebula-teste)"
           printf '%s\\n' "$saida"
           test "$saida" = "cli_emit_c_ok"
-          grep -q '^NEBULA-PGO-1
-
-      - name: Testar analises da etapa 1 do gerador binario
-        run: |
-          timeout 180s build/nebula-stage2 run source/binario/testes_etapa1.nbx
- /tmp/nebula-teste.pgo
-          grep -q '^principal|1|0|1
-
-      - name: Testar analises da etapa 1 do gerador binario
-        run: |
-          timeout 180s build/nebula-stage2 run source/binario/testes_etapa1.nbx
- /tmp/nebula-teste.pgo
+          grep -q "^NEBULA-PGO-1$" /tmp/nebula-teste.pgo
+          grep -q "^principal|1|0|1$" /tmp/nebula-teste.pgo
 
       - name: Testar analises da etapa 1 do gerador binario
         run: |
