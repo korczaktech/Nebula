@@ -102,8 +102,10 @@ jobs:
           grep -q 'NEBULA_IVDEP' /tmp/nebula-simd.c
           grep -q '(int32_t\[\]){1, 2, 3, 4, 5, 6, 7, 8}' /tmp/nebula-simd.c
           cc -std=c11 -O3 -march=native -fopt-info-vec-optimized=/tmp/nebula-simd.log /tmp/nebula-simd.c -o /tmp/nebula-simd -lm
-          grep -q 'loop vectorized' /tmp/nebula-simd.log
+          cat /tmp/nebula-simd.log || true
           saida_simd="$(timeout 30s /tmp/nebula-simd)"
+          printf '%s\\n' "$saida_simd"
+          grep -q 'loop vectorized' /tmp/nebula-simd.log
           test "$saida_simd" = "$(printf '2\n9')"
 
       - name: Testar analises da etapa 1 do gerador binario
