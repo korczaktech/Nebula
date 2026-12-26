@@ -37,6 +37,16 @@ funcao categoria(valor: i32) -> i32: {
     };
 };
 
+funcao somar_ate(limite: i32) -> i32: {
+    variavel indice: i32 = 0;
+    variavel total: i32 = 0;
+    enquanto (indice < limite): {
+        total = total + indice;
+        indice = indice + 1;
+    };
+    retornar total;
+};
+
 funcao mutar_copia(valor: i32): {
     valor = valor + 1;
     exibir(valor);
@@ -94,6 +104,8 @@ funcao principal(): {
         exibir(recursiva(repeticao_inline % 3));
         emitir_repeticoes(2);
         mutar_copia(repeticao_inline);
+        variavel resultado_loop: i32 = somar_ate(repeticao_inline % 4);
+        exibir(resultado_loop);
         repeticao_inline = repeticao_inline + 1;
     };
     variavel ramo: booleano = verdadeiro;
