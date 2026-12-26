@@ -769,6 +769,7 @@ impl Interpretador {
         if matches!(
             nome,
             "lexer_tokens_anexar"
+                | "semantica_simbolos_anexar"
                 | "caracteres_texto"
                 | "tamanho_lista_car"
                 | "tamanho_bytes_car"
@@ -793,14 +794,14 @@ impl Interpretador {
                 | "converter_d64"
         ) {
             return match nome {
-                "lexer_tokens_anexar" => match argumentos.as_slice() {
+                "lexer_tokens_anexar" | "semantica_simbolos_anexar" => match argumentos.as_slice() {
                     [Valor::Lista(valores), Valor::Lista(novos)] => {
                         let mut resultado = valores.clone();
                         resultado.extend(novos.iter().cloned());
                         Ok(Valor::Lista(resultado))
                     }
                     _ => Err(self.erro(
-                        "lexer_tokens_anexar espera duas listas compativeis.",
+                        "A operacao de anexacao espera duas listas compativeis.",
                         intervalo,
                     )),
                 },
