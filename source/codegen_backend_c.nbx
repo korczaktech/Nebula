@@ -1161,7 +1161,11 @@ funcao backend_emitir_pgo_runtime() -> vazio: {
     backend_linha("static const char *nebula_pgo_nomes_chamadas[" + texto_de_u64(quantidade_chamadas_array) + "] = {");
     backend_nivel = backend_nivel + 1;
     se (quantidade_chamadas == 0): { backend_linha("\"\""); };
-    senao: { para (funcao_atual em backend_programa.funcoes): { backend_emitir_nomes_chamadas_bloco(funcao_atual.corpo); } };
+    senao: {
+        para (funcao_atual em backend_programa.funcoes): {
+            backend_emitir_nomes_chamadas_bloco(funcao_atual.corpo);
+        };
+    };
     backend_nivel = backend_nivel - 1;
     backend_linha("};");
     backend_linha("static uint64_t nebula_pgo_contadores[" + texto_de_u64(quantidade_array) + "] = {0};");
