@@ -49,6 +49,20 @@ global variavel backend_nivel: u64 = 0;
 global variavel backend_contador: u64 = 0;
 global variavel backend_tipos_exibicao: lista_texto = [];
 
+funcao backend_limpar_estado() -> vazio: {
+    backend_programa = programa_ir_vazio();
+    backend_saida = "";
+    backend_nivel = 0;
+    backend_contador = 0;
+    backend_tipos_exibicao = [];
+};
+
+funcao backend_resultado_erro(mensagem: texto) -> ResultadoBackendC: {
+    backend_limpar_estado();
+    retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = mensagem);
+};
+
+
 funcao backend_texto_contem(valores: lista_texto, procurado: texto) -> booleano: {
     para (valor em valores): {
         se (valor == procurado): { retornar verdadeiro; };
@@ -858,9 +872,10 @@ funcao backend_escrever_parte(caminho: texto) -> ResultadoExecucao: {
 };
 
 publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> ResultadoBackendC: {
+    backend_limpar_estado();
     var validacao: ResultadoValidacaoIr = codegen_validar_programa(programa);
     se (nao validacao.valido): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = "IR invalida: " + validacao.erros[0]);
+        retornar backend_resultado_erro("IR invalida: " + validacao.erros[0]);
     };
 
     backend_programa = programa;
@@ -876,39 +891,39 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
             principal_encontrada = verdadeiro;
             principal_retorno = funcao_atual.retorno;
             se (backend_quantidade_parametros(funcao_atual.parametros) > 0): {
-                retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = "A funcao principal nao pode receber parametros.");
+                retornar backend_resultado_erro("A funcao principal nao pode receber parametros.");
             };
         };
     };
     se (nao principal_encontrada): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = "O programa precisa declarar a funcao principal.");
+        retornar backend_resultado_erro("O programa precisa declarar a funcao principal.");
     };
     se (principal_retorno.classe != ClasseTipoIr.Vazio e principal_retorno.classe != ClasseTipoIr.Booleano e principal_retorno.classe != ClasseTipoIr.Inteiro): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = "A funcao principal deve retornar vazio, booleano ou inteiro.");
+        retornar backend_resultado_erro("A funcao principal deve retornar vazio, booleano ou inteiro.");
     };
 
     var arquivo_limpo: ResultadoExecucao = escrever_arquivo(destino, "");
     se (nao arquivo_limpo.ok): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = arquivo_limpo.mensagem);
+        retornar backend_resultado_erro(arquivo_limpo.mensagem);
     };
 
     backend_emitir_runtime();
     var resultado_escrita: ResultadoExecucao = backend_escrever_parte(destino);
     se (nao resultado_escrita.ok): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita.mensagem);
+        retornar backend_resultado_erro(resultado_escrita.mensagem);
     };
 
     backend_emitir_declaracoes();
     resultado_escrita = backend_escrever_parte(destino);
     se (nao resultado_escrita.ok): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita.mensagem);
+        retornar backend_resultado_erro(resultado_escrita.mensagem);
     };
 
     backend_emitir_prototipos();
     backend_emitir_globais();
     resultado_escrita = backend_escrever_parte(destino);
     se (nao resultado_escrita.ok): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita.mensagem);
+        retornar backend_resultado_erro(resultado_escrita.mensagem);
     };
 
     para (funcao_atual em backend_programa.funcoes): {
@@ -920,7 +935,7 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
         backend_linha("");
         resultado_escrita = backend_escrever_parte(destino);
         se (nao resultado_escrita.ok): {
-            retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita.mensagem);
+            retornar backend_resultado_erro(resultado_escrita.mensagem);
         };
     };
 
@@ -941,8 +956,10 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
     backend_linha("}");
     resultado_escrita = backend_escrever_parte(destino);
     se (nao resultado_escrita.ok): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita.mensagem);
+        retornar backend_resultado_erro(resultado_escrita.mensagem);
     };
 
-    retornar ResultadoBackendC(ok = verdadeiro, codigo = destino, mensagem = "");
+    var destino_resultado: texto = destino;
+    backend_limpar_estado();
+    retornar ResultadoBackendC(ok = verdadeiro, codigo = destino_resultado, mensagem = "");
 };
