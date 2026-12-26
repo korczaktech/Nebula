@@ -212,6 +212,9 @@ impl<'a> Gerador<'a> {
                             "juntar_caminho" => Some("nebula_juntar_caminho"),
                             "caminho_canonico" => Some("nebula_caminho_canonico"),
                             "caminho_dentro_de" => Some("nebula_caminho_dentro_de"),
+                            "tamanho_texto" => Some("nebula_texto_tamanho"),
+                            "tamanho_bytes_texto" => Some("nebula_texto_tamanho_bytes"),
+                            "caractere_em_byte" => Some("nebula_texto_caractere_byte"),
                             "caracteres_texto" => Some("nebula_caracteres_texto"),
                             "tamanho_lista_car" => Some("nebula_tamanho_lista_car"),
                             "tamanho_bytes_car" => Some("nebula_tamanho_bytes_car"),
@@ -480,6 +483,28 @@ static size_t nebula_texto_tamanho(const char *texto) {
         if ((*p & 0xc0) != 0x80) ++total;
     }
     return total;
+}
+
+static size_t nebula_texto_tamanho_bytes(const char *texto) {
+    return texto == NULL ? 0 : strlen(texto);
+}
+
+static uint32_t nebula_texto_caractere_byte(const char *texto, size_t indice) {
+    if (texto == NULL) return 0;
+    size_t tamanho = strlen(texto);
+    if (indice >= tamanho) return 0;
+    const unsigned char *p = (const unsigned char *)texto + indice;
+    if (*p < 0x80) return *p;
+    if ((*p & 0xe0) == 0xc0 && indice + 1 < tamanho) {
+        return ((uint32_t)(p[0] & 0x1f) << 6) | (uint32_t)(p[1] & 0x3f);
+    }
+    if ((*p & 0xf0) == 0xe0 && indice + 2 < tamanho) {
+        return ((uint32_t)(p[0] & 0x0f) << 12) | ((uint32_t)(p[1] & 0x3f) << 6) | (uint32_t)(p[2] & 0x3f);
+    }
+    if ((*p & 0xf8) == 0xf0 && indice + 3 < tamanho) {
+        return ((uint32_t)(p[0] & 0x07) << 18) | ((uint32_t)(p[1] & 0x3f) << 12) | ((uint32_t)(p[2] & 0x3f) << 6) | (uint32_t)(p[3] & 0x3f);
+    }
+    return 0;
 }
 
 static void nebula_exibir_texto(const char *valor) { puts(valor == NULL ? "nulo" : valor); }
