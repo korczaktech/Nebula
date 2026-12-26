@@ -368,3 +368,14 @@ publico funcao projeto_carregar(caminho: texto) -> Projeto: {
     programa.itens = modulos + programa.itens;
     retornar Projeto(ok = verdadeiro, erro = "", entrada = caminho, programa = programa, arquivos = projeto_arquivos);
 };
+publico funcao projeto_limpar_cache() -> vazio: {
+    projeto_modulos_carregados = [];
+    projeto_caminhos_carregados = [];
+    projeto_caminhos_em_carga = [];
+    projeto_nomes_modulos = [];
+    projeto_caminhos_nomes = [];
+    projeto_arquivos = [];
+    projeto_total_modulos_carregados = 0;
+    projeto_total_modulos_em_carga = 0;
+};
+
