@@ -92,7 +92,7 @@ esperar_run_saida "main_chamado_explicitamente" 'funcao main(): { exibir("oi"); 
 esperar_run_saida "principal_chamado_explicitamente" 'funcao principal(): { exibir("principal"); }; principal();' "principal"
 esperar_run_saida "chamada_global_nao_suprime_main" 'funcao auxiliar(): { exibir("antes"); }; funcao main(): { exibir("main"); }; auxiliar();' $'antes\nmain'
 esperar_run_saida "recursao" 'funcao fatorial(n: i32) -> i32: { se (n <= 1): { retornar 1; }; retornar n * fatorial(n - 1); }; funcao main(): { exibir(fatorial(5)); };' "120"
-esperar_run_saida "argumentos_cli" 'funcao main(): { variavel args: lista_texto = argumentos_cli(); exibir(args[0]); };' "alpha"
+esperar_run_saida "argumentos_cli" 'funcao main(): { variavel args: lista_texto = argumentos_cli(); exibir(args[0]); };' "alpha" alpha
 
 esperar_run_erro "divisao_por_zero" 'funcao main(): { variavel numero: i32 = 1 / 0; };'
 esperar_run_erro "indice_fora_dos_limites" 'funcao main(): { variavel valores: lista_i32 = [1, 2]; exibir(valores[5]); };'
