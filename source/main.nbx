@@ -30,6 +30,7 @@ funcao principal() -> i32: {
     se (resultado.ok): {
         retornar 0;
     };
+    exibir_linha(resultado.mensagem);
     retornar 1;
 };
 
