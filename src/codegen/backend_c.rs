@@ -328,7 +328,12 @@ static NebulaLista nebula_lista_concat(NebulaLista a, NebulaLista b) {
 }
 static NebulaLista nebula_lista_anexar(NebulaLista a, NebulaLista b) {
     size_t tamanho_elemento = a.tamanho_elemento != 0 ? a.tamanho_elemento : b.tamanho_elemento;
-    if (tamanho_elemento != b.tamanho_elemento && b.tamanho != 0) {
+    if (tamanho_elemento == 0 && a.tamanho + b.tamanho != 0) {
+        fputs("Nebula: tamanho de elemento invalido\\n", stderr);
+        exit(70);
+    }
+    if ((a.tamanho_elemento != 0 && a.tamanho_elemento != tamanho_elemento) ||
+        (b.tamanho_elemento != 0 && b.tamanho_elemento != tamanho_elemento)) {
         fputs("Nebula: listas incompativeis\\n", stderr);
         exit(70);
     }
@@ -341,16 +346,36 @@ static NebulaLista nebula_lista_anexar(NebulaLista a, NebulaLista b) {
         fputs("Nebula: lista grande demais\\n", stderr);
         exit(70);
     }
-    NebulaLista resultado = { NULL, tamanho, tamanho_elemento };
-    if (tamanho == 0 || tamanho_elemento == 0) return resultado;
-    resultado.dados = malloc(tamanho * tamanho_elemento);
-    if (resultado.dados == NULL) {
+    bool alias = a.dados != NULL && b.dados == a.dados;
+    size_t bytes_b = b.tamanho * tamanho_elemento;
+    void *copia_b = NULL;
+    if (alias && bytes_b != 0) {
+        copia_b = malloc(bytes_b);
+        if (copia_b == NULL) {
+            fputs("Nebula: memoria insuficiente\\n", stderr);
+            exit(70);
+        }
+        memcpy(copia_b, b.dados, bytes_b);
+    }
+    void *dados = realloc(a.dados, tamanho * tamanho_elemento);
+    if (dados == NULL && tamanho != 0) {
+        free(copia_b);
         fputs("Nebula: memoria insuficiente\\n", stderr);
         exit(70);
     }
-    if (a.tamanho != 0) memcpy(resultado.dados, a.dados, a.tamanho * tamanho_elemento);
-    if (b.tamanho != 0) memcpy((char *)resultado.dados + a.tamanho * tamanho_elemento, b.dados, b.tamanho * tamanho_elemento);
-    return resultado;
+    a.dados = dados;
+    a.tamanho_elemento = tamanho_elemento;
+    if (b.tamanho != 0) {
+        const void *origem = alias ? copia_b : b.dados;
+        memcpy((char *)a.dados + (a.tamanho * tamanho_elemento), origem, bytes_b);
+    }
+    if (alias) {
+        free(copia_b);
+    } else if (b.dados != NULL) {
+        free(b.dados);
+    }
+    a.tamanho = tamanho;
+    return a;
 }
 
 static char *nebula_ler_arquivo(const char *caminho) {
