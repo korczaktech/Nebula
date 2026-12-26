@@ -86,6 +86,25 @@ funcao codegen_validar_expressao(expressao: ExpressaoIr) -> vazio: {
         caso TipoExpressaoIr.Binaria: {
             para (filho em expressao.filhos): { codegen_validar_expressao(filho); };
         };
+        caso TipoExpressaoIr.Condicional: {
+            var quantidade_filhos: u64 = 0;
+            para (filho em expressao.filhos): {
+                quantidade_filhos = quantidade_filhos + 1;
+            };
+            se (quantidade_filhos != 3): {
+                codegen_validacao_erro("IR021", "Expressao condicional exige condicao e dois ramos.");
+            }; senao: {
+                codegen_validar_expressao(expressao.filhos[0]);
+                codegen_validar_expressao(expressao.filhos[1]);
+                codegen_validar_expressao(expressao.filhos[2]);
+                se (expressao.filhos[0].tipo_valor.classe != ClasseTipoIr.Booleano): {
+                    codegen_validacao_erro("IR022", "Condicao da expressao condicional nao e booleana.");
+                };
+                se (nao codegen_tipos_compativeis(expressao.tipo_valor, expressao.filhos[1].tipo_valor) ou nao codegen_tipos_compativeis(expressao.tipo_valor, expressao.filhos[2].tipo_valor)): {
+                    codegen_validacao_erro("IR023", "Ramos da expressao condicional possuem tipos incompativeis.");
+                };
+            };
+        };
         caso TipoExpressaoIr.AcessoIndice: {
             para (filho em expressao.filhos): { codegen_validar_expressao(filho); };
         };
