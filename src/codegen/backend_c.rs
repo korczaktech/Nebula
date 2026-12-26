@@ -309,7 +309,7 @@ static NebulaLista nebula_lista_criar(size_t tamanho_elemento, size_t tamanho, c
     NebulaLista lista = { NULL, tamanho, tamanho_elemento, tamanho };
     if (tamanho == 0) return lista;
     lista.dados = malloc(tamanho_elemento * tamanho);
-    if (lista.dados == NULL) { fputs("Nebula: memoria insuficiente\n", stderr); exit(70); }
+    if (lista.dados == NULL) { fprintf(stderr, "Nebula: falha lista_criar (elemento=%zu, itens=%zu)\n", tamanho_elemento, tamanho); exit(70); }
     memcpy(lista.dados, dados, tamanho_elemento * tamanho);
     return lista;
 }
@@ -326,7 +326,7 @@ static NebulaLista nebula_lista_concat(NebulaLista a, NebulaLista b) {
     NebulaLista resultado = { NULL, tamanho, a.tamanho_elemento, tamanho };
     if (tamanho == 0 || a.tamanho_elemento == 0) return resultado;
     resultado.dados = malloc(tamanho * a.tamanho_elemento);
-    if (!resultado.dados) { fputs("Nebula: memoria insuficiente\\n", stderr); exit(70); }
+    if (!resultado.dados) { fprintf(stderr, "Nebula: falha lista_concat (elemento=%zu, itens=%zu)\\n", a.tamanho_elemento, tamanho); exit(70); }
     if (a.tamanho) memcpy(resultado.dados, a.dados, a.tamanho * a.tamanho_elemento);
     if (b.tamanho) memcpy((char *)resultado.dados + a.tamanho * a.tamanho_elemento, b.dados, b.tamanho * b.tamanho_elemento);
     return resultado;
@@ -437,7 +437,7 @@ static NebulaLista nebula_argumentos_cli(void) {
 static char *nebula_texto_concat(const char *a, const char *b) {
     size_t tamanho_a = strlen(a), tamanho_b = strlen(b);
     char *resultado = malloc(tamanho_a + tamanho_b + 1);
-    if (resultado == NULL) { fputs("Nebula: memoria insuficiente\n", stderr); exit(70); }
+    if (resultado == NULL) { fprintf(stderr, "Nebula: falha texto_concat (bytes_a=%zu, bytes_b=%zu)\n", tamanho_a, tamanho_b); exit(70); }
     memcpy(resultado, a, tamanho_a);
     memcpy(resultado + tamanho_a, b, tamanho_b + 1);
     return resultado;
@@ -453,7 +453,7 @@ static char *nebula_texto_anexar(char *a, char *b) {
     }
     char *resultado = realloc(a, tamanho_a + tamanho_b + 1);
     if (resultado == NULL) {
-        fputs("Nebula: memoria insuficiente\\n", stderr);
+        fprintf(stderr, "Nebula: falha texto_anexar (bytes_a=%zu, bytes_b=%zu)\\n", tamanho_a, tamanho_b);
         exit(70);
     }
     memcpy(resultado + tamanho_a, b, tamanho_b + 1);
@@ -505,7 +505,7 @@ static char *nebula_car_para_texto(uint32_t valor) {
 static NebulaLista nebula_caracteres_texto(const char *texto) {
     size_t tamanho = nebula_texto_tamanho(texto);
     uint32_t *dados = tamanho ? malloc(tamanho * sizeof(uint32_t)) : NULL;
-    if (tamanho && !dados) { fputs("Nebula: memoria insuficiente\n", stderr); exit(70); }
+    if (tamanho && !dados) { fprintf(stderr, "Nebula: falha caracteres_texto (caracteres=%zu)\n", tamanho); exit(70); }
     for (size_t i = 0; i < tamanho; ++i) dados[i] = nebula_texto_indice(texto, i);
     NebulaLista resultado = { dados, tamanho, sizeof(uint32_t), tamanho };
     return resultado;
@@ -519,7 +519,7 @@ static char *nebula_juntar_caracteres(NebulaLista valores) {
     uint32_t *itens = (uint32_t *)valores.dados;
     size_t capacidade = valores.tamanho * 4 + 1;
     char *resultado = malloc(capacidade);
-    if (!resultado) { fputs("Nebula: memoria insuficiente\n", stderr); exit(70); }
+    if (!resultado) { fprintf(stderr, "Nebula: falha juntar_caracteres (caracteres=%zu)\n", valores.tamanho); exit(70); }
     size_t posicao = 0;
     for (size_t i = 0; i < valores.tamanho; ++i) {
         char *parte = nebula_car_para_texto(itens[i]);
