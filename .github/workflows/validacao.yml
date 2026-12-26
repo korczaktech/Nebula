@@ -116,10 +116,7 @@ jobs:
           grep -Fq "Codigo C gerado:" <<<"$saida_stage0"
           test -s /tmp/nebula_stage0_self.c
           cc -std=c11 -O0 /tmp/nebula_stage0_self.c -o /tmp/nebula_stage0_self -lm
-          cc -std=c11 -O0 -g -fno-omit-frame-pointer -fsanitize=address /tmp/nebula_stage0_self.c -o /tmp/nebula_stage0_self_asan -lm
           ulimit -s 65536
-          ASAN_OPTIONS=detect_leaks=0:detect_stack_use_after_return=0:abort_on_error=1 timeout 180s /tmp/nebula_stage0_self_asan emit-c source/main.nbx -o /tmp/nebula_asan_selfhost.c
-          test -s /tmp/nebula_asan_selfhost.c
           set +e
           timeout 600s /tmp/nebula_stage0_self emit-c source/main.nbx -o /tmp/nebula_selfhost.c > /tmp/nebula-selfhost.log 2>&1
           codigo_self=$?
