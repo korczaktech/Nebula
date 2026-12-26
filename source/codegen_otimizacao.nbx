@@ -527,11 +527,11 @@ funcao codegen_pgo_tendencia_ramo(perfil: lista_RegistroPerfilEntrada, nome_func
     var sufixo: texto = texto_de_u64(identificador);
     var verdadeiras: u64 = codegen_inline_perfil_execucoes(perfil, nome_funcao + "#se" + sufixo + "#verdadeiro");
     var falsas: u64 = codegen_inline_perfil_execucoes(perfil, nome_funcao + "#se" + sufixo + "#falso");
-    se (verdadeiras > 0 e falsas == 0): { retornar 1; };
-    se (falsas > 0 e verdadeiras == 0): { retornar -1; };
-    se (verdadeiras > 0 e falsas > 0): {
-        se (verdadeiras / falsas >= 9): { retornar 1; };
-        se (falsas / verdadeiras >= 9): { retornar -1; };
+    se (verdadeiras >= 16 e falsas == 0): { retornar 1; };
+    se (falsas >= 16 e verdadeiras == 0): { retornar -1; };
+    se (verdadeiras + falsas >= 20): {
+        se (verdadeiras >= falsas * 9): { retornar 1; };
+        se (falsas >= verdadeiras * 9): { retornar -1; };
     };
     retornar 0;
 };
