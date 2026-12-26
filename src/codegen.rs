@@ -659,7 +659,26 @@ pub mod baixar {
                     objeto: Box::new(self.baixar_expressao(objeto)),
                     indice: Box::new(self.baixar_expressao(indice)),
                 },
-                ExpressaoTipo::Lista(valores) => ExpressaoIrTipo::Lista(valores.iter().map(|v| self.baixar_expressao(v)).collect()),
+                ExpressaoTipo::Lista(valores) => {
+                    let tipo_elemento = match &tipo {
+                        TipoIr::Lista(elemento) if **elemento != TipoIr::Desconhecido => {
+                            Some((**elemento).clone())
+                        }
+                        _ => None,
+                    };
+                    ExpressaoIrTipo::Lista(
+                        valores
+                            .iter()
+                            .map(|valor| {
+                                if let Some(tipo_elemento) = &tipo_elemento {
+                                    self.baixar_expressao_com_tipo(valor, tipo_elemento)
+                                } else {
+                                    self.baixar_expressao(valor)
+                                }
+                            })
+                            .collect(),
+                    )
+                },
                 ExpressaoTipo::ConstrutorEstrutura { nome, campos } => ExpressaoIrTipo::Estrutura {
                     nome: self.resolver_nome(nome),
                     campos: campos.iter().map(|c| (c.nome.clone(), self.baixar_expressao(&c.valor))).collect(),
@@ -741,27 +760,6 @@ pub mod baixar {
                     _,
                     TipoIr::Decimal { .. },
                 ) => {
-                    resultado.tipo = esperado.clone();
-                }
-                (
-                    ExpressaoTipo::Binaria {
-                        operador: OperadorBinario::Soma,
-                        esquerda: _,
-                        direita,
-                    },
-                    ExpressaoIrTipo::Binaria {
-                        esquerda: _,
-                        direita: direita_ir,
-                        ..
-                    },
-                    TipoIr::Lista(_),
-                ) => {
-                    if matches!(
-                        &direita.tipo,
-                        ExpressaoTipo::Lista(_) | ExpressaoTipo::Agrupada(_)
-                    ) {
-                        **direita_ir = self.baixar_expressao_com_tipo(direita, esperado);
-                    }
                     resultado.tipo = esperado.clone();
                 }
                 (
