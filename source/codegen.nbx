@@ -519,7 +519,8 @@ funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -
         para (campo em expressao.campos): {
             var valor_campo: ExpressaoIr = codegen_baixar_expressao(campo.valor);
             se (campo.valor.tipo == TipoExpressao.Lista ou
-                campo.valor.tipo == TipoExpressao.Agrupada): {
+                campo.valor.tipo == TipoExpressao.Agrupada ou
+                campo.valor.tipo == TipoExpressao.ConstrutorEstrutura): {
                 var busca_campo: ResultadoBuscaTipoIr = codegen_simbolos_buscar_campo(
                     codegen_tabela_atual,
                     tipo_estrutura.nome,
