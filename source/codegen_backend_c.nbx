@@ -26,6 +26,7 @@ importar runtime_texto(caracteres_texto);
 importar runtime_texto(car_para_texto);
 importar runtime_texto(texto_de_d64);
 importar runtime_texto(tamanho_lista_car);
+importar runtime_texto(juntar_caracteres);
 importar runtime_texto(texto_de_u64);
 importar runtime_texto(substituir_texto);
 importar runtime_texto(comeca_com);
@@ -843,12 +844,136 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
     retornar ResultadoBackendC(ok = verdadeiro, codigo = backend_saida, mensagem = "");
 };
 
-publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> ResultadoBackendC: {
-    var resultado: ResultadoBackendC = backend_c_gerar(programa);
-    se (nao resultado.ok): { retornar resultado; };
-    var resultado_escrita: ResultadoExecucao = escrever_arquivo(destino, resultado.codigo);
-    se (nao resultado_escrita.ok): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita.mensagem);
+funcao backend_nome_arquivo(caminho: texto) -> texto: {
+    var caracteres: lista_car = caracteres_texto(caminho);
+    var total: u64 = tamanho_lista_car(caracteres);
+    var inicio: u64 = 0;
+    var indice: u64 = 0;
+
+    enquanto (indice < total): {
+        se (caracteres[indice] == '/' ou caracteres[indice] == '\\\\'): {
+            inicio = indice + 1;
+        };
+        indice = indice + 1;
     };
+
+    var nome: lista_car = [];
+    enquanto (inicio < total): {
+        nome = nome + [caracteres[inicio]];
+        inicio = inicio + 1;
+    };
+    retornar juntar_caracteres(nome);
+};
+
+funcao backend_escrever_parte(caminho: texto) -> ResultadoExecucao: {
+    var resultado: ResultadoExecucao = escrever_arquivo(caminho, backend_saida);
+    backend_saida = "";
+    retornar resultado;
+};
+
+publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> ResultadoBackendC: {
+    var validacao: ResultadoValidacaoIr = codegen_validar_programa(programa);
+    se (nao validacao.valido): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = "IR invalida: " + validacao.erros[0]);
+    };
+
+    backend_programa = programa;
+    backend_saida = "";
+    backend_nivel = 0;
+    backend_contador = 0;
+    backend_tipos_exibicao = [];
+
+    var principal_encontrada: booleano = falso;
+    var principal_retorno: TipoIr = TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []);
+    para (funcao_atual em programa.funcoes): {
+        se (funcao_atual.nome == "principal"): {
+            principal_encontrada = verdadeiro;
+            principal_retorno = funcao_atual.retorno;
+            se (backend_quantidade_parametros(funcao_atual.parametros) > 0): {
+                retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = "A funcao principal nao pode receber parametros.");
+            };
+        };
+    };
+    se (nao principal_encontrada): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = "O programa precisa declarar a funcao principal.");
+    };
+    se (principal_retorno.classe != ClasseTipoIr.Vazio e principal_retorno.classe != ClasseTipoIr.Booleano e principal_retorno.classe != ClasseTipoIr.Inteiro): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = "A funcao principal deve retornar vazio, booleano ou inteiro.");
+    };
+
+    var nome_base: texto = backend_nome_arquivo(destino);
+    var caminho_runtime: texto = destino + ".runtime.h";
+    var caminho_declaracoes: texto = destino + ".declaracoes.h";
+    var caminho_globais: texto = destino + ".globais.inc";
+    var caminho_principal: texto = destino + ".principal.inc";
+
+    backend_emitir_runtime();
+    var escrita: ResultadoExecucao = backend_escrever_parte(caminho_runtime);
+    se (nao escrita.ok): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = escrita.mensagem);
+    };
+
+    backend_emitir_declaracoes();
+    escrita = backend_escrever_parte(caminho_declaracoes);
+    se (nao escrita.ok): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = escrita.mensagem);
+    };
+
+    backend_emitir_prototipos();
+    backend_emitir_globais();
+    escrita = backend_escrever_parte(caminho_globais);
+    se (nao escrita.ok): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = escrita.mensagem);
+    };
+
+    var includes: texto =
+        "#include " + backend_literal_texto(nome_base + ".runtime.h") + "\\n" +
+        "#include " + backend_literal_texto(nome_base + ".declaracoes.h") + "\\n" +
+        "#include " + backend_literal_texto(nome_base + ".globais.inc") + "\\n";
+
+    var indice_funcao: u64 = 0;
+    para (funcao_atual em backend_programa.funcoes): {
+        backend_saida = "";
+        backend_nivel = 0;
+        backend_tipos_exibicao = [];
+        backend_linha(backend_assinatura(funcao_atual));
+        backend_emitir_bloco(funcao_atual.corpo);
+        backend_linha("");
+
+        var nome_parte_funcao: texto = nome_base + ".funcao_" + texto_de_u64(indice_funcao) + ".inc";
+        escrita = backend_escrever_parte(destino + ".funcao_" + texto_de_u64(indice_funcao) + ".inc");
+        se (nao escrita.ok): {
+            retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = escrita.mensagem);
+        };
+        includes = includes + "#include " + backend_literal_texto(nome_parte_funcao) + "\\n";
+        indice_funcao = indice_funcao + 1;
+    };
+
+    backend_saida = "";
+    backend_nivel = 0;
+    backend_linha("int main(int argc, char **argv) {");
+    backend_nivel = backend_nivel + 1;
+    backend_linha("nebula_argc = argc;");
+    backend_linha("nebula_argv = argv;");
+    backend_linha("nebula_inicializar_globais();");
+    se (principal_retorno.classe == ClasseTipoIr.Vazio): {
+        backend_linha("nb_principal();");
+        backend_linha("return 0;");
+    }; senao: {
+        backend_linha("return (int)nb_principal();");
+    };
+    backend_nivel = backend_nivel - 1;
+    backend_linha("}");
+    escrita = backend_escrever_parte(caminho_principal);
+    se (nao escrita.ok): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = escrita.mensagem);
+    };
+
+    includes = includes + "#include " + backend_literal_texto(nome_base + ".principal.inc") + "\\n";
+    escrita = escrever_arquivo(destino, includes);
+    se (nao escrita.ok): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = escrita.mensagem);
+    };
+
     retornar ResultadoBackendC(ok = verdadeiro, codigo = destino, mensagem = "");
 };
