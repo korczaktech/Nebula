@@ -772,6 +772,8 @@ impl Interpretador {
                 | "semantica_simbolos_anexar"
                 | "caracteres_texto"
                 | "tamanho_texto"
+                | "texto_anexar_linha_mutavel"
+                | "texto_liberar_mutavel"
                 | "arquivo_anexar_texto"
                 | "tamanho_bytes_texto"
                 | "caractere_em_byte"
@@ -812,6 +814,26 @@ impl Interpretador {
                 "tamanho_texto" => match argumentos.as_slice() {
                     [Valor::Texto(valor)] => Ok(Valor::Inteiro(valor.chars().count() as i128)),
                     _ => Err(self.erro("tamanho_texto espera um argumento texto.", intervalo)),
+                },
+                "texto_anexar_linha_mutavel" => match argumentos.as_slice() {
+                    [Valor::Texto(base), Valor::Inteiro(nivel), Valor::Texto(conteudo)] if *nivel >= 0 => {
+                        let nivel = usize::try_from(*nivel).unwrap_or(usize::MAX).min(1_000_000);
+                        let capacidade = base.len().saturating_add(nivel.saturating_mul(4))
+                            .saturating_add(conteudo.len()).saturating_add(1);
+                        let mut resultado = String::with_capacity(capacidade);
+                        resultado.push_str(base);
+                        for _ in 0..nivel {
+                            resultado.push_str("    ");
+                        }
+                        resultado.push_str(conteudo);
+                        resultado.push('\n');
+                        Ok(Valor::Texto(resultado))
+                    }
+                    _ => Err(self.erro("texto_anexar_linha_mutavel espera texto, nivel e texto.", intervalo)),
+                },
+                "texto_liberar_mutavel" => match argumentos.as_slice() {
+                    [Valor::Texto(_)] => Ok(Valor::Nulo),
+                    _ => Err(self.erro("texto_liberar_mutavel espera um texto.", intervalo)),
                 },
                 "arquivo_anexar_texto" => match argumentos.as_slice() {
                     [Valor::Texto(caminho), Valor::Texto(conteudo)] => {
