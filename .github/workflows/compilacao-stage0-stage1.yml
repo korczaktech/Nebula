@@ -52,6 +52,10 @@ jobs:
           test -x /tmp/nebula-stage1
           /tmp/nebula-stage1 --version
 
+      - name: Diagnostica chamadas UTF-8 geradas no Stage1
+        run: |
+          grep -nE 'nebula_texto_caractere_byte|nebula_texto_tamanho_bytes|nebula_tamanho_bytes_car|runtime_texto_caractere_em_byte|runtime_texto_tamanho_bytes_texto' /tmp/nebula-stage1.c | head -n 30
+
       - name: Stage1 testa lexer UTF-8
         run: |
           ulimit -v 2097152
