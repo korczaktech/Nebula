@@ -775,7 +775,9 @@ mod testes {
     use super::*;
     use crate::ast;
     use crate::codegen::baixar;
-    use std::time::{SystemTime, UNIX_EPOCH};
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static CONTADOR_DIRETORIOS: AtomicU64 = AtomicU64::new(0);
 
     fn programa(codigo: &str) -> ProgramaIr {
         let ast = crate::parser::analisar(codigo).expect("AST valida");
@@ -785,9 +787,12 @@ mod testes {
     }
 
     fn diretorio_temporario() -> PathBuf {
-        let id = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
-        let caminho = std::env::temp_dir().join(format!("nebula-codegen-{id}"));
-        fs::create_dir_all(&caminho).unwrap();
+        let id = CONTADOR_DIRETORIOS.fetch_add(1, Ordering::Relaxed);
+        let caminho = std::env::temp_dir().join(format!(
+            "nebula-codegen-{}-{id}",
+            std::process::id()
+        ));
+        fs::create_dir(&caminho).unwrap();
         caminho
     }
 
