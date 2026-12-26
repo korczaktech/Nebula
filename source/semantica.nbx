@@ -341,6 +341,34 @@ funcao semantica_validar_tipo(tipo: Tipo, intervalo: Intervalo, permite_vazio: b
     };
 };
 
+funcao semantica_expressao_compativel(esperado: Tipo, expressao: Expressao) -> booleano: {
+    se (expressao.tipo == TipoExpressao.Agrupada): {
+        retornar semantica_expressao_compativel(esperado, expressao.filhos[0]);
+    };
+    se (esperado.classe == ClasseTipo.Lista e expressao.tipo == TipoExpressao.Lista): {
+        se (semantica_tamanho_tipos(esperado.elementos) == 0): {
+            retornar falso;
+        };
+        se (semantica_tamanho_expressoes(expressao.filhos) == 0): {
+            retornar verdadeiro;
+        };
+        para (elemento_atual em expressao.filhos): {
+            se (nao semantica_expressao_compativel(esperado.elementos[0], elemento_atual)): {
+                retornar falso;
+            };
+        };
+        retornar verdadeiro;
+    };
+    var obtido: Tipo = semantica_tipo_expressao(expressao);
+    retornar semantica_compativel(esperado, obtido, expressao);
+};
+
+funcao semantica_exigir_expressao_compativel(esperado: Tipo, expressao: Expressao, intervalo: Intervalo) -> vazio: {
+    se (nao semantica_expressao_compativel(esperado, expressao)): {
+        semantica_erro("SEM041", "Tipo incompativel: esperado '" + esperado.nome + "'.", intervalo);
+    };
+};
+
 funcao semantica_exigir_compativel(esperado: Tipo, obtido: Tipo, expressao: Expressao, intervalo: Intervalo) -> vazio: {
     se (nao semantica_compativel(esperado, obtido, expressao)): {
         semantica_erro("SEM041", "Tipo incompativel: esperado '" + esperado.nome + "' e obtido '" + obtido.nome + "'.", intervalo);
@@ -534,8 +562,7 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
         para (parametro_tipo em busca_funcao.simbolo.parametros): {
             se (indice_argumento < total_argumentos): {
                 var argumento: Expressao = argumentos[indice_argumento];
-                var tipo_argumento: Tipo = semantica_tipo_expressao(argumento);
-                se (nao semantica_compativel(parametro_tipo, tipo_argumento, argumento)): {
+                se (nao semantica_expressao_compativel(parametro_tipo, argumento)): {
                     semantica_erro("SEM066", "Argumento incompativel na chamada de '" + nome_chamada + "'.", argumento.intervalo);
                 };
             };
@@ -554,8 +581,7 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             para (campo_definido em busca_estrutura.simbolo.campos): {
                 se (campo_definido.nome == valor_campo.nome): {
                     encontrou_campo = verdadeiro;
-                    var tipo_valor_campo: Tipo = semantica_tipo_expressao(valor_campo.valor);
-                    se (nao semantica_compativel(campo_definido.tipo, tipo_valor_campo, valor_campo.valor)): {
+                    se (nao semantica_expressao_compativel(campo_definido.tipo, valor_campo.valor)): {
                         semantica_erro("SEM068", "Tipo incompativel para o campo '" + valor_campo.nome + "'.", valor_campo.intervalo);
                     };
                 };
@@ -634,8 +660,7 @@ funcao semantica_analisar_declaracao(declaracao: Declaracao) -> vazio: {
                 var simbolo_variavel: SimboloSemantico = semantica_criar_simbolo(declaracao);
                 semantica_declarar(simbolo_variavel, variavel_atual.intervalo);
             };
-            var tipo_inicializador: Tipo = semantica_tipo_expressao(variavel_atual.inicializador);
-            semantica_exigir_compativel(variavel_atual.tipo, tipo_inicializador, variavel_atual.inicializador, variavel_atual.intervalo);
+            semantica_exigir_expressao_compativel(variavel_atual.tipo, variavel_atual.inicializador, variavel_atual.intervalo);
         };
         caso TipoDeclaracao.Constante: {
             var constante_atual: Constante = declaracao.declaracao_constante;
@@ -645,8 +670,7 @@ funcao semantica_analisar_declaracao(declaracao: Declaracao) -> vazio: {
                 var simbolo_constante: SimboloSemantico = semantica_criar_simbolo(declaracao);
                 semantica_declarar(simbolo_constante, constante_atual.intervalo);
             };
-            var tipo_constante: Tipo = semantica_tipo_expressao(constante_atual.valor);
-            semantica_exigir_compativel(constante_atual.tipo, tipo_constante, constante_atual.valor, constante_atual.intervalo);
+            semantica_exigir_expressao_compativel(constante_atual.tipo, constante_atual.valor, constante_atual.intervalo);
         };
         caso TipoDeclaracao.Funcao: {
             semantica_analisar_funcao(declaracao.declaracao_funcao);
@@ -677,8 +701,7 @@ funcao semantica_analisar_instrucao(instrucao_atual: Instrucao) -> vazio: {
         };
         caso TipoInstrucao.Atribuicao: {
             var tipo_alvo: Tipo = semantica_tipo_alvo(instrucao_atual.atribuicao.alvo);
-            var tipo_valor: Tipo = semantica_tipo_expressao(instrucao_atual.atribuicao.valor);
-            semantica_exigir_compativel(tipo_alvo, tipo_valor, instrucao_atual.atribuicao.valor, instrucao_atual.intervalo);
+            semantica_exigir_expressao_compativel(tipo_alvo, instrucao_atual.atribuicao.valor, instrucao_atual.intervalo);
         };
         caso TipoInstrucao.Retorno: {
             se (nao semantica_dentro_funcao): {
@@ -686,8 +709,7 @@ funcao semantica_analisar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             };
             senao: {
                 se (instrucao_atual.retorno.tem_valor): {
-                    var tipo_retorno: Tipo = semantica_tipo_expressao(instrucao_atual.retorno.valor);
-                    semantica_exigir_compativel(semantica_retorno_atual, tipo_retorno, instrucao_atual.retorno.valor, instrucao_atual.intervalo);
+                    semantica_exigir_expressao_compativel(semantica_retorno_atual, instrucao_atual.retorno.valor, instrucao_atual.intervalo);
                 };
                 senao: {
                     se (semantica_retorno_atual.classe != ClasseTipo.Vazio): {
