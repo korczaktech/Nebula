@@ -449,27 +449,27 @@ static char *nebula_texto_anexar_linha_mutavel(char *base, uint64_t nivel, const
     size_t tamanho_base = strlen(atual);
     size_t tamanho_conteudo = strlen(conteudo);
     if (nivel > (SIZE_MAX - tamanho_base - tamanho_conteudo - 2) / 4) {
-        fputs("Nebula: texto grande demais\\n", stderr);
+        fputs("Nebula: texto grande demais\n", stderr);
         exit(70);
     }
     size_t indentacao = (size_t)nivel * 4;
     size_t total = tamanho_base + indentacao + tamanho_conteudo + 1;
-    char *resultado = (base == NULL || base[0] == '\\0')
+    char *resultado = (base == NULL || base[0] == '\0')
         ? malloc(total + 1)
         : realloc(base, total + 1);
     if (resultado == NULL) {
-        fputs("Nebula: memoria insuficiente\\n", stderr);
+        fputs("Nebula: memoria insuficiente\n", stderr);
         exit(70);
     }
     memset(resultado + tamanho_base, ' ', indentacao);
     memcpy(resultado + tamanho_base + indentacao, conteudo, tamanho_conteudo);
-    resultado[total - 1] = '\\n';
-    resultado[total] = '\\0';
+    resultado[total - 1] = '\n';
+    resultado[total] = '\0';
     return resultado;
 }
 
 static void nebula_texto_liberar_mutavel(char *valor) {
-    if (valor != NULL && valor[0] != '\\0') free(valor);
+    if (valor != NULL && valor[0] != '\0') free(valor);
 }
 
 static NebulaLista nebula_argumentos_cli(void) {
