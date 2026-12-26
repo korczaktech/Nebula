@@ -1,5 +1,9 @@
 importar projeto(projeto_carregar);
 importar projeto(Projeto);
+importar ast(Programa);
+importar ast(Item);
+importar ast(Declaracao);
+importar ast(Modulo);
 importar ast(TipoItem);
 importar ast(TipoDeclaracao);
 importar sistema(tamanho_lista);
