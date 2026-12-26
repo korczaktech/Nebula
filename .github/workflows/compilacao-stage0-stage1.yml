@@ -59,7 +59,12 @@ jobs:
 
       - name: Stage1 valida semanticamente o proprio codigo-fonte
         run: |
-          timeout 300s /tmp/nebula-stage1 check source/main.nbx
+          ulimit -v 2097152
+          set +e
+          /usr/bin/time -v timeout 300s /tmp/nebula-stage1 check source/main.nbx
+          codigo=$?
+          echo "Codigo de saida da validacao Stage1: $codigo"
+          if [ "$codigo" -ne 0 ]; then exit "$codigo"; fi
 
       - name: Stage1 recompila o proprio compilador e gera o C do Stage2
         run: |
