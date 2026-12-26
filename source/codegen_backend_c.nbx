@@ -102,14 +102,20 @@ funcao backend_quantidade_instrucoes(valores: lista_InstrucaoIr) -> u64: {
     retornar total;
 };
 
+funcao backend_saida_anexar(atual: texto, parte: texto) -> texto: {
+    retornar atual + parte;
+};
+
 funcao backend_linha(valor: texto) -> vazio: {
+    var recuo: texto = "";
     var indice: u64 = 0;
     enquanto (indice < backend_nivel): {
-        backend_saida = backend_saida + "    ";
+        recuo = recuo + "    ";
         indice = indice + 1;
     };
-    backend_saida = backend_saida + valor + "\n";
+    backend_saida = backend_saida_anexar(backend_saida, recuo + valor + "\n");
 };
+
 
 funcao backend_temporario(prefixo: texto) -> texto: {
     backend_contador = backend_contador + 1;
@@ -418,6 +424,7 @@ funcao backend_emitir_runtime() -> vazio: {
         "static void nebula_escrever_arquivo(const char *c,const char *s) { FILE *f=fopen(c,\"wb\"); if(!f){perror(c);exit(73);} size_t n=strlen(s); if(fwrite(s,1,n,f)!=n){perror(c);exit(74);} if(fclose(f)!=0){perror(c);exit(74);} }\n" +
         "static NebulaLista nebula_argumentos_cli(void) { size_t n=nebula_argc>1?(size_t)(nebula_argc-1):0; return nebula_lista_criar(sizeof(char *),n,n?(const void *)&nebula_argv[1]:NULL); }\n" +
         "static char *nebula_texto_concat(const char *a,const char *b) { size_t x=strlen(a),y=strlen(b); char *r=malloc(x+y+1); if(!r){fputs(\"Nebula: memoria insuficiente\\n\",stderr);exit(70);} memcpy(r,a,x); memcpy(r+x,b,y+1); return r; }\n" +
+        "static char *nebula_texto_anexar(char *a,char *b) { if(!a)a=\"\"; if(!b)b=\"\"; size_t x=strlen(a),y=strlen(b); if(y>SIZE_MAX-x-1){fputs(\"Nebula: texto grande demais\\n\",stderr);exit(70);} char *r=realloc(a,x+y+1); if(!r){fputs(\"Nebula: memoria insuficiente\\n\",stderr);exit(70);} memcpy(r+x,b,y+1); free(b); return r; }\n" +
         "static bool nebula_arquivo_existe(const char *c) { return c && access(c,F_OK)==0; }\n" +
         "static char *nebula_diretorio_de(const char *c) { if(!c||!*c)return strdup(\".\"); char *r=strdup(c); if(!r)return NULL; char *p=strrchr(r,'/'); if(!p){free(r);return strdup(\".\");} if(p==r)p[1]='\\0'; else *p='\\0'; return r; }\n" +
         "static char *nebula_juntar_caminho(const char *d,const char *p) { if(!d||!*d)return strdup(p?p:\"\"); if(!p||!*p)return strdup(d); size_t a=strlen(d),b=strlen(p); bool barra=d[a-1]=='/'; char *r=malloc(a+b+(barra?1:2)); if(!r)return NULL; memcpy(r,d,a); if(!barra)r[a++]='/'; memcpy(r+a,p,b+1); return r; }\n" +
