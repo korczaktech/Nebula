@@ -28,6 +28,7 @@ importar runtime_texto(tamanho_lista_car);
 global variavel codegen_pgo_proximo_ramo: u64 = 0;
 global variavel codegen_pgo_proximo_loop: u64 = 0;
 global variavel codegen_pgo_proximo_chamada: u64 = 0;
+global variavel codegen_inline_orcamento_global_restante: u64 = 8192;
 
 funcao anexar_lista_expressao_ir(valores: lista_ExpressaoIr, novos: lista_ExpressaoIr) -> lista_ExpressaoIr: {
     retornar valores + novos;
@@ -630,6 +631,7 @@ funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfi
     se (indice_funcao >= codegen_inline_quantidade_funcoes(programa.funcoes)): { retornar expressao; };
     var alvo: FuncaoIr = programa.funcoes[indice_funcao];
     se (alvo.nome == "" ou nao codegen_inline_tipo_compativel(alvo.retorno, expressao.tipo_valor)): { retornar expressao; };
+    se (codegen_inline_quantidade_instrucoes(alvo.corpo.instrucoes) == 0 ou codegen_inline_quantidade_instrucoes(alvo.corpo.instrucoes) > codegen_inline_limite_instrucoes(execucoes)): { retornar expressao; };
     se (codegen_inline_quantidade_parametros(alvo.parametros) != codegen_tamanho_expressoes_ir(expressao.filhos)): { retornar expressao; };
     var indice_argumento: u64 = 0;
     para (argumento em expressao.filhos): {
@@ -639,7 +641,9 @@ funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfi
     };
     var retorno: ExpressaoIr = codegen_inline_converter_bloco(alvo.corpo, alvo.parametros, expressao.filhos, [], [], expressao_ir_vazia(expressao.intervalo), falso);
     se (retorno.tipo_valor.classe == ClasseTipoIr.Desconhecido ou nao codegen_inline_tipo_compativel(retorno.tipo_valor, alvo.retorno)): { retornar expressao; };
-    se (codegen_inline_custo(retorno) > codegen_inline_orcamento(execucoes)): { retornar expressao; };
+    var custo_expansao: u64 = codegen_inline_custo(retorno);
+    se (custo_expansao > codegen_inline_orcamento(execucoes) ou custo_expansao > codegen_inline_orcamento_global_restante): { retornar expressao; };
+    codegen_inline_orcamento_global_restante = codegen_inline_orcamento_global_restante - custo_expansao;
     retorno.intervalo = expressao.intervalo;
     retornar retorno;
 };
@@ -1270,6 +1274,7 @@ funcao codegen_drop_aplicar_funcao(bloco: BlocoIr) -> BlocoIr: {
 publico funcao codegen_otimizar_programa_pgo(programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada) -> ProgramaIr: {
     var resultado: ProgramaIr = codegen_otimizar_programa(programa);
     codegen_pgo_proximo_chamada = 0;
+    codegen_inline_orcamento_global_restante = 8192;
     var indice: u64 = 0;
     enquanto (indice < codegen_inline_quantidade_funcoes(resultado.funcoes)): {
         var funcao_atual: FuncaoIr = resultado.funcoes[indice];
