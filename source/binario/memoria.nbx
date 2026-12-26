@@ -1,0 +1,18 @@
+publico estrutura FatoEscape: { nome: texto, tamanho_conhecido: booleano, tamanho_bytes: u64, retorna_referencia: booleano, armazenado_globalmente: booleano, passado_a_chamada_desconhecida: booleano, usado_apos_escopo: booleano, exige_destrutor: booleano; };
+publico estrutura PlanoAlocacao: { nome: texto, pode_promover_stack: booleano, exige_drop: booleano, tamanho_bytes: u64, motivo: texto; };
+publico estrutura PlanoDrop: { nomes: lista_texto, ordem_reversa: booleano; };
+publico estrutura PlanoArena: { escopo: u64, recursos: lista_texto, tamanho_total: u64, pode_usar_arena: booleano; };
+publico funcao memoria_analisar_escape(f: FatoEscape) -> PlanoAlocacao: {
+ se (f.retorna_referencia): { retornar PlanoAlocacao(nome = f.nome, pode_promover_stack = falso, exige_drop = f.exige_destrutor, tamanho_bytes = f.tamanho_bytes, motivo = "referencia escapa pelo retorno"); };
+ se (f.armazenado_globalmente): { retornar PlanoAlocacao(nome = f.nome, pode_promover_stack = falso, exige_drop = f.exige_destrutor, tamanho_bytes = f.tamanho_bytes, motivo = "armazenado globalmente"); };
+ se (f.passado_a_chamada_desconhecida): { retornar PlanoAlocacao(nome = f.nome, pode_promover_stack = falso, exige_drop = f.exige_destrutor, tamanho_bytes = f.tamanho_bytes, motivo = "chamada sem contrato de nao escape"); };
+ se (f.usado_apos_escopo): { retornar PlanoAlocacao(nome = f.nome, pode_promover_stack = falso, exige_drop = f.exige_destrutor, tamanho_bytes = f.tamanho_bytes, motivo = "uso apos escopo"); };
+ se (nao f.tamanho_conhecido): { retornar PlanoAlocacao(nome = f.nome, pode_promover_stack = falso, exige_drop = f.exige_destrutor, tamanho_bytes = 0, motivo = "tamanho dinamico"); };
+ retornar PlanoAlocacao(nome = f.nome, pode_promover_stack = verdadeiro, exige_drop = f.exige_destrutor, tamanho_bytes = f.tamanho_bytes, motivo = "nao escapa e possui tamanho conhecido");
+};
+publico funcao memoria_planejar_drop(nomes: lista_texto) -> PlanoDrop: { retornar PlanoDrop(nomes = nomes, ordem_reversa = verdadeiro); };
+publico funcao memoria_planejar_arena(escopo: u64, fatos: lista_FatoEscape, limite: u64) -> PlanoArena: {
+ var nomes: lista_texto = []; var total: u64 = 0; var valido: booleano = verdadeiro;
+ para (f em fatos): { se (nao f.retorna_referencia e nao f.armazenado_globalmente e nao f.passado_a_chamada_desconhecida e nao f.usado_apos_escopo e f.tamanho_conhecido): { nomes = nomes + [f.nome]; total = total + f.tamanho_bytes; } senao: { valido = falso; }; };
+ retornar PlanoArena(escopo = escopo, recursos = nomes, tamanho_total = total, pode_usar_arena = valido e total <= limite);
+};
