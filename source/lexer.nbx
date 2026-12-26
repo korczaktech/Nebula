@@ -603,9 +603,10 @@ funcao lexer_operador_ou_seta(lex: Lexer) -> ResultadoInterno: {
     var primeiro: car = lexer_avancar(lex);
 
     var primeiro_texto: texto = car_para_texto(primeiro);
-    se (primeiro_texto == "<" ou primeiro_texto == ">"): {
+    var primeiro_teste: texto = primeiro_texto + "x";
+    se (primeiro_teste == "<x" ou primeiro_teste == ">x"): {
         se (lexer_atual_existe(lex)): {
-            se (car_para_texto(lexer_atual(lex)) == primeiro_texto): {
+            se (car_para_texto(lexer_atual(lex)) + "x" == primeiro_teste): {
                 retornar falha_interna(lexer_erro_em(
                     "Deslocamento de bits nao pertence aos operadores da Fase 1",
                     linha,
@@ -617,18 +618,18 @@ funcao lexer_operador_ou_seta(lex: Lexer) -> ResultadoInterno: {
 
     var valor: texto = primeiro_texto;
 
-    se (primeiro_texto == "-"): {
+    se (primeiro_teste == "-x"): {
         se (lexer_atual_existe(lex)): {
-            se (car_para_texto(lexer_atual(lex)) == ">"): {
+            se (car_para_texto(lexer_atual(lex)) + "x" == ">x"): {
                 lexer_avancar(lex);
                 valor = "->";
             };
         };
     };
     senao: {
-        se (primeiro_texto == "=" ou primeiro_texto == "!" ou primeiro_texto == "<" ou primeiro_texto == ">"): {
+        se (primeiro_teste == "=x" ou primeiro_teste == "!x" ou primeiro_teste == "<x" ou primeiro_teste == ">x"): {
             se (lexer_atual_existe(lex)): {
-                se (car_para_texto(lexer_atual(lex)) == "="): {
+                se (car_para_texto(lexer_atual(lex)) + "x" == "=x"): {
                     lexer_avancar(lex);
                     valor = primeiro_texto + "=";
                 };
