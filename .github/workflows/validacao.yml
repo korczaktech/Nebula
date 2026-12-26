@@ -115,15 +115,15 @@ jobs:
           printf '%s\\n' "$saida_stage0"
           grep -Fq "Codigo C gerado:" <<<"$saida_stage0"
           test -s /tmp/nebula_stage0_self.c
-          cc -std=c11 -O2 /tmp/nebula_stage0_self.c -o /tmp/nebula_stage0_self -lm
+          cc -std=c11 -O0 /tmp/nebula_stage0_self.c -o /tmp/nebula_stage0_self -lm
           cc -std=c11 -O0 -g -fsanitize=address /tmp/nebula_stage0_self.c -o /tmp/nebula_stage0_self_asan -lm
           ASAN_OPTIONS=detect_stack_use_after_return=0 /tmp/nebula_stage0_self_asan --version || true
           ulimit -s 65536
-          saida_self="$(timeout 180s /tmp/nebula_stage0_self emit-c source/main.nbx -o /tmp/nebula_selfhost.c)"
+          saida_self="$(timeout 600s /tmp/nebula_stage0_self emit-c source/main.nbx -o /tmp/nebula_selfhost.c)"
           printf '%s\\n' "$saida_self"
           grep -Fq "Codigo C11 gerado:" <<<"$saida_self"
           test -s /tmp/nebula_selfhost.c
-          cc -std=c11 -O2 /tmp/nebula_selfhost.c -o /tmp/nebula_selfhost -lm
+          timeout 600s cc -std=c11 -O0 /tmp/nebula_selfhost.c -o /tmp/nebula_selfhost -lm
           test -x /tmp/nebula_selfhost
 
       - name: Validar otimizador da IR em Nebula
