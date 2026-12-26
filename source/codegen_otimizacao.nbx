@@ -19,6 +19,7 @@ importar codegen_ir(CasoIr);
 importar codegen_ir(ValorCampoIr);
 importar codegen_ir(InstrucaoIr);
 importar codegen_ir(instrucao_ir_vazia);
+importar codegen_ir(expressao_ir_vazia);
 importar codegen_ir(DeclaracaoIr);
 importar runtime_texto(texto_de_u64);
 importar runtime_texto(caracteres_texto);
