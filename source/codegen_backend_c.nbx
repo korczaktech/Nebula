@@ -173,7 +173,12 @@ funcao backend_termina_com(valor: texto, sufixo: texto) -> booleano: {
 };
 
 funcao backend_nome_curto(nome: texto) -> texto: {
-    se (comeca_com(nome, "nb_") e (contem_texto(nome, "_runtime_texto_") ou contem_texto(nome, "_sistema_"))): {
+    var eh_runtime_texto: booleano =
+        contem_texto(nome, "_runtime_texto_") ou
+        contem_texto(nome, "_sistema_") ou
+        contem_texto(nome, ".runtime_texto.") ou
+        contem_texto(nome, ".sistema.");
+    se ((comeca_com(nome, "nb_") ou comeca_com(nome, "codegen_backend_c.")) e eh_runtime_texto): {
         var nomes_nativos: lista_texto = [
             "tamanho_texto",
             "tamanho_bytes_texto",
@@ -204,7 +209,7 @@ funcao backend_nome_curto(nome: texto) -> texto: {
             "caminho_dentro_de"
         ];
         para (nome_nativo em nomes_nativos): {
-            se (backend_termina_com(nome, "_" + nome_nativo)): {
+            se (backend_termina_com(nome, "_" + nome_nativo) ou backend_termina_com(nome, "." + nome_nativo)): {
                 retornar nome_nativo;
             };
         };
