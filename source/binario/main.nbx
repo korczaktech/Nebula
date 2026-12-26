@@ -1,5 +1,6 @@
 importar perfil(PerfilExecucao);
 importar perfil(RegistroPerfil);
+importar perfil(perfil_vazio);
 importar perfil(ClasseCalor);
 importar perfil(DecisaoInlining);
 importar perfil(FatoChamadaVirtual);
