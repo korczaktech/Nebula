@@ -537,10 +537,12 @@ funcao backend_emitir_runtime() -> vazio: {
         "#define NEBULA_HOT __attribute__((hot))\n" +
         "#define NEBULA_COLD __attribute__((cold))\n" +
         "#define NEBULA_EXPECT(valor, esperado) __builtin_expect(!!(valor), (esperado))\n" +
+        "#define NEBULA_IVDEP _Pragma(\"GCC ivdep\")\n" +
         "#else\n" +
         "#define NEBULA_HOT\n" +
         "#define NEBULA_COLD\n" +
         "#define NEBULA_EXPECT(valor, esperado) (valor)\n" +
+        "#define NEBULA_IVDEP\n" +
         "#endif\n\n" +
         "typedef struct { void *dados; size_t tamanho; size_t tamanho_elemento; size_t capacidade; } NebulaLista;\n" +
         "static int nebula_argc;\n" +
@@ -741,7 +743,13 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
             backend_linha("}");
         };
         caso TipoInstrucaoIr.Enquanto: {
-            backend_linha("while (" + backend_c_expressao(instrucao.condicao) + ")");
+            se (instrucao.vetorizar_simd): {
+                var indice_simd: texto = backend_identificador(instrucao.condicao.filhos[0].nome);
+                backend_linha("NEBULA_IVDEP");
+                backend_linha("for (; " + backend_c_expressao(instrucao.condicao) + "; ++" + indice_simd + ")");
+            }; senao: {
+                backend_linha("while (" + backend_c_expressao(instrucao.condicao) + ")");
+            };
             backend_emitir_bloco(instrucao.corpo);
         };
         caso TipoInstrucaoIr.Para: {
