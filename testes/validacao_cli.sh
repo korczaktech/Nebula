@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-compilador="\${1:-build/nebula-stage2}"
+compilador="${1:-build/nebula-stage2}"
 if [[ "$compilador" != /* ]]; then
     compilador="$(cd "$(dirname "$compilador")" && pwd)/$(basename "$compilador")"
 fi
@@ -46,9 +46,10 @@ esperar_run_saida() {
     local nome="$1"
     local codigo="$2"
     local esperado="$3"
+    shift 3
     criar_fonte "$nome" "$codigo"
     local saida
-    saida="$(timeout 30s "$compilador" run "$temporario/$nome.nbx" 2>&1)" || falhar "run falhou em $nome: $saida"
+    saida="$(timeout 30s "$compilador" run "$temporario/$nome.nbx" "$@" 2>&1)" || falhar "run falhou em $nome: $saida"
     [[ "$saida" == "$esperado" ]] || falhar "saida incorreta em $nome. Esperado [$esperado], recebido [$saida]"
     passar "run executa $nome"
 }
