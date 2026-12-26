@@ -1,3 +1,4 @@
+importar sistema(tamanho_lista);
 publico sinonimo EstadoPosse: { Disponivel, EmprestadoImutavel, EmprestadoMutavel, Movido, Destruido, };
 publico estrutura RecursoPosse: { nome: texto, estado: EstadoPosse, mutavel: booleano, emprestimos_ativos: u64, emprestimo_mutavel_ativo: booleano, escopo: u64, ultimo_uso: u64; };
 publico estrutura ResultadoPosse: { valido: booleano, recurso: RecursoPosse, erro: texto; };
