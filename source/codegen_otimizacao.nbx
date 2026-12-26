@@ -433,7 +433,7 @@ funcao codegen_inline_expressao(expressao: ExpressaoIr, programa: ProgramaIr, pe
 funcao codegen_inline_bloco(bloco: BlocoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada) -> BlocoIr: {
     var resultado: BlocoIr = bloco;
     var indice: u64 = 0;
-    enquanto (indice < codegen_inline_quantidade_instrucoes(resultado.instrucoes)):
+    enquanto (indice < codegen_inline_quantidade_instrucoes(resultado.instrucoes)): {
         var instrucao: InstrucaoIr = resultado.instrucoes[indice];
         combinar instrucao.tipo: {
             caso TipoInstrucaoIr.DeclaracaoLocal: { instrucao.valor = codegen_inline_expressao(instrucao.valor, programa, perfil); };
@@ -482,7 +482,7 @@ funcao codegen_inline_bloco(bloco: BlocoIr, programa: ProgramaIr, perfil: lista_
 publico funcao codegen_otimizar_programa_pgo(programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada) -> ProgramaIr: {
     var resultado: ProgramaIr = codegen_otimizar_programa(programa);
     var indice: u64 = 0;
-    enquanto (indice < codegen_inline_quantidade_funcoes(resultado.funcoes)):
+    enquanto (indice < codegen_inline_quantidade_funcoes(resultado.funcoes)): {
         var funcao_atual: FuncaoIr = resultado.funcoes[indice];
         funcao_atual.corpo = codegen_inline_bloco(funcao_atual.corpo, resultado, perfil);
         resultado.funcoes[indice] = funcao_atual;
