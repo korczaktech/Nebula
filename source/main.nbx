@@ -24,6 +24,10 @@ importar codegen_ir(ProgramaIr);
 importar codegen(codegen_baixar_programa);
 importar codegen(codegen_limpar_estado);
 importar codegen_otimizacao(codegen_otimizar_programa);
+importar codegen_otimizacao(codegen_otimizar_programa_pgo);
+importar codegen_binario(RegistroPerfilEntrada);
+importar codegen_binario(codegen_binario_perfil_carregar);
+importar sistema(arquivo_existe);
 importar codegen_backend_c(ResultadoBackendC);
 importar codegen_backend_c(backend_c_escrever);
 importar token(Token);
@@ -224,7 +228,11 @@ funcao comando_emitir_c(argumentos: lista_texto) -> ResultadoExecucao: {
     codegen_limpar_estado();
     compilacao = compilacao_limpar_programa(compilacao);
     projeto_limpar_cache();
-    programa = codegen_otimizar_programa(programa);
+    var perfil_pgo: lista_RegistroPerfilEntrada = [];
+    se (arquivo_existe(".nebula.pgo")): {
+        perfil_pgo = codegen_binario_perfil_carregar(".nebula.pgo");
+    };
+    programa = codegen_otimizar_programa_pgo(programa, perfil_pgo);
     exibir_linha("DIAG: otimizacao_ir_concluida");
     var resultado: ResultadoBackendC = backend_c_escrever(programa, destino);
     exibir_linha("DIAG: backend_c_concluido");
