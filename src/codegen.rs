@@ -1349,7 +1349,7 @@ mod testes {
             .expect("estrutura importadora deve existir");
         assert_eq!(
             estrutura.get("programa"),
-            Some(&TipoIr::Nomeado("tipos.Programa".to_string()))
+            Some(&TipoIr::Nomeado("consumidor.tipos.Programa".to_string()))
         );
     }
 
