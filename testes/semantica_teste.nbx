@@ -33,6 +33,16 @@ funcao principal(): {
         exibir("SEMANTICA_DECIMAL_CONTEXTUAL_FALHOU");
     };
 
+
+    var programa_texto_iteravel: Programa = parser_obter_programa("funcao principal(): { para (letra em \\"nebula\\"): { exibir(letra); }; };");
+    var resultado_texto_iteravel: ResultadoSemantica = analisar(programa_texto_iteravel);
+    se (resultado_texto_iteravel.valido): {
+        exibir("SEMANTICA_TEXTO_ITERAVEL_OK");
+    };
+    senao: {
+        exibir("SEMANTICA_TEXTO_ITERAVEL_FALHOU");
+    };
+
     var programa_lista_membro: Programa = parser_obter_programa("estrutura Caixa: { itens: lista_i32; }; funcao principal(): { variavel caixa: Caixa = Caixa(itens = [1, 2]); para (item em caixa.itens): { exibir(item); }; };");
     var resultado_lista_membro: ResultadoSemantica = analisar(programa_lista_membro);
     se (resultado_lista_membro.valido): {
