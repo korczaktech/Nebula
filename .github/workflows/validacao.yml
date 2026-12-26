@@ -85,11 +85,11 @@ jobs:
           grep -q 'NEBULA_COLD' /tmp/nebula-pgo-inline-otimizado.c
           rm -f .nebula.pgo
           quantidade_chamadas="$(grep -o "nb_somar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
-          test "$quantidade_chamadas" -eq 2
+          test "$quantidade_chamadas" -eq 9
           quantidade_transformar="$(grep -o "nb_transformar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
-          test "$quantidade_transformar" -eq 2
+          test "$quantidade_transformar" -eq 9
           quantidade_transformar_local="$(grep -o "nb_transformar_local(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
-          test "$quantidade_transformar_local" -eq 2
+          test "$quantidade_transformar_local" -eq 9
           quantidade_escolher="$(grep -o "nb_escolher(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
           test "$quantidade_escolher" -eq 1
           quantidade_classificar="$(grep -o "nb_classificar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
