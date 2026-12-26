@@ -497,12 +497,107 @@ funcao codegen_inline_bloco(bloco: BlocoIr, programa: ProgramaIr, perfil: lista_
     retornar resultado;
 };
 
+
+funcao codegen_stack_contar_referencias_expressao(expressao: ExpressaoIr, nome: texto) -> u64: {
+    var total: u64 = 0;
+    se (expressao.tipo == TipoExpressaoIr.Variavel e expressao.nome == nome): { total = total + 1; };
+    para (filho em expressao.filhos): { total = total + codegen_stack_contar_referencias_expressao(filho, nome); };
+    para (campo em expressao.campos): { total = total + codegen_stack_contar_referencias_expressao(campo.valor, nome); };
+    retornar total;
+};
+
+funcao codegen_stack_contar_usos_indice_expressao(expressao: ExpressaoIr, nome: texto) -> u64: {
+    var total: u64 = 0;
+    se (expressao.tipo == TipoExpressaoIr.AcessoIndice): {
+        var quantidade: u64 = codegen_tamanho_expressoes_ir(expressao.filhos);
+        se (quantidade > 0): {
+            se (expressao.filhos[0].tipo == TipoExpressaoIr.Variavel e expressao.filhos[0].nome == nome): {
+                total = total + 1;
+            }; senao: {
+                total = total + codegen_stack_contar_usos_indice_expressao(expressao.filhos[0], nome);
+            };
+            var indice: u64 = 1;
+            enquanto (indice < quantidade): {
+                total = total + codegen_stack_contar_usos_indice_expressao(expressao.filhos[indice], nome);
+                indice = indice + 1;
+            };
+        };
+    }; senao: {
+        para (filho em expressao.filhos): { total = total + codegen_stack_contar_usos_indice_expressao(filho, nome); };
+    };
+    para (campo em expressao.campos): { total = total + codegen_stack_contar_usos_indice_expressao(campo.valor, nome); };
+    retornar total;
+};
+
+funcao codegen_stack_contar_referencias_bloco(bloco: BlocoIr, nome: texto) -> u64: {
+    var total: u64 = 0;
+    para (instrucao em bloco.instrucoes): {
+        total = total + codegen_stack_contar_referencias_expressao(instrucao.valor, nome);
+        total = total + codegen_stack_contar_referencias_expressao(instrucao.alvo, nome);
+        total = total + codegen_stack_contar_referencias_expressao(instrucao.condicao, nome);
+        total = total + codegen_stack_contar_referencias_expressao(instrucao.iteravel, nome);
+        total = total + codegen_stack_contar_referencias_bloco(instrucao.corpo, nome);
+        total = total + codegen_stack_contar_referencias_bloco(instrucao.alternativa, nome);
+        total = total + codegen_stack_contar_referencias_bloco(instrucao.bloco_padrao, nome);
+        para (caso_atual em instrucao.casos): {
+            total = total + codegen_stack_contar_referencias_expressao(caso_atual.valor, nome);
+            total = total + codegen_stack_contar_referencias_bloco(caso_atual.corpo, nome);
+        };
+    };
+    retornar total;
+};
+
+funcao codegen_stack_contar_usos_indice_bloco(bloco: BlocoIr, nome: texto) -> u64: {
+    var total: u64 = 0;
+    para (instrucao em bloco.instrucoes): {
+        total = total + codegen_stack_contar_usos_indice_expressao(instrucao.valor, nome);
+        total = total + codegen_stack_contar_usos_indice_expressao(instrucao.alvo, nome);
+        total = total + codegen_stack_contar_usos_indice_expressao(instrucao.condicao, nome);
+        total = total + codegen_stack_contar_usos_indice_expressao(instrucao.iteravel, nome);
+        total = total + codegen_stack_contar_usos_indice_bloco(instrucao.corpo, nome);
+        total = total + codegen_stack_contar_usos_indice_bloco(instrucao.alternativa, nome);
+        total = total + codegen_stack_contar_usos_indice_bloco(instrucao.bloco_padrao, nome);
+        para (caso_atual em instrucao.casos): {
+            total = total + codegen_stack_contar_usos_indice_expressao(caso_atual.valor, nome);
+            total = total + codegen_stack_contar_usos_indice_bloco(caso_atual.corpo, nome);
+        };
+    };
+    retornar total;
+};
+
+funcao codegen_stack_promover_bloco(bloco: BlocoIr, corpo_funcao: BlocoIr) -> BlocoIr: {
+    var resultado: BlocoIr = bloco;
+    var indice: u64 = 0;
+    enquanto (indice < codegen_inline_quantidade_instrucoes(resultado.instrucoes)): {
+        var instrucao: InstrucaoIr = resultado.instrucoes[indice];
+        se (instrucao.tipo == TipoInstrucaoIr.DeclaracaoLocal e instrucao.valor.tipo == TipoExpressaoIr.Lista): {
+            var referencias: u64 = codegen_stack_contar_referencias_bloco(corpo_funcao, instrucao.nome);
+            var usos_seguros: u64 = codegen_stack_contar_usos_indice_bloco(corpo_funcao, instrucao.nome);
+            se (referencias > 0 e referencias == usos_seguros): {
+                instrucao.valor.promovida_stack = verdadeiro;
+            };
+        };
+        instrucao.corpo = codegen_stack_promover_bloco(instrucao.corpo, corpo_funcao);
+        instrucao.alternativa = codegen_stack_promover_bloco(instrucao.alternativa, corpo_funcao);
+        instrucao.bloco_padrao = codegen_stack_promover_bloco(instrucao.bloco_padrao, corpo_funcao);
+        var casos_promovidos: lista_CasoIr = [];
+        para (caso_atual em instrucao.casos): {
+            casos_promovidos = casos_promovidos + [CasoIr(valor = caso_atual.valor, corpo = codegen_stack_promover_bloco(caso_atual.corpo, corpo_funcao))];
+        };
+        instrucao.casos = casos_promovidos;
+        resultado.instrucoes[indice] = instrucao;
+        indice = indice + 1;
+    };
+    retornar resultado;
+};
+
 publico funcao codegen_otimizar_programa_pgo(programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada) -> ProgramaIr: {
     var resultado: ProgramaIr = codegen_otimizar_programa(programa);
     var indice: u64 = 0;
     enquanto (indice < codegen_inline_quantidade_funcoes(resultado.funcoes)): {
         var funcao_atual: FuncaoIr = resultado.funcoes[indice];
         funcao_atual.corpo = codegen_inline_bloco(funcao_atual.corpo, resultado, perfil);
+        funcao_atual.corpo = codegen_stack_promover_bloco(funcao_atual.corpo, funcao_atual.corpo);
         resultado.funcoes[indice] = funcao_atual;
         indice = indice + 1;
     };
