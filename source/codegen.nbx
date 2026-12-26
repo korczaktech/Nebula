@@ -434,11 +434,14 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
         };
         caso TipoExpressao.Lista: {
             resultado.tipo = TipoExpressaoIr.Lista;
+            var tipo_elemento: TipoIr = tipo_ir_desconhecido();
+            se (codegen_tamanho_tipos_ir(resultado.tipo_valor.elementos) > 0): {
+                tipo_elemento = resultado.tipo_valor.elementos[0];
+            };
             para (filho em expressao.filhos): {
-                se (codegen_tamanho_tipos_ir(resultado.tipo_valor.elementos) > 0 e
-                    resultado.tipo_valor.elementos[0].classe != ClasseTipoIr.Desconhecido): {
+                se (tipo_elemento.classe != ClasseTipoIr.Desconhecido): {
                     resultado.filhos = resultado.filhos + [
-                        codegen_baixar_expressao_tipada(filho, resultado.tipo_valor.elementos[0])
+                        codegen_baixar_expressao_tipada(filho, tipo_elemento)
                     ];
                 }; senao: {
                     resultado.filhos = resultado.filhos + [codegen_baixar_expressao(filho)];
