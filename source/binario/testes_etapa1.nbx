@@ -15,6 +15,7 @@ importar ownership(posse_encerrar_emprestimo);
 importar ownership(posse_mover);
 importar ownership(posse_destruir);
 importar ownership(posse_validar_uso);
+importar ownership(posse_validar_lifetime);
 importar memoria(FatoEscape);
 importar memoria(memoria_analisar_escape);
 importar memoria(memoria_planejar_drop);
@@ -38,6 +39,8 @@ publico funcao principal() -> i32: {
     se (pgo_planejar_desvirtualizacao("chamada", "alvo", 1, falso).permitida): { retornar 25; };
     se (pgo_planejar_desvirtualizacao("chamada", "", 0, falso).permitida): { retornar 7; };
 
+    se (nao posse_validar_lifetime(1, 2)): { retornar 26; };
+    se (posse_validar_lifetime(2, 1)): { retornar 27; };
     var recurso: RecursoPosse = posse_recurso_novo("dados", verdadeiro, 1);
     var imutavel_a: ResultadoPosse = posse_emprestar_imutavel(recurso);
     se (nao imutavel_a.valido): { retornar 8; };
