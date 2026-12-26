@@ -70,9 +70,10 @@ jobs:
           timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_inline.nbx -o /tmp/nebula-pgo-inline-base.c
           cc -std=c11 -O2 /tmp/nebula-pgo-inline-base.c -o /tmp/nebula-pgo-inline-base -lm
           NEBULA_PGO_FILE=/tmp/nebula-pgo-inline.pgo timeout 30s /tmp/nebula-pgo-inline-base > /tmp/nebula-pgo-inline-saida.txt
-          awk -F'|' '$1 == "somar" && $2 == 8 && $4 == 8 { ok = 1 } END { exit !ok }' /tmp/nebula-pgo-inline.pgo
-          awk -F'|' '$1 == "principal#se1#verdadeiro" && $2 == 20 && $4 == 20 { ok = 1 } END { exit !ok }' /tmp/nebula-pgo-inline.pgo
-          awk -F'|' '$1 == "principal#loop1#iteracoes" && $2 == 20 && $4 == 20 { ok = 1 } END { exit !ok }' /tmp/nebula-pgo-inline.pgo
+          NEBULA_PGO_FILE=/tmp/nebula-pgo-inline.pgo timeout 30s /tmp/nebula-pgo-inline-base >> /tmp/nebula-pgo-inline-saida.txt
+          awk -F'|' '$1 == "somar" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 16 && amostras == 16) }' /tmp/nebula-pgo-inline.pgo
+          awk -F'|' '$1 == "principal#se1#verdadeiro" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          awk -F'|' '$1 == "principal#loop1#iteracoes" { iteracoes += $2; amostras += $4 } END { exit !(iteracoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
           cp /tmp/nebula-pgo-inline.pgo .nebula.pgo
           timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_inline.nbx -o /tmp/nebula-pgo-inline-otimizado.c
           grep -q 'NEBULA_HOT' /tmp/nebula-pgo-inline-otimizado.c
