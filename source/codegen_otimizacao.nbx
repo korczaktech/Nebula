@@ -1,6 +1,7 @@
 importar ast(OperadorBinario);
 importar ast(OperadorUnario);
 importar ast(Intervalo);
+importar ast(Posicao);
 importar codegen_ir(TipoExpressaoIr);
 importar codegen_ir(TipoInstrucaoIr);
 importar codegen_ir(TipoDeclaracaoIr);
@@ -394,6 +395,9 @@ funcao codegen_inline_argumento_puro(expressao: ExpressaoIr) -> booleano: {
     se (expressao.tipo == TipoExpressaoIr.AcessoIndice e codegen_tamanho_expressoes_ir(expressao.filhos) == 2): {
         retornar codegen_inline_argumento_puro(expressao.filhos[0]) e codegen_inline_argumento_puro(expressao.filhos[1]);
     };
+    se (expressao.tipo == TipoExpressaoIr.Condicional e codegen_tamanho_expressoes_ir(expressao.filhos) == 3): {
+        retornar codegen_inline_argumento_puro(expressao.filhos[0]) e codegen_inline_argumento_puro(expressao.filhos[1]) e codegen_inline_argumento_puro(expressao.filhos[2]);
+    };
     retornar falso;
 };
 
@@ -420,6 +424,9 @@ funcao codegen_inline_corpo_puro(expressao: ExpressaoIr, parametros: lista_Param
     };
     se (expressao.tipo == TipoExpressaoIr.AcessoIndice e codegen_tamanho_expressoes_ir(expressao.filhos) == 2): {
         retornar codegen_inline_corpo_puro(expressao.filhos[0], parametros, locais) e codegen_inline_corpo_puro(expressao.filhos[1], parametros, locais);
+    };
+    se (expressao.tipo == TipoExpressaoIr.Condicional e codegen_tamanho_expressoes_ir(expressao.filhos) == 3): {
+        retornar codegen_inline_corpo_puro(expressao.filhos[0], parametros, locais) e codegen_inline_corpo_puro(expressao.filhos[1], parametros, locais) e codegen_inline_corpo_puro(expressao.filhos[2], parametros, locais);
     };
     retornar falso;
 };
@@ -532,7 +539,7 @@ funcao codegen_inline_converter_sequencia(instrucoes: lista_InstrucaoIr, indice:
         retornar retorno;
     };
     se (instrucao.tipo == TipoInstrucaoIr.DeclaracaoLocal): {
-        se (instrucao.nome == "" ou instrucao.eh_constante ou codegen_inline_parametro_indice(parametros, instrucao.nome) < codegen_inline_quantidade_parametros(parametros) ou codegen_inline_nome_local_tem(nomes_locais, instrucao.nome)): {
+        se (instrucao.nome == "" ou codegen_inline_parametro_indice(parametros, instrucao.nome) < codegen_inline_quantidade_parametros(parametros) ou codegen_inline_nome_local_tem(nomes_locais, instrucao.nome)): {
             retornar expressao_ir_vazia(instrucao.intervalo);
         };
         se (nao codegen_inline_tipo_compativel(instrucao.tipo_valor, instrucao.valor.tipo_valor) ou nao codegen_inline_corpo_puro(instrucao.valor, parametros, nomes_locais)): {
@@ -549,13 +556,15 @@ funcao codegen_inline_converter_sequencia(instrucoes: lista_InstrucaoIr, indice:
         };
         var condicao: ExpressaoIr = codegen_inline_expressao_substituir_locais(instrucao.condicao, parametros, argumentos, nomes_locais, valores_locais);
         var restante: ExpressaoIr = codegen_inline_converter_sequencia(instrucoes, indice + 1, parametros, argumentos, nomes_locais, valores_locais, fallback, tem_fallback);
-        se (restante.tipo_valor.classe == ClasseTipoIr.Desconhecido): { retornar restante; };
-        var ramo_verdadeiro: ExpressaoIr = codegen_inline_converter_bloco(instrucao.corpo, parametros, argumentos, nomes_locais, valores_locais, restante, verdadeiro);
+        var tem_restante: booleano = restante.tipo_valor.classe != ClasseTipoIr.Desconhecido;
+        var ramo_verdadeiro: ExpressaoIr = codegen_inline_converter_bloco(instrucao.corpo, parametros, argumentos, nomes_locais, valores_locais, restante, tem_restante);
         se (ramo_verdadeiro.tipo_valor.classe == ClasseTipoIr.Desconhecido): { retornar ramo_verdadeiro; };
         var ramo_falso: ExpressaoIr = restante;
         se (instrucao.tem_alternativa): {
-            ramo_falso = codegen_inline_converter_bloco(instrucao.alternativa, parametros, argumentos, nomes_locais, valores_locais, restante, verdadeiro);
+            ramo_falso = codegen_inline_converter_bloco(instrucao.alternativa, parametros, argumentos, nomes_locais, valores_locais, restante, tem_restante);
             se (ramo_falso.tipo_valor.classe == ClasseTipoIr.Desconhecido): { retornar ramo_falso; };
+        }; senao: {
+            se (nao tem_restante): { retornar restante; };
         };
         se (nao codegen_inline_tipo_compativel(ramo_verdadeiro.tipo_valor, ramo_falso.tipo_valor)): {
             retornar expressao_ir_vazia(instrucao.intervalo);
@@ -564,8 +573,7 @@ funcao codegen_inline_converter_sequencia(instrucoes: lista_InstrucaoIr, indice:
     };
     se (instrucao.tipo == TipoInstrucaoIr.Bloco): {
         var restante_bloco: ExpressaoIr = codegen_inline_converter_sequencia(instrucoes, indice + 1, parametros, argumentos, nomes_locais, valores_locais, fallback, tem_fallback);
-        se (restante_bloco.tipo_valor.classe == ClasseTipoIr.Desconhecido): { retornar restante_bloco; };
-        retornar codegen_inline_converter_bloco(instrucao.corpo, parametros, argumentos, nomes_locais, valores_locais, restante_bloco, verdadeiro);
+        retornar codegen_inline_converter_bloco(instrucao.corpo, parametros, argumentos, nomes_locais, valores_locais, restante_bloco, restante_bloco.tipo_valor.classe != ClasseTipoIr.Desconhecido);
     };
     retornar expressao_ir_vazia(instrucao.intervalo);
 };
@@ -691,6 +699,78 @@ funcao codegen_pgo_anotar_chamadas_expressao(expressao: ExpressaoIr, nome_funcao
         codegen_pgo_proximo_chamada = codegen_pgo_proximo_chamada + 1;
         resultado.pgo_id = codegen_pgo_proximo_chamada;
         resultado.pgo_nome = nome_funcao + "#call" + texto_de_u64(resultado.pgo_id) + "#" + resultado.nome;
+    };
+    retornar resultado;
+};
+
+funcao codegen_pgo_renumerar_chamadas_expressao(expressao: ExpressaoIr) -> ExpressaoIr: {
+    var resultado: ExpressaoIr = expressao;
+    var indice_filho: u64 = 0;
+    enquanto (indice_filho < codegen_tamanho_expressoes_ir(resultado.filhos)): {
+        resultado.filhos[indice_filho] = codegen_pgo_renumerar_chamadas_expressao(resultado.filhos[indice_filho]);
+        indice_filho = indice_filho + 1;
+    };
+    var indice_campo: u64 = 0;
+    enquanto (indice_campo < codegen_inline_quantidade_campos(resultado.campos)): {
+        var campo: ValorCampoIr = resultado.campos[indice_campo];
+        campo.valor = codegen_pgo_renumerar_chamadas_expressao(campo.valor);
+        resultado.campos[indice_campo] = campo;
+        indice_campo = indice_campo + 1;
+    };
+    se (resultado.pgo_nome != ""): {
+        codegen_pgo_proximo_chamada = codegen_pgo_proximo_chamada + 1;
+        resultado.pgo_id = codegen_pgo_proximo_chamada;
+    }; senao: {
+        resultado.pgo_id = 0;
+    };
+    retornar resultado;
+};
+
+funcao codegen_pgo_renumerar_chamadas_bloco(bloco: BlocoIr) -> BlocoIr: {
+    var resultado: BlocoIr = bloco;
+    var indice: u64 = 0;
+    enquanto (indice < codegen_inline_quantidade_instrucoes(resultado.instrucoes)): {
+        var instrucao: InstrucaoIr = resultado.instrucoes[indice];
+        combinar instrucao.tipo: {
+            caso TipoInstrucaoIr.DeclaracaoLocal: { instrucao.valor = codegen_pgo_renumerar_chamadas_expressao(instrucao.valor); };
+            caso TipoInstrucaoIr.Atribuicao: {
+                instrucao.alvo = codegen_pgo_renumerar_chamadas_expressao(instrucao.alvo);
+                instrucao.valor = codegen_pgo_renumerar_chamadas_expressao(instrucao.valor);
+            };
+            caso TipoInstrucaoIr.Retorno: { se (instrucao.tem_valor): { instrucao.valor = codegen_pgo_renumerar_chamadas_expressao(instrucao.valor); }; };
+            caso TipoInstrucaoIr.Exibir: { instrucao.valor = codegen_pgo_renumerar_chamadas_expressao(instrucao.valor); };
+            caso TipoInstrucaoIr.Expressao: { instrucao.valor = codegen_pgo_renumerar_chamadas_expressao(instrucao.valor); };
+            caso TipoInstrucaoIr.EscreverArquivo: {
+                instrucao.alvo = codegen_pgo_renumerar_chamadas_expressao(instrucao.alvo);
+                instrucao.valor = codegen_pgo_renumerar_chamadas_expressao(instrucao.valor);
+            };
+            caso TipoInstrucaoIr.Se: {
+                instrucao.condicao = codegen_pgo_renumerar_chamadas_expressao(instrucao.condicao);
+                instrucao.corpo = codegen_pgo_renumerar_chamadas_bloco(instrucao.corpo);
+                se (instrucao.tem_alternativa): { instrucao.alternativa = codegen_pgo_renumerar_chamadas_bloco(instrucao.alternativa); };
+            };
+            caso TipoInstrucaoIr.Enquanto: {
+                instrucao.condicao = codegen_pgo_renumerar_chamadas_expressao(instrucao.condicao);
+                instrucao.corpo = codegen_pgo_renumerar_chamadas_bloco(instrucao.corpo);
+            };
+            caso TipoInstrucaoIr.Para: {
+                instrucao.iteravel = codegen_pgo_renumerar_chamadas_expressao(instrucao.iteravel);
+                instrucao.corpo = codegen_pgo_renumerar_chamadas_bloco(instrucao.corpo);
+            };
+            caso TipoInstrucaoIr.Combinar: {
+                instrucao.valor = codegen_pgo_renumerar_chamadas_expressao(instrucao.valor);
+                var casos: lista_CasoIr = [];
+                para (caso_atual em instrucao.casos): {
+                    casos = casos + [CasoIr(valor = codegen_pgo_renumerar_chamadas_expressao(caso_atual.valor), corpo = codegen_pgo_renumerar_chamadas_bloco(caso_atual.corpo))];
+                };
+                instrucao.casos = casos;
+                se (instrucao.tem_padrao): { instrucao.bloco_padrao = codegen_pgo_renumerar_chamadas_bloco(instrucao.bloco_padrao); };
+            };
+            caso TipoInstrucaoIr.Bloco: { instrucao.corpo = codegen_pgo_renumerar_chamadas_bloco(instrucao.corpo); };
+            padrao: {};
+        };
+        resultado.instrucoes[indice] = instrucao;
+        indice = indice + 1;
     };
     retornar resultado;
 };
@@ -1158,6 +1238,20 @@ publico funcao codegen_otimizar_programa_pgo(programa: ProgramaIr, perfil: lista
         funcao_atual.corpo = codegen_pgo_anotar_bloco(funcao_atual.corpo, funcao_atual.nome, perfil);
         funcao_atual.corpo = codegen_pgo_anotar_chamadas_bloco(funcao_atual.corpo, funcao_atual.nome, resultado);
         funcao_atual.corpo = codegen_inline_bloco(funcao_atual.corpo, resultado, perfil);
+        resultado.funcoes[indice] = funcao_atual;
+        indice = indice + 1;
+    };
+    codegen_pgo_proximo_chamada = 0;
+    indice = 0;
+    enquanto (indice < codegen_inline_quantidade_funcoes(resultado.funcoes)): {
+        var funcao_renumerada: FuncaoIr = resultado.funcoes[indice];
+        funcao_renumerada.corpo = codegen_pgo_renumerar_chamadas_bloco(funcao_renumerada.corpo);
+        resultado.funcoes[indice] = funcao_renumerada;
+        indice = indice + 1;
+    };
+    indice = 0;
+    enquanto (indice < codegen_inline_quantidade_funcoes(resultado.funcoes)): {
+        var funcao_atual: FuncaoIr = resultado.funcoes[indice];
         funcao_atual.corpo = codegen_simd_anotar_bloco(funcao_atual.corpo, funcao_atual.corpo);
         funcao_atual.corpo = codegen_stack_promover_bloco(funcao_atual.corpo, funcao_atual.corpo);
         funcao_atual.corpo = codegen_drop_aplicar_funcao(funcao_atual.corpo);
