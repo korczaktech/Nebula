@@ -122,10 +122,10 @@ funcao codegen_simbolos_coletar_declaracao(declaracao_atual: Declaracao, prefixo
     combinar declaracao_atual.tipo: {
         caso TipoDeclaracao.Importacao: {
             var nome_completo: texto = declaracao_atual.importacao.biblioteca + "." + declaracao_atual.importacao.recurso;
-            nome_completo = codegen_nome_qualificado(prefixo, nome_completo);
+            var nome_curto: texto = codegen_nome_qualificado(prefixo, declaracao_atual.importacao.recurso);
             resultado.importacoes = resultado.importacoes + [
                 ImportacaoSimboloIr(
-                    nome_curto = declaracao_atual.importacao.recurso,
+                    nome_curto = nome_curto,
                     nome_completo = nome_completo
                 )
             ];
@@ -207,6 +207,12 @@ publico funcao codegen_simbolos_coletar(programa: Programa) -> TabelaSimbolosIr:
 };
 
 publico funcao codegen_simbolos_resolver_nome(tabela: TabelaSimbolosIr, nome: texto, prefixo: texto) -> texto: {
+    var nome_escopado: texto = codegen_nome_qualificado(prefixo, nome);
+    para (importacao_atual em tabela.importacoes): {
+        se (importacao_atual.nome_curto == nome_escopado): {
+            retornar importacao_atual.nome_completo;
+        };
+    };
     para (importacao_atual em tabela.importacoes): {
         se (importacao_atual.nome_curto == nome): {
             retornar importacao_atual.nome_completo;
