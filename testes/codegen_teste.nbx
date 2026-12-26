@@ -5,6 +5,7 @@ importar codegen_validacao(codegen_validar_programa);
 importar codegen_validacao(ResultadoValidacaoIr);
 importar codegen_otimizacao(codegen_otimizar_programa);
 importar codegen_ir(ProgramaIr);
+importar codegen_ir(DeclaracaoIr);
 importar codegen_ir(FuncaoIr);
 importar codegen_ir(ParametroIr);
 importar codegen_ir(BlocoIr);
