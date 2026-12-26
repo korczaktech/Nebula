@@ -188,6 +188,16 @@ impl<'a> Gerador<'a> {
                     let tipo = Self::tipo(&expressao.tipo)?;
                     let argumento = valores.first().map(String::as_str).unwrap_or("\"\"");
                     format!("(({}){{ .nb_ok = nebula_converter_d64_ok({}), .nb_valor = nebula_converter_d64({}), .nb_finito = nebula_converter_d64_finito({}) }})", tipo, argumento, argumento, argumento)
+                } else if nome.split('.').any(|parte| parte == "runtime_texto") && nome_curto == "converter_i128" {
+                    let tipo = Self::tipo(&expressao.tipo)?;
+                    let argumento = valores.first().map(String::as_str).unwrap_or("\"\"");
+                    format!("(({}){{ .nb_ok = nebula_converter_i128_ok({}), .nb_valor = nebula_converter_i128_valor({}) }})", tipo, argumento, argumento)
+                } else if nome.split('.').any(|parte| parte == "runtime_texto") && nome_curto == "operar_i128" {
+                    let tipo = Self::tipo(&expressao.tipo)?;
+                    let a = valores.first().map(String::as_str).unwrap_or("\"\"");
+                    let op = valores.get(1).map(String::as_str).unwrap_or("\"\"");
+                    let b = valores.get(2).map(String::as_str).unwrap_or("\"\"");
+                    format!("(({}){{ .nb_ok = nebula_operar_i128_ok({}, {}, {}), .nb_valor = nebula_operar_i128_valor({}, {}, {}) }})", tipo, a, op, b, a, op, b)
                 } else {
                     let nativo = if nome.split('.').any(|parte| parte == "runtime_texto") {
                         match nome_curto {
@@ -209,6 +219,7 @@ impl<'a> Gerador<'a> {
                             "contem_texto" => Some("nebula_contem_texto"),
                             "substituir_texto" => Some("nebula_substituir_texto"),
                             "texto_de_d64" => Some("nebula_texto_de_d64"),
+                            "comparar_i128" => Some("nebula_comparar_i128"),
                             _ => None,
                         }
                     } else {
@@ -510,6 +521,77 @@ static char *nebula_texto_de_d64(double valor) {
 static bool nebula_converter_d64_ok(const char *valor) { if (!valor) return false; char *fim = NULL; strtod(valor, &fim); return fim != valor && *fim == '\0'; }
 static bool nebula_converter_d64_finito(const char *valor) { return valor && isfinite(strtod(valor, NULL)); }
 static double nebula_converter_d64(const char *valor) { return strtod(valor, NULL); }
+static bool nebula_i128_parse(const char *s, __int128 *out) {
+    if (!s || !*s) return false;
+    bool neg = false;
+    size_t i = 0;
+    if (s[i] == '-' || s[i] == '+') { neg = s[i] == '-'; ++i; }
+    if (!s[i]) return false;
+    unsigned __int128 limite = neg ? (((unsigned __int128)1) << 127) : ((((unsigned __int128)1) << 127) - 1);
+    unsigned __int128 n = 0;
+    for (; s[i]; ++i) {
+        if (s[i] < '0' || s[i] > '9') return false;
+        unsigned d = (unsigned)(s[i] - '0');
+        if (n > (limite - d) / 10) return false;
+        n = n * 10 + d;
+    }
+    if (neg) {
+        if (n == (((unsigned __int128)1) << 127)) *out = -((__int128)(n - 1)) - 1;
+        else *out = -(__int128)n;
+    } else *out = (__int128)n;
+    return true;
+}
+static char *nebula_i128_text(__int128 v) {
+    char b[48];
+    size_t p = sizeof(b);
+    b[--p] = '\0';
+    bool neg = v < 0;
+    unsigned __int128 n = neg ? (unsigned __int128)(-(v + 1)) + 1 : (unsigned __int128)v;
+    do { b[--p] = (char)('0' + n % 10); n /= 10; } while (n);
+    if (neg) b[--p] = '-';
+    return strdup(b + p);
+}
+static bool nebula_converter_i128_ok(const char *s) { __int128 v; return nebula_i128_parse(s, &v); }
+static char *nebula_converter_i128_valor(const char *s) {
+    __int128 v;
+    if (!nebula_i128_parse(s, &v)) return strdup("");
+    return nebula_i128_text(v);
+}
+static bool nebula_operar_i128_calcular(const char *a, const char *op, const char *b, __int128 *r) {
+    __int128 x, y;
+    if (!nebula_i128_parse(a, &x) || !nebula_i128_parse(b, &y)) return false;
+    if (strcmp(op, "+") == 0) return !__builtin_add_overflow(x, y, r);
+    if (strcmp(op, "-") == 0) return !__builtin_sub_overflow(x, y, r);
+    if (strcmp(op, "*") == 0) return !__builtin_mul_overflow(x, y, r);
+    if (strcmp(op, "/") == 0) {
+        if (y == 0 || (x == -((__int128)((((unsigned __int128)1) << 127) - 1)) - 1 && y == -1)) return false;
+        *r = x / y;
+        return true;
+    }
+    if (strcmp(op, "%") == 0) { if (y == 0) return false; *r = x % y; return true; }
+    return false;
+}
+static bool nebula_operar_i128_ok(const char *a, const char *op, const char *b) {
+    __int128 r;
+    return nebula_operar_i128_calcular(a, op, b, &r);
+}
+static char *nebula_operar_i128_valor(const char *a, const char *op, const char *b) {
+    __int128 r;
+    if (!nebula_operar_i128_calcular(a, op, b, &r)) return strdup("");
+    return nebula_i128_text(r);
+}
+static bool nebula_comparar_i128(const char *a, const char *op, const char *b) {
+    __int128 x, y;
+    if (!nebula_i128_parse(a, &x) || !nebula_i128_parse(b, &y)) return false;
+    if (strcmp(op, "==") == 0) return x == y;
+    if (strcmp(op, "!=") == 0) return x != y;
+    if (strcmp(op, "<") == 0) return x < y;
+    if (strcmp(op, ">") == 0) return x > y;
+    if (strcmp(op, "<=") == 0) return x <= y;
+    if (strcmp(op, ">=") == 0) return x >= y;
+    return false;
+}
+
 "#);
     }
 
