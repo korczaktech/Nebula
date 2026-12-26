@@ -195,24 +195,54 @@ pub mod simbolos {
     impl TabelaSimbolos {
         pub fn construir(programa: &Programa) -> Self {
             let mut tabela = Self::default();
-            coletar_importacoes(&mut tabela, &programa.itens, "");
+            let mut modulos = HashMap::new();
+            coletar_modulos_canonicos(&mut modulos, &programa.itens, "");
+            coletar_importacoes(&mut tabela, &programa.itens, "", &modulos);
             coletar_itens(&mut tabela, &programa.itens, "");
             tabela
         }
     }
 
-    fn coletar_importacoes(tabela: &mut TabelaSimbolos, itens: &[Item], prefixo: &str) {
+    fn coletar_modulos_canonicos(
+        modulos: &mut HashMap<String, String>,
+        itens: &[Item],
+        prefixo: &str,
+    ) {
+        for item in itens {
+            let Item::Declaracao(Declaracao::Modulo(modulo)) = item else { continue };
+            let caminho = qualificar(prefixo, &modulo.nome);
+            modulos.entry(modulo.nome.clone()).or_insert_with(|| caminho.clone());
+            coletar_modulos_canonicos(modulos, &modulo.itens, &caminho);
+        }
+    }
+
+    fn coletar_importacoes(
+        tabela: &mut TabelaSimbolos,
+        itens: &[Item],
+        prefixo: &str,
+        modulos: &HashMap<String, String>,
+    ) {
         for item in itens {
             let Item::Declaracao(declaracao) = item else { continue };
             match declaracao {
                 Declaracao::Modulo(modulo) => {
-                    coletar_importacoes(tabela, &modulo.itens, &qualificar(prefixo, &modulo.nome));
+                    coletar_importacoes(
+                        tabela,
+                        &modulo.itens,
+                        &qualificar(prefixo, &modulo.nome),
+                        modulos,
+                    );
                 }
                 Declaracao::Importacao(importacao) => {
+                    let caminho_modulo = modulos.get(&importacao.biblioteca)
+                        .cloned()
+                        .unwrap_or_else(|| qualificar(prefixo, &importacao.biblioteca));
+                    let destino = qualificar(&caminho_modulo, &importacao.recurso);
                     tabela.importacoes.insert(
                         qualificar(prefixo, &importacao.recurso),
-                        qualificar(prefixo, &format!("{}.{}", importacao.biblioteca, importacao.recurso)),
+                        destino.clone(),
                     );
+                    tabela.importacoes.entry(importacao.recurso.clone()).or_insert(destino);
                 }
                 _ => {}
             }
@@ -293,15 +323,15 @@ pub mod simbolos {
                 );
             }
             Declaracao::Importacao(importacao) => {
-                let destino = format!("{}.{}", importacao.biblioteca, importacao.recurso);
-                tabela.importacoes.insert(
-                    qualificar(prefixo, &importacao.recurso),
-                    destino.clone(),
-                );
-                tabela
-                    .importacoes
-                    .entry(importacao.recurso.clone())
-                    .or_insert(destino);
+                let chave = qualificar(prefixo, &importacao.recurso);
+                if !tabela.importacoes.contains_key(&chave) {
+                    let destino = qualificar(
+                        prefixo,
+                        &format!("{}.{}", importacao.biblioteca, importacao.recurso),
+                    );
+                    tabela.importacoes.insert(chave, destino.clone());
+                    tabela.importacoes.entry(importacao.recurso.clone()).or_insert(destino);
+                }
             }
         }
     }
@@ -1347,14 +1377,14 @@ mod testes {
     #[test]
     fn resolve_tipos_importados_em_campos_de_estruturas() {
         let ast = parser::analisar(
-            "modulo tipos: { publico estrutura Programa: { valor: i32; }; }; modulo consumidor: { importar tipos(Programa); publico estrutura Projeto: { programa: Programa; }; };",
+            "modulo raiz: { modulo tipos: { publico estrutura Programa: { valor: i32; }; }; modulo consumidor: { importar tipos(Programa); publico estrutura Projeto: { programa: Programa; }; }; };",
         ).expect("programa de teste deve ser analisado");
         let tabela = super::simbolos::TabelaSimbolos::construir(&ast);
-        let estrutura = tabela.estruturas.get("consumidor.Projeto")
+        let estrutura = tabela.estruturas.get("raiz.consumidor.Projeto")
             .expect("estrutura importadora deve existir");
         assert_eq!(
             estrutura.get("programa"),
-            Some(&TipoIr::Nomeado("tipos.Programa".to_string()))
+            Some(&TipoIr::Nomeado("raiz.tipos.Programa".to_string()))
         );
     }
 
