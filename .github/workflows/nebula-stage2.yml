@@ -1,0 +1,66 @@
+name: Nebula Stage2
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "source/**"
+      - "testes/**"
+      - "build/nebula-stage2"
+      - ".github/workflows/nebula-stage2.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nebula-stage2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  autocompilador:
+    name: Compilar e testar o Stage2
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar compilador C
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential
+
+      - name: Validar executavel Stage2 versionado
+        run: |
+          test -x build/nebula-stage2
+          build/nebula-stage2 --version
+
+      - name: Validar codigo-fonte do autocompilador
+        run: |
+          timeout 300s build/nebula-stage2 check source/main.nbx
+
+      - name: Stage2 recompila a si proprio
+        run: |
+          ulimit -v 6291456
+          timeout 300s build/nebula-stage2 emit-c source/main.nbx -o /tmp/nebula-stage2.c
+          test -s /tmp/nebula-stage2.c
+          timeout 600s cc -std=c11 -O3 -flto /tmp/nebula-stage2.c -o /tmp/nebula-stage2 -lm
+          test -x /tmp/nebula-stage2
+          /tmp/nebula-stage2 --version
+
+      - name: Stage2 recompilado gera e executa outro programa
+        run: |
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_backend_c_cli.nbx -o /tmp/nebula-teste.c
+          test -s /tmp/nebula-teste.c
+          cc -std=c11 -O2 /tmp/nebula-teste.c -o /tmp/nebula-teste -lm
+          saida="$(timeout 30s /tmp/nebula-teste)"
+          printf '%s\\n' "$saida"
+          test "$saida" = "cli_emit_c_ok"
+
+      - name: Resumo
+        run: |
+          echo "STAGE2_EXECUTAVEL_OK"
+          echo "STAGE2_AUTOCOMPILACAO_OK"
+          echo "STAGE2_RECOMPILADO_OK"
