@@ -195,49 +195,24 @@ pub mod simbolos {
     impl TabelaSimbolos {
         pub fn construir(programa: &Programa) -> Self {
             let mut tabela = Self::default();
-            let mut modulos = HashMap::new();
-            coletar_modulos_canonicos(&mut modulos, &programa.itens, "");
-            coletar_importacoes(&mut tabela, &programa.itens, "", &modulos);
+            coletar_importacoes(&mut tabela, &programa.itens, "");
             coletar_itens(&mut tabela, &programa.itens, "");
             tabela
         }
     }
 
-    fn coletar_modulos_canonicos(
-        modulos: &mut HashMap<String, String>,
-        itens: &[Item],
-        prefixo: &str,
-    ) {
-        for item in itens {
-            let Item::Declaracao(Declaracao::Modulo(modulo)) = item else { continue };
-            let caminho = qualificar(prefixo, &modulo.nome);
-            modulos.entry(modulo.nome.clone()).or_insert_with(|| caminho.clone());
-            coletar_modulos_canonicos(modulos, &modulo.itens, &caminho);
-        }
-    }
-
-    fn coletar_importacoes(
-        tabela: &mut TabelaSimbolos,
-        itens: &[Item],
-        prefixo: &str,
-        modulos: &HashMap<String, String>,
-    ) {
+    fn coletar_importacoes(tabela: &mut TabelaSimbolos, itens: &[Item], prefixo: &str) {
         for item in itens {
             let Item::Declaracao(declaracao) = item else { continue };
             match declaracao {
                 Declaracao::Modulo(modulo) => {
-                    coletar_importacoes(
-                        tabela,
-                        &modulo.itens,
-                        &qualificar(prefixo, &modulo.nome),
-                        modulos,
-                    );
+                    coletar_importacoes(tabela, &modulo.itens, &qualificar(prefixo, &modulo.nome));
                 }
                 Declaracao::Importacao(importacao) => {
-                    let caminho_modulo = modulos.get(&importacao.biblioteca)
-                        .cloned()
-                        .unwrap_or_else(|| qualificar(prefixo, &importacao.biblioteca));
-                    let destino = qualificar(&caminho_modulo, &importacao.recurso);
+                    let destino = qualificar(
+                        prefixo,
+                        &format!("{}.{}", importacao.biblioteca, importacao.recurso),
+                    );
                     tabela.importacoes.insert(
                         qualificar(prefixo, &importacao.recurso),
                         destino.clone(),
@@ -253,8 +228,8 @@ pub mod simbolos {
         match tipo {
             TipoIr::Nomeado(nome) if !nome.contains('.') => {
                 let chave = qualificar(prefixo, nome);
-                let resolvido = tabela.importacoes.get(&chave)
-                    .or_else(|| tabela.importacoes.get(nome))
+                let resolvido = tabela.importacoes.get(nome)
+                    .or_else(|| tabela.importacoes.get(&chave))
                     .cloned()
                     .unwrap_or_else(|| qualificar(prefixo, nome));
                 TipoIr::Nomeado(resolvido)
@@ -435,10 +410,10 @@ pub mod baixar {
             if self.buscar_local(nome).is_some() {
                 return nome.to_string();
             }
-            if let Some(destino) = self.simbolos.importacoes.get(&self.nome(nome)) {
+            if let Some(destino) = self.simbolos.importacoes.get(nome) {
                 return destino.clone();
             }
-            if let Some(destino) = self.simbolos.importacoes.get(nome) {
+            if let Some(destino) = self.simbolos.importacoes.get(&self.nome(nome)) {
                 return destino.clone();
             }
             if nome.contains('.')
