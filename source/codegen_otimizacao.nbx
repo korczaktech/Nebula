@@ -798,11 +798,11 @@ funcao codegen_inline_clonar_expressao(expressao: ExpressaoIr, parametros: lista
     var resultado: ExpressaoIr = codegen_inline_substituir(expressao, parametros, argumentos);
     var indice: u64 = 0;
     enquanto (indice < codegen_inline_quantidade_nomes_locais(mapa.originais)): {
-        var variavel: ExpressaoIr = expressao_ir_vazia(expressao.intervalo);
-        variavel.tipo = TipoExpressaoIr.Variavel;
-        variavel.nome = mapa.novos[indice];
-        variavel.tipo_valor = mapa.tipos[indice];
-        resultado = codegen_inline_substituir_variavel(resultado, mapa.originais[indice], variavel);
+        var expressao_variavel: ExpressaoIr = expressao_ir_vazia(expressao.intervalo);
+        expressao_variavel.tipo = TipoExpressaoIr.Variavel;
+        expressao_variavel.nome = mapa.novos[indice];
+        expressao_variavel.tipo_valor = mapa.tipos[indice];
+        resultado = codegen_inline_substituir_variavel(resultado, mapa.originais[indice], expressao_variavel);
         indice = indice + 1;
     };
     retornar resultado;
