@@ -178,7 +178,7 @@ funcao backend_nome_curto(nome: texto) -> texto: {
         contem_texto(nome, "_sistema_") ou
         contem_texto(nome, ".runtime_texto.") ou
         contem_texto(nome, ".sistema.");
-    se ((comeca_com(nome, "nb_") ou comeca_com(nome, "codegen_backend_c.")) e eh_runtime_texto): {
+    se ((comeca_com(nome, "nb_") ou comeca_com(nome, "codegen_backend_c.") ou comeca_com(nome, "codegen_backend_c_")) e eh_runtime_texto): {
         var nomes_nativos: lista_texto = [
             "tamanho_texto",
             "tamanho_bytes_texto",
