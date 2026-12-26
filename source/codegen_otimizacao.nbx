@@ -25,6 +25,7 @@ importar runtime_texto(tamanho_lista_car);
 
 global variavel codegen_pgo_proximo_ramo: u64 = 0;
 global variavel codegen_pgo_proximo_loop: u64 = 0;
+global variavel codegen_pgo_proximo_chamada: u64 = 0;
 
 funcao anexar_lista_expressao_ir(valores: lista_ExpressaoIr, novos: lista_ExpressaoIr) -> lista_ExpressaoIr: {
     retornar valores + novos;
@@ -360,6 +361,15 @@ funcao codegen_inline_perfil_execucoes(perfil: lista_RegistroPerfilEntrada, nome
     retornar 0;
 };
 
+funcao codegen_inline_perfil_execucoes_chamada(perfil: lista_RegistroPerfilEntrada, expressao: ExpressaoIr) -> u64: {
+    se (expressao.pgo_nome != ""): {
+        se (codegen_inline_perfil_tem_registro(perfil, expressao.pgo_nome)): {
+            retornar codegen_inline_perfil_execucoes(perfil, expressao.pgo_nome);
+        };
+    };
+    retornar codegen_inline_perfil_execucoes(perfil, expressao.nome);
+};
+
 funcao codegen_inline_perfil_custo_medio(perfil: lista_RegistroPerfilEntrada, nome: texto) -> u64: {
     para (registro em perfil): {
         se (registro.nome == nome): {
@@ -489,7 +499,7 @@ funcao codegen_inline_limite_instrucoes(execucoes: u64) -> u64: {
 
 funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada) -> ExpressaoIr: {
     se (expressao.tipo != TipoExpressaoIr.Chamada): { retornar expressao; };
-    var execucoes: u64 = codegen_inline_perfil_execucoes(perfil, expressao.nome);
+    var execucoes: u64 = codegen_inline_perfil_execucoes_chamada(perfil, expressao);
     se (execucoes < 8): { retornar expressao; };
     se (codegen_inline_perfil_custo_medio(perfil, expressao.nome) > 1000): { retornar expressao; };
     var indice_funcao: u64 = codegen_inline_funcao_indice(programa, expressao.nome);
@@ -623,6 +633,77 @@ funcao codegen_pgo_tendencia_ramo(perfil: lista_RegistroPerfilEntrada, nome_func
         se (falsas >= verdadeiras * 9): { retornar -1; };
     };
     retornar 0;
+};
+
+funcao codegen_pgo_anotar_chamadas_expressao(expressao: ExpressaoIr, nome_funcao: texto, programa: ProgramaIr) -> ExpressaoIr: {
+    var resultado: ExpressaoIr = expressao;
+    var indice_filho: u64 = 0;
+    enquanto (indice_filho < codegen_tamanho_expressoes_ir(resultado.filhos)): {
+        resultado.filhos[indice_filho] = codegen_pgo_anotar_chamadas_expressao(resultado.filhos[indice_filho], nome_funcao, programa);
+        indice_filho = indice_filho + 1;
+    };
+    var indice_campo: u64 = 0;
+    enquanto (indice_campo < codegen_inline_quantidade_campos(resultado.campos)): {
+        var campo: ValorCampoIr = resultado.campos[indice_campo];
+        campo.valor = codegen_pgo_anotar_chamadas_expressao(campo.valor, nome_funcao, programa);
+        resultado.campos[indice_campo] = campo;
+        indice_campo = indice_campo + 1;
+    };
+    se (resultado.tipo == TipoExpressaoIr.Chamada e codegen_inline_funcao_indice(programa, resultado.nome) < codegen_inline_quantidade_funcoes(programa.funcoes)): {
+        codegen_pgo_proximo_chamada = codegen_pgo_proximo_chamada + 1;
+        resultado.pgo_id = codegen_pgo_proximo_chamada;
+        resultado.pgo_nome = nome_funcao + "#call" + texto_de_u64(resultado.pgo_id) + "#" + resultado.nome;
+    };
+    retornar resultado;
+};
+
+funcao codegen_pgo_anotar_chamadas_bloco(bloco: BlocoIr, nome_funcao: texto, programa: ProgramaIr) -> BlocoIr: {
+    var resultado: BlocoIr = bloco;
+    var indice: u64 = 0;
+    enquanto (indice < codegen_inline_quantidade_instrucoes(resultado.instrucoes)): {
+        var instrucao: InstrucaoIr = resultado.instrucoes[indice];
+        combinar instrucao.tipo: {
+            caso TipoInstrucaoIr.DeclaracaoLocal: { instrucao.valor = codegen_pgo_anotar_chamadas_expressao(instrucao.valor, nome_funcao, programa); };
+            caso TipoInstrucaoIr.Atribuicao: {
+                instrucao.alvo = codegen_pgo_anotar_chamadas_expressao(instrucao.alvo, nome_funcao, programa);
+                instrucao.valor = codegen_pgo_anotar_chamadas_expressao(instrucao.valor, nome_funcao, programa);
+            };
+            caso TipoInstrucaoIr.Retorno: { se (instrucao.tem_valor): { instrucao.valor = codegen_pgo_anotar_chamadas_expressao(instrucao.valor, nome_funcao, programa); }; };
+            caso TipoInstrucaoIr.Exibir: { instrucao.valor = codegen_pgo_anotar_chamadas_expressao(instrucao.valor, nome_funcao, programa); };
+            caso TipoInstrucaoIr.Expressao: { instrucao.valor = codegen_pgo_anotar_chamadas_expressao(instrucao.valor, nome_funcao, programa); };
+            caso TipoInstrucaoIr.EscreverArquivo: {
+                instrucao.alvo = codegen_pgo_anotar_chamadas_expressao(instrucao.alvo, nome_funcao, programa);
+                instrucao.valor = codegen_pgo_anotar_chamadas_expressao(instrucao.valor, nome_funcao, programa);
+            };
+            caso TipoInstrucaoIr.Se: {
+                instrucao.condicao = codegen_pgo_anotar_chamadas_expressao(instrucao.condicao, nome_funcao, programa);
+                instrucao.corpo = codegen_pgo_anotar_chamadas_bloco(instrucao.corpo, nome_funcao, programa);
+                se (instrucao.tem_alternativa): { instrucao.alternativa = codegen_pgo_anotar_chamadas_bloco(instrucao.alternativa, nome_funcao, programa); };
+            };
+            caso TipoInstrucaoIr.Enquanto: {
+                instrucao.condicao = codegen_pgo_anotar_chamadas_expressao(instrucao.condicao, nome_funcao, programa);
+                instrucao.corpo = codegen_pgo_anotar_chamadas_bloco(instrucao.corpo, nome_funcao, programa);
+            };
+            caso TipoInstrucaoIr.Para: {
+                instrucao.iteravel = codegen_pgo_anotar_chamadas_expressao(instrucao.iteravel, nome_funcao, programa);
+                instrucao.corpo = codegen_pgo_anotar_chamadas_bloco(instrucao.corpo, nome_funcao, programa);
+            };
+            caso TipoInstrucaoIr.Combinar: {
+                instrucao.valor = codegen_pgo_anotar_chamadas_expressao(instrucao.valor, nome_funcao, programa);
+                var casos: lista_CasoIr = [];
+                para (caso_atual em instrucao.casos): {
+                    casos = casos + [CasoIr(valor = codegen_pgo_anotar_chamadas_expressao(caso_atual.valor, nome_funcao, programa), corpo = codegen_pgo_anotar_chamadas_bloco(caso_atual.corpo, nome_funcao, programa))];
+                };
+                instrucao.casos = casos;
+                se (instrucao.tem_padrao): { instrucao.bloco_padrao = codegen_pgo_anotar_chamadas_bloco(instrucao.bloco_padrao, nome_funcao, programa); };
+            };
+            caso TipoInstrucaoIr.Bloco: { instrucao.corpo = codegen_pgo_anotar_chamadas_bloco(instrucao.corpo, nome_funcao, programa); };
+            padrao: {};
+        };
+        resultado.instrucoes[indice] = instrucao;
+        indice = indice + 1;
+    };
+    retornar resultado;
 };
 
 funcao codegen_pgo_anotar_bloco(bloco: BlocoIr, nome_funcao: texto, perfil: lista_RegistroPerfilEntrada) -> BlocoIr: {
@@ -1027,6 +1108,7 @@ funcao codegen_drop_aplicar_funcao(bloco: BlocoIr) -> BlocoIr: {
 
 publico funcao codegen_otimizar_programa_pgo(programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada) -> ProgramaIr: {
     var resultado: ProgramaIr = codegen_otimizar_programa(programa);
+    codegen_pgo_proximo_chamada = 0;
     var indice: u64 = 0;
     enquanto (indice < codegen_inline_quantidade_funcoes(resultado.funcoes)): {
         var funcao_atual: FuncaoIr = resultado.funcoes[indice];
@@ -1036,6 +1118,7 @@ publico funcao codegen_otimizar_programa_pgo(programa: ProgramaIr, perfil: lista
         codegen_pgo_proximo_ramo = 0;
         codegen_pgo_proximo_loop = 0;
         funcao_atual.corpo = codegen_pgo_anotar_bloco(funcao_atual.corpo, funcao_atual.nome, perfil);
+        funcao_atual.corpo = codegen_pgo_anotar_chamadas_bloco(funcao_atual.corpo, funcao_atual.nome, resultado);
         funcao_atual.corpo = codegen_inline_bloco(funcao_atual.corpo, resultado, perfil);
         funcao_atual.corpo = codegen_simd_anotar_bloco(funcao_atual.corpo, funcao_atual.corpo);
         funcao_atual.corpo = codegen_stack_promover_bloco(funcao_atual.corpo, funcao_atual.corpo);
