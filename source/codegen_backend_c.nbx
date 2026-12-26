@@ -711,12 +711,34 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
             backend_linha("nebula_escrever_arquivo(" + backend_c_expressao(instrucao.alvo) + ", " + backend_c_expressao(instrucao.valor) + ");");
         };
         caso TipoInstrucaoIr.Se: {
-            backend_linha("if (" + backend_c_expressao(instrucao.condicao) + ")");
+            var condicao_ramo: texto = backend_c_expressao(instrucao.condicao);
+            se (instrucao.pgo_tendencia == 1): {
+                condicao_ramo = "NEBULA_EXPECT(" + condicao_ramo + ", 1)";
+            };
+            se (instrucao.pgo_tendencia == -1): {
+                condicao_ramo = "NEBULA_EXPECT(" + condicao_ramo + ", 0)";
+            };
+            var indice_ramo: u64 = 0;
+            se (instrucao.pgo_id > 0): {
+                indice_ramo = backend_pgo_ramo_base + instrucao.pgo_id - 1;
+            };
+            backend_linha("if (" + condicao_ramo + ") {");
+            backend_nivel = backend_nivel + 1;
+            se (instrucao.pgo_id > 0): {
+                backend_linha("nebula_pgo_ramos_verdadeiros[" + texto_de_u64(indice_ramo) + "]++;");
+            };
             backend_emitir_bloco(instrucao.corpo);
+            backend_nivel = backend_nivel - 1;
+            backend_linha("} else {");
+            backend_nivel = backend_nivel + 1;
+            se (instrucao.pgo_id > 0): {
+                backend_linha("nebula_pgo_ramos_falsos[" + texto_de_u64(indice_ramo) + "]++;");
+            };
             se (instrucao.tem_alternativa): {
-                backend_linha("else");
                 backend_emitir_bloco(instrucao.alternativa);
             };
+            backend_nivel = backend_nivel - 1;
+            backend_linha("}");
         };
         caso TipoInstrucaoIr.Enquanto: {
             backend_linha("while (" + backend_c_expressao(instrucao.condicao) + ")");
