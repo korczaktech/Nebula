@@ -1,0 +1,11 @@
+funcao criar_lista() -> lista_i32: {
+    variavel dados: lista_i32 = [4, 5];
+    retornar dados;
+};
+
+funcao principal(): {
+    variavel valores: lista_i32 = [10, 20, 30];
+    exibir(valores[1]);
+    variavel escapada: lista_i32 = criar_lista();
+    exibir(escapada[0]);
+};
