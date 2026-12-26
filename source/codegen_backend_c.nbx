@@ -889,7 +889,7 @@ funcao backend_emitir_pgo_runtime() -> vazio: {
     backend_linha("FILE *arquivo = fopen(caminho, \"w\");");
     backend_linha("if (!arquivo) return;");
     backend_linha("fputs(\"NEBULA-PGO-1\\n\", arquivo);");
-    backend_linha("for (size_t i = 0; i < " + texto_de_u64(backend_quantidade_funcoes(backend_programa.funcoes)) + "; ++i) fprintf(arquivo, \"%s|%\\\" PRIu64 \"|0|%\\\" PRIu64 \"\\n\", nebula_pgo_nomes[i], nebula_pgo_contadores[i], nebula_pgo_contadores[i]);");
+    backend_linha("for (size_t i = 0; i < " + texto_de_u64(backend_quantidade_funcoes(backend_programa.funcoes)) + "; ++i) fprintf(arquivo, \"%s|%llu|0|%llu\\n\", nebula_pgo_nomes[i], (unsigned long long)nebula_pgo_contadores[i], (unsigned long long)nebula_pgo_contadores[i]);");
     backend_linha("if (fclose(arquivo) != 0) return;");
     backend_nivel = backend_nivel - 1;
     backend_linha("}");
