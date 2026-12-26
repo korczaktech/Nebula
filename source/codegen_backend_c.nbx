@@ -326,7 +326,7 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
             se (nome_runtime == "caminho_dentro_de"): { retornar "nebula_caminho_dentro_de(" + argumentos + ")"; };
             se (nome_runtime == "converter_d64"): {
                 var tipo_resultado: texto = backend_tipo(expressao.tipo_valor);
-                retornar "((" + tipo_resultado + "){ .ok = nebula_converter_d64_ok(" + argumentos + "), .valor = nebula_converter_d64_valor(" + argumentos + "), .finito = nebula_converter_d64_finito(" + argumentos + ") })";
+                retornar "((" + tipo_resultado + "){ .nb_ok = nebula_converter_d64_ok(" + argumentos + "), .nb_valor = nebula_converter_d64_valor(" + argumentos + "), .nb_finito = nebula_converter_d64_finito(" + argumentos + ") })";
             };
             retornar backend_identificador(expressao.nome) + "(" + argumentos + ")";
         };
