@@ -274,8 +274,7 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
             var a: texto = backend_c_expressao(esquerda);
             var b: texto = backend_c_expressao(direita);
             var operador: OperadorBinario = expressao.operador_binario;
-            se (esquerda.tipo_valor.classe == ClasseTipoIr.Lista e
-                direita.tipo_valor.classe == ClasseTipoIr.Lista e
+            se (expressao.tipo_valor.classe == ClasseTipoIr.Lista e
                 operador == OperadorBinario.Soma): {
                 retornar "nebula_lista_concat(" + a + ", " + b + ")";
             };
