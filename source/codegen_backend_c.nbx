@@ -763,6 +763,9 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
                 backend_linha("NEBULA_IVDEP");
                 backend_linha("for (; " + backend_c_expressao(instrucao.condicao) + "; ++" + indice_simd + ")");
                 backend_emitir_bloco(instrucao.corpo);
+                se (instrucao.pgo_tendencia == 2 e instrucao.pgo_id > 0): {
+                    backend_linha("nebula_pgo_loops_iteracoes[" + texto_de_u64(backend_pgo_loop_base + instrucao.pgo_id - 1) + "] += (uint64_t)(" + backend_c_expressao(instrucao.condicao.filhos[1]) + ");");
+                };
             }; senao: {
                 backend_linha("while (" + backend_c_expressao(instrucao.condicao) + ") {");
                 backend_nivel = backend_nivel + 1;
