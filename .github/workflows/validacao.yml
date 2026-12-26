@@ -57,7 +57,7 @@ jobs:
 
       - name: Compilar programa Nebula com o backend C11
         run: |
-          timeout 300s build/nebula-stage2 emit-c testes/codegen_backend_c_cli.nbx -o /tmp/nebula-teste.c
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_backend_c_cli.nbx -o /tmp/nebula-teste.c
           test -s /tmp/nebula-teste.c
           cc -std=c11 -O2 /tmp/nebula-teste.c -o /tmp/nebula-teste -lm
           saida="$(NEBULA_PGO_FILE=/tmp/nebula-teste.pgo timeout 30s /tmp/nebula-teste)"
