@@ -739,6 +739,7 @@ funcao codegen_drop_injetar_retorno(bloco: BlocoIr, nomes_vivos: lista_texto) ->
 };
 
 funcao codegen_drop_aplicar_funcao(bloco: BlocoIr) -> BlocoIr: {
+    se (codegen_inline_quantidade_instrucoes(bloco.instrucoes) == 0): { retornar bloco; };
     var resultado: BlocoIr = BlocoIr(instrucoes = []);
     var nomes_vivos: lista_texto = [];
     var intervalo_final: Intervalo = bloco.instrucoes[0].intervalo;
