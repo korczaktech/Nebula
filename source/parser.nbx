@@ -72,6 +72,8 @@ importar lexer(lexer_novo);
 importar lexer(lexer_tokenizar);
 importar runtime_texto(comeca_com);
 importar runtime_texto(remover_prefixo);
+importar runtime_texto(caracteres_texto);
+importar runtime_texto(car_para_texto);
 
 estrutura ErroAnalise: {
     mensagem: texto,
@@ -137,6 +139,10 @@ funcao parser_eh(valor: texto) -> booleano: {
 funcao parser_eh_tipo(tipo: TipoToken) -> booleano: {
     var token: Token = parser_atual();
     retornar token.tipo == tipo;
+};
+
+funcao parser_operador_igual_texto() -> texto: {
+    retornar car_para_texto(caracteres_texto("==")[0]);
 };
 
 funcao parser_conferir(valor: texto) -> booleano: {
@@ -493,7 +499,7 @@ funcao parser_construtor(nome: Token) -> Expressao: {
         var token_inicio_campo: Token = parser_atual();
         var inicio: Posicao = token_inicio_campo.intervalo.inicio;
         var campo: Token = parser_esperar_identificador();
-        parser_esperar("=");
+        parser_esperar(parser_operador_igual_texto());
         var valor: Expressao = parser_expressao();
         campos = campos + [ValorCampo(nome = campo.valor, valor = valor, intervalo = parser_intervalo_desde(inicio))];
         se (nao parser_conferir(",")): {
@@ -656,7 +662,7 @@ funcao parser_declaracao_variavel(modificadores: Modificadores, inicio: Posicao)
     var nome: texto = parser_identificador_esperado();
     parser_esperar(":");
     var tipo: Tipo = parser_tipo();
-    parser_esperar("=");
+    parser_esperar(parser_operador_igual_texto());
     var inicializador: Expressao = parser_expressao();
     parser_esperar(";");
     retornar Variavel(nome = nome, tipo = tipo, inicializador = inicializador, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
@@ -667,7 +673,7 @@ funcao parser_declaracao_constante(modificadores: Modificadores, inicio: Posicao
     var nome: texto = parser_identificador_esperado();
     parser_esperar(":");
     var tipo: Tipo = parser_tipo();
-    parser_esperar("=");
+    parser_esperar(parser_operador_igual_texto());
     var valor: Expressao = parser_expressao();
     parser_esperar(";");
     retornar Constante(nome = nome, tipo = tipo, valor = valor, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
@@ -1123,7 +1129,7 @@ funcao parser_expressao_chamada_ou_construtor(expressao: Expressao) -> booleano:
 
 funcao parser_instrucao_expressao() -> Instrucao: {
     var expressao: Expressao = parser_expressao();
-    se (parser_conferir("=")): {
+    se (parser_conferir(parser_operador_igual_texto())): {
         se (nao parser_alvo_atribuicao_valido(expressao)): {
             parser_definir_erro("O lado esquerdo de uma atribuicao deve ser identificador, membro ou indice.");
         };
