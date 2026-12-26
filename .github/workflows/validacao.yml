@@ -72,6 +72,7 @@ jobs:
           NEBULA_PGO_FILE=/tmp/nebula-pgo-inline.pgo timeout 30s /tmp/nebula-pgo-inline-base > /tmp/nebula-pgo-inline-saida.txt
           NEBULA_PGO_FILE=/tmp/nebula-pgo-inline.pgo timeout 30s /tmp/nebula-pgo-inline-base >> /tmp/nebula-pgo-inline-saida.txt
           awk -F'|' '$1 == "somar" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 16 && amostras == 16) }' /tmp/nebula-pgo-inline.pgo
+          awk -F'|' '$1 == "transformar" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 16 && amostras == 16) }' /tmp/nebula-pgo-inline.pgo
           awk -F'|' '$1 == "principal#se1#verdadeiro" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
           awk -F'|' '$1 == "principal#loop1#iteracoes" { iteracoes += $2; amostras += $4 } END { exit !(iteracoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
           cp /tmp/nebula-pgo-inline.pgo .nebula.pgo
@@ -82,6 +83,8 @@ jobs:
           rm -f .nebula.pgo
           quantidade_chamadas="$(grep -o "nb_somar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
           test "$quantidade_chamadas" -eq 2
+          quantidade_transformar="$(grep -o "nb_transformar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
+          test "$quantidade_transformar" -eq 1
           timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_stack_promocao.nbx -o /tmp/nebula-stack-promocao.c
           grep -q '(int32_t\[\]){10, 20, 30}' /tmp/nebula-stack-promocao.c
           grep -q '(int32_t\[\]){7, 8, 9}' /tmp/nebula-stack-promocao.c
