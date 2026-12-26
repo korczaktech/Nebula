@@ -39,6 +39,26 @@ global variavel backend_programa: ProgramaIr = programa_ir_vazio();
 global variavel backend_saida: texto = "";
 global variavel backend_nivel: u64 = 0;
 global variavel backend_contador: u64 = 0;
+global variavel backend_tipos_exibicao: lista_texto = [];
+
+funcao backend_texto_contem(valores: lista_texto, procurado: texto) -> booleano: {
+    para (valor em valores): {
+        se (valor == procurado): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
+
+funcao backend_manter_textos(valores: lista_texto, quantidade: u64) -> lista_texto: {
+    var resultado: lista_texto = [];
+    var indice: u64 = 0;
+    para (valor em valores): {
+        se (indice < quantidade): {
+            resultado = resultado + [valor];
+        };
+        indice = indice + 1;
+    };
+    retornar resultado;
+};
 
 funcao backend_quantidade_textos(valores: lista_texto) -> u64: {
     var total: u64 = 0;
@@ -383,6 +403,11 @@ funcao backend_emitir_exibicao_tipo(tipo: TipoIr, expressao: texto) -> vazio: {
             backend_linha("putchar(']');");
         };
         caso ClasseTipoIr.Nomeado: {
+            se (backend_texto_contem(backend_tipos_exibicao, tipo.nome)): {
+                backend_linha("fputs(\\\"<recursivo>\\\", stdout);");
+            }; senao: {
+                var quantidade_anterior: u64 = backend_quantidade_textos(backend_tipos_exibicao);
+                backend_tipos_exibicao = backend_tipos_exibicao + [tipo.nome];
             para (declaracao_atual em backend_programa.declaracoes): {
                 se (declaracao_atual.nome == tipo.nome e declaracao_atual.tipo == TipoDeclaracaoIr.Enumeracao): {
                     var nome_enum: texto = backend_identificador(tipo.nome);
@@ -410,6 +435,9 @@ funcao backend_emitir_exibicao_tipo(tipo: TipoIr, expressao: texto) -> vazio: {
                     backend_linha("putchar(')');");
                 };
             };
+
+                backend_tipos_exibicao = backend_manter_textos(backend_tipos_exibicao, quantidade_anterior);
+            };
         };
         padrao: {};
     };
@@ -423,6 +451,7 @@ funcao backend_emitir_exibicao(valor: ExpressaoIr) -> vazio: {
     }; senao: {
         var temporario: texto = backend_temporario("exibido");
         backend_linha(backend_tipo(valor.tipo_valor) + " " + temporario + " = " + expressao + ";");
+        backend_tipos_exibicao = [];
         backend_emitir_exibicao_tipo(valor.tipo_valor, temporario);
         backend_linha("putchar('\\n');");
     };
