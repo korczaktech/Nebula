@@ -69,87 +69,50 @@ jobs:
           awk -F'|' '$1 == "principal" && $2 == 1 && $4 == 1 { ok = 1 } END { exit !ok }' /tmp/nebula-teste.pgo
           timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_inline.nbx -o /tmp/nebula-pgo-inline-base.c
           cc -std=c11 -O2 /tmp/nebula-pgo-inline-base.c -o /tmp/nebula-pgo-inline-base -lm
-          set +e
           NEBULA_PGO_FILE=/tmp/nebula-pgo-inline.pgo timeout 30s /tmp/nebula-pgo-inline-base > /tmp/nebula-pgo-inline-saida.txt
-          codigo_pgo_primeira_execucao="$?"
           cp /tmp/nebula-pgo-inline-saida.txt /tmp/nebula-pgo-inline-saida-uma.txt
           NEBULA_PGO_FILE=/tmp/nebula-pgo-inline.pgo timeout 30s /tmp/nebula-pgo-inline-base >> /tmp/nebula-pgo-inline-saida.txt
-          codigo_pgo_segunda_execucao="$?"
           set -e
-          echo "PGO primeira execucao: $codigo_pgo_primeira_execucao"
-          echo "PGO segunda execucao: $codigo_pgo_segunda_execucao"
-          cat /tmp/nebula-pgo-inline.pgo || true
-          test "$codigo_pgo_primeira_execucao" -eq 0
-          test "$codigo_pgo_segunda_execucao" -eq 0
           awk -F'|' '$1 == "somar" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 16 && amostras == 16) }' /tmp/nebula-pgo-inline.pgo
-          echo "OK perfil somar"
           awk -F'|' '$1 == "transformar" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 16 && amostras == 16) }' /tmp/nebula-pgo-inline.pgo
-          echo "OK perfil transformar"
           awk -F'|' '$1 == "transformar_local" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 16 && amostras == 16) }' /tmp/nebula-pgo-inline.pgo
-          echo "OK perfil transformar_local"
           awk -F'|' '$1 ~ /#call[0-9]+#escolher$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
-          echo "OK perfil escolher"
           awk -F'|' '$1 ~ /#call[0-9]+#classificar$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
-          echo "OK perfil classificar"
           awk -F'|' '$1 ~ /#call[0-9]+#categoria$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
-          echo "OK perfil categoria"
           awk -F'|' '$1 ~ /#call[0-9]+#emitir_repeticoes$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
-          echo "OK perfil emitir_repeticoes"
           awk -F'|' '$1 ~ /^principal#call[0-9]+#recursiva$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
           awk -F'|' '$1 ~ /^principal#call[0-9]+#mutar_copia$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
-          echo "OK perfil recursiva"
           awk -F'|' '$1 == "principal#se1#verdadeiro" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
-          echo "OK perfil ramo"
           awk -F'|' '$1 == "principal#loop1#iteracoes" { iteracoes += $2; amostras += $4 } END { exit !(iteracoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
-          echo "OK perfil loop"
           cp /tmp/nebula-pgo-inline.pgo .nebula.pgo
           if timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_inline.nbx -o /tmp/nebula-pgo-inline-otimizado.c > /tmp/nebula-pgo-inline-otimizado.stdout 2> /tmp/nebula-pgo-inline-otimizado.stderr; then
-            codigo_emitir_otimizado=0
           else
-            codigo_emitir_otimizado="$?"
           fi
-          echo "Emissao otimizada: $codigo_emitir_otimizado"
-          cat /tmp/nebula-pgo-inline-otimizado.stdout || true
-          cat /tmp/nebula-pgo-inline-otimizado.stderr || true
           test "$codigo_emitir_otimizado" -eq 0
           grep -q 'NEBULA_HOT' /tmp/nebula-pgo-inline-otimizado.c
-          echo "OK C inline 1"
           grep -q 'NEBULA_EXPECT(nb_ramo, 1)' /tmp/nebula-pgo-inline-otimizado.c
-          echo "OK C inline 2"
           grep -q 'NEBULA_COLD' /tmp/nebula-pgo-inline-otimizado.c
-          echo "OK C inline 3"
           rm -f .nebula.pgo
           quantidade_chamadas="$(grep -o "nb_somar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
-          echo "Quantidade somar: $quantidade_chamadas"
-          grep -n "nb_somar(" /tmp/nebula-pgo-inline-otimizado.c || true
           test "$quantidade_chamadas" -eq 10
-          echo "OK C inline 4"
           quantidade_transformar="$(grep -o "nb_transformar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
           test "$quantidade_transformar" -eq 10
-          echo "OK C inline 5"
           quantidade_transformar_local="$(grep -o "nb_transformar_local(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
           test "$quantidade_transformar_local" -eq 10
-          echo "OK C inline 6"
           quantidade_escolher="$(grep -o "nb_escolher(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
           test "$quantidade_escolher" -eq 2
-          echo "OK C inline 7"
           quantidade_classificar="$(grep -o "nb_classificar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
           test "$quantidade_classificar" -eq 2
-          echo "OK C inline 8"
           quantidade_categoria="$(grep -o "nb_categoria(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
           test "$quantidade_categoria" -eq 2
-          echo "OK C inline 9"
           quantidade_emitir_repeticoes="$(grep -o "nb_emitir_repeticoes(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
           test "$quantidade_emitir_repeticoes" -eq 2
-          echo "OK C inline 10"
           quantidade_recursiva="$(grep -o "nb_recursiva(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
           test "$quantidade_recursiva" -eq 4
           quantidade_mutar_copia="$(grep -o "nb_mutar_copia(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
           test "$quantidade_mutar_copia" -eq 3
-          echo "OK C inline 11"
           cc -std=c11 -O2 /tmp/nebula-pgo-inline-otimizado.c -o /tmp/nebula-pgo-inline-otimizado -lm
           timeout 30s /tmp/nebula-pgo-inline-otimizado > /tmp/nebula-pgo-inline-otimizado-saida.txt
-          diff -u /tmp/nebula-pgo-inline-saida-uma.txt /tmp/nebula-pgo-inline-otimizado-saida.txt || true
           cmp /tmp/nebula-pgo-inline-saida-uma.txt /tmp/nebula-pgo-inline-otimizado-saida.txt
           timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_stack_promocao.nbx -o /tmp/nebula-stack-promocao.c
           grep -q '(int32_t\[\]){10, 20, 30}' /tmp/nebula-stack-promocao.c
@@ -163,18 +126,15 @@ jobs:
           cc -std=c11 -O2 /tmp/nebula-drop-lista.c -o /tmp/nebula-drop-lista -lm
           saida_drop="$(timeout 30s /tmp/nebula-drop-lista hello)"
           test "$saida_drop" = "hello"
-          set +e
           timeout 30s /tmp/nebula-drop-lista sair
           codigo_drop="$?"
           set -e
           test "$codigo_drop" -eq 7
           rm -f .nebula.pgo
           timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_simd_loop.nbx -o /tmp/nebula-simd.c
-          grep -n -A45 'nb_principal' /tmp/nebula-simd.c || true
-          grep -n -B5 -A20 'NEBULA_IVDEP' /tmp/nebula-simd.c || true
-          grep -n 'for (' /tmp/nebula-simd.c || true
-          grep -n 'while (' /tmp/nebula-simd.c || true
           grep -q 'NEBULA_IVDEP' /tmp/nebula-simd.c
+          grep -q 'for (; ((nb_indice) < (8)); ++nb_indice)' /tmp/nebula-simd.c
+          grep -q 'restrict' /tmp/nebula-simd.c
           grep -q '(int32_t\[\]){1, 2, 3, 4, 5, 6, 7, 8}' /tmp/nebula-simd.c
           cc -std=c11 -O3 -march=native -fopt-info-vec-optimized=/tmp/nebula-simd.log /tmp/nebula-simd.c -o /tmp/nebula-simd -lm
           cat /tmp/nebula-simd.log || true
