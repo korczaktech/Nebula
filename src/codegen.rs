@@ -740,11 +740,11 @@ pub mod baixar {
                 (
                     ExpressaoTipo::Binaria {
                         operador: OperadorBinario::Soma,
-                        esquerda,
+                        esquerda: _,
                         direita,
                     },
                     ExpressaoIrTipo::Binaria {
-                        esquerda: esquerda_ir,
+                        esquerda: _,
                         direita: direita_ir,
                         ..
                     },
