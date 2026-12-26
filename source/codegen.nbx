@@ -831,7 +831,9 @@ publico funcao codegen_baixar_funcao(funcao_atual: Funcao) -> FuncaoIr: {
         parametros = parametros,
         retorno = retorno,
         corpo = corpo,
-        publica = funcao_atual.modificadores.visibilidade == TipoVisibilidade.Publica
+        publica = funcao_atual.modificadores.visibilidade == TipoVisibilidade.Publica,
+        pgo_quente = falso,
+        pgo_fria = falso
     );
 };
 
