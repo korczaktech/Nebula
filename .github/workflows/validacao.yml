@@ -123,6 +123,7 @@ jobs:
           cc -std=c11 -O2 /tmp/nebula-drop-lista.c -o /tmp/nebula-drop-lista -lm
           saida_drop="$(timeout 30s /tmp/nebula-drop-lista hello)"
           test "$saida_drop" = "hello"
+          set +e
           timeout 30s /tmp/nebula-drop-lista sair
           codigo_drop="$?"
           set -e
