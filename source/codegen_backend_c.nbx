@@ -580,6 +580,27 @@ funcao backend_assinatura(funcao_atual: FuncaoIr) -> texto: {
     retornar backend_tipo(funcao_atual.retorno) + " " + backend_identificador(funcao_atual.nome) + "(" + parametros + ")";
 };
 
+funcao backend_emitir_estrutura(declaracao_atual: DeclaracaoIr) -> vazio: {
+    backend_linha("struct " + backend_identificador(declaracao_atual.nome) + " {");
+    backend_nivel = backend_nivel + 1;
+    para (campo_atual em declaracao_atual.campos): {
+        backend_linha(backend_tipo(campo_atual.tipo) + " " + backend_identificador(campo_atual.nome) + ";");
+    };
+    backend_nivel = backend_nivel - 1;
+    backend_linha("};");
+};
+
+funcao backend_estrutura_pronta(declaracao_atual: DeclaracaoIr, nomes: lista_texto, emitidas: lista_texto) -> booleano: {
+    para (campo_atual em declaracao_atual.campos): {
+        se (campo_atual.tipo.classe == ClasseTipoIr.Nomeado e
+            backend_texto_contem(nomes, campo_atual.tipo.nome) e
+            nao backend_texto_contem(emitidas, campo_atual.tipo.nome)): {
+            retornar falso;
+        };
+    };
+    retornar verdadeiro;
+};
+
 funcao backend_emitir_declaracoes() -> vazio: {
     para (declaracao_atual em backend_programa.declaracoes): {
         se (declaracao_atual.tipo == TipoDeclaracaoIr.Estrutura): {
@@ -601,15 +622,37 @@ funcao backend_emitir_declaracoes() -> vazio: {
             backend_linha("} " + nome_enum + ";");
         };
     };
+
+    var nomes_estruturas: lista_texto = [];
     para (declaracao_atual em backend_programa.declaracoes): {
         se (declaracao_atual.tipo == TipoDeclaracaoIr.Estrutura): {
-            backend_linha("struct " + backend_identificador(declaracao_atual.nome) + " {");
-            backend_nivel = backend_nivel + 1;
-            para (campo_atual em declaracao_atual.campos): {
-                backend_linha(backend_tipo(campo_atual.tipo) + " " + backend_identificador(campo_atual.nome) + ";");
+            nomes_estruturas = nomes_estruturas + [declaracao_atual.nome];
+        };
+    };
+    var emitidas: lista_texto = [];
+    var total: u64 = backend_quantidade_textos(nomes_estruturas);
+    var quantidade_emitida: u64 = 0;
+    var houve_progresso: booleano = verdadeiro;
+    enquanto (quantidade_emitida < total e houve_progresso): {
+        houve_progresso = falso;
+        para (declaracao_atual em backend_programa.declaracoes): {
+            se (declaracao_atual.tipo == TipoDeclaracaoIr.Estrutura e
+                nao backend_texto_contem(emitidas, declaracao_atual.nome) e
+                backend_estrutura_pronta(declaracao_atual, nomes_estruturas, emitidas)): {
+                backend_emitir_estrutura(declaracao_atual);
+                emitidas = emitidas + [declaracao_atual.nome];
+                quantidade_emitida = quantidade_emitida + 1;
+                houve_progresso = verdadeiro;
             };
-            backend_nivel = backend_nivel - 1;
-            backend_linha("};");
+        };
+    };
+    se (quantidade_emitida < total): {
+        para (declaracao_atual em backend_programa.declaracoes): {
+            se (declaracao_atual.tipo == TipoDeclaracaoIr.Estrutura e
+                nao backend_texto_contem(emitidas, declaracao_atual.nome)): {
+                backend_emitir_estrutura(declaracao_atual);
+                emitidas = emitidas + [declaracao_atual.nome];
+            };
         };
     };
 };
