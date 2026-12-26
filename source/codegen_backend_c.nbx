@@ -31,6 +31,8 @@ importar runtime_texto(juntar_caracteres);
 importar runtime_texto(texto_de_u64);
 importar runtime_texto(substituir_texto);
 importar runtime_texto(comeca_com);
+importar runtime_texto(texto_anexar_linha_mutavel);
+importar runtime_texto(texto_liberar_mutavel);
 
 funcao anexar_lista_texto(valores: lista_texto, novos: lista_texto) -> lista_texto: {
     retornar valores + novos;
