@@ -20,6 +20,8 @@ importar codegen_ir(InstrucaoIr);
 importar codegen_ir(instrucao_ir_vazia);
 importar codegen_ir(DeclaracaoIr);
 importar runtime_texto(texto_de_u64);
+importar runtime_texto(caracteres_texto);
+importar runtime_texto(tamanho_lista_car);
 
 global variavel codegen_pgo_proximo_ramo: u64 = 0;
 
@@ -675,6 +677,130 @@ funcao codegen_stack_promover_bloco(bloco: BlocoIr, corpo_funcao: BlocoIr) -> Bl
     retornar resultado;
 };
 
+funcao codegen_simd_digito(valor: car) -> u64: {
+    combinar valor: {
+        caso '0': { retornar 0; }; caso '1': { retornar 1; }; caso '2': { retornar 2; }; caso '3': { retornar 3; }; caso '4': { retornar 4; };
+        caso '5': { retornar 5; }; caso '6': { retornar 6; }; caso '7': { retornar 7; }; caso '8': { retornar 8; }; caso '9': { retornar 9; };
+        padrao: { retornar 0; };
+    };
+};
+
+funcao codegen_simd_constante_inteira(expressao: ExpressaoIr) -> booleano: {
+    retornar expressao.tipo == TipoExpressaoIr.Constante e expressao.valor_constante.classe == TipoConstanteIr.Inteiro e expressao.valor_constante.inteiro_texto != "";
+};
+
+funcao codegen_simd_valor_inteiro(expressao: ExpressaoIr) -> u64: {
+    var caracteres: lista_car = caracteres_texto(expressao.valor_constante.inteiro_texto);
+    var indice: u64 = 0;
+    var resultado: u64 = 0;
+    enquanto (indice < tamanho_lista_car(caracteres)): {
+        resultado = resultado * 10 + codegen_simd_digito(caracteres[indice]);
+        indice = indice + 1;
+    };
+    retornar resultado;
+};
+
+funcao codegen_simd_lista_literal_compativel(bloco: BlocoIr, nome: texto, minimo: u64, tipo_elemento: TipoIr) -> booleano: {
+    para (instrucao em bloco.instrucoes): {
+        se (instrucao.tipo == TipoInstrucaoIr.DeclaracaoLocal e instrucao.nome == nome): {
+            se (instrucao.tipo_valor.classe != ClasseTipoIr.Lista ou instrucao.valor.tipo != TipoExpressaoIr.Lista): { retornar falso; };
+            se (codegen_inline_quantidade_tipos(instrucao.tipo_valor.elementos) == 0): { retornar falso; };
+            se (codegen_tamanho_expressoes_ir(instrucao.valor.filhos) < minimo): { retornar falso; };
+            retornar codegen_inline_tipo_compativel(instrucao.tipo_valor.elementos[0], tipo_elemento);
+        };
+    };
+    retornar falso;
+};
+
+funcao codegen_simd_tem_indice_inicial_zero(bloco: BlocoIr, nome: texto) -> booleano: {
+    para (instrucao em bloco.instrucoes): {
+        se (instrucao.tipo == TipoInstrucaoIr.DeclaracaoLocal e instrucao.nome == nome): {
+            retornar codegen_simd_constante_inteira(instrucao.valor) e codegen_simd_valor_inteiro(instrucao.valor) == 0;
+        };
+    };
+    retornar falso;
+};
+
+funcao codegen_simd_contar_atribuicoes_variavel(bloco: BlocoIr, nome: texto) -> u64: {
+    var total: u64 = 0;
+    para (instrucao em bloco.instrucoes): {
+        se (instrucao.tipo == TipoInstrucaoIr.Atribuicao e instrucao.alvo.tipo == TipoExpressaoIr.Variavel e instrucao.alvo.nome == nome): {
+            total = total + 1;
+        };
+        total = total + codegen_simd_contar_atribuicoes_variavel(instrucao.corpo, nome);
+        total = total + codegen_simd_contar_atribuicoes_variavel(instrucao.alternativa, nome);
+        total = total + codegen_simd_contar_atribuicoes_variavel(instrucao.bloco_padrao, nome);
+        para (caso_atual em instrucao.casos): {
+            total = total + codegen_simd_contar_atribuicoes_variavel(caso_atual.corpo, nome);
+        };
+    };
+    retornar total;
+};
+
+funcao codegen_simd_acesso_indice(expressao: ExpressaoIr, nome_lista: texto, nome_indice: texto) -> booleano: {
+    retornar expressao.tipo == TipoExpressaoIr.AcessoIndice e codegen_tamanho_expressoes_ir(expressao.filhos) == 2 e expressao.filhos[0].tipo == TipoExpressaoIr.Variavel e expressao.filhos[0].nome == nome_lista e expressao.filhos[1].tipo == TipoExpressaoIr.Variavel e expressao.filhos[1].nome == nome_indice;
+};
+
+funcao codegen_simd_incremento_valido(instrucao: InstrucaoIr, nome_indice: texto) -> booleano: {
+    se (instrucao.tipo != TipoInstrucaoIr.Atribuicao ou instrucao.alvo.tipo != TipoExpressaoIr.Variavel ou instrucao.alvo.nome != nome_indice): { retornar falso; };
+    se (instrucao.valor.tipo != TipoExpressaoIr.Binaria ou instrucao.valor.operador_binario != OperadorBinario.Soma ou codegen_tamanho_expressoes_ir(instrucao.valor.filhos) != 2): { retornar falso; };
+    retornar instrucao.valor.filhos[0].tipo == TipoExpressaoIr.Variavel e instrucao.valor.filhos[0].nome == nome_indice e codegen_simd_constante_inteira(instrucao.valor.filhos[1]) e codegen_simd_valor_inteiro(instrucao.valor.filhos[1]) == 1;
+};
+
+funcao codegen_simd_pode_vetorizar(instrucao: InstrucaoIr, corpo_funcao: BlocoIr) -> booleano: {
+    se (instrucao.tipo != TipoInstrucaoIr.Enquanto ou instrucao.condicao.tipo != TipoExpressaoIr.Binaria ou instrucao.condicao.operador_binario != OperadorBinario.Menor ou codegen_tamanho_expressoes_ir(instrucao.condicao.filhos) != 2): { retornar falso; };
+    se (instrucao.condicao.filhos[0].tipo != TipoExpressaoIr.Variavel ou nao codegen_simd_constante_inteira(instrucao.condicao.filhos[1])): { retornar falso; };
+    var nome_indice: texto = instrucao.condicao.filhos[0].nome;
+    var limite: u64 = codegen_simd_valor_inteiro(instrucao.condicao.filhos[1]);
+    se (limite < 4 ou nao codegen_simd_tem_indice_inicial_zero(corpo_funcao, nome_indice)): { retornar falso; };
+    se (codegen_simd_contar_atribuicoes_variavel(corpo_funcao, nome_indice) != 1): { retornar falso; };
+    se (codegen_inline_quantidade_instrucoes(instrucao.corpo.instrucoes) != 2): { retornar falso; };
+    var atribuicao_saida: InstrucaoIr = instrucao.corpo.instrucoes[0];
+    var incremento: InstrucaoIr = instrucao.corpo.instrucoes[1];
+    se (nao codegen_simd_incremento_valido(incremento, nome_indice)): { retornar falso; };
+    se (atribuicao_saida.tipo != TipoInstrucaoIr.Atribuicao ou atribuicao_saida.alvo.tipo != TipoExpressaoIr.AcessoIndice): { retornar falso; };
+    se (codegen_tamanho_expressoes_ir(atribuicao_saida.alvo.filhos) != 2 ou atribuicao_saida.alvo.filhos[0].tipo != TipoExpressaoIr.Variavel): { retornar falso; };
+    var nome_saida: texto = atribuicao_saida.alvo.filhos[0].nome;
+    se (atribuicao_saida.alvo.filhos[1].tipo != TipoExpressaoIr.Variavel ou atribuicao_saida.alvo.filhos[1].nome != nome_indice): { retornar falso; };
+    se (atribuicao_saida.valor.tipo != TipoExpressaoIr.Binaria ou atribuicao_saida.valor.operador_binario != OperadorBinario.Soma ou codegen_tamanho_expressoes_ir(atribuicao_saida.valor.filhos) != 2): { retornar falso; };
+    var leitura_entrada: ExpressaoIr = atribuicao_saida.valor.filhos[0];
+    var constante: ExpressaoIr = atribuicao_saida.valor.filhos[1];
+    se (leitura_entrada.tipo != TipoExpressaoIr.AcessoIndice ou codegen_tamanho_expressoes_ir(leitura_entrada.filhos) != 2 or not codegen_simd_constante_inteira(constante)): { retornar falso; };
+    se (leitura_entrada.filhos[0].tipo != TipoExpressaoIr.Variavel ou leitura_entrada.filhos[1].tipo != TipoExpressaoIr.Variavel ou leitura_entrada.filhos[1].nome != nome_indice): { retornar falso; };
+    var nome_entrada: texto = leitura_entrada.filhos[0].nome;
+    se (nome_entrada == nome_saida): { retornar falso; };
+    var tipo_elemento: TipoIr = atribuicao_saida.alvo.tipo_valor;
+    se (tipo_elemento.classe != ClasseTipoIr.Inteiro e tipo_elemento.classe != ClasseTipoIr.Decimal): { retornar falso; };
+    se (nao codegen_inline_tipo_compativel(leitura_entrada.tipo_valor, tipo_elemento) ou nao codegen_inline_tipo_compativel(atribuicao_saida.valor.tipo_valor, tipo_elemento)): { retornar falso; };
+    se (nao codegen_simd_lista_literal_compativel(corpo_funcao, nome_entrada, limite, tipo_elemento) ou nao codegen_simd_lista_literal_compativel(corpo_funcao, nome_saida, limite, tipo_elemento)): { retornar falso; };
+    se (codegen_stack_contar_referencias_bloco(corpo_funcao, nome_entrada) != codegen_stack_contar_usos_indice_bloco(corpo_funcao, nome_entrada)): { retornar falso; };
+    se (codegen_stack_contar_referencias_bloco(corpo_funcao, nome_saida) != codegen_stack_contar_usos_indice_bloco(corpo_funcao, nome_saida)): { retornar falso; };
+    retornar verdadeiro;
+};
+
+funcao codegen_simd_anotar_bloco(bloco: BlocoIr, corpo_funcao: BlocoIr) -> BlocoIr: {
+    var resultado: BlocoIr = bloco;
+    var indice: u64 = 0;
+    enquanto (indice < codegen_inline_quantidade_instrucoes(resultado.instrucoes)): {
+        var instrucao: InstrucaoIr = resultado.instrucoes[indice];
+        se (instrucao.tipo == TipoInstrucaoIr.Enquanto e codegen_simd_pode_vetorizar(instrucao, corpo_funcao)): {
+            instrucao.vetorizar_simd = verdadeiro;
+            instrucao.corpo.instrucoes = [instrucao.corpo.instrucoes[0]];
+        };
+        instrucao.corpo = codegen_simd_anotar_bloco(instrucao.corpo, corpo_funcao);
+        instrucao.alternativa = codegen_simd_anotar_bloco(instrucao.alternativa, corpo_funcao);
+        instrucao.bloco_padrao = codegen_simd_anotar_bloco(instrucao.bloco_padrao, corpo_funcao);
+        var casos: lista_CasoIr = [];
+        para (caso_atual em instrucao.casos): {
+            casos = casos + [CasoIr(valor = caso_atual.valor, corpo = codegen_simd_anotar_bloco(caso_atual.corpo, corpo_funcao))];
+        };
+        instrucao.casos = casos;
+        resultado.instrucoes[indice] = instrucao;
+        indice = indice + 1;
+    };
+    retornar resultado;
+};
+
 funcao codegen_drop_quantidade_nomes(nomes: lista_texto) -> u64: {
     var total: u64 = 0;
     para (nome em nomes): { total = total + 1; };
@@ -807,6 +933,7 @@ publico funcao codegen_otimizar_programa_pgo(programa: ProgramaIr, perfil: lista
         codegen_pgo_proximo_ramo = 0;
         funcao_atual.corpo = codegen_pgo_anotar_bloco(funcao_atual.corpo, funcao_atual.nome, perfil);
         funcao_atual.corpo = codegen_inline_bloco(funcao_atual.corpo, resultado, perfil);
+        funcao_atual.corpo = codegen_simd_anotar_bloco(funcao_atual.corpo, funcao_atual.corpo);
         funcao_atual.corpo = codegen_stack_promover_bloco(funcao_atual.corpo, funcao_atual.corpo);
         funcao_atual.corpo = codegen_drop_aplicar_funcao(funcao_atual.corpo);
         resultado.funcoes[indice] = funcao_atual;
