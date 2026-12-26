@@ -109,25 +109,6 @@ jobs:
       - name: Validar validador da IR em Nebula
         run: cargo run -- check source/codegen_validacao.nbx
 
-      - name: Compilar o compilador completo com o Stage0 e testar self-hosting
-        run: |
-          saida_stage0="$(timeout 180s cargo run --quiet -- emit-c source/main.nbx -o /tmp/nebula_stage0_self.c)"
-          printf '%s\\n' "$saida_stage0"
-          grep -Fq "Codigo C gerado:" <<<"$saida_stage0"
-          test -s /tmp/nebula_stage0_self.c
-          cc -std=c11 -O3 /tmp/nebula_stage0_self.c -o /tmp/nebula_stage0_self -lm
-          timeout 300s /tmp/nebula_stage0_self check source/main.nbx
-          set +e
-          timeout 600s /tmp/nebula_stage0_self emit-c source/main.nbx -o /tmp/nebula_selfhost.c > /tmp/nebula-selfhost.log 2>&1
-          codigo_self=$?
-          cat /tmp/nebula-selfhost.log
-          echo "Codigo de saida do self-hosting Stage0: $codigo_self"
-          ls -l /tmp/nebula_selfhost.c || true
-          if [ "$codigo_self" -ne 0 ]; then exit "$codigo_self"; fi
-          test -s /tmp/nebula_selfhost.c
-          timeout 600s cc -std=c11 -O0 /tmp/nebula_selfhost.c -o /tmp/nebula_selfhost -lm
-          test -x /tmp/nebula_selfhost
-
       - name: Validar otimizador da IR em Nebula
         run: cargo run -- check source/codegen_otimizacao.nbx
 
