@@ -15,7 +15,7 @@ funcao principal(): {
         total_tokens = total_tokens + 1;
     };
 
-    se (resultado.ok e total_tokens > 5 and tamanho_bytes_texto("ação") == 6 e
+    se (resultado.ok e total_tokens > 5 e tamanho_bytes_texto("ação") == 6 e
         caractere_em_byte("ação", 1) == 'ç' e caractere_em_byte("ação", 3) == 'ã'): {
         exibir("LEXER_TEXTO_DIRETO_OK");
     };
