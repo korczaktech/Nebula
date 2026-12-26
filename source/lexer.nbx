@@ -602,31 +602,35 @@ funcao lexer_operador_ou_seta(lex: Lexer) -> ResultadoInterno: {
 
     var primeiro: car = lexer_avancar(lex);
 
-    se ((primeiro == '<' e lexer_atual_existe(lex) e lexer_atual(lex) == '<')
-        ou (primeiro == '>' e lexer_atual_existe(lex) e lexer_atual(lex) == '>')): {
-        retornar falha_interna(lexer_erro_em(
-            "Deslocamento de bits nao pertence aos operadores da Fase 1",
-            linha,
-            coluna
-        ));
+    var primeiro_texto: texto = car_para_texto(primeiro);
+    se (primeiro_texto == "<" ou primeiro_texto == ">"): {
+        se (lexer_atual_existe(lex)): {
+            se (car_para_texto(lexer_atual(lex)) == primeiro_texto): {
+                retornar falha_interna(lexer_erro_em(
+                    "Deslocamento de bits nao pertence aos operadores da Fase 1",
+                    linha,
+                    coluna
+                ));
+            };
+        };
     };
 
-    var valor: texto = car_para_texto(primeiro);
+    var valor: texto = primeiro_texto;
 
-    se (primeiro == '-'): {
+    se (primeiro_texto == "-"): {
         se (lexer_atual_existe(lex)): {
-            se (lexer_atual(lex) == '>'): {
+            se (car_para_texto(lexer_atual(lex)) == ">"): {
                 lexer_avancar(lex);
                 valor = "->";
             };
         };
     };
     senao: {
-        se (primeiro == '=' ou primeiro == '!' ou primeiro == '<' ou primeiro == '>'): {
+        se (primeiro_texto == "=" ou primeiro_texto == "!" ou primeiro_texto == "<" ou primeiro_texto == ">"): {
             se (lexer_atual_existe(lex)): {
-                se (lexer_atual(lex) == '='): {
+                se (car_para_texto(lexer_atual(lex)) == "="): {
                     lexer_avancar(lex);
-                    valor = car_para_texto(primeiro) + "=";
+                    valor = primeiro_texto + "=";
                 };
             };
         };
