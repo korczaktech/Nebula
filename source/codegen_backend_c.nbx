@@ -530,7 +530,14 @@ funcao backend_emitir_runtime() -> vazio: {
         "#include <wctype.h>\n" +
         "#include <errno.h>\n" +
         "#include <time.h>\n" +
-        "#include <math.h>\n\n" +
+        "#include <math.h>\n" +
+        "#if defined(__GNUC__) || defined(__clang__)\n" +
+        "#define NEBULA_HOT __attribute__((hot))\n" +
+        "#define NEBULA_COLD __attribute__((cold))\n" +
+        "#else\n" +
+        "#define NEBULA_HOT\n" +
+        "#define NEBULA_COLD\n" +
+        "#endif\n\n" +
         "typedef struct { void *dados; size_t tamanho; size_t tamanho_elemento; size_t capacidade; } NebulaLista;\n" +
         "static int nebula_argc;\n" +
         "static char **nebula_argv;\n" +
@@ -791,7 +798,12 @@ funcao backend_assinatura(funcao_atual: FuncaoIr) -> texto: {
         indice = indice + 1;
     };
     se (indice == 0): { parametros = "void"; };
-    retornar backend_tipo(funcao_atual.retorno) + " " + backend_identificador(funcao_atual.nome) + "(" + parametros + ")";
+    var atributo_pgo: texto = "";
+    se (funcao_atual.pgo_quente): { atributo_pgo = "NEBULA_HOT "; };
+    senao: {
+        se (funcao_atual.pgo_fria): { atributo_pgo = "NEBULA_COLD "; };
+    };
+    retornar atributo_pgo + backend_tipo(funcao_atual.retorno) + " " + backend_identificador(funcao_atual.nome) + "(" + parametros + ")";
 };
 
 funcao backend_emitir_estrutura(declaracao_atual: DeclaracaoIr) -> vazio: {
