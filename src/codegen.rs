@@ -415,22 +415,16 @@ pub mod baixar {
             if self.buscar_local(nome).is_some() {
                 return nome.to_string();
             }
-            if let Some(destino) = self.simbolos.importacoes.get(nome) {
-                return destino.clone();
+            if nome.contains('.') {
+                return nome.to_string();
             }
             if let Some(destino) = self.simbolos.importacoes.get(&self.nome(nome)) {
                 return destino.clone();
             }
-            if let Some((_, recurso)) = nome.rsplit_once('.') {
-                if let Some(destino) = self.simbolos.importacoes.get(recurso) {
-                    return destino.clone();
-                }
-                if let Some(destino) = self.simbolos.importacoes.get(&self.nome(recurso)) {
-                    return destino.clone();
-                }
+            if let Some(destino) = self.simbolos.importacoes.get(nome) {
+                return destino.clone();
             }
-            if nome.contains('.')
-                || self.simbolos.funcoes.contains_key(nome)
+            if self.simbolos.funcoes.contains_key(nome)
                 || self.simbolos.globais.contains_key(nome)
                 || self.simbolos.estruturas.contains_key(nome)
                 || self.simbolos.enumeracoes.contains_key(nome)
