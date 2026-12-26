@@ -395,6 +395,13 @@ publico funcao programa_novo(itens: lista_Item, intervalo: Intervalo) -> Program
     retornar Programa(itens = itens, intervalo = intervalo);
 };
 
+publico funcao programa_limpar(programa: Programa) -> Programa: {
+    var resultado: Programa = programa;
+    var itens_vazios: lista_Item = [];
+    resultado.itens = itens_vazios;
+    retornar resultado;
+};
+
 publico funcao bloco_novo(instrucoes: lista_Instrucao, intervalo: Intervalo) -> Bloco: {
     retornar Bloco(instrucoes = instrucoes, intervalo = intervalo);
 };
