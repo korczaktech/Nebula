@@ -964,7 +964,16 @@ pub mod validacao {
     }
 
     fn validar_expressao(expressao: &ExpressaoIr, erros: &mut Vec<ErroValidacaoIr>) {
+        let inicio_erros = erros.len();
         validar_tipo(&expressao.tipo, erros);
+        for erro in &mut erros[inicio_erros..] {
+            erro.mensagem = format!(
+                "{} (linha {}, coluna {}).",
+                erro.mensagem.trim_end_matches('.'),
+                expressao.intervalo.inicio.linha,
+                expressao.intervalo.inicio.coluna
+            );
+        }
         match &expressao.valor {
             ExpressaoIrTipo::Unaria { operando, .. } | ExpressaoIrTipo::LerArquivo(operando) => validar_expressao(operando, erros),
             ExpressaoIrTipo::Binaria { esquerda, direita, .. } => {
