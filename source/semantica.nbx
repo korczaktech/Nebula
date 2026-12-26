@@ -947,7 +947,7 @@ funcao semantica_analisar_instrucao(instrucao_atual: Instrucao) -> vazio: {
         caso TipoInstrucao.Para: {
             var iteravel: Tipo = semantica_tipo_expressao(instrucao_atual.instrucao_para.iteravel);
             se (iteravel.classe != ClasseTipo.Lista ou semantica_tamanho_tipos(iteravel.elementos) == 0): {
-                semantica_erro("SEM086", "'para' exige uma lista iteravel.", instrucao_atual.intervalo);
+                semantica_erro("SEM086", "'para' exige uma lista iteravel; recebeu '" + semantica_descrever_tipo(iteravel) + "'.", instrucao_atual.intervalo);
             };
             senao: {
                 semantica_profundidade = semantica_profundidade + 1;
