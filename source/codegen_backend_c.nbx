@@ -851,7 +851,7 @@ funcao backend_nome_arquivo(caminho: texto) -> texto: {
     var indice: u64 = 0;
 
     enquanto (indice < total): {
-        se (caracteres[indice] == '/' ou caracteres[indice] == '\\\\'): {
+        se (caracteres[indice] == '/' ou caracteres[indice] == '\\'): {
             inicio = indice + 1;
         };
         indice = indice + 1;
