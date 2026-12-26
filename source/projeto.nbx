@@ -69,6 +69,18 @@ publico estrutura Projeto: {
     programa: Programa,
     arquivos: lista_texto;
 };
+funcao anexar_lista_texto(valores: lista_texto, novos: lista_texto) -> lista_texto: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_item(valores: lista_Item, novos: lista_Item) -> lista_Item: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_modulo(valores: lista_Modulo, novos: lista_Modulo) -> lista_Modulo: {
+    retornar valores + novos;
+};
+
 
 global variavel projeto_erro_atual: texto = "";
 global variavel projeto_modulos_carregados: lista_Modulo = [];
@@ -136,7 +148,7 @@ funcao projeto_remover_em_carga(caminho: texto): {
             removido = verdadeiro;
         };
         se (caminho_atual != caminho): {
-            caminhos_restantes = caminhos_restantes + [caminho_atual];
+            caminhos_restantes = anexar_lista_texto(caminhos_restantes, [caminho_atual]);
         };
     };
     projeto_caminhos_em_carga = caminhos_restantes;
@@ -232,8 +244,8 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
     };
 
     se (nao nome_registrado): {
-        projeto_nomes_modulos = projeto_nomes_modulos + [importacao.biblioteca];
-        projeto_caminhos_nomes = projeto_caminhos_nomes + [caminho];
+        projeto_nomes_modulos = anexar_lista_texto(projeto_nomes_modulos, [importacao.biblioteca]);
+        projeto_caminhos_nomes = anexar_lista_texto(projeto_caminhos_nomes, [caminho]);
     };
 
     se (nao projeto_limite_profundidade_disponivel(projeto_total_modulos_em_carga)): {
@@ -245,7 +257,7 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
         projeto_erro_atual = "Limite de 512 modulos por projeto excedido.";
         retornar projeto_modulo_vazio();
     };
-    projeto_caminhos_em_carga = projeto_caminhos_em_carga + [caminho];
+    projeto_caminhos_em_carga = anexar_lista_texto(projeto_caminhos_em_carga, [caminho]);
     projeto_total_modulos_em_carga = projeto_total_modulos_em_carga + 1;
     var codigo: texto = [leitura](caminho);
     var programa_modulo: Programa = parser_obter_programa(codigo);
@@ -262,7 +274,7 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
         se (item_atual.tipo == TipoItem.Declaracao e item_atual.declaracao.tipo == TipoDeclaracao.Importacao): {
             var nome_dependencia: texto = item_atual.declaracao.importacao.biblioteca;
             se (nao projeto_lista_contem(importacoes_processadas, nome_dependencia)): {
-                importacoes_processadas = importacoes_processadas + [nome_dependencia];
+                importacoes_processadas = anexar_lista_texto(importacoes_processadas, [nome_dependencia]);
                 var dependencia: Modulo = projeto_carregar_modulo(caminho, item_atual.declaracao.importacao);
                 se (projeto_erro_atual != ""): {
                     projeto_remover_em_carga(caminho);
@@ -271,7 +283,7 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
                 var declaracao_modulo: Declaracao = declaracao_vazia(item_atual.intervalo);
                 declaracao_modulo.tipo = TipoDeclaracao.Modulo;
                 declaracao_modulo.declaracao_modulo = dependencia;
-                dependencias = dependencias + [item_declaracao_novo(declaracao_modulo)];
+                dependencias = anexar_lista_item(dependencias, [item_declaracao_novo(declaracao_modulo)]);
             };
         };
     };
@@ -284,10 +296,10 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
     );
 
     projeto_remover_em_carga(caminho);
-    projeto_caminhos_carregados = projeto_caminhos_carregados + [caminho];
-    projeto_modulos_carregados = projeto_modulos_carregados + [modulo_carregado];
+    projeto_caminhos_carregados = anexar_lista_texto(projeto_caminhos_carregados, [caminho]);
+    projeto_modulos_carregados = anexar_lista_modulo(projeto_modulos_carregados, [modulo_carregado]);
     projeto_total_modulos_carregados = projeto_total_modulos_carregados + 1;
-    projeto_arquivos = projeto_arquivos + [caminho];
+    projeto_arquivos = anexar_lista_texto(projeto_arquivos, [caminho]);
     retornar modulo_carregado;
 };
 
@@ -341,7 +353,7 @@ publico funcao projeto_carregar(caminho: texto) -> Projeto: {
         se (item_atual.tipo == TipoItem.Declaracao e item_atual.declaracao.tipo == TipoDeclaracao.Importacao): {
             var nome_modulo: texto = item_atual.declaracao.importacao.biblioteca;
             se (nao projeto_lista_contem(importacoes_processadas, nome_modulo)): {
-                importacoes_processadas = importacoes_processadas + [nome_modulo];
+                importacoes_processadas = anexar_lista_texto(importacoes_processadas, [nome_modulo]);
                 var modulo_carregado: Modulo = projeto_carregar_modulo(caminho, item_atual.declaracao.importacao);
                 se (projeto_erro_atual != ""): {
                     retornar Projeto(ok = falso, erro = projeto_erro_atual, entrada = caminho, programa = programa, arquivos = projeto_arquivos);
@@ -349,7 +361,7 @@ publico funcao projeto_carregar(caminho: texto) -> Projeto: {
                 var declaracao_modulo: Declaracao = declaracao_vazia(item_atual.intervalo);
                 declaracao_modulo.tipo = TipoDeclaracao.Modulo;
                 declaracao_modulo.declaracao_modulo = modulo_carregado;
-                modulos = modulos + [item_declaracao_novo(declaracao_modulo)];
+                modulos = anexar_lista_item(modulos, [item_declaracao_novo(declaracao_modulo)]);
             };
         };
     };
