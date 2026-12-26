@@ -24,6 +24,10 @@ importar codegen_backend_c(ResultadoBackendC);
 importar codegen_backend_c(backend_c_escrever);
 importar token(Token);
 importar token(tipo_token_texto);
+funcao anexar_lista_texto(valores: lista_texto, novos: lista_texto) -> lista_texto: {
+    retornar valores + novos;
+};
+
 
 funcao principal() -> i32: {
     var resultado: ResultadoExecucao = executar();
@@ -234,7 +238,7 @@ funcao comando_run(argumentos: lista_texto) -> ResultadoExecucao: {
     var indice: u64 = 2;
 
     enquanto (indice < total): {
-        argumentos_programa = argumentos_programa + [argumentos[indice]];
+        argumentos_programa = anexar_lista_texto(argumentos_programa, [argumentos[indice]]);
         indice = indice + 1;
     };
 
