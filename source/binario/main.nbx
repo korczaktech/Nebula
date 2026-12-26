@@ -1,6 +1,3 @@
-importar codegen_ir(ProgramaIr);
-importar codegen_ir(BlocoIr);
-importar codegen_ir(TipoInstrucaoIr);
 importar perfil(PerfilExecucao);
 importar perfil(ClasseCalor);
 importar perfil(DecisaoInlining);
@@ -24,6 +21,11 @@ importar vetorizacao(FatoLoopSimd);
 importar vetorizacao(PlanoSimd);
 importar vetorizacao(simd_planejar);
 
+publico estrutura EntradaFuncaoEtapa1: {
+    nome: texto,
+    instrucoes_estimadas: u64;
+};
+
 publico estrutura PlanoFuncaoEtapa1: {
     nome: texto,
     instrucoes_estimadas: u64,
@@ -45,28 +47,6 @@ publico estrutura ResultadoEtapa1: {
     perfil_disponivel: booleano;
 };
 
-funcao binario_contar_bloco(bloco: BlocoIr) -> u64: {
-    var total: u64 = 0;
-    para (instrucao em bloco.instrucoes): {
-        total = total + 1;
-        combinar instrucao.tipo: {
-            caso TipoInstrucaoIr.Se: {
-                total = total + binario_contar_bloco(instrucao.corpo);
-                se (instrucao.tem_alternativa): { total = total + binario_contar_bloco(instrucao.alternativa); };
-            };
-            caso TipoInstrucaoIr.Enquanto: { total = total + binario_contar_bloco(instrucao.corpo); };
-            caso TipoInstrucaoIr.Para: { total = total + binario_contar_bloco(instrucao.corpo); };
-            caso TipoInstrucaoIr.Bloco: { total = total + binario_contar_bloco(instrucao.corpo); };
-            caso TipoInstrucaoIr.Combinar: {
-                para (caso_atual em instrucao.casos): { total = total + binario_contar_bloco(caso_atual.corpo); };
-                se (instrucao.tem_padrao): { total = total + binario_contar_bloco(instrucao.bloco_padrao); };
-            };
-            padrao: {};
-        };
-    };
-    retornar total;
-};
-
 funcao binario_planos_escape(fatos: lista_FatoEscape) -> lista_PlanoAlocacao: {
     var planos: lista_PlanoAlocacao = [];
     para (fato em fatos): { planos = planos + [memoria_analisar_escape(fato)]; };
@@ -82,9 +62,9 @@ funcao binario_nomes_drop(fatos: lista_FatoEscape) -> lista_texto: {
 funcao binario_planos_simd(fatos: lista_FatoLoopSimd, minimo_iteracoes: u64, ownership_valido: booleano) -> lista_PlanoSimd: {
     var planos: lista_PlanoSimd = [];
     para (fato em fatos): {
-        var fato_atual: FatoLoopSimd = fato;
-        fato_atual.ownership_comprovado = fato_atual.ownership_comprovado e ownership_valido;
-        planos = planos + [simd_planejar(fato_atual, minimo_iteracoes)];
+        var atual: FatoLoopSimd = fato;
+        atual.ownership_comprovado = atual.ownership_comprovado e ownership_valido;
+        planos = planos + [simd_planejar(atual, minimo_iteracoes)];
     };
     retornar planos;
 };
@@ -97,19 +77,19 @@ funcao binario_planos_desvirtualizacao(fatos: lista_FatoChamadaVirtual) -> lista
     retornar planos;
 };
 
-publico funcao binario_etapa1_analisar(programa: ProgramaIr, perfil: PerfilExecucao, fatos_escape: lista_FatoEscape, campos: lista_EstatisticaCampo, nome_estrutura: texto, recursos: lista_RecursoPosse, loops: lista_FatoLoopSimd, limiar_quente: u64, limiar_frio: u64, limite_inline_quente: u64, limite_inline_frio: u64, limite_campos: u64, minimo_iteracoes_simd: u64, chamadas_virtuais: lista_FatoChamadaVirtual) -> ResultadoEtapa1: {
+publico funcao binario_etapa1_analisar(entradas: lista_EntradaFuncaoEtapa1, perfil: PerfilExecucao, fatos_escape: lista_FatoEscape, campos: lista_EstatisticaCampo, nome_estrutura: texto, recursos: lista_RecursoPosse, loops: lista_FatoLoopSimd, limiar_quente: u64, limiar_frio: u64, limite_inline_quente: u64, limite_inline_frio: u64, limite_campos: u64, minimo_iteracoes_simd: u64, chamadas_virtuais: lista_FatoChamadaVirtual) -> ResultadoEtapa1: {
     var planos_funcoes: lista_PlanoFuncaoEtapa1 = [];
     var quentes: u64 = 0;
     var frias: u64 = 0;
     var inline: u64 = 0;
-    para (funcao_atual em programa.funcoes): {
-        var custo: u64 = binario_contar_bloco(funcao_atual.corpo);
-        var calor: ClasseCalor = perfil_classificar(perfil, funcao_atual.nome, limiar_quente, limiar_frio);
-        var decisao: DecisaoInlining = pgo_decidir_inlining(funcao_atual.nome, calor, custo, limite_inline_quente, limite_inline_frio);
+    para (entrada em entradas): {
+        var custo: u64 = entrada.instrucoes_estimadas;
+        var calor: ClasseCalor = perfil_classificar(perfil, entrada.nome, limiar_quente, limiar_frio);
+        var decisao: DecisaoInlining = pgo_decidir_inlining(entrada.nome, calor, custo, limite_inline_quente, limite_inline_frio);
         se (calor == ClasseCalor.Quente): { quentes = quentes + 1; };
         se (calor == ClasseCalor.Frio): { frias = frias + 1; };
         se (decisao.permitida): { inline = inline + 1; };
-        planos_funcoes = planos_funcoes + [PlanoFuncaoEtapa1(nome = funcao_atual.nome, instrucoes_estimadas = custo, calor = calor, inlining = decisao)];
+        planos_funcoes = planos_funcoes + [PlanoFuncaoEtapa1(nome = entrada.nome, instrucoes_estimadas = custo, calor = calor, inlining = decisao)];
     };
     var resultado_ownership: ResultadoVerificacaoPosse = posse_validar_conjunto(recursos);
     retornar ResultadoEtapa1(
