@@ -1,0 +1,11 @@
+funcao principal(): {
+    variavel entrada: lista_i32 = [1, 2, 3, 4, 5, 6, 7, 8];
+    variavel saida: lista_i32 = [0, 0, 0, 0, 0, 0, 0, 0];
+    variavel indice: u64 = 0;
+    enquanto (indice < 8): {
+        saida[indice] = entrada[indice] + 1;
+        indice = indice + 1;
+    };
+    exibir(saida[0]);
+    exibir(saida[7]);
+};
