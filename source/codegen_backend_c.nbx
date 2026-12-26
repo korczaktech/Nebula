@@ -374,6 +374,29 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
             var operador: OperadorBinario = expressao.operador_binario;
             se (expressao.tipo_valor.classe == ClasseTipoIr.Lista e
                 operador == OperadorBinario.Soma): {
+                se (expressao.promovida_stack e esquerda.tipo == TipoExpressaoIr.Lista e direita.tipo == TipoExpressaoIr.Lista): {
+                    var tipo_elemento_lista: texto = backend_tipo(backend_tipo_elemento(expressao.tipo_valor));
+                    var quantidade_esquerda: u64 = backend_quantidade_expressoes(esquerda.filhos);
+                    var quantidade_direita: u64 = backend_quantidade_expressoes(direita.filhos);
+                    var itens_lista: texto = "";
+                    var indice_lista: u64 = 0;
+                    enquanto (indice_lista < quantidade_esquerda): {
+                        se (indice_lista > 0): { itens_lista = itens_lista + ", "; };
+                        itens_lista = itens_lista + backend_c_expressao(esquerda.filhos[indice_lista]);
+                        indice_lista = indice_lista + 1;
+                    };
+                    indice_lista = 0;
+                    enquanto (indice_lista < quantidade_direita): {
+                        se (quantidade_esquerda + indice_lista > 0): { itens_lista = itens_lista + ", "; };
+                        itens_lista = itens_lista + backend_c_expressao(direita.filhos[indice_lista]);
+                        indice_lista = indice_lista + 1;
+                    };
+                    var quantidade_total_lista: u64 = quantidade_esquerda + quantidade_direita;
+                    se (quantidade_total_lista == 0): {
+                        retornar "((NebulaLista){ .dados = NULL, .tamanho = 0, .tamanho_elemento = sizeof(" + tipo_elemento_lista + "), .capacidade = 0 })";
+                    };
+                    retornar "((NebulaLista){ .dados = (void *)(" + tipo_elemento_lista + "[]){" + itens_lista + "}, .tamanho = " + texto_de_u64(quantidade_total_lista) + ", .tamanho_elemento = sizeof(" + tipo_elemento_lista + "), .capacidade = " + texto_de_u64(quantidade_total_lista) + " })";
+                };
                 retornar "nebula_lista_concat(" + a + ", " + b + ")";
             };
             se (esquerda.tipo_valor.classe == ClasseTipoIr.Texto e direita.tipo_valor.classe == ClasseTipoIr.Texto): {
