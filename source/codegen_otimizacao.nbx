@@ -135,15 +135,12 @@ funcao codegen_otimizar_expressao(expressao: ExpressaoIr) -> ExpressaoIr: {
 };
 
 funcao codegen_otimizar_bloco(bloco: BlocoIr) -> BlocoIr: {
-    var resultado: BlocoIr = bloco;
-    var indice_instrucao: u64 = 0;
-    var total_instrucoes: u64 = 0;
-    para (instrucao_atual em resultado.instrucoes): {
-        total_instrucoes = total_instrucoes + 1;
-    };
+    var resultado: BlocoIr = BlocoIr(instrucoes = []);
+    var terminou: booleano = falso;
 
-    enquanto (indice_instrucao < total_instrucoes): {
-        var instrucao_atual: InstrucaoIr = resultado.instrucoes[indice_instrucao];
+    para (instrucao_original em bloco.instrucoes): {
+        se (terminou): { continuar; };
+        var instrucao_atual: InstrucaoIr = instrucao_original;
 
         combinar instrucao_atual.tipo: {
             caso TipoInstrucaoIr.DeclaracaoLocal: {
@@ -185,18 +182,16 @@ funcao codegen_otimizar_bloco(bloco: BlocoIr) -> BlocoIr: {
             };
             caso TipoInstrucaoIr.Combinar: {
                 instrucao_atual.valor = codegen_otimizar_expressao(instrucao_atual.valor);
-                var indice_caso: u64 = 0;
-                var total_casos: u64 = 0;
+                var casos_otimizados: lista_CasoIr = [];
                 para (caso_atual em instrucao_atual.casos): {
-                    total_casos = total_casos + 1;
+                    casos_otimizados = anexar_lista_caso_ir(casos_otimizados, [
+                        CasoIr(
+                            valor = codegen_otimizar_expressao(caso_atual.valor),
+                            corpo = codegen_otimizar_bloco(caso_atual.corpo)
+                        )
+                    ]);
                 };
-                enquanto (indice_caso < total_casos): {
-                    var caso_atual: CasoIr = instrucao_atual.casos[indice_caso];
-                    caso_atual.valor = codegen_otimizar_expressao(caso_atual.valor);
-                    caso_atual.corpo = codegen_otimizar_bloco(caso_atual.corpo);
-                    instrucao_atual.casos[indice_caso] = caso_atual;
-                    indice_caso = indice_caso + 1;
-                };
+                instrucao_atual.casos = casos_otimizados;
                 se (instrucao_atual.tem_padrao): {
                     instrucao_atual.bloco_padrao = codegen_otimizar_bloco(instrucao_atual.bloco_padrao);
                 };
@@ -207,8 +202,38 @@ funcao codegen_otimizar_bloco(bloco: BlocoIr) -> BlocoIr: {
             padrao: {};
         };
 
-        resultado.instrucoes[indice_instrucao] = instrucao_atual;
-        indice_instrucao = indice_instrucao + 1;
+        se (instrucao_atual.tipo == TipoInstrucaoIr.Se e
+            instrucao_atual.condicao.tipo == TipoExpressaoIr.Constante e
+            instrucao_atual.condicao.valor_constante.classe == TipoConstanteIr.Booleano): {
+            se (instrucao_atual.condicao.valor_constante.booleano_valor): {
+                para (instrucao_escolhida em instrucao_atual.corpo.instrucoes): {
+                    resultado.instrucoes = anexar_lista_instrucao_ir(resultado.instrucoes, [instrucao_escolhida]);
+                };
+            };
+            senao: {
+                se (instrucao_atual.tem_alternativa): {
+                    para (instrucao_escolhida em instrucao_atual.alternativa.instrucoes): {
+                        resultado.instrucoes = anexar_lista_instrucao_ir(resultado.instrucoes, [instrucao_escolhida]);
+                    };
+                };
+            };
+            continuar;
+        };
+
+        se (instrucao_atual.tipo == TipoInstrucaoIr.Enquanto e
+            instrucao_atual.condicao.tipo == TipoExpressaoIr.Constante e
+            instrucao_atual.condicao.valor_constante.classe == TipoConstanteIr.Booleano e
+            nao instrucao_atual.condicao.valor_constante.booleano_valor): {
+            continuar;
+        };
+
+        resultado.instrucoes = anexar_lista_instrucao_ir(resultado.instrucoes, [instrucao_atual]);
+
+        se (instrucao_atual.tipo == TipoInstrucaoIr.Retorno ou
+            instrucao_atual.tipo == TipoInstrucaoIr.Parar ou
+            instrucao_atual.tipo == TipoInstrucaoIr.Continuar): {
+            terminou = verdadeiro;
+        };
     };
 
     retornar resultado;
