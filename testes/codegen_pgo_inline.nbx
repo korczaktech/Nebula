@@ -2,6 +2,10 @@ funcao somar(a: i32, b: i32) -> i32: {
     retornar a + b;
 };
 
+funcao fria() -> i32: {
+    retornar 0;
+};
+
 funcao principal(): {
     exibir(somar(1, 2));
     exibir(somar(2, 3));
