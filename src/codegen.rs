@@ -211,7 +211,18 @@ pub mod simbolos {
         for item in itens {
             let Item::Declaracao(Declaracao::Modulo(modulo)) = item else { continue };
             let caminho = qualificar(prefixo, &modulo.nome);
-            modulos.entry(modulo.nome.clone()).or_insert_with(|| caminho.clone());
+            modulos
+                .entry(modulo.nome.clone())
+                .and_modify(|atual| {
+                    let profundidade_atual = atual.matches('.').count();
+                    let profundidade_nova = caminho.matches('.').count();
+                    if profundidade_nova < profundidade_atual
+                        || (profundidade_nova == profundidade_atual && caminho < *atual)
+                    {
+                        *atual = caminho.clone();
+                    }
+                })
+                .or_insert_with(|| caminho.clone());
             coletar_modulos_canonicos(modulos, &modulo.itens, &caminho);
         }
     }
