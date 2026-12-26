@@ -395,15 +395,16 @@ funcao parser_unaria() -> Expressao: {
     var valor: texto = token_atual.valor;
     var operador: OperadorUnario = OperadorUnario.Positivo;
     var possui_operador: booleano = verdadeiro;
-    se (valor == "nao"): {
+    var valor_teste: texto = valor + "x";
+    se (valor_teste == "naox"): {
         operador = OperadorUnario.Nao;
     };
     senao: {
-        se (valor == "-"): {
+        se (valor_teste == "-x"): {
             operador = OperadorUnario.Negativo;
         };
         senao: {
-            se (valor != "+"): {
+            se (valor_teste != "+x"): {
                 possui_operador = falso;
             };
         };
