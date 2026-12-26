@@ -514,11 +514,11 @@ funcao codegen_inline_expressao_substituir_locais(expressao: ExpressaoIr, parame
     retornar resultado;
 };
 
-funcao codegen_inline_condicional(condicao: ExpressaoIr, verdadeiro: ExpressaoIr, falso: ExpressaoIr) -> ExpressaoIr: {
+funcao codegen_inline_condicional(condicao: ExpressaoIr, ramo_positivo: ExpressaoIr, ramo_negativo: ExpressaoIr) -> ExpressaoIr: {
     var resultado: ExpressaoIr = expressao_ir_vazia(condicao.intervalo);
     resultado.tipo = TipoExpressaoIr.Condicional;
-    resultado.tipo_valor = verdadeiro.tipo_valor;
-    resultado.filhos = [condicao, verdadeiro, falso];
+    resultado.tipo_valor = ramo_positivo.tipo_valor;
+    resultado.filhos = [condicao, ramo_positivo, ramo_negativo];
     retornar resultado;
 };
 
