@@ -54,7 +54,13 @@ jobs:
 
       - name: Stage1 recompila o proprio compilador e gera o C do Stage2
         run: |
-          timeout 600s /tmp/nebula-stage1 emit-c source/main.nbx -o /tmp/nebula-stage2.c
+          set +e
+          timeout 600s /tmp/nebula-stage1 emit-c source/main.nbx -o /tmp/nebula-stage2.c > /tmp/nebula-stage1.log 2>&1
+          codigo=$?
+          cat /tmp/nebula-stage1.log
+          echo "Codigo de saida do Stage1: $codigo"
+          ls -l /tmp/nebula-stage2.c || true
+          if [ "$codigo" -ne 0 ]; then exit "$codigo"; fi
           test -s /tmp/nebula-stage2.c
 
       - name: Compilar e executar o Stage2
