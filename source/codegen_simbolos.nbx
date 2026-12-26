@@ -212,6 +212,7 @@ publico funcao codegen_simbolos_coletar(programa: Programa) -> TabelaSimbolosIr:
 
 publico funcao codegen_simbolos_resolver_nome(tabela: TabelaSimbolosIr, nome: texto, prefixo: texto) -> texto: {
     var nome_escopado: texto = codegen_nome_qualificado(prefixo, nome);
+    var nome_curto: texto = codegen_simbolos_nome_curto(nome);
     para (importacao_atual em tabela.importacoes): {
         se (importacao_atual.nome_curto == nome_escopado): {
             retornar importacao_atual.nome_completo;
@@ -219,6 +220,11 @@ publico funcao codegen_simbolos_resolver_nome(tabela: TabelaSimbolosIr, nome: te
     };
     para (importacao_atual em tabela.importacoes): {
         se (importacao_atual.nome_curto == nome): {
+            retornar importacao_atual.nome_completo;
+        };
+    };
+    para (importacao_atual em tabela.importacoes): {
+        se (importacao_atual.nome_curto == nome_curto): {
             retornar importacao_atual.nome_completo;
         };
     };
