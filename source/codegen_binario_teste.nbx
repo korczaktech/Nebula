@@ -18,6 +18,7 @@ importar codegen_binario(codegen_binario_perfil_serializar);
 importar codegen_binario(codegen_binario_perfil_carregar_texto);
 importar codegen_binario(codegen_binario_perfil_salvar);
 importar codegen_binario(codegen_binario_perfil_carregar);
+importar codegen_binario(codegen_binario_quantidade_registros);
 
 publico funcao principal() -> i32: {
     var programa: ProgramaIr = ProgramaIr(
@@ -48,9 +49,9 @@ publico funcao principal() -> i32: {
     se (perfil_mesclado[0].custo_total != 50): { retornar 15; };
     se (perfil_mesclado[0].amostras != 5): { retornar 16; };
     var perfil_sem_cabecalho: lista_RegistroPerfilEntrada = codegen_binario_perfil_carregar_texto("funcao|9|90|9\\n");
-    se (perfil_sem_cabecalho != []): { retornar 17; };
+    se (codegen_binario_quantidade_registros(perfil_sem_cabecalho) != 0): { retornar 17; };
     var perfil_cabecalho_invalido: lista_RegistroPerfilEntrada = codegen_binario_perfil_carregar_texto("NEBULA-PGO-99\\nfuncao|9|90|9\\n");
-    se (perfil_cabecalho_invalido != []): { retornar 18; };
+    se (codegen_binario_quantidade_registros(perfil_cabecalho_invalido) != 0): { retornar 18; };
     var resultado: ResultadoEtapa1 = codegen_binario_analisar(programa, lido, 2, 0, 10, 100);
     se (resultado.quantidade_quentes != 1): { retornar 1; };
     se (resultado.quantidade_inline != 1): { retornar 2; };
