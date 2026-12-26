@@ -750,7 +750,6 @@ pub mod baixar {
                     },
                     TipoIr::Lista(_),
                 ) => {
-                    **esquerda_ir = self.baixar_expressao_com_tipo(esquerda, esperado);
                     **direita_ir = self.baixar_expressao_com_tipo(direita, esperado);
                     resultado.tipo = esperado.clone();
                 }
