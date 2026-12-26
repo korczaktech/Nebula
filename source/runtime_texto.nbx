@@ -35,6 +35,15 @@ publico funcao arquivo_anexar_texto(caminho: texto, conteudo: texto) -> booleano
     retornar arquivo_anexar_texto(caminho, conteudo);
 };
 
+publico funcao texto_anexar_linha_mutavel(base: texto, nivel: u64, conteudo: texto) -> texto: {
+    retornar texto_anexar_linha_mutavel(base, nivel, conteudo);
+};
+
+publico funcao texto_liberar_mutavel(valor: texto) -> vazio: {
+    texto_liberar_mutavel(valor);
+};
+
+
 publico funcao tamanho_bytes_texto(valor: texto) -> u64: {
     retornar tamanho_bytes_texto(valor);
 };
