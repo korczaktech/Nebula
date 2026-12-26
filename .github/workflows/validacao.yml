@@ -69,8 +69,17 @@ jobs:
           awk -F'|' '$1 == "principal" && $2 == 1 && $4 == 1 { ok = 1 } END { exit !ok }' /tmp/nebula-teste.pgo
           timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_inline.nbx -o /tmp/nebula-pgo-inline-base.c
           cc -std=c11 -O2 /tmp/nebula-pgo-inline-base.c -o /tmp/nebula-pgo-inline-base -lm
+          set +e
           NEBULA_PGO_FILE=/tmp/nebula-pgo-inline.pgo timeout 30s /tmp/nebula-pgo-inline-base > /tmp/nebula-pgo-inline-saida.txt
+          codigo_pgo_primeira_execucao="$?"
           NEBULA_PGO_FILE=/tmp/nebula-pgo-inline.pgo timeout 30s /tmp/nebula-pgo-inline-base >> /tmp/nebula-pgo-inline-saida.txt
+          codigo_pgo_segunda_execucao="$?"
+          set -e
+          echo "PGO primeira execucao: $codigo_pgo_primeira_execucao"
+          echo "PGO segunda execucao: $codigo_pgo_segunda_execucao"
+          cat /tmp/nebula-pgo-inline.pgo || true
+          test "$codigo_pgo_primeira_execucao" -eq 0
+          test "$codigo_pgo_segunda_execucao" -eq 0
           awk -F'|' '$1 == "somar" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 16 && amostras == 16) }' /tmp/nebula-pgo-inline.pgo
           awk -F'|' '$1 == "transformar" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 16 && amostras == 16) }' /tmp/nebula-pgo-inline.pgo
           awk -F'|' '$1 == "transformar_local" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 16 && amostras == 16) }' /tmp/nebula-pgo-inline.pgo
