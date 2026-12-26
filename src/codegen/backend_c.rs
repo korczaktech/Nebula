@@ -167,9 +167,7 @@ impl<'a> Gerador<'a> {
             ExpressaoIrTipo::Binaria { esquerda, operador, direita } => {
                 let a = self.expressao(esquerda)?;
                 let b = self.expressao(direita)?;
-                if matches!((&esquerda.tipo, &direita.tipo), (TipoIr::Lista(_), TipoIr::Lista(_)))
-                    && operador == "Soma"
-                {
+                if matches!(&expressao.tipo, TipoIr::Lista(_)) && operador == "Soma" {
                     format!("nebula_lista_concat({a}, {b})")
                 } else if matches!(&esquerda.tipo, TipoIr::Texto) && matches!(&direita.tipo, TipoIr::Texto) {
                     match operador.as_str() {
