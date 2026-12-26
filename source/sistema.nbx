@@ -137,7 +137,7 @@ publico funcao escrever_arquivo(caminho: texto, conteudo: texto) -> ResultadoExe
 };
 
 publico funcao escrever_arquivo_anexar(caminho: texto, conteudo: texto) -> ResultadoExecucao: {
-    var escrito: booleano = escrever_arquivo_anexar(caminho, conteudo);
+    var escrito: booleano = arquivo_anexar_texto(caminho, conteudo);
     se (nao escrito): {
         retornar resultado_execucao_erro("Falha ao anexar conteudo ao arquivo '" + caminho + "'.");
     };
