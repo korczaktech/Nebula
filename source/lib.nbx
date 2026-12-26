@@ -1,4 +1,5 @@
 importar ast(Programa);
+importar ast(programa_limpar);
 importar projeto(Projeto);
 importar projeto(projeto_carregar);
 importar projeto(projeto_limpar_cache);
@@ -52,6 +53,12 @@ publico funcao compilar_arquivo(caminho: texto) -> ResultadoCompilacao: {
         programa = carregado.programa,
         arquivos = carregado.arquivos
     );
+};
+
+publico funcao compilacao_limpar_programa(compilacao: ResultadoCompilacao) -> ResultadoCompilacao: {
+    var resultado: ResultadoCompilacao = compilacao;
+    resultado.programa = programa_limpar(resultado.programa);
+    retornar resultado;
 };
 
 publico funcao executar_arquivo(caminho: texto, argumentos: lista_texto) -> ResultadoExecucao: {
