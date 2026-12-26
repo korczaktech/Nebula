@@ -122,6 +122,7 @@ funcao codegen_simbolos_coletar_declaracao(declaracao_atual: Declaracao, prefixo
     combinar declaracao_atual.tipo: {
         caso TipoDeclaracao.Importacao: {
             var nome_completo: texto = declaracao_atual.importacao.biblioteca + "." + declaracao_atual.importacao.recurso;
+            nome_completo = codegen_nome_qualificado(prefixo, nome_completo);
             var nome_curto: texto = codegen_nome_qualificado(prefixo, declaracao_atual.importacao.recurso);
             resultado.importacoes = resultado.importacoes + [
                 ImportacaoSimboloIr(
