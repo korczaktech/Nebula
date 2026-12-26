@@ -492,7 +492,10 @@ funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -
         esperado.classe == ClasseTipoIr.Lista e
         expressao.operador_binario == OperadorBinario.Soma): {
         resultado.tipo_valor = esperado;
-        resultado.filhos[1] = codegen_baixar_expressao_tipada(expressao.filhos[1], esperado);
+        se (expressao.filhos[1].tipo == TipoExpressao.Lista ou
+            expressao.filhos[1].tipo == TipoExpressao.Agrupada): {
+            resultado.filhos[1] = codegen_baixar_expressao_tipada(expressao.filhos[1], esperado);
+        };
     };
 
     se (expressao.tipo == TipoExpressao.Binaria e
