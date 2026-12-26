@@ -2,6 +2,10 @@ funcao somar(a: i32, b: i32) -> i32: {
     retornar a + b;
 };
 
+funcao transformar(a: i32, b: i32) -> i32: {
+    retornar (a + b) * (a - b);
+};
+
 funcao fria() -> i32: {
     retornar 0;
 };
@@ -15,6 +19,14 @@ funcao principal(): {
     exibir(somar(6, 7));
     exibir(somar(7, 8));
     exibir(somar(8, 9));
+    exibir(transformar(1, 2));
+    exibir(transformar(2, 3));
+    exibir(transformar(3, 4));
+    exibir(transformar(4, 5));
+    exibir(transformar(5, 6));
+    exibir(transformar(6, 7));
+    exibir(transformar(7, 8));
+    exibir(transformar(8, 9));
     variavel ramo: booleano = verdadeiro;
     variavel repeticoes: i32 = 0;
     enquanto (repeticoes < 20): {
