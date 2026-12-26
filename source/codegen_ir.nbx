@@ -27,6 +27,7 @@ publico sinonimo TipoExpressaoIr: {
     Estrutura,
     LerArquivo,
     ArgumentosCli,
+    Condicional,
 };
 
 publico sinonimo TipoDeclaracaoIr: {
@@ -89,7 +90,9 @@ publico estrutura ExpressaoIr: {
     campos: lista_ValorCampoIr,
     intervalo: Intervalo,
     promovida_stack: booleano,
-    simd_ponteiro: texto;
+    simd_ponteiro: texto,
+    pgo_id: u64,
+    pgo_nome: texto;
 };
 
 publico estrutura ValorCampoIr: {
@@ -207,7 +210,9 @@ publico funcao expressao_ir_vazia(intervalo: Intervalo) -> ExpressaoIr: {
         campos = [],
         intervalo = intervalo,
         promovida_stack = falso,
-        simd_ponteiro = ""
+        simd_ponteiro = "",
+        pgo_id = 0,
+        pgo_nome = ""
     );
 };
 
