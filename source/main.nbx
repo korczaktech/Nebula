@@ -17,6 +17,7 @@ importar sistema(ler_arquivo);
 importar sistema(exibir_linha);
 importar lib(ResultadoCompilacao);
 importar lib(compilar_arquivo);
+importar lib(compilacao_limpar_programa);
 importar lib(executar_arquivo);
 importar codegen_ir(ProgramaIr);
 importar codegen(codegen_baixar_programa);
@@ -216,7 +217,7 @@ funcao comando_emitir_c(argumentos: lista_texto) -> ResultadoExecucao: {
 
     var programa: ProgramaIr = codegen_baixar_programa(compilacao.programa);
     exibir_linha("DIAG: lowering_ir_concluido");
-    compilacao.programa.itens = [];
+    compilacao = compilacao_limpar_programa(compilacao);
     projeto_limpar_cache();
     programa = codegen_otimizar_programa(programa);
     exibir_linha("DIAG: otimizacao_ir_concluida");
