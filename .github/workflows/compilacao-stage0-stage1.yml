@@ -63,7 +63,7 @@ jobs:
       - name: Stage1 testa lexer ASCII
         run: |
           ulimit -v 2097152
-          printf 'funcao principal(): { exibir("ok"); };\\n' > /tmp/nebula-lexer-ascii.nbx
+          printf 'funcao principal(): { exibir("ok"); };\n' > /tmp/nebula-lexer-ascii.nbx
           timeout 10s /tmp/nebula-stage1 tokens /tmp/nebula-lexer-ascii.nbx > /tmp/nebula-stage1-ascii.log 2>&1
           tail -n 8 /tmp/nebula-stage1-ascii.log
 
