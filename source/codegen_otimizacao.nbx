@@ -516,6 +516,36 @@ funcao codegen_inline_expressao_substituir_locais(expressao: ExpressaoIr, parame
     retornar resultado;
 };
 
+funcao codegen_inline_expressao_sem_chamada_interna(expressao: ExpressaoIr, programa: ProgramaIr) -> booleano: {
+    se (expressao.tipo == TipoExpressaoIr.Chamada e codegen_inline_funcao_indice(programa, expressao.nome) < codegen_inline_quantidade_funcoes(programa.funcoes)): {
+        retornar falso;
+    };
+    para (filho em expressao.filhos): {
+        se (nao codegen_inline_expressao_sem_chamada_interna(filho, programa)): { retornar falso; };
+    };
+    para (campo em expressao.campos): {
+        se (nao codegen_inline_expressao_sem_chamada_interna(campo.valor, programa)): { retornar falso; };
+    };
+    retornar verdadeiro;
+};
+
+funcao codegen_inline_bloco_sem_chamada_interna(bloco: BlocoIr, programa: ProgramaIr) -> booleano: {
+    para (instrucao em bloco.instrucoes): {
+        se (nao codegen_inline_expressao_sem_chamada_interna(instrucao.valor, programa) ou nao codegen_inline_expressao_sem_chamada_interna(instrucao.alvo, programa) ou nao codegen_inline_expressao_sem_chamada_interna(instrucao.condicao, programa) ou nao codegen_inline_expressao_sem_chamada_interna(instrucao.iteravel, programa)): {
+            retornar falso;
+        };
+        se (nao codegen_inline_bloco_sem_chamada_interna(instrucao.corpo, programa) ou nao codegen_inline_bloco_sem_chamada_interna(instrucao.alternativa, programa) ou nao codegen_inline_bloco_sem_chamada_interna(instrucao.bloco_padrao, programa)): {
+            retornar falso;
+        };
+        para (caso_atual em instrucao.casos): {
+            se (nao codegen_inline_expressao_sem_chamada_interna(caso_atual.valor, programa) ou nao codegen_inline_bloco_sem_chamada_interna(caso_atual.corpo, programa)): {
+                retornar falso;
+            };
+        };
+    };
+    retornar verdadeiro;
+};
+
 funcao codegen_inline_condicional(condicao: ExpressaoIr, ramo_positivo: ExpressaoIr, ramo_negativo: ExpressaoIr) -> ExpressaoIr: {
     var resultado: ExpressaoIr = expressao_ir_vazia(condicao.intervalo);
     resultado.tipo = TipoExpressaoIr.Condicional;
@@ -631,6 +661,7 @@ funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfi
     se (indice_funcao >= codegen_inline_quantidade_funcoes(programa.funcoes)): { retornar expressao; };
     var alvo: FuncaoIr = programa.funcoes[indice_funcao];
     se (alvo.nome == "" ou nao codegen_inline_tipo_compativel(alvo.retorno, expressao.tipo_valor)): { retornar expressao; };
+    se (nao codegen_inline_bloco_sem_chamada_interna(alvo.corpo, programa)): { retornar expressao; };
     se (codegen_inline_quantidade_instrucoes(alvo.corpo.instrucoes) == 0 ou codegen_inline_quantidade_instrucoes(alvo.corpo.instrucoes) > codegen_inline_limite_instrucoes(execucoes)): { retornar expressao; };
     se (codegen_inline_quantidade_parametros(alvo.parametros) != codegen_tamanho_expressoes_ir(expressao.filhos)): { retornar expressao; };
     var indice_argumento: u64 = 0;
