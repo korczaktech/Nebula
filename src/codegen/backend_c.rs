@@ -276,6 +276,7 @@ impl<'a> Gerador<'a> {
 #include <unistd.h>
 #include <limits.h>
 #include <wctype.h>
+#include <math.h>
 
 typedef struct {
     void *dados;
@@ -383,19 +384,19 @@ static void nebula_imprimir_caractere(uint32_t valor) {
 
 static char *nebula_car_para_texto(uint32_t valor) {
     char *texto = malloc(5);
-    if (!texto) { fputs("Nebula: memoria insuficiente\\n", stderr); exit(70); }
+    if (!texto) { fputs("Nebula: memoria insuficiente\n", stderr); exit(70); }
     size_t tamanho = 0;
     if (valor <= 0x7f) texto[tamanho++] = (char)valor;
     else if (valor <= 0x7ff) { texto[tamanho++] = (char)(0xc0 | (valor >> 6)); texto[tamanho++] = (char)(0x80 | (valor & 0x3f)); }
     else if (valor <= 0xffff) { texto[tamanho++] = (char)(0xe0 | (valor >> 12)); texto[tamanho++] = (char)(0x80 | ((valor >> 6) & 0x3f)); texto[tamanho++] = (char)(0x80 | (valor & 0x3f)); }
     else { texto[tamanho++] = (char)(0xf0 | (valor >> 18)); texto[tamanho++] = (char)(0x80 | ((valor >> 12) & 0x3f)); texto[tamanho++] = (char)(0x80 | ((valor >> 6) & 0x3f)); texto[tamanho++] = (char)(0x80 | (valor & 0x3f)); }
-    texto[tamanho] = '\\0';
+    texto[tamanho] = '\0';
     return texto;
 }
 static NebulaLista nebula_caracteres_texto(const char *texto) {
     size_t tamanho = nebula_texto_tamanho(texto);
     uint32_t *dados = tamanho ? malloc(tamanho * sizeof(uint32_t)) : NULL;
-    if (tamanho && !dados) { fputs("Nebula: memoria insuficiente\\n", stderr); exit(70); }
+    if (tamanho && !dados) { fputs("Nebula: memoria insuficiente\n", stderr); exit(70); }
     for (size_t i = 0; i < tamanho; ++i) dados[i] = nebula_texto_indice(texto, i);
     NebulaLista resultado = { dados, tamanho, sizeof(uint32_t) };
     return resultado;
@@ -409,7 +410,7 @@ static char *nebula_juntar_caracteres(NebulaLista valores) {
     uint32_t *itens = (uint32_t *)valores.dados;
     size_t capacidade = valores.tamanho * 4 + 1;
     char *resultado = malloc(capacidade);
-    if (!resultado) { fputs("Nebula: memoria insuficiente\\n", stderr); exit(70); }
+    if (!resultado) { fputs("Nebula: memoria insuficiente\n", stderr); exit(70); }
     size_t posicao = 0;
     for (size_t i = 0; i < valores.tamanho; ++i) {
         char *parte = nebula_car_para_texto(itens[i]);
@@ -418,7 +419,7 @@ static char *nebula_juntar_caracteres(NebulaLista valores) {
         posicao += tamanho;
         free(parte);
     }
-    resultado[posicao] = '\\0';
+    resultado[posicao] = '\0';
     return resultado;
 }
 static bool nebula_comeca_com(const char *valor, const char *prefixo) {
@@ -438,7 +439,7 @@ static char *nebula_substituir_texto(const char *valor, const char *origem, cons
     if (n_destino >= n_origem) {
         size_t aumento = n_destino - n_origem;
         if (aumento != 0 && ocorrencias > (SIZE_MAX - tamanho_original - 1) / aumento) {
-            fputs("Nebula: texto grande demais\\n", stderr);
+            fputs("Nebula: texto grande demais\n", stderr);
             exit(70);
         }
         tamanho = tamanho_original + ocorrencias * aumento + 1;
@@ -446,7 +447,7 @@ static char *nebula_substituir_texto(const char *valor, const char *origem, cons
         tamanho = tamanho_original - ocorrencias * (n_origem - n_destino) + 1;
     }
     char *resultado = malloc(tamanho);
-    if (!resultado) { fputs("Nebula: memoria insuficiente\\n", stderr); exit(70); }
+    if (!resultado) { fputs("Nebula: memoria insuficiente\n", stderr); exit(70); }
     const char *p = valor;
     char *saida = resultado;
     while (true) {
@@ -468,8 +469,8 @@ static char *nebula_diretorio_de(const char *caminho) {
     if (!resultado) return NULL;
     char *separador = strrchr(resultado, '/');
     if (!separador) { free(resultado); return strdup("."); }
-    if (separador == resultado) separador[1] = '\\0';
-    else *separador = '\\0';
+    if (separador == resultado) separador[1] = '\0';
+    else *separador = '\0';
     return resultado;
 }
 static char *nebula_juntar_caminho(const char *diretorio, const char *parte) {
@@ -496,7 +497,7 @@ static bool nebula_caminho_dentro_de(const char *raiz, const char *caminho) {
     if (!base || !alvo) { free(base); free(alvo); return false; }
     size_t tamanho = strlen(base);
     bool valido = strncmp(base, alvo, tamanho) == 0
-        && (alvo[tamanho] == '\\0' || (tamanho > 0 && base[tamanho - 1] == '/') || alvo[tamanho] == '/');
+        && (alvo[tamanho] == '\0' || (tamanho > 0 && base[tamanho - 1] == '/') || alvo[tamanho] == '/');
     free(base);
     free(alvo);
     return valido;
@@ -506,7 +507,7 @@ static char *nebula_texto_de_d64(double valor) {
     snprintf(buffer, sizeof(buffer), "%.17g", valor);
     return strdup(buffer);
 }
-static bool nebula_converter_d64_ok(const char *valor) { if (!valor) return false; char *fim = NULL; strtod(valor, &fim); return fim != valor && *fim == '\\0'; }
+static bool nebula_converter_d64_ok(const char *valor) { if (!valor) return false; char *fim = NULL; strtod(valor, &fim); return fim != valor && *fim == '\0'; }
 static bool nebula_converter_d64_finito(const char *valor) { return valor && isfinite(strtod(valor, NULL)); }
 static double nebula_converter_d64(const char *valor) { return strtod(valor, NULL); }
 "#);
@@ -616,14 +617,14 @@ static double nebula_converter_d64(const char *valor) { return strtod(valor, NUL
         let expressao = self.expressao(valor)?;
         if matches!(&valor.tipo, TipoIr::Vazio) {
             self.linha(format!("{expressao};"));
-            self.linha("putchar('\\n');");
+            self.linha("putchar('\n');");
             return Ok(());
         }
         let tipo = Self::tipo(&valor.tipo)?;
         let temporario = self.temporario("exibido");
         self.linha(format!("{tipo} {temporario} = {expressao};"));
         self.emitir_exibicao_tipo(&valor.tipo, &temporario)?;
-        self.linha("putchar('\\n');");
+        self.linha("putchar('\n');");
         Ok(())
     }
 
@@ -1170,8 +1171,8 @@ mod testes {
 
     #[test]
     fn escapa_controles_sem_ambiguidades_de_sequencia_hexadecimal() {
-        assert_eq!(Gerador::literal_texto("\u{0001}a"), "\"\\001a\"");
-        assert_eq!(Gerador::literal_texto("\0"), "\"\\000\"");
+        assert_eq!(Gerador::literal_texto("\u{0001}a"), "\"\001a\"");
+        assert_eq!(Gerador::literal_texto("\0"), "\"\000\"");
     }
 
     #[test]
