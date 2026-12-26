@@ -374,6 +374,9 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
         caso TipoExpressaoIr.Unaria: {
             retornar "(" + backend_operador_unario(expressao.operador_unario) + backend_c_expressao(expressao.filhos[0]) + ")";
         };
+        caso TipoExpressaoIr.Condicional: {
+            retornar "((" + backend_c_expressao(expressao.filhos[0]) + ") ? (" + backend_c_expressao(expressao.filhos[1]) + ") : (" + backend_c_expressao(expressao.filhos[2]) + "))";
+        };
         caso TipoExpressaoIr.Binaria: {
             var esquerda: ExpressaoIr = expressao.filhos[0];
             var direita: ExpressaoIr = expressao.filhos[1];
@@ -463,7 +466,11 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
             };
             se (nome_runtime == "comparar_i128"): { retornar "nebula_comparar_i128(" + argumentos + ")"; };
             se (nome_runtime == "backend_saida_anexar"): { retornar "nebula_texto_anexar(" + argumentos + ")"; };
-            retornar backend_identificador(expressao.nome) + "(" + argumentos + ")";
+            var chamada: texto = backend_identificador(expressao.nome) + "(" + argumentos + ")";
+            se (expressao.pgo_id > 0): {
+                retornar "(nebula_pgo_chamadas[" + texto_de_u64(expressao.pgo_id - 1) + "]++, " + chamada + ")";
+            };
+            retornar chamada;
         };
         caso TipoExpressaoIr.AcessoCampo: {
             var objeto: ExpressaoIr = expressao.filhos[0];
