@@ -297,13 +297,14 @@ typedef struct {
     void *dados;
     size_t tamanho;
     size_t tamanho_elemento;
+    size_t capacidade;
 } NebulaLista;
 
 static int nebula_argc;
 static char **nebula_argv;
 
 static NebulaLista nebula_lista_criar(size_t tamanho_elemento, size_t tamanho, const void *dados) {
-    NebulaLista lista = { NULL, tamanho, tamanho_elemento };
+    NebulaLista lista = { NULL, tamanho, tamanho_elemento, tamanho };
     if (tamanho == 0) return lista;
     lista.dados = malloc(tamanho_elemento * tamanho);
     if (lista.dados == NULL) { fputs("Nebula: memoria insuficiente\n", stderr); exit(70); }
@@ -320,7 +321,7 @@ static NebulaLista nebula_lista_concat(NebulaLista a, NebulaLista b) {
         fputs("Nebula: lista grande demais\\n", stderr);
         exit(70);
     }
-    NebulaLista resultado = { NULL, tamanho, a.tamanho_elemento };
+    NebulaLista resultado = { NULL, tamanho, a.tamanho_elemento, tamanho };
     if (tamanho == 0 || a.tamanho_elemento == 0) return resultado;
     resultado.dados = malloc(tamanho * a.tamanho_elemento);
     if (!resultado.dados) { fputs("Nebula: memoria insuficiente\\n", stderr); exit(70); }
@@ -359,7 +360,20 @@ static NebulaLista nebula_lista_anexar(NebulaLista a, NebulaLista b) {
         }
         memcpy(copia_b, b.dados, bytes_b);
     }
-    void *dados = realloc(a.dados, tamanho * tamanho_elemento);
+    size_t capacidade = a.capacidade;
+    if (capacidade < a.tamanho) capacidade = a.tamanho;
+    if (capacidade == 0 && tamanho != 0) capacidade = 4;
+    while (capacidade < tamanho) {
+        if (capacidade > SIZE_MAX / 2) {
+            capacidade = tamanho;
+            break;
+        }
+        capacidade *= 2;
+    }
+    if (tamanho_elemento != 0 && capacidade > SIZE_MAX / tamanho_elemento) {
+        capacidade = tamanho;
+    }
+    void *dados = realloc(a.dados, capacidade * tamanho_elemento);
     if (dados == NULL && tamanho != 0) {
         free(copia_b);
         fputs("Nebula: memoria insuficiente\\n", stderr);
@@ -367,6 +381,7 @@ static NebulaLista nebula_lista_anexar(NebulaLista a, NebulaLista b) {
     }
     a.dados = dados;
     a.tamanho_elemento = tamanho_elemento;
+    a.capacidade = capacidade;
     if (b.tamanho != 0) {
         const void *origem = alias ? copia_b : b.dados;
         memcpy((char *)a.dados + (a.tamanho * tamanho_elemento), origem, bytes_b);
@@ -482,7 +497,7 @@ static NebulaLista nebula_caracteres_texto(const char *texto) {
     uint32_t *dados = tamanho ? malloc(tamanho * sizeof(uint32_t)) : NULL;
     if (tamanho && !dados) { fputs("Nebula: memoria insuficiente\n", stderr); exit(70); }
     for (size_t i = 0; i < tamanho; ++i) dados[i] = nebula_texto_indice(texto, i);
-    NebulaLista resultado = { dados, tamanho, sizeof(uint32_t) };
+    NebulaLista resultado = { dados, tamanho, sizeof(uint32_t), tamanho };
     return resultado;
 }
 static size_t nebula_tamanho_lista_car(NebulaLista valores) { return valores.tamanho; }
