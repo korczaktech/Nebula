@@ -82,15 +82,25 @@ jobs:
           test "$codigo_pgo_primeira_execucao" -eq 0
           test "$codigo_pgo_segunda_execucao" -eq 0
           awk -F'|' '$1 == "somar" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 16 && amostras == 16) }' /tmp/nebula-pgo-inline.pgo
+          echo "OK perfil somar"
           awk -F'|' '$1 == "transformar" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 16 && amostras == 16) }' /tmp/nebula-pgo-inline.pgo
+          echo "OK perfil transformar"
           awk -F'|' '$1 == "transformar_local" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 16 && amostras == 16) }' /tmp/nebula-pgo-inline.pgo
+          echo "OK perfil transformar_local"
           awk -F'|' '$1 ~ /#call[0-9]+#escolher$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          echo "OK perfil escolher"
           awk -F'|' '$1 ~ /#call[0-9]+#classificar$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          echo "OK perfil classificar"
           awk -F'|' '$1 ~ /#call[0-9]+#categoria$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          echo "OK perfil categoria"
           awk -F'|' '$1 ~ /#call[0-9]+#emitir_repeticoes$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          echo "OK perfil emitir_repeticoes"
           awk -F'|' '$1 ~ /#call[0-9]+#recursiva$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          echo "OK perfil recursiva"
           awk -F'|' '$1 == "principal#se1#verdadeiro" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          echo "OK perfil ramo"
           awk -F'|' '$1 == "principal#loop1#iteracoes" { iteracoes += $2; amostras += $4 } END { exit !(iteracoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          echo "OK perfil loop"
           cp /tmp/nebula-pgo-inline.pgo .nebula.pgo
           set +e
           timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_inline.nbx -o /tmp/nebula-pgo-inline-otimizado.c > /tmp/nebula-pgo-inline-otimizado.stdout 2> /tmp/nebula-pgo-inline-otimizado.stderr
