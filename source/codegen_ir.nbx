@@ -49,6 +49,7 @@ publico sinonimo TipoInstrucaoIr: {
     Continuar,
     Bloco,
     Expressao,
+    LiberarLista,
 };
 
 publico sinonimo TipoConstanteIr: {
