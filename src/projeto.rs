@@ -192,23 +192,33 @@ fn resolver_caminho(importador: &Path, nome: &str) -> Result<PathBuf, ErroProjet
     }
 
     let diretorio = importador.parent().unwrap_or_else(|| Path::new("."));
-    let candidatos = [
+    let raiz_diretorio = diretorio.canonicalize().unwrap_or_else(|_| diretorio.to_path_buf());
+    let raiz_source = diretorio.join("..").join("source").canonicalize().ok();
+    let mut candidatos = vec![
         diretorio.join(format!("{nome}.nbx")),
         diretorio.join(nome).join("main.nbx"),
         diretorio.join(nome).join("mod.nbx"),
         diretorio.join(nome).join(format!("{nome}.nbx")),
     ];
+    if let Some(source) = &raiz_source {
+        candidatos.extend([
+            source.join(format!("{nome}.nbx")),
+            source.join(nome).join("main.nbx"),
+            source.join(nome).join("mod.nbx"),
+            source.join(nome).join(format!("{nome}.nbx")),
+        ]);
+    }
     for candidato in candidatos {
         if candidato.is_file() {
             let caminho = candidato.canonicalize().map_err(|erro| ErroProjeto {
                 mensagem: format!("Nao foi possivel resolver o caminho do modulo: {erro}"),
                 caminho: Some(candidato.clone()),
             })?;
-            if !caminho.starts_with(
-                diretorio
-                    .canonicalize()
-                    .unwrap_or_else(|_| diretorio.to_path_buf()),
-            ) {
+            let dentro_do_diretorio = caminho.starts_with(&raiz_diretorio);
+            let dentro_de_source = raiz_source
+                .as_ref()
+                .is_some_and(|raiz| caminho.starts_with(raiz));
+            if !dentro_do_diretorio && !dentro_de_source {
                 return Err(ErroProjeto {
                     mensagem: "O modulo resolvido esta fora da arvore do projeto.".into(),
                     caminho: Some(caminho),
