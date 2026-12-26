@@ -374,6 +374,8 @@ pub mod baixar {
             if nome.contains('.')
                 || self.simbolos.funcoes.contains_key(nome)
                 || self.simbolos.globais.contains_key(nome)
+                || self.simbolos.estruturas.contains_key(nome)
+                || self.simbolos.enumeracoes.contains_key(nome)
             {
                 nome.to_string()
             } else {
