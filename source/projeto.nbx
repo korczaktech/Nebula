@@ -269,16 +269,28 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
         projeto_remover_em_carga(caminho);
         retornar projeto_modulo_vazio();
     };
-    var dependencias: lista_Item = [];
     var importacoes_processadas: lista_texto = [];
     para (item_atual em programa_modulo.itens): {
         se (item_atual.tipo == TipoItem.Declaracao e item_atual.declaracao.tipo == TipoDeclaracao.Importacao): {
             var nome_dependencia: texto = item_atual.declaracao.importacao.biblioteca;
             se (nao projeto_lista_contem(importacoes_processadas, nome_dependencia)): {
                 importacoes_processadas = anexar_lista_texto(importacoes_processadas, [nome_dependencia]);
-                var dependencia: Modulo = projeto_carregar_modulo(caminho, item_atual.declaracao.importacao);
+                projeto_carregar_modulo(caminho, item_atual.declaracao.importacao);
                 se (projeto_erro_atual != ""): {
                     projeto_remover_em_carga(caminho);
+                    retornar projeto_modulo_vazio();
+                };
+            };
+        };
+    };
+    var modulo_carregado: Modulo = Modulo(
+        nome = importacao.biblioteca,
+        modificadores = modificadores_padrao(),
+        itens = programa_modulo.itens,
+        intervalo = programa_modulo.intervalo
+    );
+
+    projeto_remover_em_carga(caminho);
                     retornar projeto_modulo_vazio();
                 };
                 var declaracao_modulo: Declaracao = declaracao_vazia(item_atual.intervalo);
@@ -349,26 +361,33 @@ publico funcao projeto_carregar(caminho: texto) -> Projeto: {
             arquivos = []
         );
     };
-    var modulos: lista_Item = [];
     var importacoes_processadas: lista_texto = [];
     para (item_atual em programa.itens): {
         se (item_atual.tipo == TipoItem.Declaracao e item_atual.declaracao.tipo == TipoDeclaracao.Importacao): {
             var nome_modulo: texto = item_atual.declaracao.importacao.biblioteca;
             se (nao projeto_lista_contem(importacoes_processadas, nome_modulo)): {
                 importacoes_processadas = anexar_lista_texto(importacoes_processadas, [nome_modulo]);
-                var modulo_carregado: Modulo = projeto_carregar_modulo(caminho, item_atual.declaracao.importacao);
+                projeto_carregar_modulo(caminho, item_atual.declaracao.importacao);
                 se (projeto_erro_atual != ""): {
-                    retornar Projeto(ok = falso, erro = projeto_erro_atual, entrada = caminho, programa = programa, arquivos = projeto_arquivos);
+                    var arquivos_com_erro: lista_texto = projeto_arquivos;
+                    projeto_limpar_cache();
+                    retornar Projeto(ok = falso, erro = projeto_erro_atual, entrada = caminho, programa = programa, arquivos = arquivos_com_erro);
                 };
-                var declaracao_modulo: Declaracao = declaracao_vazia(item_atual.intervalo);
-                declaracao_modulo.tipo = TipoDeclaracao.Modulo;
-                declaracao_modulo.declaracao_modulo = modulo_carregado;
-                modulos = anexar_lista_item(modulos, [item_declaracao_novo(declaracao_modulo)]);
             };
         };
     };
+
+    var modulos: lista_Item = [];
+    para (modulo_atual em projeto_modulos_carregados): {
+        var declaracao_modulo: Declaracao = declaracao_vazia(modulo_atual.intervalo);
+        declaracao_modulo.tipo = TipoDeclaracao.Modulo;
+        declaracao_modulo.declaracao_modulo = modulo_atual;
+        modulos = anexar_lista_item(modulos, [item_declaracao_novo(declaracao_modulo)]);
+    };
     programa.itens = modulos + programa.itens;
-    retornar Projeto(ok = verdadeiro, erro = "", entrada = caminho, programa = programa, arquivos = projeto_arquivos);
+    var arquivos_carregados: lista_texto = projeto_arquivos;
+    projeto_limpar_cache();
+    retornar Projeto(ok = verdadeiro, erro = "", entrada = caminho, programa = programa, arquivos = arquivos_carregados);
 };
 publico funcao projeto_limpar_cache() -> vazio: {
     projeto_modulos_carregados = [];
