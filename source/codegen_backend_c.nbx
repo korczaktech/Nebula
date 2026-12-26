@@ -1037,6 +1037,7 @@ funcao backend_emitir_funcoes() -> vazio: {
         backend_nivel = backend_nivel - 1;
         backend_linha("}");
         backend_linha("");
+        backend_pgo_ramo_base = backend_pgo_ramo_base + backend_quantidade_ramos_bloco(funcao_atual.corpo);
         indice_funcao = indice_funcao + 1;
     };
 };
@@ -1180,6 +1181,7 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
         backend_nivel = backend_nivel - 1;
         backend_linha("}");
         backend_linha("");
+        backend_pgo_ramo_base = backend_pgo_ramo_base + backend_quantidade_ramos_bloco(funcao_atual.corpo);
         indice_funcao_escrita = indice_funcao_escrita + 1;
         resultado_escrita = backend_escrever_parte(destino);
         se (nao resultado_escrita.ok): {
