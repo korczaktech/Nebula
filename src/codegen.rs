@@ -195,8 +195,44 @@ pub mod simbolos {
     impl TabelaSimbolos {
         pub fn construir(programa: &Programa) -> Self {
             let mut tabela = Self::default();
+            coletar_importacoes(&mut tabela, &programa.itens, "");
             coletar_itens(&mut tabela, &programa.itens, "");
             tabela
+        }
+    }
+
+    fn coletar_importacoes(tabela: &mut TabelaSimbolos, itens: &[Item], prefixo: &str) {
+        for item in itens {
+            let Item::Declaracao(declaracao) = item else { continue };
+            match declaracao {
+                Declaracao::Modulo(modulo) => {
+                    coletar_importacoes(tabela, &modulo.itens, &qualificar(prefixo, &modulo.nome));
+                }
+                Declaracao::Importacao(importacao) => {
+                    tabela.importacoes.insert(
+                        qualificar(prefixo, &importacao.recurso),
+                        qualificar(prefixo, &format!("{}.{}", importacao.biblioteca, importacao.recurso)),
+                    );
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn resolver_tipo_importado(tipo: &TipoIr, tabela: &TabelaSimbolos, prefixo: &str) -> TipoIr {
+        match tipo {
+            TipoIr::Nomeado(nome) if !nome.contains('.') => {
+                let chave = qualificar(prefixo, nome);
+                let resolvido = tabela.importacoes.get(&chave)
+                    .or_else(|| tabela.importacoes.get(nome))
+                    .cloned()
+                    .unwrap_or_else(|| qualificar(prefixo, nome));
+                TipoIr::Nomeado(resolvido)
+            }
+            TipoIr::Lista(elemento) => {
+                TipoIr::Lista(Box::new(resolver_tipo_importado(elemento, tabela, prefixo)))
+            }
+            _ => tipo.clone(),
         }
     }
 
@@ -217,20 +253,23 @@ pub mod simbolos {
             Declaracao::Variavel(variavel) => {
                 tabela.globais.insert(
                     qualificar(prefixo, &variavel.nome),
-                    converter_tipo(&variavel.tipo),
+                    resolver_tipo_importado(&converter_tipo(&variavel.tipo), tabela, prefixo),
                 );
             }
             Declaracao::Constante(constante) => {
                 tabela.globais.insert(
                     qualificar(prefixo, &constante.nome),
-                    converter_tipo(&constante.tipo),
+                    resolver_tipo_importado(&converter_tipo(&constante.tipo), tabela, prefixo),
                 );
             }
             Declaracao::Estrutura(estrutura) => {
                 let campos = estrutura
                     .campos
                     .iter()
-                    .map(|campo| (campo.nome.clone(), converter_tipo(&campo.tipo)))
+                    .map(|campo| (
+                        campo.nome.clone(),
+                        resolver_tipo_importado(&converter_tipo(&campo.tipo), tabela, prefixo),
+                    ))
                     .collect();
                 tabela.estruturas.insert(qualificar(prefixo, &estrutura.nome), campos);
             }
@@ -244,8 +283,12 @@ pub mod simbolos {
                 tabela.funcoes.insert(
                     qualificar(prefixo, &funcao.nome),
                     AssinaturaFuncao {
-                        parametros: funcao.parametros.iter().map(|p| converter_tipo(&p.tipo)).collect(),
-                        retorno: funcao.retorno.as_ref().map(converter_tipo).unwrap_or(TipoIr::Vazio),
+                        parametros: funcao.parametros.iter()
+                            .map(|p| resolver_tipo_importado(&converter_tipo(&p.tipo), tabela, prefixo))
+                            .collect(),
+                        retorno: funcao.retorno.as_ref()
+                            .map(|tipo| resolver_tipo_importado(&converter_tipo(tipo), tabela, prefixo))
+                            .unwrap_or(TipoIr::Vazio),
                     },
                 );
             }
@@ -1298,6 +1341,20 @@ mod testes {
         let resultado = baixar(&ast);
         assert!(resultado.valido(), "{:?}", resultado.erros);
         resultado.programa.expect("IR deve existir")
+    }
+
+    #[test]
+    fn resolve_tipos_importados_em_campos_de_estruturas() {
+        let ast = parser::analisar(
+            "modulo consumidor: { modulo tipos: { publico estrutura Programa: { valor: i32; }; }; importar tipos(Programa); publico estrutura Projeto: { programa: Programa; }; };",
+        ).expect("programa de teste deve ser analisado");
+        let tabela = super::simbolos::TabelaSimbolos::construir(&ast);
+        let estrutura = tabela.estruturas.get("consumidor.Projeto")
+            .expect("estrutura importadora deve existir");
+        assert_eq!(
+            estrutura.get("programa"),
+            Some(&TipoIr::Nomeado("consumidor.tipos.Programa".to_string()))
+        );
     }
 
     #[test]
