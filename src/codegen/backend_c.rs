@@ -198,6 +198,8 @@ impl<'a> Gerador<'a> {
                     let op = valores.get(1).map(String::as_str).unwrap_or("\"\"");
                     let b = valores.get(2).map(String::as_str).unwrap_or("\"\"");
                     format!("(({}){{ .nb_ok = nebula_operar_i128_ok({}, {}, {}), .nb_valor = nebula_operar_i128_valor({}, {}, {}) }})", tipo, a, op, b, a, op, b)
+                } else if nome_curto == "backend_saida_anexar" {
+                    format!("nebula_texto_anexar({})", valores.join(", "))
                 } else if matches!(nome_curto, "lexer_tokens_anexar" | "semantica_simbolos_anexar") {
                     format!("nebula_lista_anexar({})", valores.join(", "))
                 } else {
@@ -413,6 +415,24 @@ static char *nebula_texto_concat(const char *a, const char *b) {
     if (resultado == NULL) { fputs("Nebula: memoria insuficiente\n", stderr); exit(70); }
     memcpy(resultado, a, tamanho_a);
     memcpy(resultado + tamanho_a, b, tamanho_b + 1);
+    return resultado;
+}
+
+static char *nebula_texto_anexar(char *a, char *b) {
+    if (a == NULL) a = "";
+    if (b == NULL) b = "";
+    size_t tamanho_a = strlen(a), tamanho_b = strlen(b);
+    if (tamanho_b > SIZE_MAX - tamanho_a - 1) {
+        fputs("Nebula: texto grande demais\\n", stderr);
+        exit(70);
+    }
+    char *resultado = realloc(a, tamanho_a + tamanho_b + 1);
+    if (resultado == NULL) {
+        fputs("Nebula: memoria insuficiente\\n", stderr);
+        exit(70);
+    }
+    memcpy(resultado + tamanho_a, b, tamanho_b + 1);
+    free(b);
     return resultado;
 }
 
