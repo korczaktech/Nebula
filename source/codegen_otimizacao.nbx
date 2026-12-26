@@ -274,6 +274,19 @@ publico funcao codegen_otimizar_programa(programa: ProgramaIr) -> ProgramaIr: {
 };
 
 
+
+funcao codegen_inline_quantidade_instrucoes(instrucoes: lista_InstrucaoIr) -> u64: {
+    var total: u64 = 0;
+    para (instrucao em instrucoes): { total = total + 1; };
+    retornar total;
+};
+
+funcao codegen_inline_quantidade_funcoes(funcoes: lista_FuncaoIr) -> u64: {
+    var total: u64 = 0;
+    para (funcao_atual em funcoes): { total = total + 1; };
+    retornar total;
+};
+
 funcao codegen_inline_quantidade_parametros(parametros: lista_ParametroIr) -> u64: {
     var total: u64 = 0;
     para (parametro em parametros): { total = total + 1; };
@@ -382,10 +395,9 @@ funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfi
     para (funcao_atual em programa.funcoes): { total_funcoes = total_funcoes + 1; };
     se (indice_funcao >= total_funcoes): { retornar expressao; };
     var alvo: FuncaoIr = programa.funcoes[indice_funcao];
-    se (alvo.corpo.instrucoes[0].tipo != TipoInstrucaoIr.Retorno): { retornar expressao; };
-    var total_instrucoes: u64 = 0;
-    para (instrucao em alvo.corpo.instrucoes): { total_instrucoes = total_instrucoes + 1; };
-    se (total_instrucoes != 1 ou nao alvo.corpo.instrucoes[0].tem_valor): { retornar expressao; };
+    var total_instrucoes: u64 = codegen_inline_quantidade_instrucoes(alvo.corpo.instrucoes);
+    se (total_instrucoes != 1): { retornar expressao; };
+    se (alvo.corpo.instrucoes[0].tipo != TipoInstrucaoIr.Retorno ou nao alvo.corpo.instrucoes[0].tem_valor): { retornar expressao; };
     se (codegen_inline_quantidade_parametros(alvo.parametros) != codegen_tamanho_expressoes_ir(expressao.filhos)): { retornar expressao; };
     var indice_argumento: u64 = 0;
     para (argumento em expressao.filhos): {
@@ -421,7 +433,7 @@ funcao codegen_inline_expressao(expressao: ExpressaoIr, programa: ProgramaIr, pe
 funcao codegen_inline_bloco(bloco: BlocoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada) -> BlocoIr: {
     var resultado: BlocoIr = bloco;
     var indice: u64 = 0;
-    enquanto (indice < resultado.instrucoes.tamanho): {
+    enquanto (indice < codegen_inline_quantidade_instrucoes(resultado.instrucoes)):
         var instrucao: InstrucaoIr = resultado.instrucoes[indice];
         combinar instrucao.tipo: {
             caso TipoInstrucaoIr.DeclaracaoLocal: { instrucao.valor = codegen_inline_expressao(instrucao.valor, programa, perfil); };
@@ -470,7 +482,7 @@ funcao codegen_inline_bloco(bloco: BlocoIr, programa: ProgramaIr, perfil: lista_
 publico funcao codegen_otimizar_programa_pgo(programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada) -> ProgramaIr: {
     var resultado: ProgramaIr = codegen_otimizar_programa(programa);
     var indice: u64 = 0;
-    enquanto (indice < resultado.funcoes.tamanho): {
+    enquanto (indice < codegen_inline_quantidade_funcoes(resultado.funcoes)):
         var funcao_atual: FuncaoIr = resultado.funcoes[indice];
         funcao_atual.corpo = codegen_inline_bloco(funcao_atual.corpo, resultado, perfil);
         resultado.funcoes[indice] = funcao_atual;
