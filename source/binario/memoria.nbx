@@ -10,7 +10,12 @@ publico funcao memoria_analisar_escape(f: FatoEscape) -> PlanoAlocacao: {
  se (nao f.tamanho_conhecido): { retornar PlanoAlocacao(nome = f.nome, pode_promover_stack = falso, exige_drop = f.exige_destrutor, tamanho_bytes = 0, motivo = "tamanho dinamico"); };
  retornar PlanoAlocacao(nome = f.nome, pode_promover_stack = verdadeiro, exige_drop = f.exige_destrutor, tamanho_bytes = f.tamanho_bytes, motivo = "nao escapa e possui tamanho conhecido");
 };
-publico funcao memoria_planejar_drop(nomes: lista_texto) -> PlanoDrop: { retornar PlanoDrop(nomes = nomes, ordem_reversa = verdadeiro); };
+funcao memoria_inverter_nomes(nomes: lista_texto) -> lista_texto: {
+ var resultado: lista_texto = []; var indice: u64 = 0; para (nome em nomes): { indice = indice + 1; };
+ enquanto (indice > 0): { indice = indice - 1; resultado = resultado + [nomes[indice]]; };
+ retornar resultado;
+};
+publico funcao memoria_planejar_drop(nomes: lista_texto) -> PlanoDrop: { retornar PlanoDrop(nomes = memoria_inverter_nomes(nomes), ordem_reversa = verdadeiro); };
 publico funcao memoria_planejar_arena(escopo: u64, fatos: lista_FatoEscape, limite: u64) -> PlanoArena: {
  var nomes: lista_texto = []; var total: u64 = 0; var valido: booleano = verdadeiro;
  para (f em fatos): { se (nao f.retorna_referencia e nao f.armazenado_globalmente e nao f.passado_a_chamada_desconhecida e nao f.usado_apos_escopo e f.tamanho_conhecido): { nomes = nomes + [f.nome]; total = total + f.tamanho_bytes; } senao: { valido = falso; }; };
