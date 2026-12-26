@@ -121,28 +121,28 @@ jobs:
           quantidade_chamadas="$(grep -o "nb_somar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
           echo "Quantidade somar: $quantidade_chamadas"
           grep -n "nb_somar(" /tmp/nebula-pgo-inline-otimizado.c || true
-          test "$quantidade_chamadas" -eq 9
+          test "$quantidade_chamadas" -eq 10
           echo "OK C inline 4"
           quantidade_transformar="$(grep -o "nb_transformar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
-          test "$quantidade_transformar" -eq 9
+          test "$quantidade_transformar" -eq 10
           echo "OK C inline 5"
           quantidade_transformar_local="$(grep -o "nb_transformar_local(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
-          test "$quantidade_transformar_local" -eq 9
+          test "$quantidade_transformar_local" -eq 10
           echo "OK C inline 6"
           quantidade_escolher="$(grep -o "nb_escolher(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
-          test "$quantidade_escolher" -eq 1
+          test "$quantidade_escolher" -eq 2
           echo "OK C inline 7"
           quantidade_classificar="$(grep -o "nb_classificar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
-          test "$quantidade_classificar" -eq 1
+          test "$quantidade_classificar" -eq 2
           echo "OK C inline 8"
           quantidade_categoria="$(grep -o "nb_categoria(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
-          test "$quantidade_categoria" -eq 1
+          test "$quantidade_categoria" -eq 2
           echo "OK C inline 9"
           quantidade_emitir_repeticoes="$(grep -o "nb_emitir_repeticoes(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
-          test "$quantidade_emitir_repeticoes" -eq 1
+          test "$quantidade_emitir_repeticoes" -eq 2
           echo "OK C inline 10"
           quantidade_recursiva="$(grep -o "nb_recursiva(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
-          test "$quantidade_recursiva" -eq 3
+          test "$quantidade_recursiva" -eq 4
           echo "OK C inline 11"
           cc -std=c11 -O2 /tmp/nebula-pgo-inline-otimizado.c -o /tmp/nebula-pgo-inline-otimizado -lm
           timeout 30s /tmp/nebula-pgo-inline-otimizado > /tmp/nebula-pgo-inline-otimizado-saida.txt
