@@ -502,13 +502,16 @@ funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -
         ];
     };
 
-    se (expressao.tipo == TipoExpressao.ConstrutorEstrutura e
-        esperado.classe == ClasseTipoIr.Nomeado): {
+    se (expressao.tipo == TipoExpressao.ConstrutorEstrutura): {
+        var tipo_estrutura: TipoIr = resultado.tipo_valor;
+        se (esperado.classe == ClasseTipoIr.Nomeado): {
+            tipo_estrutura = esperado;
+        };
         var campos_tipados: lista_ValorCampoIr = [];
         para (campo em expressao.campos): {
             var busca_campo: ResultadoBuscaTipoIr = codegen_simbolos_buscar_campo(
                 codegen_tabela_atual,
-                esperado.nome,
+                tipo_estrutura.nome,
                 campo.nome
             );
             se (busca_campo.encontrado): {
@@ -521,7 +524,7 @@ funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -
                 ];
             };
         };
-        resultado.tipo_valor = esperado;
+        resultado.tipo_valor = tipo_estrutura;
         resultado.campos = campos_tipados;
     };
 
