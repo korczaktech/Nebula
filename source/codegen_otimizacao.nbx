@@ -372,6 +372,12 @@ funcao codegen_inline_argumento_puro(expressao: ExpressaoIr) -> booleano: {
     se (expressao.tipo == TipoExpressaoIr.Binaria e codegen_tamanho_expressoes_ir(expressao.filhos) == 2): {
         retornar codegen_inline_argumento_puro(expressao.filhos[0]) e codegen_inline_argumento_puro(expressao.filhos[1]);
     };
+    se (expressao.tipo == TipoExpressaoIr.AcessoCampo e codegen_tamanho_expressoes_ir(expressao.filhos) == 1): {
+        retornar codegen_inline_argumento_puro(expressao.filhos[0]);
+    };
+    se (expressao.tipo == TipoExpressaoIr.AcessoIndice e codegen_tamanho_expressoes_ir(expressao.filhos) == 2): {
+        retornar codegen_inline_argumento_puro(expressao.filhos[0]) e codegen_inline_argumento_puro(expressao.filhos[1]);
+    };
     retornar falso;
 };
 
@@ -384,6 +390,12 @@ funcao codegen_inline_corpo_puro(expressao: ExpressaoIr, parametros: lista_Param
         retornar codegen_inline_corpo_puro(expressao.filhos[0], parametros);
     };
     se (expressao.tipo == TipoExpressaoIr.Binaria e codegen_tamanho_expressoes_ir(expressao.filhos) == 2): {
+        retornar codegen_inline_corpo_puro(expressao.filhos[0], parametros) e codegen_inline_corpo_puro(expressao.filhos[1], parametros);
+    };
+    se (expressao.tipo == TipoExpressaoIr.AcessoCampo e codegen_tamanho_expressoes_ir(expressao.filhos) == 1): {
+        retornar codegen_inline_corpo_puro(expressao.filhos[0], parametros);
+    };
+    se (expressao.tipo == TipoExpressaoIr.AcessoIndice e codegen_tamanho_expressoes_ir(expressao.filhos) == 2): {
         retornar codegen_inline_corpo_puro(expressao.filhos[0], parametros) e codegen_inline_corpo_puro(expressao.filhos[1], parametros);
     };
     retornar falso;
@@ -430,17 +442,24 @@ funcao codegen_inline_funcao_indice(programa: ProgramaIr, nome: texto) -> u64: {
     retornar total;
 };
 
+funcao codegen_inline_orcamento(exec u64) -> u64: {
+    se (exec >= 512): { retornar 96; };
+    se (exec >= 128): { retornar 48; };
+    se (exec >= 32): { retornar 24; };
+    retornar 12;
+};
+
 funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada) -> ExpressaoIr: {
     se (expressao.tipo != TipoExpressaoIr.Chamada): { retornar expressao; };
-    se (codegen_inline_perfil_execucoes(perfil, expressao.nome) < 8): { retornar expressao; };
+    var execucoes: u64 = codegen_inline_perfil_execucoes(perfil, expressao.nome);
+    se (execucoes < 8): { retornar expressao; };
     se (codegen_inline_perfil_custo_medio(perfil, expressao.nome) > 1000): { retornar expressao; };
     var indice_funcao: u64 = codegen_inline_funcao_indice(programa, expressao.nome);
-    var total_funcoes: u64 = 0;
-    para (funcao_atual em programa.funcoes): { total_funcoes = total_funcoes + 1; };
-    se (indice_funcao >= total_funcoes): { retornar expressao; };
+    se (indice_funcao >= codegen_inline_quantidade_funcoes(programa.funcoes)): { retornar expressao; };
     var alvo: FuncaoIr = programa.funcoes[indice_funcao];
-    var total_instrucoes: u64 = codegen_inline_quantidade_instrucoes(alvo.corpo.instrucoes);
-    se (total_instrucoes != 1): { retornar expressao; };
+    se (alvo.nome == "" ou alvo.nome == expressao.nome e expressao.nome == ""): { retornar expressao; };
+    se (nao codegen_inline_tipo_compativel(alvo.retorno, expressao.tipo_valor)): { retornar expressao; };
+    se (codegen_inline_quantidade_instrucoes(alvo.corpo.instrucoes) != 1): { retornar expressao; };
     se (alvo.corpo.instrucoes[0].tipo != TipoInstrucaoIr.Retorno ou nao alvo.corpo.instrucoes[0].tem_valor): { retornar expressao; };
     se (codegen_inline_quantidade_parametros(alvo.parametros) != codegen_tamanho_expressoes_ir(expressao.filhos)): { retornar expressao; };
     var indice_argumento: u64 = 0;
@@ -451,7 +470,7 @@ funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfi
     };
     var retorno: ExpressaoIr = alvo.corpo.instrucoes[0].valor;
     se (nao codegen_inline_corpo_puro(retorno, alvo.parametros)): { retornar expressao; };
-    se (codegen_inline_custo(retorno) > 12): { retornar expressao; };
+    se (codegen_inline_custo(retorno) > codegen_inline_orcamento(execucoes)): { retornar expressao; };
     var substituida: ExpressaoIr = codegen_inline_substituir(retorno, alvo.parametros, expressao.filhos);
     substituida.intervalo = expressao.intervalo;
     retornar substituida;
