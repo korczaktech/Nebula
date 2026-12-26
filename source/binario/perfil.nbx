@@ -8,6 +8,7 @@ publico sinonimo ClasseCalor: { Desconhecido, Frio, Morno, Quente, };
 publico estrutura RegistroPerfil: { nome: texto, execucoes: u64, custo_total: u64, amostras: u64; };
 publico estrutura PerfilExecucao: { registros: lista_RegistroPerfil, total_execucoes: u64; };
 publico estrutura DecisaoInlining: { funcao: texto, permitida: booleano, motivo: texto, calor: ClasseCalor, custo_estimado: u64; };
+publico estrutura FatoChamadaVirtual: { chamada: texto, alvo_observado: texto, quantidade_alvos: u64, guardas_suportadas: booleano; };
 publico estrutura DecisaoDesvirtualizacao: { chamada: texto, permitida: booleano, alvo: texto, exige_guarda: booleano, motivo: texto; };
 publico funcao perfil_vazio() -> PerfilExecucao: { retornar PerfilExecucao(registros = [], total_execucoes = 0); };
 publico funcao perfil_quantidade(perfil: PerfilExecucao) -> u64: { var n: u64 = 0; para (x em perfil.registros): { n = n + 1; }; retornar n; };
