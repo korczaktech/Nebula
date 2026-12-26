@@ -233,25 +233,33 @@ funcao codegen_otimizar_bloco(bloco: BlocoIr) -> BlocoIr: {
 };
 
 publico funcao codegen_otimizar_programa(programa: ProgramaIr) -> ProgramaIr: {
-    var resultado: ProgramaIr = programa;
-
-    var declaracoes: lista_DeclaracaoIr = [];
+    var indice_declaracao: u64 = 0;
+    var total_declaracoes: u64 = 0;
     para (declaracao_atual em programa.declaracoes): {
-        var declaracao_nova: DeclaracaoIr = declaracao_atual;
-        se (declaracao_nova.tipo == TipoDeclaracaoIr.VariavelGlobal): {
-            declaracao_nova.valor = codegen_otimizar_expressao(declaracao_nova.valor);
+        total_declaracoes = total_declaracoes + 1;
+    };
+
+    enquanto (indice_declaracao < total_declaracoes): {
+        var declaracao_atual: DeclaracaoIr = programa.declaracoes[indice_declaracao];
+        se (declaracao_atual.tipo == TipoDeclaracaoIr.VariavelGlobal): {
+            declaracao_atual.valor = codegen_otimizar_expressao(declaracao_atual.valor);
+            programa.declaracoes[indice_declaracao] = declaracao_atual;
         };
-        declaracoes = anexar_lista_declaracao_ir(declaracoes, [declaracao_nova]);
+        indice_declaracao = indice_declaracao + 1;
     };
-    resultado.declaracoes = declaracoes;
 
-    var funcoes: lista_FuncaoIr = [];
+    var indice_funcao: u64 = 0;
+    var total_funcoes: u64 = 0;
     para (funcao_atual em programa.funcoes): {
-        var funcao_nova: FuncaoIr = funcao_atual;
-        funcao_nova.corpo = codegen_otimizar_bloco(funcao_nova.corpo);
-        funcoes = anexar_lista_funcao_ir(funcoes, [funcao_nova]);
+        total_funcoes = total_funcoes + 1;
     };
-    resultado.funcoes = funcoes;
 
-    retornar resultado;
+    enquanto (indice_funcao < total_funcoes): {
+        var funcao_atual: FuncaoIr = programa.funcoes[indice_funcao];
+        funcao_atual.corpo = codegen_otimizar_bloco(funcao_atual.corpo);
+        programa.funcoes[indice_funcao] = funcao_atual;
+        indice_funcao = indice_funcao + 1;
+    };
+
+    retornar programa;
 };
