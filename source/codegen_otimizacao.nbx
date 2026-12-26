@@ -10,6 +10,8 @@ importar codegen_ir(ConstanteIr);
 importar codegen_ir(ExpressaoIr);
 importar codegen_ir(ProgramaIr);
 importar codegen_ir(FuncaoIr);
+importar codegen_ir(ParametroIr);
+importar binario(RegistroPerfilEntrada);
 importar codegen_ir(BlocoIr);
 importar codegen_ir(CasoIr);
 importar codegen_ir(ValorCampoIr);
@@ -269,4 +271,210 @@ publico funcao codegen_otimizar_programa(programa: ProgramaIr) -> ProgramaIr: {
     };
 
     retornar programa;
+};
+
+
+funcao codegen_inline_quantidade_parametros(parametros: lista_ParametroIr) -> u64: {
+    var total: u64 = 0;
+    para (parametro em parametros): { total = total + 1; };
+    retornar total;
+};
+
+funcao codegen_inline_quantidade_campos(campos: lista_ValorCampoIr) -> u64: {
+    var total: u64 = 0;
+    para (campo em campos): { total = total + 1; };
+    retornar total;
+};
+
+funcao codegen_inline_quantidade_perfil(perfil: lista_RegistroPerfilEntrada) -> u64: {
+    var total: u64 = 0;
+    para (registro em perfil): { total = total + 1; };
+    retornar total;
+};
+
+funcao codegen_inline_parametro_indice(parametros: lista_ParametroIr, nome: texto) -> u64: {
+    var indice: u64 = 0;
+    para (parametro em parametros): {
+        se (parametro.nome == nome): { retornar indice; };
+        indice = indice + 1;
+    };
+    retornar codegen_inline_quantidade_parametros(parametros);
+};
+
+funcao codegen_inline_perfil_execucoes(perfil: lista_RegistroPerfilEntrada, nome: texto) -> u64: {
+    para (registro em perfil): {
+        se (registro.nome == nome): { retornar registro.execucoes; };
+    };
+    retornar 0;
+};
+
+funcao codegen_inline_argumento_puro(expressao: ExpressaoIr) -> booleano: {
+    se (expressao.tipo == TipoExpressaoIr.Constante ou expressao.tipo == TipoExpressaoIr.Variavel): { retornar verdadeiro; };
+    se (expressao.tipo == TipoExpressaoIr.Unaria e codegen_tamanho_expressoes_ir(expressao.filhos) == 1): {
+        retornar codegen_inline_argumento_puro(expressao.filhos[0]);
+    };
+    se (expressao.tipo == TipoExpressaoIr.Binaria e codegen_tamanho_expressoes_ir(expressao.filhos) == 2): {
+        retornar codegen_inline_argumento_puro(expressao.filhos[0]) e codegen_inline_argumento_puro(expressao.filhos[1]);
+    };
+    retornar falso;
+};
+
+funcao codegen_inline_corpo_puro(expressao: ExpressaoIr, parametros: lista_ParametroIr) -> booleano: {
+    se (expressao.tipo == TipoExpressaoIr.Constante): { retornar verdadeiro; };
+    se (expressao.tipo == TipoExpressaoIr.Variavel): {
+        retornar codegen_inline_parametro_indice(parametros, expressao.nome) < codegen_inline_quantidade_parametros(parametros);
+    };
+    se (expressao.tipo == TipoExpressaoIr.Unaria e codegen_tamanho_expressoes_ir(expressao.filhos) == 1): {
+        retornar codegen_inline_corpo_puro(expressao.filhos[0], parametros);
+    };
+    se (expressao.tipo == TipoExpressaoIr.Binaria e codegen_tamanho_expressoes_ir(expressao.filhos) == 2): {
+        retornar codegen_inline_corpo_puro(expressao.filhos[0], parametros) e codegen_inline_corpo_puro(expressao.filhos[1], parametros);
+    };
+    retornar falso;
+};
+
+funcao codegen_inline_substituir(expressao: ExpressaoIr, parametros: lista_ParametroIr, argumentos: lista_ExpressaoIr) -> ExpressaoIr: {
+    var resultado: ExpressaoIr = expressao;
+    se (resultado.tipo == TipoExpressaoIr.Variavel): {
+        var indice_parametro: u64 = codegen_inline_parametro_indice(parametros, resultado.nome);
+        se (indice_parametro < codegen_inline_quantidade_parametros(parametros)): {
+            retornar argumentos[indice_parametro];
+        };
+    };
+    var indice_filho: u64 = 0;
+    enquanto (indice_filho < codegen_tamanho_expressoes_ir(resultado.filhos)): {
+        resultado.filhos[indice_filho] = codegen_inline_substituir(resultado.filhos[indice_filho], parametros, argumentos);
+        indice_filho = indice_filho + 1;
+    };
+    var indice_campo: u64 = 0;
+    enquanto (indice_campo < codegen_inline_quantidade_campos(resultado.campos)): {
+        var campo: ValorCampoIr = resultado.campos[indice_campo];
+        campo.valor = codegen_inline_substituir(campo.valor, parametros, argumentos);
+        resultado.campos[indice_campo] = campo;
+        indice_campo = indice_campo + 1;
+    };
+    retornar resultado;
+};
+
+funcao codegen_inline_custo(expressao: ExpressaoIr) -> u64: {
+    var total: u64 = 1;
+    para (filho em expressao.filhos): { total = total + codegen_inline_custo(filho); };
+    para (campo em expressao.campos): { total = total + codegen_inline_custo(campo.valor); };
+    retornar total;
+};
+
+funcao codegen_inline_funcao_indice(programa: ProgramaIr, nome: texto) -> u64: {
+    var indice: u64 = 0;
+    para (funcao_atual em programa.funcoes): {
+        se (funcao_atual.nome == nome): { retornar indice; };
+        indice = indice + 1;
+    };
+    var total: u64 = 0;
+    para (funcao_atual em programa.funcoes): { total = total + 1; };
+    retornar total;
+};
+
+funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada) -> ExpressaoIr: {
+    se (expressao.tipo != TipoExpressaoIr.Chamada): { retornar expressao; };
+    se (codegen_inline_perfil_execucoes(perfil, expressao.nome) < 8): { retornar expressao; };
+    var indice_funcao: u64 = codegen_inline_funcao_indice(programa, expressao.nome);
+    var total_funcoes: u64 = 0;
+    para (funcao_atual em programa.funcoes): { total_funcoes = total_funcoes + 1; };
+    se (indice_funcao >= total_funcoes): { retornar expressao; };
+    var alvo: FuncaoIr = programa.funcoes[indice_funcao];
+    se (alvo.corpo.instrucoes[0].tipo != TipoInstrucaoIr.Retorno): { retornar expressao; };
+    var total_instrucoes: u64 = 0;
+    para (instrucao em alvo.corpo.instrucoes): { total_instrucoes = total_instrucoes + 1; };
+    se (total_instrucoes != 1 ou nao alvo.corpo.instrucoes[0].tem_valor): { retornar expressao; };
+    se (codegen_inline_quantidade_parametros(alvo.parametros) != codegen_tamanho_expressoes_ir(expressao.filhos)): { retornar expressao; };
+    var indice_argumento: u64 = 0;
+    para (argumento em expressao.filhos): {
+        se (nao codegen_inline_argumento_puro(argumento)): { retornar expressao; };
+        se (argumento.tipo_valor.classe != alvo.parametros[indice_argumento].tipo.classe ou argumento.tipo_valor.largura != alvo.parametros[indice_argumento].tipo.largura): { retornar expressao; };
+        indice_argumento = indice_argumento + 1;
+    };
+    var retorno: ExpressaoIr = alvo.corpo.instrucoes[0].valor;
+    se (nao codegen_inline_corpo_puro(retorno, alvo.parametros)): { retornar expressao; };
+    se (codegen_inline_custo(retorno) > 12): { retornar expressao; };
+    var substituida: ExpressaoIr = codegen_inline_substituir(retorno, alvo.parametros, expressao.filhos);
+    substituida.intervalo = expressao.intervalo;
+    retornar substituida;
+};
+
+funcao codegen_inline_expressao(expressao: ExpressaoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada) -> ExpressaoIr: {
+    var resultado: ExpressaoIr = expressao;
+    var indice_filho: u64 = 0;
+    enquanto (indice_filho < codegen_tamanho_expressoes_ir(resultado.filhos)): {
+        resultado.filhos[indice_filho] = codegen_inline_expressao(resultado.filhos[indice_filho], programa, perfil);
+        indice_filho = indice_filho + 1;
+    };
+    var indice_campo: u64 = 0;
+    enquanto (indice_campo < codegen_inline_quantidade_campos(resultado.campos)): {
+        var campo: ValorCampoIr = resultado.campos[indice_campo];
+        campo.valor = codegen_inline_expressao(campo.valor, programa, perfil);
+        resultado.campos[indice_campo] = campo;
+        indice_campo = indice_campo + 1;
+    };
+    retornar codegen_inline_tentar(resultado, programa, perfil);
+};
+
+funcao codegen_inline_bloco(bloco: BlocoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada) -> BlocoIr: {
+    var resultado: BlocoIr = bloco;
+    var indice: u64 = 0;
+    enquanto (indice < resultado.instrucoes.tamanho): {
+        var instrucao: InstrucaoIr = resultado.instrucoes[indice];
+        combinar instrucao.tipo: {
+            caso TipoInstrucaoIr.DeclaracaoLocal: { instrucao.valor = codegen_inline_expressao(instrucao.valor, programa, perfil); };
+            caso TipoInstrucaoIr.Atribuicao: {
+                instrucao.alvo = codegen_inline_expressao(instrucao.alvo, programa, perfil);
+                instrucao.valor = codegen_inline_expressao(instrucao.valor, programa, perfil);
+            };
+            caso TipoInstrucaoIr.Retorno: { se (instrucao.tem_valor): { instrucao.valor = codegen_inline_expressao(instrucao.valor, programa, perfil); }; };
+            caso TipoInstrucaoIr.Exibir: { instrucao.valor = codegen_inline_expressao(instrucao.valor, programa, perfil); };
+            caso TipoInstrucaoIr.Expressao: { instrucao.valor = codegen_inline_expressao(instrucao.valor, programa, perfil); };
+            caso TipoInstrucaoIr.EscreverArquivo: {
+                instrucao.alvo = codegen_inline_expressao(instrucao.alvo, programa, perfil);
+                instrucao.valor = codegen_inline_expressao(instrucao.valor, programa, perfil);
+            };
+            caso TipoInstrucaoIr.Se: {
+                instrucao.condicao = codegen_inline_expressao(instrucao.condicao, programa, perfil);
+                instrucao.corpo = codegen_inline_bloco(instrucao.corpo, programa, perfil);
+                se (instrucao.tem_alternativa): { instrucao.alternativa = codegen_inline_bloco(instrucao.alternativa, programa, perfil); };
+            };
+            caso TipoInstrucaoIr.Enquanto: {
+                instrucao.condicao = codegen_inline_expressao(instrucao.condicao, programa, perfil);
+                instrucao.corpo = codegen_inline_bloco(instrucao.corpo, programa, perfil);
+            };
+            caso TipoInstrucaoIr.Para: {
+                instrucao.iteravel = codegen_inline_expressao(instrucao.iteravel, programa, perfil);
+                instrucao.corpo = codegen_inline_bloco(instrucao.corpo, programa, perfil);
+            };
+            caso TipoInstrucaoIr.Combinar: {
+                instrucao.valor = codegen_inline_expressao(instrucao.valor, programa, perfil);
+                var casos: lista_CasoIr = [];
+                para (caso_atual em instrucao.casos): {
+                    casos = casos + [CasoIr(valor = codegen_inline_expressao(caso_atual.valor, programa, perfil), corpo = codegen_inline_bloco(caso_atual.corpo, programa, perfil))];
+                };
+                instrucao.casos = casos;
+                se (instrucao.tem_padrao): { instrucao.bloco_padrao = codegen_inline_bloco(instrucao.bloco_padrao, programa, perfil); };
+            };
+            caso TipoInstrucaoIr.Bloco: { instrucao.corpo = codegen_inline_bloco(instrucao.corpo, programa, perfil); };
+            padrao: {};
+        };
+        resultado.instrucoes[indice] = instrucao;
+        indice = indice + 1;
+    };
+    retornar resultado;
+};
+
+publico funcao codegen_otimizar_programa_pgo(programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada) -> ProgramaIr: {
+    var resultado: ProgramaIr = codegen_otimizar_programa(programa);
+    var indice: u64 = 0;
+    enquanto (indice < resultado.funcoes.tamanho): {
+        var funcao_atual: FuncaoIr = resultado.funcoes[indice];
+        funcao_atual.corpo = codegen_inline_bloco(funcao_atual.corpo, resultado, perfil);
+        resultado.funcoes[indice] = funcao_atual;
+        indice = indice + 1;
+    };
+    retornar resultado;
 };
