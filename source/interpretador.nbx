@@ -349,19 +349,20 @@ funcao atribuir_variavel(nome: texto, valor: ValorRuntime) -> vazio: {
 };
 
 funcao operador_texto(operador: OperadorBinario) -> texto: {
+    var operadores: lista_car = caracteres_texto("+-*/%<>e");
     combinar operador: {
-        caso OperadorBinario.Soma: { retornar "+"; };
-        caso OperadorBinario.Subtracao: { retornar "-"; };
-        caso OperadorBinario.Multiplicacao: { retornar "*"; };
-        caso OperadorBinario.Divisao: { retornar "/"; };
-        caso OperadorBinario.Modulo: { retornar "%"; };
+        caso OperadorBinario.Soma: { retornar car_para_texto(operadores[0]); };
+        caso OperadorBinario.Subtracao: { retornar car_para_texto(operadores[1]); };
+        caso OperadorBinario.Multiplicacao: { retornar car_para_texto(operadores[2]); };
+        caso OperadorBinario.Divisao: { retornar car_para_texto(operadores[3]); };
+        caso OperadorBinario.Modulo: { retornar car_para_texto(operadores[4]); };
         caso OperadorBinario.Igual: { retornar "=="; };
         caso OperadorBinario.Diferente: { retornar "!="; };
-        caso OperadorBinario.Menor: { retornar "<"; };
-        caso OperadorBinario.Maior: { retornar ">"; };
+        caso OperadorBinario.Menor: { retornar car_para_texto(operadores[5]); };
+        caso OperadorBinario.Maior: { retornar car_para_texto(operadores[6]); };
         caso OperadorBinario.MenorOuIgual: { retornar "<="; };
         caso OperadorBinario.MaiorOuIgual: { retornar ">="; };
-        caso OperadorBinario.E: { retornar "e"; };
+        caso OperadorBinario.E: { retornar car_para_texto(operadores[7]); };
         caso OperadorBinario.Ou: { retornar "ou"; };
     };
     retornar "";
