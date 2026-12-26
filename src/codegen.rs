@@ -693,8 +693,9 @@ pub mod baixar {
                 };
                 if let Some(definicao) = self.buscar_estrutura(&nome_tipo) {
                     for (campo, (_, valor_ir)) in campos.iter().zip(campos_ir.iter_mut()) {
-                        if let Some(tipo_campo) = definicao.get(&campo.nome) {
-                            let tipo_campo = self.resolver_tipo(tipo_campo);
+                        let tipo_campo = definicao.get(&campo.nome).cloned();
+                        if let Some(tipo_campo) = tipo_campo {
+                            let tipo_campo = self.resolver_tipo(&tipo_campo);
                             *valor_ir = self.baixar_expressao_com_tipo(&campo.valor, &tipo_campo);
                         }
                     }
