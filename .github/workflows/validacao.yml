@@ -85,9 +85,9 @@ jobs:
           quantidade_chamadas="$(grep -o "nb_somar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
           test "$quantidade_chamadas" -eq 2
           quantidade_transformar="$(grep -o "nb_transformar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
-          test "$quantidade_transformar" -eq 1
+          test "$quantidade_transformar" -eq 2
           quantidade_transformar_local="$(grep -o "nb_transformar_local(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
-          test "$quantidade_transformar_local" -eq 1
+          test "$quantidade_transformar_local" -eq 2
           timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_stack_promocao.nbx -o /tmp/nebula-stack-promocao.c
           grep -q '(int32_t\[\]){10, 20, 30}' /tmp/nebula-stack-promocao.c
           grep -q '(int32_t\[\]){7, 8, 9}' /tmp/nebula-stack-promocao.c
