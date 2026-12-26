@@ -378,9 +378,7 @@ funcao codegen_inline_perfil_execucoes(perfil: lista_RegistroPerfilEntrada, nome
 
 funcao codegen_inline_perfil_execucoes_chamada(perfil: lista_RegistroPerfilEntrada, expressao: ExpressaoIr) -> u64: {
     se (expressao.pgo_nome != ""): {
-        se (codegen_inline_perfil_tem_registro(perfil, expressao.pgo_nome)): {
-            retornar codegen_inline_perfil_execucoes(perfil, expressao.pgo_nome);
-        };
+        retornar codegen_inline_perfil_execucoes(perfil, expressao.pgo_nome);
     };
     retornar codegen_inline_perfil_execucoes(perfil, expressao.nome);
 };
