@@ -523,6 +523,35 @@ funcao codegen_inline_condicional(condicao: ExpressaoIr, ramo_positivo: Expressa
     retornar resultado;
 };
 
+funcao codegen_inline_condicao_igual(esquerda: ExpressaoIr, direita: ExpressaoIr) -> ExpressaoIr: {
+    var resultado: ExpressaoIr = expressao_ir_vazia(esquerda.intervalo);
+    resultado.tipo = TipoExpressaoIr.Binaria;
+    resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []);
+    resultado.operador_binario = OperadorBinario.Igual;
+    resultado.filhos = [esquerda, direita];
+    retornar resultado;
+};
+
+funcao codegen_inline_converter_casos(casos: lista_CasoIr, indice: u64, valor: ExpressaoIr, parametros: lista_ParametroIr, argumentos: lista_ExpressaoIr, nomes_locais: lista_texto, valores_locais: lista_ExpressaoIr, fallback: ExpressaoIr, tem_fallback: booleano) -> ExpressaoIr: {
+    var total: u64 = 0;
+    para (caso_atual em casos): { total = total + 1; };
+    se (indice >= total): {
+        se (tem_fallback): { retornar fallback; };
+        retornar expressao_ir_vazia(valor.intervalo);
+    };
+    var caso_atual: CasoIr = casos[indice];
+    se (nao codegen_inline_tipo_compativel(valor.tipo_valor, caso_atual.valor.tipo_valor) ou nao codegen_inline_corpo_puro(caso_atual.valor, parametros, nomes_locais)): {
+        retornar expressao_ir_vazia(valor.intervalo);
+    };
+    var restante: ExpressaoIr = codegen_inline_converter_casos(casos, indice + 1, valor, parametros, argumentos, nomes_locais, valores_locais, fallback, tem_fallback);
+    var tem_restante: booleano = restante.tipo_valor.classe != ClasseTipoIr.Desconhecido;
+    var ramo: ExpressaoIr = codegen_inline_converter_bloco(caso_atual.corpo, parametros, argumentos, nomes_locais, valores_locais, restante, tem_restante);
+    se (ramo.tipo_valor.classe == ClasseTipoIr.Desconhecido ou nao tem_restante): { retornar expressao_ir_vazia(valor.intervalo); };
+    se (nao codegen_inline_tipo_compativel(ramo.tipo_valor, restante.tipo_valor)): { retornar expressao_ir_vazia(valor.intervalo); };
+    var valor_caso: ExpressaoIr = codegen_inline_expressao_substituir_locais(caso_atual.valor, parametros, argumentos, nomes_locais, valores_locais);
+    retornar codegen_inline_condicional(codegen_inline_condicao_igual(valor, valor_caso), ramo, restante);
+};
+
 funcao codegen_inline_converter_bloco(bloco: BlocoIr, parametros: lista_ParametroIr, argumentos: lista_ExpressaoIr, nomes_locais: lista_texto, valores_locais: lista_ExpressaoIr, fallback: ExpressaoIr, tem_fallback: booleano) -> ExpressaoIr: {
     retornar codegen_inline_converter_sequencia(bloco.instrucoes, 0, parametros, argumentos, nomes_locais, valores_locais, fallback, tem_fallback);
 };
@@ -575,6 +604,19 @@ funcao codegen_inline_converter_sequencia(instrucoes: lista_InstrucaoIr, indice:
     se (instrucao.tipo == TipoInstrucaoIr.Bloco): {
         var restante_bloco: ExpressaoIr = codegen_inline_converter_sequencia(instrucoes, indice + 1, parametros, argumentos, nomes_locais, valores_locais, fallback, tem_fallback);
         retornar codegen_inline_converter_bloco(instrucao.corpo, parametros, argumentos, nomes_locais, valores_locais, restante_bloco, restante_bloco.tipo_valor.classe != ClasseTipoIr.Desconhecido);
+    };
+    se (instrucao.tipo == TipoInstrucaoIr.Combinar): {
+        se (nao codegen_inline_corpo_puro(instrucao.valor, parametros, nomes_locais)): { retornar expressao_ir_vazia(instrucao.intervalo); };
+        var restante_combinar: ExpressaoIr = codegen_inline_converter_sequencia(instrucoes, indice + 1, parametros, argumentos, nomes_locais, valores_locais, fallback, tem_fallback);
+        var tem_restante_combinar: booleano = restante_combinar.tipo_valor.classe != ClasseTipoIr.Desconhecido;
+        var ramo_padrao: ExpressaoIr = restante_combinar;
+        se (instrucao.tem_padrao): {
+            ramo_padrao = codegen_inline_converter_bloco(instrucao.bloco_padrao, parametros, argumentos, nomes_locais, valores_locais, restante_combinar, tem_restante_combinar);
+            se (ramo_padrao.tipo_valor.classe == ClasseTipoIr.Desconhecido): { retornar ramo_padrao; };
+        };
+        var valor_combinar: ExpressaoIr = codegen_inline_expressao_substituir_locais(instrucao.valor, parametros, argumentos, nomes_locais, valores_locais);
+        var resultado_casos: ExpressaoIr = codegen_inline_converter_casos(instrucao.casos, 0, valor_combinar, parametros, argumentos, nomes_locais, valores_locais, ramo_padrao, ramo_padrao.tipo_valor.classe != ClasseTipoIr.Desconhecido);
+        retornar resultado_casos;
     };
     retornar expressao_ir_vazia(instrucao.intervalo);
 };
