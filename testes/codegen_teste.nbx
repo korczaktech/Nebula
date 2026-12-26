@@ -138,4 +138,34 @@ funcao principal(): {
         exibir("CODEGEN_ENUMERACAO_FALHOU");
     };
 
+    var ast_tipagem: Programa = parser_analisar(
+        "global variavel nomes_globais: lista_texto = []; funcao principal(): { variavel nomes_locais: lista_texto = []; variavel total: i64 = 1; total = 2 + 3; };"
+    );
+    var programa_tipagem: ProgramaIr = codegen_baixar_programa(ast_tipagem);
+    var tipagem_ok: booleano = falso;
+    para (declaracao_atual em programa_tipagem.declaracoes): {
+        se (declaracao_atual.nome == "nomes_globais" e
+            declaracao_atual.tipo_valor.classe == ClasseTipoIr.Lista e
+            declaracao_atual.valor.tipo_valor.classe == ClasseTipoIr.Lista e
+            declaracao_atual.valor.tipo_valor.elementos[0].classe == ClasseTipoIr.Texto): {
+            tipagem_ok = verdadeiro;
+        };
+    };
+    para (funcao_atual em programa_tipagem.funcoes): {
+        se (funcao_atual.nome == "principal"): {
+            se (funcao_atual.corpo.instrucoes[0].valor.tipo_valor.classe == ClasseTipoIr.Lista e
+                funcao_atual.corpo.instrucoes[0].valor.tipo_valor.elementos[0].classe == ClasseTipoIr.Texto e
+                funcao_atual.corpo.instrucoes[1].valor.tipo_valor.largura == 64 e
+                funcao_atual.corpo.instrucoes[2].valor.tipo_valor.largura == 64): {
+                tipagem_ok = verdadeiro;
+            };
+        };
+    };
+    se (tipagem_ok): {
+        exibir("CODEGEN_TIPAGEM_CONTEXTUAL_OK");
+    };
+    senao: {
+        exibir("CODEGEN_TIPAGEM_CONTEXTUAL_FALHOU");
+    };
+
 };
