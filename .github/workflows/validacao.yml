@@ -98,6 +98,7 @@ jobs:
           set -e
           test "$codigo_drop" -eq 7
           timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_simd_loop.nbx -o /tmp/nebula-simd.c
+          grep -n -A45 'nb_principal' /tmp/nebula-simd.c || true
           grep -q 'NEBULA_IVDEP' /tmp/nebula-simd.c
           grep -q '(int32_t\[\]){1, 2, 3, 4, 5, 6, 7, 8}' /tmp/nebula-simd.c
           cc -std=c11 -O3 -march=native -fopt-info-vec-optimized=/tmp/nebula-simd.log /tmp/nebula-simd.c -o /tmp/nebula-simd -lm
