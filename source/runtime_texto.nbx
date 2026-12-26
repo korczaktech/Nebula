@@ -31,90 +31,90 @@ publico funcao texto_de_u64(valor: u64) -> texto: {
     retornar texto_de_u64(valor / 10) + car_para_texto(caractere_digito(valor % 10));
 };
 
-publico funcao caracteres_texto(valor: texto) -> lista_car: {
+publico funcao runtime_caracteres_texto(valor: texto) -> lista_car: {
     retornar caracteres_texto(valor);
 };
 
-publico funcao tamanho_lista_car(valores: lista_car) -> u64: {
+publico funcao runtime_tamanho_lista_car(valores: lista_car) -> u64: {
     retornar tamanho_lista_car(valores);
 };
 
-publico funcao tamanho_bytes_car(valor: car) -> u64: {
+publico funcao runtime_tamanho_bytes_car(valor: car) -> u64: {
     retornar tamanho_bytes_car(valor);
 };
 
-publico funcao eh_espaco(valor: car) -> booleano: {
+publico funcao runtime_eh_espaco(valor: car) -> booleano: {
     retornar eh_espaco(valor);
 };
 
-publico funcao eh_alfabetico(valor: car) -> booleano: {
+publico funcao runtime_eh_alfabetico(valor: car) -> booleano: {
     retornar eh_alfabetico(valor);
 };
 
-publico funcao eh_digito_ascii(valor: car) -> booleano: {
+publico funcao runtime_eh_digito_ascii(valor: car) -> booleano: {
     retornar eh_digito_ascii(valor);
 };
 
-publico funcao car_para_texto(valor: car) -> texto: {
+publico funcao runtime_car_para_texto(valor: car) -> texto: {
     retornar car_para_texto(valor);
 };
 
-publico funcao juntar_caracteres(valores: lista_car) -> texto: {
+publico funcao runtime_juntar_caracteres(valores: lista_car) -> texto: {
     retornar juntar_caracteres(valores);
 };
 
-publico funcao comeca_com(valor: texto, prefixo: texto) -> booleano: {
+publico funcao runtime_comeca_com(valor: texto, prefixo: texto) -> booleano: {
     retornar comeca_com(valor, prefixo);
 };
 
-publico funcao remover_prefixo(valor: texto, prefixo: texto) -> texto: {
+publico funcao runtime_remover_prefixo(valor: texto, prefixo: texto) -> texto: {
     retornar remover_prefixo(valor, prefixo);
 };
 
-publico funcao contem_texto(valor: texto, procurado: texto) -> booleano: {
+publico funcao runtime_contem_texto(valor: texto, procurado: texto) -> booleano: {
     retornar contem_texto(valor, procurado);
 };
 
-publico funcao substituir_texto(valor: texto, origem: texto, destino: texto) -> texto: {
+publico funcao runtime_substituir_texto(valor: texto, origem: texto, destino: texto) -> texto: {
     retornar substituir_texto(valor, origem, destino);
 };
 
-publico funcao converter_i128(valor: texto) -> ResultadoInteiro: {
+publico funcao runtime_converter_i128(valor: texto) -> ResultadoInteiro: {
     retornar converter_i128(valor);
 };
 
-publico funcao operar_i128(esquerda: texto, operador: texto, direita: texto) -> ResultadoInteiro: {
+publico funcao runtime_operar_i128(esquerda: texto, operador: texto, direita: texto) -> ResultadoInteiro: {
     retornar operar_i128(esquerda, operador, direita);
 };
 
-publico funcao comparar_i128(esquerda: texto, operador: texto, direita: texto) -> booleano: {
+publico funcao runtime_comparar_i128(esquerda: texto, operador: texto, direita: texto) -> booleano: {
     retornar comparar_i128(esquerda, operador, direita);
 };
 
-publico funcao texto_de_d64(valor: d64) -> texto: {
+publico funcao runtime_texto_de_d64(valor: d64) -> texto: {
     retornar texto_de_d64(valor);
 };
 
-publico funcao arquivo_existe(caminho: texto) -> booleano: {
+publico funcao runtime_arquivo_existe(caminho: texto) -> booleano: {
     retornar arquivo_existe(caminho);
 };
 
-publico funcao diretorio_de(caminho: texto) -> texto: {
+publico funcao runtime_diretorio_de(caminho: texto) -> texto: {
     retornar diretorio_de(caminho);
 };
 
-publico funcao juntar_caminho(diretorio: texto, parte: texto) -> texto: {
+publico funcao runtime_juntar_caminho(diretorio: texto, parte: texto) -> texto: {
     retornar juntar_caminho(diretorio, parte);
 };
 
-publico funcao caminho_canonico(caminho: texto) -> texto: {
+publico funcao runtime_caminho_canonico(caminho: texto) -> texto: {
     retornar caminho_canonico(caminho);
 };
 
-publico funcao caminho_dentro_de(raiz: texto, caminho: texto) -> booleano: {
+publico funcao runtime_caminho_dentro_de(raiz: texto, caminho: texto) -> booleano: {
     retornar caminho_dentro_de(raiz, caminho);
 };
 
-publico funcao converter_d64(valor: texto) -> ResultadoDecimal: {
+publico funcao runtime_converter_d64(valor: texto) -> ResultadoDecimal: {
     retornar converter_d64(valor);
 };
