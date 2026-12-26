@@ -1,7 +1,7 @@
 publico sinonimo ClasseCalor: { Desconhecido, Frio, Morno, Quente, };
 publico estrutura RegistroPerfil: { nome: texto, execucoes: u64, custo_total: u64, amostras: u64; };
 publico estrutura PerfilExecucao: { registros: lista_RegistroPerfil, total_execucoes: u64; };
-publico estrutura DecisaoInlining: { funcao: texto, permitida: booleano, motivo: texto, calor: ClasseCalor, custo_estimado: u64; };
+publico estrutura DecisaoInlining: { nome_funcao: texto, permitida: booleano, motivo: texto, calor: ClasseCalor, custo_estimado: u64; };
 publico estrutura FatoChamadaVirtual: { chamada: texto, alvo_observado: texto, quantidade_alvos: u64, guardas_suportadas: booleano; };
 publico estrutura DecisaoDesvirtualizacao: { chamada: texto, permitida: booleano, alvo: texto, exige_guarda: booleano, motivo: texto; };
 publico funcao perfil_vazio() -> PerfilExecucao: { retornar PerfilExecucao(registros = [], total_execucoes = 0); };
@@ -35,10 +35,10 @@ funcao perfil_texto_u64(valor: u64) -> texto: {
 };
 publico funcao perfil_serializar(p: PerfilExecucao) -> texto: { var s: texto = "NEBULA-PGO-1\n"; para (x em p.registros): { s = s + x.nome + "|" + perfil_texto_u64(x.execucoes) + "|" + perfil_texto_u64(x.custo_total) + "|" + perfil_texto_u64(x.amostras) + "\n"; }; retornar s; };
 publico funcao pgo_decidir_inlining(nome: texto, calor: ClasseCalor, custo: u64, limite_quente: u64, limite_frio: u64) -> DecisaoInlining: {
- se (calor == ClasseCalor.Quente e custo <= limite_quente): { retornar DecisaoInlining(funcao = nome, permitida = verdadeiro, motivo = "funcao quente e pequena", calor = calor, custo_estimado = custo); };
- se (calor == ClasseCalor.Frio e custo > limite_frio): { retornar DecisaoInlining(funcao = nome, permitida = falso, motivo = "funcao fria e grande", calor = calor, custo_estimado = custo); };
- se (custo <= limite_frio): { retornar DecisaoInlining(funcao = nome, permitida = verdadeiro, motivo = "dentro do limite estatico", calor = calor, custo_estimado = custo); };
- retornar DecisaoInlining(funcao = nome, permitida = falso, motivo = "custo alto ou perfil insuficiente", calor = calor, custo_estimado = custo);
+ se (calor == ClasseCalor.Quente e custo <= limite_quente): { retornar DecisaoInlining(nome_funcao = nome, permitida = verdadeiro, motivo = "funcao quente e pequena", calor = calor, custo_estimado = custo); };
+ se (calor == ClasseCalor.Frio e custo > limite_frio): { retornar DecisaoInlining(nome_funcao = nome, permitida = falso, motivo = "funcao fria e grande", calor = calor, custo_estimado = custo); };
+ se (custo <= limite_frio): { retornar DecisaoInlining(nome_funcao = nome, permitida = verdadeiro, motivo = "dentro do limite estatico", calor = calor, custo_estimado = custo); };
+ retornar DecisaoInlining(nome_funcao = nome, permitida = falso, motivo = "custo alto ou perfil insuficiente", calor = calor, custo_estimado = custo);
 };
 publico funcao pgo_planejar_desvirtualizacao(chamada: texto, alvo: texto, quantidade_alvos: u64, guardas: booleano) -> DecisaoDesvirtualizacao: {
  se (quantidade_alvos == 1 e alvo != ""): { retornar DecisaoDesvirtualizacao(chamada = chamada, permitida = verdadeiro, alvo = alvo, exige_guarda = guardas, motivo = "alvo monomorfico observado"); };
