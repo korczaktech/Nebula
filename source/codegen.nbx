@@ -435,7 +435,14 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
         caso TipoExpressao.Lista: {
             resultado.tipo = TipoExpressaoIr.Lista;
             para (filho em expressao.filhos): {
-                resultado.filhos = resultado.filhos + [codegen_baixar_expressao(filho)];
+                se (codegen_tamanho_tipos_ir(resultado.tipo_valor.elementos) > 0 e
+                    resultado.tipo_valor.elementos[0].classe != ClasseTipoIr.Desconhecido): {
+                    resultado.filhos = resultado.filhos + [
+                        codegen_baixar_expressao_tipada(filho, resultado.tipo_valor.elementos[0])
+                    ];
+                }; senao: {
+                    resultado.filhos = resultado.filhos + [codegen_baixar_expressao(filho)];
+                };
             };
         };
         caso TipoExpressao.ConstrutorEstrutura: {
@@ -486,16 +493,6 @@ funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -
         ((resultado.tipo_valor.classe == ClasseTipoIr.Inteiro e esperado.classe == ClasseTipoIr.Inteiro) ou
          (resultado.tipo_valor.classe == ClasseTipoIr.Decimal e esperado.classe == ClasseTipoIr.Decimal))): {
         resultado.tipo_valor = esperado;
-    };
-
-    se (expressao.tipo == TipoExpressao.Binaria e
-        esperado.classe == ClasseTipoIr.Lista e
-        expressao.operador_binario == OperadorBinario.Soma): {
-        resultado.tipo_valor = esperado;
-        se (expressao.filhos[1].tipo == TipoExpressao.Lista ou
-            expressao.filhos[1].tipo == TipoExpressao.Agrupada): {
-            resultado.filhos[1] = codegen_baixar_expressao_tipada(expressao.filhos[1], esperado);
-        };
     };
 
     se (expressao.tipo == TipoExpressao.Binaria e
