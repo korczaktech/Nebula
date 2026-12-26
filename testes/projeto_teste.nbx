@@ -1,5 +1,7 @@
 importar projeto(projeto_carregar);
 importar projeto(Projeto);
+importar ast(TipoItem);
+importar ast(TipoDeclaracao);
 importar sistema(tamanho_lista);
 importar runtime_texto(contem_texto);
 
@@ -11,6 +13,25 @@ funcao principal(): {
     senao: {
         exibir("PROJETO_MODULOS_FALHOU");
         exibir(carregado.erro);
+    };
+
+    var modulos_raiz: u64 = 0;
+    var modulos_aninhados: u64 = 0;
+    para (item_raiz em carregado.programa.itens): {
+        se (item_raiz.tipo == TipoItem.Declaracao e item_raiz.declaracao.tipo == TipoDeclaracao.Modulo): {
+            modulos_raiz = modulos_raiz + 1;
+            para (item_interno em item_raiz.declaracao.declaracao_modulo.itens): {
+                se (item_interno.tipo == TipoItem.Declaracao e item_interno.declaracao.tipo == TipoDeclaracao.Modulo): {
+                    modulos_aninhados = modulos_aninhados + 1;
+                };
+            };
+        };
+    };
+    se (modulos_raiz == 2 e modulos_aninhados == 0): {
+        exibir("PROJETO_MODULOS_DEDUP_OK");
+    };
+    senao: {
+        exibir("PROJETO_MODULOS_DEDUP_FALHOU");
     };
 
     var ciclo: Projeto = projeto_carregar("testes/projeto_ciclo_a.nbx");
