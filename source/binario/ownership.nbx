@@ -21,7 +21,7 @@ publico funcao posse_encerrar_emprestimo(r: RecursoPosse, mutavel: booleano) -> 
  se (x.emprestimos_ativos == 0): { x.estado = EstadoPosse.Disponivel; }; retornar ResultadoPosse(valido = verdadeiro, recurso = x, erro = "");
 };
 publico funcao posse_mover(r: RecursoPosse) -> ResultadoPosse: { se (r.estado != EstadoPosse.Disponivel ou r.emprestimos_ativos > 0): { retornar ResultadoPosse(valido = falso, recurso = r, erro = "movimento durante emprestimo ou consumo"); }; var x: RecursoPosse = r; x.estado = EstadoPosse.Movido; retornar ResultadoPosse(valido = verdadeiro, recurso = x, erro = ""); };
-publico funcao posse_destruir(r: RecursoPosse) -> ResultadoPosse: { se (r.estado == EstadoPosse.Movido ou r.estado == EstadoPosse.Destruido or r.emprestimos_ativos > 0): { retornar ResultadoPosse(valido = falso, recurso = r, erro = "destruicao invalida"); }; var x: RecursoPosse = r; x.estado = EstadoPosse.Destruido; retornar ResultadoPosse(valido = verdadeiro, recurso = x, erro = ""); };
+publico funcao posse_destruir(r: RecursoPosse) -> ResultadoPosse: { se (r.estado == EstadoPosse.Movido ou r.estado == EstadoPosse.Destruido ou r.emprestimos_ativos > 0): { retornar ResultadoPosse(valido = falso, recurso = r, erro = "destruicao invalida"); }; var x: RecursoPosse = r; x.estado = EstadoPosse.Destruido; retornar ResultadoPosse(valido = verdadeiro, recurso = x, erro = ""); };
 publico funcao posse_validar_uso(r: RecursoPosse) -> booleano: { retornar r.estado != EstadoPosse.Movido e r.estado != EstadoPosse.Destruido; };
 publico funcao posse_validar_conjunto(recursos: lista_RecursoPosse) -> ResultadoVerificacaoPosse: {
  var erros: lista_texto = []; para (r em recursos): {
