@@ -106,7 +106,7 @@ jobs:
 
       - name: Stage1 recompila o proprio compilador e gera o C do Stage2
         run: |
-          ulimit -v 5242880
+          ulimit -v 6291456
           set +e
           /usr/bin/time -v timeout 300s /tmp/nebula-stage1 emit-c source/main.nbx -o /tmp/nebula-stage2.c > /tmp/nebula-stage1.log 2>&1
           codigo=$?
