@@ -250,7 +250,10 @@ pub mod simbolos {
                 );
             }
             Declaracao::Importacao(importacao) => {
-                let destino = format!("{}.{}", importacao.biblioteca, importacao.recurso);
+                let destino = qualificar(
+                    prefixo,
+                    &format!("{}.{}", importacao.biblioteca, importacao.recurso),
+                );
                 tabela.importacoes.insert(
                     qualificar(prefixo, &importacao.recurso),
                     destino,
