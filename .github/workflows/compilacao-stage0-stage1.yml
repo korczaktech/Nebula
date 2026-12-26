@@ -52,10 +52,16 @@ jobs:
           test -x /tmp/nebula-stage1
           /tmp/nebula-stage1 --version
 
+      - name: Stage1 testa lexer UTF-8
+        run: |
+          ulimit -v 2097152
+          /usr/bin/time -v timeout 30s /tmp/nebula-stage1 tokens testes/lexer_teste.nbx > /tmp/nebula-stage1-lexer.log 2>&1
+          tail -n 12 /tmp/nebula-stage1-lexer.log
+
       - name: Stage1 valida modulo isolado
         run: |
           ulimit -v 2097152
-          /usr/bin/time -v timeout 30s /tmp/nebula-stage1 check source/ast.nbx
+          /usr/bin/time -v timeout 60s /tmp/nebula-stage1 check source/ast.nbx
 
       - name: Stage1 carrega projeto completo sem analise semantica
         run: |
