@@ -15,4 +15,10 @@ funcao principal(): {
     exibir(somar(6, 7));
     exibir(somar(7, 8));
     exibir(somar(8, 9));
+    variavel ramo: booleano = verdadeiro;
+    se (ramo): {
+        exibir("caminho_quente");
+    }; senao: {
+        exibir("caminho_frio");
+    };
 };
