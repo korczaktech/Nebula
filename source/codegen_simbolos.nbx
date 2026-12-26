@@ -18,6 +18,7 @@ importar ast(Parametro);
 importar codegen_ir(ClasseTipoIr);
 importar codegen_ir(TipoIr);
 importar codegen_ir(CampoIr);
+importar runtime_texto(car_para_texto);
 
 publico estrutura SimboloIr: {
     nome: texto,
@@ -254,7 +255,26 @@ publico funcao codegen_simbolos_buscar_funcao(tabela: TabelaSimbolosIr, nome: te
     );
 };
 
+funcao codegen_simbolos_nome_curto(nome: texto) -> texto: {
+    var resultado: texto = "";
+    para (caractere em nome): {
+        se (caractere == '.'): {
+            resultado = "";
+        }; senao: {
+            resultado = resultado + car_para_texto(caractere);
+        };
+    };
+    retornar resultado;
+};
+
 publico funcao codegen_simbolos_buscar_campo(tabela: TabelaSimbolosIr, nome_estrutura: texto, nome_campo: texto) -> ResultadoBuscaTipoIr: {
+    var resultado: ResultadoBuscaTipoIr = ResultadoBuscaTipoIr(
+        encontrado = falso,
+        tipo = TipoIr(classe = ClasseTipoIr.Desconhecido, sinalizado = falso, largura = 0, nome = "", elementos = [])
+    );
+    var correspondencias: u64 = 0;
+    var nome_curto: texto = codegen_simbolos_nome_curto(nome_estrutura);
+
     para (estrutura_atual em tabela.estruturas): {
         se (estrutura_atual.nome == nome_estrutura): {
             para (campo_atual em estrutura_atual.campos): {
@@ -264,8 +284,20 @@ publico funcao codegen_simbolos_buscar_campo(tabela: TabelaSimbolosIr, nome_estr
             };
         };
     };
-    retornar ResultadoBuscaTipoIr(
-        encontrado = falso,
-        tipo = TipoIr(classe = ClasseTipoIr.Desconhecido, sinalizado = falso, largura = 0, nome = "", elementos = [])
-    );
+
+    para (estrutura_atual em tabela.estruturas): {
+        se (codegen_simbolos_nome_curto(estrutura_atual.nome) == nome_curto): {
+            para (campo_atual em estrutura_atual.campos): {
+                se (campo_atual.nome == nome_campo): {
+                    correspondencias = correspondencias + 1;
+                    resultado.tipo = campo_atual.tipo;
+                };
+            };
+        };
+    };
+
+    se (correspondencias == 1): {
+        resultado.encontrado = verdadeiro;
+    };
+    retornar resultado;
 };
