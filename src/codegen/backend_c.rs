@@ -183,7 +183,34 @@ impl<'a> Gerador<'a> {
             ExpressaoIrTipo::Chamada { nome, argumentos } => {
                 let mut valores = Vec::new();
                 for argumento in argumentos { valores.push(self.expressao(argumento)?); }
-                format!("{}({})", Self::identificador(nome), valores.join(", "))
+                let nome_curto = nome.rsplit('.').next().unwrap_or(nome);
+                let nativo = if nome.split('.').any(|parte| parte == "runtime_texto") {
+                    match nome_curto {
+                        "arquivo_existe" => Some("nebula_arquivo_existe"),
+                        "diretorio_de" => Some("nebula_diretorio_de"),
+                        "juntar_caminho" => Some("nebula_juntar_caminho"),
+                        "caminho_canonico" => Some("nebula_caminho_canonico"),
+                        "caminho_dentro_de" => Some("nebula_caminho_dentro_de"),
+                        "caracteres_texto" => Some("nebula_caracteres_texto"),
+                        "tamanho_lista_car" => Some("nebula_tamanho_lista_car"),
+                        "tamanho_bytes_car" => Some("nebula_tamanho_bytes_car"),
+                        "eh_espaco" => Some("nebula_eh_espaco"),
+                        "eh_alfabetico" => Some("nebula_eh_alfabetico"),
+                        "eh_digito_ascii" => Some("nebula_eh_digito_ascii"),
+                        "car_para_texto" => Some("nebula_car_para_texto"),
+                        "juntar_caracteres" => Some("nebula_juntar_caracteres"),
+                        "comeca_com" => Some("nebula_comeca_com"),
+                        "remover_prefixo" => Some("nebula_remover_prefixo"),
+                        "contem_texto" => Some("nebula_contem_texto"),
+                        "substituir_texto" => Some("nebula_substituir_texto"),
+                        "texto_de_d64" => Some("nebula_texto_de_d64"),
+                        "converter_d64" => Some("nebula_converter_d64"),
+                        _ => None,
+                    }
+                } else {
+                    None
+                };
+                format!("{}({})", nativo.unwrap_or(&Self::identificador(nome)), valores.join(", "))
             }
             ExpressaoIrTipo::AcessoCampo { objeto, campo } => {
                 if let ExpressaoIrTipo::Variavel(nome) = &objeto.valor {
@@ -233,13 +260,17 @@ impl<'a> Gerador<'a> {
     }
 
     fn emitir_runtime(&mut self) {
-        self.saida.push_str(r#"#include <stdbool.h>
+        self.saida.push_str(r#"#define _XOPEN_SOURCE 700
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <inttypes.h>
+#include <unistd.h>
+#include <limits.h>
+#include <wctype.h>
 
 typedef struct {
     void *dados;
@@ -344,6 +375,122 @@ static void nebula_imprimir_caractere(uint32_t valor) {
     else if (valor <= 0xffff) { putchar((int)(0xe0 | (valor >> 12))); putchar((int)(0x80 | ((valor >> 6) & 0x3f))); putchar((int)(0x80 | (valor & 0x3f))); }
     else { putchar((int)(0xf0 | (valor >> 18))); putchar((int)(0x80 | ((valor >> 12) & 0x3f))); putchar((int)(0x80 | ((valor >> 6) & 0x3f))); putchar((int)(0x80 | (valor & 0x3f))); }
 }
+
+static char *nebula_car_para_texto(uint32_t valor) {
+    char *texto = malloc(5);
+    if (!texto) { fputs("Nebula: memoria insuficiente\\n", stderr); exit(70); }
+    size_t tamanho = 0;
+    if (valor <= 0x7f) texto[tamanho++] = (char)valor;
+    else if (valor <= 0x7ff) { texto[tamanho++] = (char)(0xc0 | (valor >> 6)); texto[tamanho++] = (char)(0x80 | (valor & 0x3f)); }
+    else if (valor <= 0xffff) { texto[tamanho++] = (char)(0xe0 | (valor >> 12)); texto[tamanho++] = (char)(0x80 | ((valor >> 6) & 0x3f)); texto[tamanho++] = (char)(0x80 | (valor & 0x3f)); }
+    else { texto[tamanho++] = (char)(0xf0 | (valor >> 18)); texto[tamanho++] = (char)(0x80 | ((valor >> 12) & 0x3f)); texto[tamanho++] = (char)(0x80 | ((valor >> 6) & 0x3f)); texto[tamanho++] = (char)(0x80 | (valor & 0x3f)); }
+    texto[tamanho] = '\\0';
+    return texto;
+}
+static NebulaLista nebula_caracteres_texto(const char *texto) {
+    size_t tamanho = nebula_texto_tamanho(texto);
+    uint32_t *dados = tamanho ? malloc(tamanho * sizeof(uint32_t)) : NULL;
+    if (tamanho && !dados) { fputs("Nebula: memoria insuficiente\\n", stderr); exit(70); }
+    for (size_t i = 0; i < tamanho; ++i) dados[i] = nebula_texto_indice(texto, i);
+    NebulaLista resultado = { dados, tamanho, sizeof(uint32_t) };
+    return resultado;
+}
+static size_t nebula_tamanho_lista_car(NebulaLista valores) { return valores.tamanho; }
+static size_t nebula_tamanho_bytes_car(uint32_t valor) { return valor <= 0x7f ? 1 : valor <= 0x7ff ? 2 : valor <= 0xffff ? 3 : 4; }
+static bool nebula_eh_espaco(uint32_t valor) { return iswspace((wint_t)valor) != 0; }
+static bool nebula_eh_alfabetico(uint32_t valor) { return iswalpha((wint_t)valor) != 0; }
+static bool nebula_eh_digito_ascii(uint32_t valor) { return valor >= '0' && valor <= '9'; }
+static char *nebula_juntar_caracteres(NebulaLista valores) {
+    uint32_t *itens = (uint32_t *)valores.dados;
+    size_t capacidade = valores.tamanho * 4 + 1;
+    char *resultado = malloc(capacidade);
+    if (!resultado) { fputs("Nebula: memoria insuficiente\\n", stderr); exit(70); }
+    size_t posicao = 0;
+    for (size_t i = 0; i < valores.tamanho; ++i) {
+        char *parte = nebula_car_para_texto(itens[i]);
+        size_t tamanho = strlen(parte);
+        memcpy(resultado + posicao, parte, tamanho);
+        posicao += tamanho;
+        free(parte);
+    }
+    resultado[posicao] = '\\0';
+    return resultado;
+}
+static bool nebula_comeca_com(const char *valor, const char *prefixo) {
+    size_t tamanho = strlen(prefixo);
+    return strncmp(valor, prefixo, tamanho) == 0;
+}
+static char *nebula_remover_prefixo(const char *valor, const char *prefixo) {
+    return strdup(nebula_comeca_com(valor, prefixo) ? valor + strlen(prefixo) : valor);
+}
+static bool nebula_contem_texto(const char *valor, const char *procurado) { return strstr(valor, procurado) != NULL; }
+static char *nebula_substituir_texto(const char *valor, const char *origem, const char *destino) {
+    if (!valor || !origem || !*origem) return strdup(valor ? valor : "");
+    size_t n_origem = strlen(origem), n_destino = strlen(destino), ocorrencias = 0;
+    for (const char *p = valor; (p = strstr(p, origem)) != NULL; p += n_origem) ++ocorrencias;
+    size_t tamanho = strlen(valor) + ocorrencias * (n_destino - n_origem) + 1;
+    char *resultado = malloc(tamanho);
+    if (!resultado) { fputs("Nebula: memoria insuficiente\\n", stderr); exit(70); }
+    const char *p = valor;
+    char *saida = resultado;
+    while (true) {
+        const char *achado = strstr(p, origem);
+        if (!achado) { strcpy(saida, p); break; }
+        size_t trecho = (size_t)(achado - p);
+        memcpy(saida, p, trecho);
+        saida += trecho;
+        memcpy(saida, destino, n_destino);
+        saida += n_destino;
+        p = achado + n_origem;
+    }
+    return resultado;
+}
+static bool nebula_arquivo_existe(const char *caminho) { return caminho && access(caminho, F_OK) == 0; }
+static char *nebula_diretorio_de(const char *caminho) {
+    if (!caminho || !*caminho) return strdup(".");
+    char *resultado = strdup(caminho);
+    if (!resultado) return NULL;
+    char *separador = strrchr(resultado, '/');
+    if (!separador) { free(resultado); return strdup("."); }
+    if (separador == resultado) separador[1] = '\\0';
+    else *separador = '\\0';
+    return resultado;
+}
+static char *nebula_juntar_caminho(const char *diretorio, const char *parte) {
+    if (!diretorio || !*diretorio) return strdup(parte ? parte : "");
+    if (!parte || !*parte) return strdup(diretorio);
+    size_t a = strlen(diretorio), b = strlen(parte);
+    bool barra = diretorio[a - 1] == '/';
+    char *resultado = malloc(a + b + (barra ? 1 : 2));
+    if (!resultado) return NULL;
+    memcpy(resultado, diretorio, a);
+    if (!barra) resultado[a++] = '/';
+    memcpy(resultado + a, parte, b + 1);
+    return resultado;
+}
+static char *nebula_caminho_canonico(const char *caminho) {
+    if (!caminho) return strdup("");
+    char buffer[PATH_MAX];
+    if (!realpath(caminho, buffer)) return strdup("");
+    return strdup(buffer);
+}
+static bool nebula_caminho_dentro_de(const char *raiz, const char *caminho) {
+    char *base = nebula_caminho_canonico(raiz);
+    char *alvo = nebula_caminho_canonico(caminho);
+    if (!base || !alvo) { free(base); free(alvo); return false; }
+    size_t tamanho = strlen(base);
+    bool valido = strncmp(base, alvo, tamanho) == 0
+        && (alvo[tamanho] == '\\0' || (tamanho > 0 && base[tamanho - 1] == '/') || alvo[tamanho] == '/');
+    free(base);
+    free(alvo);
+    return valido;
+}
+static char *nebula_texto_de_d64(double valor) {
+    char buffer[64];
+    snprintf(buffer, sizeof(buffer), "%.17g", valor);
+    return strdup(buffer);
+}
+static double nebula_converter_d64(const char *valor) { return strtod(valor, NULL); }
 "#);
     }
 
