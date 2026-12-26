@@ -48,7 +48,7 @@ jobs:
         run: |
           timeout 300s target/release/nebula emit-c source/main.nbx -o /tmp/nebula-stage1.c
           test -s /tmp/nebula-stage1.c
-          cc -std=c11 -O2 /tmp/nebula-stage1.c -o /tmp/nebula-stage1 -lm
+          cc -std=c11 -O3 -flto /tmp/nebula-stage1.c -o /tmp/nebula-stage1 -lm
           test -x /tmp/nebula-stage1
           /tmp/nebula-stage1 --version
 
@@ -74,7 +74,7 @@ jobs:
 
       - name: Compilar e executar o Stage2
         run: |
-          timeout 600s cc -std=c11 -O2 /tmp/nebula-stage2.c -o /tmp/nebula-stage2 -lm
+          timeout 600s cc -std=c11 -O3 -flto /tmp/nebula-stage2.c -o /tmp/nebula-stage2 -lm
           test -x /tmp/nebula-stage2
           /tmp/nebula-stage2 --version
 
@@ -88,7 +88,7 @@ jobs:
 
             timeout 300s "$compilador" emit-c testes/codegen_backend_c_cli.nbx -o "$codigo"
             test -s "$codigo"
-            cc -std=c11 -O2 "$codigo" -o "$executavel" -lm
+            cc -std=c11 -O3 -flto "$codigo" -o "$executavel" -lm
             saida="$(timeout 30s "$executavel")"
             printf '%s: %s\\n' "$nome" "$saida"
             test "$saida" = "cli_emit_c_ok"
