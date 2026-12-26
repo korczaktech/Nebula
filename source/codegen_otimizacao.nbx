@@ -703,6 +703,7 @@ funcao codegen_drop_injetar_retorno(bloco: BlocoIr, nomes_vivos: lista_texto) ->
         var instrucao: InstrucaoIr = instrucao_original;
         se (instrucao.tipo == TipoInstrucaoIr.Retorno): {
             resultado.instrucoes = codegen_drop_anexar_liberacoes(resultado.instrucoes, nomes_vivos, instrucao.intervalo);
+            terminou = verdadeiro;
         }; senao: {
             combinar instrucao.tipo: {
                 caso TipoInstrucaoIr.Se: {
@@ -742,6 +743,7 @@ funcao codegen_drop_aplicar_funcao(bloco: BlocoIr) -> BlocoIr: {
     se (codegen_inline_quantidade_instrucoes(bloco.instrucoes) == 0): { retornar bloco; };
     var resultado: BlocoIr = BlocoIr(instrucoes = []);
     var nomes_vivos: lista_texto = [];
+    var terminou: booleano = falso;
     var intervalo_final: Intervalo = bloco.instrucoes[0].intervalo;
     para (instrucao_original em bloco.instrucoes): {
         var instrucao: InstrucaoIr = instrucao_original;
@@ -787,7 +789,9 @@ funcao codegen_drop_aplicar_funcao(bloco: BlocoIr) -> BlocoIr: {
         };
         resultado.instrucoes = resultado.instrucoes + [instrucao];
     };
-    resultado.instrucoes = codegen_drop_anexar_liberacoes(resultado.instrucoes, nomes_vivos, intervalo_final);
+    se (nao terminou): {
+        resultado.instrucoes = codegen_drop_anexar_liberacoes(resultado.instrucoes, nomes_vivos, intervalo_final);
+    };
     retornar resultado;
 };
 
