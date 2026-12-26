@@ -325,6 +325,12 @@ funcao codegen_inline_quantidade_campos(campos: lista_ValorCampoIr) -> u64: {
     retornar total;
 };
 
+funcao codegen_inline_quantidade_nomes_locais(nomes: lista_texto) -> u64: {
+    var total: u64 = 0;
+    para (nome em nomes): { total = total + 1; };
+    retornar total;
+};
+
 funcao codegen_inline_quantidade_perfil(perfil: lista_RegistroPerfilEntrada) -> u64: {
     var total: u64 = 0;
     para (registro em perfil): { total = total + 1; };
@@ -508,11 +514,8 @@ funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfi
         se (nao codegen_inline_corpo_puro(declaracao_local.valor, alvo.parametros, nomes_locais)): { retornar expressao; };
         var valor_local: ExpressaoIr = codegen_inline_substituir(declaracao_local.valor, alvo.parametros, expressao.filhos);
         var indice_local_anterior: u64 = 0;
-        enquanto (indice_local_anterior < codegen_inline_quantidade_campos([])): {
-            indice_local_anterior = indice_local_anterior + 1;
-        };
-        para (nome_local_anterior em nomes_locais): {
-            valor_local = codegen_inline_substituir_variavel(valor_local, nome_local_anterior, valores_locais[indice_local_anterior]);
+        enquanto (indice_local_anterior < codegen_inline_quantidade_nomes_locais(nomes_locais)): {
+            valor_local = codegen_inline_substituir_variavel(valor_local, nomes_locais[indice_local_anterior], valores_locais[indice_local_anterior]);
             indice_local_anterior = indice_local_anterior + 1;
         };
         nomes_locais = nomes_locais + [declaracao_local.nome];
