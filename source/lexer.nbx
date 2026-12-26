@@ -631,7 +631,7 @@ funcao lexer_operador_ou_seta(lex: Lexer) -> ResultadoInterno: {
             se (lexer_atual_existe(lex)): {
                 se (car_para_texto(lexer_atual(lex)) + "x" == "=x"): {
                     lexer_avancar(lex);
-                    valor = primeiro_texto + "=";
+                    valor = primeiro_texto + car_para_texto(caracteres_texto("==")[0]);
                 };
             };
         };
