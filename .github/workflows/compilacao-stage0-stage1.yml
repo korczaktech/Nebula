@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: compilacao-stage0-stage1-v2-${{ github.ref }}
+  group: compilacao-stage0-stage1-v3-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -48,7 +48,7 @@ jobs:
         run: |
           timeout 300s target/release/nebula emit-c source/main.nbx -o /tmp/nebula-stage1.c
           test -s /tmp/nebula-stage1.c
-          cc -std=c11 -O3 -flto /tmp/nebula-stage1.c -o /tmp/nebula-stage1 -lm
+          cc -std=c11 -O3 /tmp/nebula-stage1.c -o /tmp/nebula-stage1 -lm
           test -x /tmp/nebula-stage1
           /tmp/nebula-stage1 --version
 
