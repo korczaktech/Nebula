@@ -257,11 +257,11 @@ publico funcao codegen_simbolos_buscar_funcao(tabela: TabelaSimbolosIr, nome: te
 
 funcao codegen_simbolos_nome_curto(nome: texto) -> texto: {
     var resultado: texto = "";
-    para (caractere em nome): {
-        se (caractere == '.'): {
+    para (item_car em nome): {
+        se (item_car == '.'): {
             resultado = "";
         }; senao: {
-            resultado = resultado + car_para_texto(caractere);
+            resultado = resultado + car_para_texto(item_car);
         };
     };
     retornar resultado;
