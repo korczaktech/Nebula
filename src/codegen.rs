@@ -1377,14 +1377,14 @@ mod testes {
     #[test]
     fn resolve_tipos_importados_em_campos_de_estruturas() {
         let ast = parser::analisar(
-            "modulo raiz: { modulo tipos: { publico estrutura Programa: { valor: i32; }; }; modulo consumidor: { importar tipos(Programa); publico estrutura Projeto: { programa: Programa; }; }; };",
+            "modulo tipos: { publico estrutura Programa: { valor: i32; }; }; modulo consumidor: { importar tipos(Programa); publico estrutura Projeto: { programa: Programa; }; };",
         ).expect("programa de teste deve ser analisado");
         let tabela = super::simbolos::TabelaSimbolos::construir(&ast);
-        let estrutura = tabela.estruturas.get("raiz.consumidor.Projeto")
+        let estrutura = tabela.estruturas.get("consumidor.Projeto")
             .expect("estrutura importadora deve existir");
         assert_eq!(
             estrutura.get("programa"),
-            Some(&TipoIr::Nomeado("raiz.tipos.Programa".to_string()))
+            Some(&TipoIr::Nomeado("tipos.Programa".to_string()))
         );
     }
 
