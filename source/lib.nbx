@@ -1,8 +1,10 @@
 importar ast(Programa);
 importar projeto(Projeto);
 importar projeto(projeto_carregar);
+importar projeto(projeto_limpar_cache);
 importar semantica(ResultadoSemantica);
 importar semantica(analisar);
+importar semantica(semantica_limpar_estado);
 importar interpretador(interpretador_executar);
 importar sistema(ResultadoExecucao);
 
@@ -14,8 +16,10 @@ publico estrutura ResultadoCompilacao: {
 };
 
 publico funcao compilar_arquivo(caminho: texto) -> ResultadoCompilacao: {
+    semantica_limpar_estado();
     var carregado: Projeto = projeto_carregar(caminho);
     se (nao carregado.ok): {
+        projeto_limpar_cache();
         retornar ResultadoCompilacao(
             ok = falso,
             mensagem = carregado.erro,
@@ -36,8 +40,12 @@ publico funcao compilar_arquivo(caminho: texto) -> ResultadoCompilacao: {
             programa = carregado.programa,
             arquivos = carregado.arquivos
         );
+        semantica_limpar_estado();
+        projeto_limpar_cache();
     };
 
+    semantica_limpar_estado();
+    projeto_limpar_cache();
     retornar ResultadoCompilacao(
         ok = verdadeiro,
         mensagem = "",
@@ -49,7 +57,9 @@ publico funcao compilar_arquivo(caminho: texto) -> ResultadoCompilacao: {
 publico funcao executar_arquivo(caminho: texto, argumentos: lista_texto) -> ResultadoExecucao: {
     var carregado: Projeto = projeto_carregar(caminho);
     se (nao carregado.ok): {
+        projeto_limpar_cache();
         retornar ResultadoExecucao(ok = falso, mensagem = carregado.erro);
     };
+    projeto_limpar_cache();
     retornar interpretador_executar(carregado.programa, argumentos);
 };
