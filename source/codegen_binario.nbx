@@ -64,15 +64,26 @@ funcao codegen_binario_numero_valido(valor: texto) -> booleano: {
     var caracteres: lista_car = caracteres_texto(valor);
     se (tamanho_lista_car(caracteres) == 0): { retornar falso; };
     var indice: u64 = 0;
+    var acumulado: u64 = 0;
     enquanto (indice < tamanho_lista_car(caracteres)): {
+        var digito: u64 = codegen_binario_digito(caracteres[indice]);
         combinar caracteres[indice]: {
             caso '0': {}; caso '1': {}; caso '2': {}; caso '3': {}; caso '4': {};
             caso '5': {}; caso '6': {}; caso '7': {}; caso '8': {}; caso '9': {};
             padrao: { retornar falso; };
         };
+        se (acumulado > 1844674407370955161 ou (acumulado == 1844674407370955161 e digito > 5)): {
+            retornar falso;
+        };
+        acumulado = acumulado * 10 + digito;
         indice = indice + 1;
     };
     retornar verdadeiro;
+};
+
+funcao codegen_binario_somar_seguro(a: u64, b: u64) -> u64: {
+    se (a > 18446744073709551615 - b): { retornar 18446744073709551615; };
+    retornar a + b;
 };
 
 funcao codegen_binario_numero(valor: texto) -> u64: {
@@ -120,9 +131,9 @@ funcao codegen_binario_analisar_linha(perfil: lista_RegistroPerfilEntrada, linha
         para (registro em resultado): {
             se (registro.nome == novo.nome): {
                 var atualizado: RegistroPerfilEntrada = registro;
-                atualizado.execucoes = atualizado.execucoes + novo.execucoes;
-                atualizado.custo_total = atualizado.custo_total + novo.custo_total;
-                atualizado.amostras = atualizado.amostras + novo.amostras;
+                atualizado.execucoes = codegen_binario_somar_seguro(atualizado.execucoes, novo.execucoes);
+                atualizado.custo_total = codegen_binario_somar_seguro(atualizado.custo_total, novo.custo_total);
+                atualizado.amostras = codegen_binario_somar_seguro(atualizado.amostras, novo.amostras);
                 resultado[posicao] = atualizado;
                 encontrado = verdadeiro;
             };
