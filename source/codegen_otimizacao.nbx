@@ -764,8 +764,8 @@ funcao codegen_simd_pode_vetorizar(instrucao: InstrucaoIr, corpo_funcao: BlocoIr
     se (atribuicao_saida.alvo.filhos[1].tipo != TipoExpressaoIr.Variavel ou atribuicao_saida.alvo.filhos[1].nome != nome_indice): { retornar falso; };
     se (atribuicao_saida.valor.tipo != TipoExpressaoIr.Binaria ou atribuicao_saida.valor.operador_binario != OperadorBinario.Soma ou codegen_tamanho_expressoes_ir(atribuicao_saida.valor.filhos) != 2): { retornar falso; };
     var leitura_entrada: ExpressaoIr = atribuicao_saida.valor.filhos[0];
-    var constante: ExpressaoIr = atribuicao_saida.valor.filhos[1];
-    se (leitura_entrada.tipo != TipoExpressaoIr.AcessoIndice ou codegen_tamanho_expressoes_ir(leitura_entrada.filhos) != 2 ou nao codegen_simd_constante_inteira(constante)): { retornar falso; };
+    var valor_constante_simd: ExpressaoIr = atribuicao_saida.valor.filhos[1];
+    se (leitura_entrada.tipo != TipoExpressaoIr.AcessoIndice ou codegen_tamanho_expressoes_ir(leitura_entrada.filhos) != 2 ou nao codegen_simd_constante_inteira(valor_constante_simd)): { retornar falso; };
     se (leitura_entrada.filhos[0].tipo != TipoExpressaoIr.Variavel ou leitura_entrada.filhos[1].tipo != TipoExpressaoIr.Variavel ou leitura_entrada.filhos[1].nome != nome_indice): { retornar falso; };
     var nome_entrada: texto = leitura_entrada.filhos[0].nome;
     se (nome_entrada == nome_saida): { retornar falso; };
