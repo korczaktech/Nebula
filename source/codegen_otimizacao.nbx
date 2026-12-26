@@ -977,14 +977,18 @@ funcao codegen_inline_tentar_bloco_void(expressao: ExpressaoIr, programa: Progra
 };
 
 funcao codegen_inline_bloco(bloco: BlocoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada, raiz: BlocoIr, parametros_raiz: lista_ParametroIr) -> BlocoIr: {
-    var resultado: BlocoIr = BlocoIr(instrucoes = []);
-    para (instrucao_original em bloco.instrucoes): {
-        var instrucao: InstrucaoIr = instrucao_original;
+    var resultado: BlocoIr = bloco;
+    var indice: u64 = 0;
+    enquanto (indice < codegen_inline_quantidade_instrucoes(resultado.instrucoes)): {
+        var instrucao: InstrucaoIr = resultado.instrucoes[indice];
         se (instrucao.tipo == TipoInstrucaoIr.Expressao e instrucao.valor.tipo == TipoExpressaoIr.Chamada): {
             var inline_bloco: ResultadoInlineBloco = codegen_inline_tentar_bloco_void(instrucao.valor, programa, perfil, raiz, parametros_raiz);
             se (inline_bloco.ok): {
-                var corpo_expandido: BlocoIr = codegen_inline_bloco(inline_bloco.bloco, programa, perfil, raiz, parametros_raiz);
-                resultado.instrucoes = resultado.instrucoes + corpo_expandido.instrucoes;
+                var instrucao_bloco: InstrucaoIr = instrucao_ir_vazia(instrucao.intervalo);
+                instrucao_bloco.tipo = TipoInstrucaoIr.Bloco;
+                instrucao_bloco.corpo = codegen_inline_bloco(inline_bloco.bloco, programa, perfil, raiz, parametros_raiz);
+                resultado.instrucoes[indice] = instrucao_bloco;
+                indice = indice + 1;
                 continuar;
             };
         };
@@ -1026,7 +1030,8 @@ funcao codegen_inline_bloco(bloco: BlocoIr, programa: ProgramaIr, perfil: lista_
             caso TipoInstrucaoIr.Bloco: { instrucao.corpo = codegen_inline_bloco(instrucao.corpo, programa, perfil, raiz, parametros_raiz); };
             padrao: {};
         };
-        resultado.instrucoes = resultado.instrucoes + [instrucao];
+        resultado.instrucoes[indice] = instrucao;
+        indice = indice + 1;
     };
     retornar resultado;
 };
