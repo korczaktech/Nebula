@@ -1393,7 +1393,8 @@ mod testes {
         let programa = compilar(
             "estrutura Caixa: { itens: lista_i32; }; estrutura Contenedor: { caixa: Caixa; }; funcao principal(): { variavel valor: Contenedor = Contenedor(caixa = Caixa(itens = [])); };",
         );
-        assert!(validar(&programa).is_empty());
+        let erros = validar(&programa);
+        assert!(erros.is_empty(), "{:?}", erros);
 
         let InstrucaoIr::DeclaracaoLocal { valor, .. } =
             &programa.funcoes[0].corpo.instrucoes[0]
