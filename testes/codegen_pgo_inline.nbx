@@ -29,6 +29,14 @@ funcao classificar(valor: i32) -> i32: {
     retornar 1;
 };
 
+funcao categoria(valor: i32) -> i32: {
+    combinar valor: {
+        caso 0: { retornar 10; };
+        caso 1: { retornar 20; };
+        padrao: { retornar 30; };
+    };
+};
+
 funcao fria() -> i32: {
     retornar 0;
 };
