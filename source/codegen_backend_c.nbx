@@ -346,6 +346,7 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
                 retornar "((" + tipo_resultado_operacao + "){ .nb_ok = nebula_operar_i128_ok(" + argumentos + "), .nb_valor = nebula_operar_i128_valor(" + argumentos + ") })";
             };
             se (nome_runtime == "comparar_i128"): { retornar "nebula_comparar_i128(" + argumentos + ")"; };
+            se (nome_runtime == "backend_saida_anexar"): { retornar "nebula_texto_anexar(" + argumentos + ")"; };
             retornar backend_identificador(expressao.nome) + "(" + argumentos + ")";
         };
         caso TipoExpressaoIr.AcessoCampo: {
@@ -790,6 +791,7 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
     };
     backend_programa = programa;
     backend_saida = "";
+    backend_saida = backend_saida + "";
     backend_nivel = 0;
     backend_contador = 0;
     var principal_encontrada: booleano = falso;
