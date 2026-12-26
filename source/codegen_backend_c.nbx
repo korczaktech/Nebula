@@ -931,9 +931,9 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
     };
 
     var includes: texto =
-        "#include " + backend_literal_texto(nome_base + ".runtime.h") + "\\n" +
-        "#include " + backend_literal_texto(nome_base + ".declaracoes.h") + "\\n" +
-        "#include " + backend_literal_texto(nome_base + ".globais.inc") + "\\n";
+        "#include " + backend_literal_texto(nome_base + ".runtime.h") + "\n" +
+        "#include " + backend_literal_texto(nome_base + ".declaracoes.h") + "\n" +
+        "#include " + backend_literal_texto(nome_base + ".globais.inc") + "\n";
 
     var indice_funcao: u64 = 0;
     para (funcao_atual em backend_programa.funcoes): {
@@ -949,7 +949,7 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
         se (nao resultado_escrita_parte.ok): {
             retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita_parte.mensagem);
         };
-        includes = includes + "#include " + backend_literal_texto(nome_parte_funcao) + "\\n";
+        includes = includes + "#include " + backend_literal_texto(nome_parte_funcao) + "\n";
         indice_funcao = indice_funcao + 1;
     };
 
@@ -973,7 +973,7 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
         retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita_parte.mensagem);
     };
 
-    includes = includes + "#include " + backend_literal_texto(nome_base + ".principal.inc") + "\\n";
+    includes = includes + "#include " + backend_literal_texto(nome_base + ".principal.inc") + "\n";
     resultado_escrita_parte = escrever_arquivo(destino, includes);
     se (nao resultado_escrita_parte.ok): {
         retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita_parte.mensagem);
