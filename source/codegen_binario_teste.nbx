@@ -43,6 +43,14 @@ publico funcao principal() -> i32: {
     se (nao codegen_binario_perfil_salvar(perfil, "/tmp/nebula-etapa1.pgo")): { retornar 6; };
     var lido: lista_RegistroPerfilEntrada = codegen_binario_perfil_carregar("/tmp/nebula-etapa1.pgo");
     se (lido[0].custo_total != 100): { retornar 7; };
+    var perfil_mesclado: lista_RegistroPerfilEntrada = codegen_binario_perfil_carregar_texto("NEBULA-PGO-1\\nfuncao|2|20|2\\nfuncao|3|30|3\\ninvalido|x|1|1\\n");
+    se (perfil_mesclado[0].execucoes != 5): { retornar 14; };
+    se (perfil_mesclado[0].custo_total != 50): { retornar 15; };
+    se (perfil_mesclado[0].amostras != 5): { retornar 16; };
+    var perfil_sem_cabecalho: lista_RegistroPerfilEntrada = codegen_binario_perfil_carregar_texto("funcao|9|90|9\\n");
+    se (perfil_sem_cabecalho != []): { retornar 17; };
+    var perfil_cabecalho_invalido: lista_RegistroPerfilEntrada = codegen_binario_perfil_carregar_texto("NEBULA-PGO-99\\nfuncao|9|90|9\\n");
+    se (perfil_cabecalho_invalido != []): { retornar 18; };
     var resultado: ResultadoEtapa1 = codegen_binario_analisar(programa, lido, 2, 0, 10, 100);
     se (resultado.quantidade_quentes != 1): { retornar 1; };
     se (resultado.quantidade_inline != 1): { retornar 2; };
