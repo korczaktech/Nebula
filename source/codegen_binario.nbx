@@ -3,8 +3,14 @@ importar codegen_ir(BlocoIr);
 importar codegen_ir(TipoInstrucaoIr);
 importar binario(EntradaFuncaoEtapa1);
 importar binario(RegistroPerfilEntrada);
+importar binario(FatoEscapeEntradaEtapa1);
+importar binario(CampoEntradaEtapa1);
+importar binario(RecursoPosseEntradaEtapa1);
+importar binario(LoopSimdEntradaEtapa1);
+importar binario(ChamadaVirtualEntradaEtapa1);
 importar binario(ResultadoEtapa1);
 importar binario(binario_etapa1_analisar_basico);
+importar binario(binario_etapa1_analisar_completo);
 importar sistema(ler_arquivo);
 importar sistema(escrever_arquivo);
 importar sistema(texto_de_u64);
@@ -156,4 +162,8 @@ publico funcao codegen_binario_perfil_serializar(perfil: lista_RegistroPerfilEnt
 
 publico funcao codegen_binario_perfil_salvar(perfil: lista_RegistroPerfilEntrada, caminho: texto) -> booleano: {
     retornar escrever_arquivo(caminho, codegen_binario_perfil_serializar(perfil)).ok;
+};
+
+publico funcao codegen_binario_analisar_completo(programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada, fatos_escape: lista_FatoEscapeEntradaEtapa1, campos: lista_CampoEntradaEtapa1, nome_estrutura: texto, recursos: lista_RecursoPosseEntradaEtapa1, loops: lista_LoopSimdEntradaEtapa1, chamadas: lista_ChamadaVirtualEntradaEtapa1, limiar_quente: u64, limiar_frio: u64, limite_inline_quente: u64, limite_inline_frio: u64, limite_campos: u64, minimo_iteracoes_simd: u64) -> ResultadoEtapa1: {
+    retornar binario_etapa1_analisar_completo(codegen_binario_entradas(programa), perfil, fatos_escape, campos, nome_estrutura, recursos, loops, chamadas, limiar_quente, limiar_frio, limite_inline_quente, limite_inline_frio, limite_campos, minimo_iteracoes_simd);
 };
