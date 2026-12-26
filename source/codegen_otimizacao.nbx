@@ -1,5 +1,6 @@
 importar ast(OperadorBinario);
 importar ast(OperadorUnario);
+importar ast(Intervalo);
 importar codegen_ir(TipoExpressaoIr);
 importar codegen_ir(TipoInstrucaoIr);
 importar codegen_ir(TipoDeclaracaoIr);
@@ -673,6 +674,122 @@ funcao codegen_stack_promover_bloco(bloco: BlocoIr, corpo_funcao: BlocoIr) -> Bl
     retornar resultado;
 };
 
+funcao codegen_drop_quantidade_nomes(nomes: lista_texto) -> u64: {
+    var total: u64 = 0;
+    para (nome em nomes): { total = total + 1; };
+    retornar total;
+};
+
+funcao codegen_drop_criar_liberacao(nome: texto, intervalo: Intervalo) -> InstrucaoIr: {
+    var instrucao: InstrucaoIr = instrucao_ir_vazia(intervalo);
+    instrucao.tipo = TipoInstrucaoIr.LiberarLista;
+    instrucao.nome = nome;
+    retornar instrucao;
+};
+
+funcao codegen_drop_anexar_liberacoes(instrucoes: lista_InstrucaoIr, nomes: lista_texto, intervalo: Intervalo) -> lista_InstrucaoIr: {
+    var resultado: lista_InstrucaoIr = instrucoes;
+    var indice: u64 = codegen_drop_quantidade_nomes(nomes);
+    enquanto (indice > 0): {
+        indice = indice - 1;
+        resultado = resultado + [codegen_drop_criar_liberacao(nomes[indice], intervalo)];
+    };
+    retornar resultado;
+};
+
+funcao codegen_drop_injetar_retorno(bloco: BlocoIr, nomes_vivos: lista_texto) -> BlocoIr: {
+    var resultado: BlocoIr = BlocoIr(instrucoes = []);
+    para (instrucao_original em bloco.instrucoes): {
+        var instrucao: InstrucaoIr = instrucao_original;
+        se (instrucao.tipo == TipoInstrucaoIr.Retorno): {
+            resultado.instrucoes = codegen_drop_anexar_liberacoes(resultado.instrucoes, nomes_vivos, instrucao.intervalo);
+        }; senao: {
+            combinar instrucao.tipo: {
+                caso TipoInstrucaoIr.Se: {
+                    instrucao.corpo = codegen_drop_injetar_retorno(instrucao.corpo, nomes_vivos);
+                    se (instrucao.tem_alternativa): {
+                        instrucao.alternativa = codegen_drop_injetar_retorno(instrucao.alternativa, nomes_vivos);
+                    };
+                };
+                caso TipoInstrucaoIr.Enquanto: {
+                    instrucao.corpo = codegen_drop_injetar_retorno(instrucao.corpo, nomes_vivos);
+                };
+                caso TipoInstrucaoIr.Para: {
+                    instrucao.corpo = codegen_drop_injetar_retorno(instrucao.corpo, nomes_vivos);
+                };
+                caso TipoInstrucaoIr.Bloco: {
+                    instrucao.corpo = codegen_drop_injetar_retorno(instrucao.corpo, nomes_vivos);
+                };
+                caso TipoInstrucaoIr.Combinar: {
+                    var casos: lista_CasoIr = [];
+                    para (caso_atual em instrucao.casos): {
+                        casos = casos + [CasoIr(valor = caso_atual.valor, corpo = codegen_drop_injetar_retorno(caso_atual.corpo, nomes_vivos))];
+                    };
+                    instrucao.casos = casos;
+                    se (instrucao.tem_padrao): {
+                        instrucao.bloco_padrao = codegen_drop_injetar_retorno(instrucao.bloco_padrao, nomes_vivos);
+                    };
+                };
+                padrao: {};
+            };
+        };
+        resultado.instrucoes = resultado.instrucoes + [instrucao];
+    };
+    retornar resultado;
+};
+
+funcao codegen_drop_aplicar_funcao(bloco: BlocoIr) -> BlocoIr: {
+    var resultado: BlocoIr = BlocoIr(instrucoes = []);
+    var nomes_vivos: lista_texto = [];
+    var intervalo_final: Intervalo = bloco.instrucoes[0].intervalo;
+    para (instrucao_original em bloco.instrucoes): {
+        var instrucao: InstrucaoIr = instrucao_original;
+        intervalo_final = instrucao.intervalo;
+        se (instrucao.tipo == TipoInstrucaoIr.DeclaracaoLocal e instrucao.tipo_valor.classe == ClasseTipoIr.Lista e instrucao.valor.tipo == TipoExpressaoIr.ArgumentosCli): {
+            var referencias: u64 = codegen_stack_contar_referencias_bloco(bloco, instrucao.nome);
+            var usos_seguros: u64 = codegen_stack_contar_usos_indice_bloco(bloco, instrucao.nome);
+            se (referencias > 0 e referencias == usos_seguros): {
+                nomes_vivos = nomes_vivos + [instrucao.nome];
+            };
+        };
+        se (instrucao.tipo == TipoInstrucaoIr.Retorno): {
+            resultado.instrucoes = codegen_drop_anexar_liberacoes(resultado.instrucoes, nomes_vivos, instrucao.intervalo);
+        }; senao: {
+            combinar instrucao.tipo: {
+                caso TipoInstrucaoIr.Se: {
+                    instrucao.corpo = codegen_drop_injetar_retorno(instrucao.corpo, nomes_vivos);
+                    se (instrucao.tem_alternativa): {
+                        instrucao.alternativa = codegen_drop_injetar_retorno(instrucao.alternativa, nomes_vivos);
+                    };
+                };
+                caso TipoInstrucaoIr.Enquanto: {
+                    instrucao.corpo = codegen_drop_injetar_retorno(instrucao.corpo, nomes_vivos);
+                };
+                caso TipoInstrucaoIr.Para: {
+                    instrucao.corpo = codegen_drop_injetar_retorno(instrucao.corpo, nomes_vivos);
+                };
+                caso TipoInstrucaoIr.Bloco: {
+                    instrucao.corpo = codegen_drop_injetar_retorno(instrucao.corpo, nomes_vivos);
+                };
+                caso TipoInstrucaoIr.Combinar: {
+                    var casos: lista_CasoIr = [];
+                    para (caso_atual em instrucao.casos): {
+                        casos = casos + [CasoIr(valor = caso_atual.valor, corpo = codegen_drop_injetar_retorno(caso_atual.corpo, nomes_vivos))];
+                    };
+                    instrucao.casos = casos;
+                    se (instrucao.tem_padrao): {
+                        instrucao.bloco_padrao = codegen_drop_injetar_retorno(instrucao.bloco_padrao, nomes_vivos);
+                    };
+                };
+                padrao: {};
+            };
+        };
+        resultado.instrucoes = resultado.instrucoes + [instrucao];
+    };
+    resultado.instrucoes = codegen_drop_anexar_liberacoes(resultado.instrucoes, nomes_vivos, intervalo_final);
+    retornar resultado;
+};
+
 publico funcao codegen_otimizar_programa_pgo(programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada) -> ProgramaIr: {
     var resultado: ProgramaIr = codegen_otimizar_programa(programa);
     var indice: u64 = 0;
@@ -685,6 +802,7 @@ publico funcao codegen_otimizar_programa_pgo(programa: ProgramaIr, perfil: lista
         funcao_atual.corpo = codegen_pgo_anotar_bloco(funcao_atual.corpo, funcao_atual.nome, perfil);
         funcao_atual.corpo = codegen_inline_bloco(funcao_atual.corpo, resultado, perfil);
         funcao_atual.corpo = codegen_stack_promover_bloco(funcao_atual.corpo, funcao_atual.corpo);
+        funcao_atual.corpo = codegen_drop_aplicar_funcao(funcao_atual.corpo);
         resultado.funcoes[indice] = funcao_atual;
         indice = indice + 1;
     };
