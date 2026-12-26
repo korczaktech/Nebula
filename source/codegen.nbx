@@ -607,9 +607,9 @@ funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -
     };
 
     se (expressao.tipo == TipoExpressao.ConstrutorEstrutura): {
-        var tipo_estrutura: TipoIr = codegen_tipo_expressao_ir(expressao);
-        se (esperado.classe == ClasseTipoIr.Nomeado): {
-            tipo_estrutura = esperado;
+        var tipo_estrutura: TipoIr = esperado;
+        se (esperado.classe != ClasseTipoIr.Nomeado): {
+            tipo_estrutura = codegen_tipo_expressao_ir(expressao);
         };
         var resultado_estrutura_ir: ExpressaoIr = expressao_ir_vazia(expressao.intervalo);
         resultado_estrutura_ir.tipo = TipoExpressaoIr.Estrutura;
