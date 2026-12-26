@@ -1,10 +1,10 @@
 publico sinonimo EstrategiaLayout: { PreservarAoS, ConverterSoA, PreservarPorIncerteza, };
 publico estrutura EstatisticaCampo: { nome: texto, leituras: u64, escritas: u64, sequencial: booleano; };
-publico estrutura PlanoLayout: { estrutura: texto, estrategia: EstrategiaLayout, campos: lista_texto, beneficio_estimado: u64, motivo: texto, preserva_semantica: booleano; };
+publico estrutura PlanoLayout: { nome_estrutura: texto, estrategia: EstrategiaLayout, campos: lista_texto, beneficio_estimado: u64, motivo: texto, preserva_semantica: booleano; };
 publico funcao layout_planejar(nome: texto, campos: lista_EstatisticaCampo, limiar: u64, limite_campos: u64) -> PlanoLayout: {
  var nomes: lista_texto = []; var sequenciais: u64 = 0; var acessos: u64 = 0; var total: u64 = 0;
  para (c em campos): { nomes = nomes + [c.nome]; acessos = acessos + c.leituras + c.escritas; se (c.sequencial): { sequenciais = sequenciais + 1; }; total = total + 1; };
- se (total == 0 or total > limite_campos): { retornar PlanoLayout(estrutura = nome, estrategia = EstrategiaLayout.PreservarPorIncerteza, campos = nomes, beneficio_estimado = 0, motivo = "limite de campos excedido ou sem dados", preserva_semantica = verdadeiro); };
- se (sequenciais == total e acessos >= limiar): { retornar PlanoLayout(estrutura = nome, estrategia = EstrategiaLayout.ConverterSoA, campos = nomes, beneficio_estimado = acessos, motivo = "acesso sequencial comprovado pelo perfil", preserva_semantica = verdadeiro); };
- retornar PlanoLayout(estrutura = nome, estrategia = EstrategiaLayout.PreservarAoS, campos = nomes, beneficio_estimado = 0, motivo = "padrao de acesso favorece AoS ou perfil insuficiente", preserva_semantica = verdadeiro);
+ se (total == 0 or total > limite_campos): { retornar PlanoLayout(nome_estrutura = nome, estrategia = EstrategiaLayout.PreservarPorIncerteza, campos = nomes, beneficio_estimado = 0, motivo = "limite de campos excedido ou sem dados", preserva_semantica = verdadeiro); };
+ se (sequenciais == total e acessos >= limiar): { retornar PlanoLayout(nome_estrutura = nome, estrategia = EstrategiaLayout.ConverterSoA, campos = nomes, beneficio_estimado = acessos, motivo = "acesso sequencial comprovado pelo perfil", preserva_semantica = verdadeiro); };
+ retornar PlanoLayout(nome_estrutura = nome, estrategia = EstrategiaLayout.PreservarAoS, campos = nomes, beneficio_estimado = 0, motivo = "padrao de acesso favorece AoS ou perfil insuficiente", preserva_semantica = verdadeiro);
 };
