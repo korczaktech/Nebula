@@ -79,8 +79,13 @@ jobs:
       - name: Stage1 executa regressao da analise semantica
         run: |
           ulimit -v 2097152
-          saida="$(timeout 180s /tmp/nebula-stage1 run testes/semantica_teste.nbx)"
+          set +e
+          saida="$(timeout 180s /tmp/nebula-stage1 run testes/semantica_teste.nbx 2>&1)"
+          codigo=$?
+          set -e
           printf '%s\\n' "$saida"
+          echo "Codigo da regressao semantica Stage1: $codigo"
+          if [ "$codigo" -ne 0 ]; then exit "$codigo"; fi
           grep -Fq "SEMANTICA_TIPAGEM_CONTEXTUAL_OK" <<<"$saida"
           grep -Fq "SEMANTICA_DECIMAL_CONTEXTUAL_OK" <<<"$saida"
           grep -Fq "SEMANTICA_LISTA_CAMPO_OK" <<<"$saida"
