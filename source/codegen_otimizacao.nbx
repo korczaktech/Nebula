@@ -1130,6 +1130,75 @@ funcao codegen_inline_tentar_bloco_void(expressao: ExpressaoIr, programa: Progra
     retornar ResultadoInlineBloco(ok = verdadeiro, bloco = codegen_inline_clonar_bloco_void(alvo.corpo, alvo.parametros, expressao.filhos, mapa));
 };
 
+funcao codegen_inline_retorno_final_seguro(bloco: BlocoIr, raiz: booleano) -> booleano: {
+    var total: u64 = codegen_inline_quantidade_instrucoes(bloco.instrucoes);
+    se (raiz e total == 0): { retornar falso; };
+    var indice: u64 = 0;
+    enquanto (indice < total): {
+        var instrucao: InstrucaoIr = bloco.instrucoes[indice];
+        se (instrucao.tipo == TipoInstrucaoIr.Retorno): {
+            se (nao raiz ou nao instrucao.tem_valor ou indice + 1 != total): { retornar falso; };
+        };
+        combinar instrucao.tipo: {
+            caso TipoInstrucaoIr.Se: {
+                se (nao codegen_inline_retorno_final_seguro(instrucao.corpo, falso)): { retornar falso; };
+                se (instrucao.tem_alternativa e nao codegen_inline_retorno_final_seguro(instrucao.alternativa, falso)): { retornar falso; };
+            };
+            caso TipoInstrucaoIr.Enquanto: { se (nao codegen_inline_retorno_final_seguro(instrucao.corpo, falso)): { retornar falso; }; };
+            caso TipoInstrucaoIr.Para: { se (nao codegen_inline_retorno_final_seguro(instrucao.corpo, falso)): { retornar falso; }; };
+            caso TipoInstrucaoIr.Combinar: {
+                para (caso_atual em instrucao.casos): {
+                    se (nao codegen_inline_retorno_final_seguro(caso_atual.corpo, falso)): { retornar falso; };
+                };
+                se (instrucao.tem_padrao e nao codegen_inline_retorno_final_seguro(instrucao.bloco_padrao, falso)): { retornar falso; };
+            };
+            caso TipoInstrucaoIr.Bloco: { se (nao codegen_inline_retorno_final_seguro(instrucao.corpo, falso)): { retornar falso; }; };
+            padrao: {};
+        };
+        indice = indice + 1;
+    };
+    retornar verdadeiro;
+};
+
+funcao codegen_inline_tentar_bloco_retorno(expressao: ExpressaoIr, destino_nome: texto, destino_tipo: TipoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada, raiz: BlocoIr, parametros_raiz: lista_ParametroIr) -> ResultadoInlineBloco: {
+    var resultado_vazio: ResultadoInlineBloco = ResultadoInlineBloco(ok = falso, bloco = BlocoIr(instrucoes = []));
+    se (expressao.tipo != TipoExpressaoIr.Chamada ou destino_nome == ""): { retornar resultado_vazio; };
+    var execucoes: u64 = codegen_inline_perfil_execucoes_chamada(perfil, expressao);
+    se (execucoes < 8 ou codegen_inline_perfil_custo_medio(perfil, expressao.nome) > 1000): { retornar resultado_vazio; };
+    var indice_funcao: u64 = codegen_inline_funcao_indice(programa, expressao.nome);
+    se (indice_funcao >= codegen_inline_quantidade_funcoes(programa.funcoes)): { retornar resultado_vazio; };
+    var alvo: FuncaoIr = programa.funcoes[indice_funcao];
+    se (alvo.retorno.classe == ClasseTipoIr.Vazio ou nao codegen_inline_tipo_compativel(alvo.retorno, expressao.tipo_valor) ou nao codegen_inline_tipo_compativel(alvo.retorno, destino_tipo)): { retornar resultado_vazio; };
+    se (codegen_inline_quantidade_instrucoes(alvo.corpo.instrucoes) == 0 ou codegen_inline_quantidade_instrucoes(alvo.corpo.instrucoes) > codegen_inline_limite_instrucoes(execucoes)): { retornar resultado_vazio; };
+    se (nao codegen_inline_bloco_sem_chamada(alvo.corpo, programa) ou nao codegen_inline_retorno_final_seguro(alvo.corpo, verdadeiro) ou nao codegen_inline_bloco_nao_modifica_parametros(alvo.corpo, alvo.parametros) ou nao codegen_inline_bloco_controle_loop_seguro(alvo.corpo, 0)): { retornar resultado_vazio; };
+    se (codegen_inline_quantidade_parametros(alvo.parametros) != codegen_tamanho_expressoes_ir(expressao.filhos)): { retornar resultado_vazio; };
+    var indice_argumento: u64 = 0;
+    para (argumento em expressao.filhos): {
+        se (nao codegen_inline_argumento_puro(argumento) ou nao codegen_inline_argumento_escalar(argumento) ou nao codegen_inline_tipo_compativel(argumento.tipo_valor, alvo.parametros[indice_argumento].tipo)): { retornar resultado_vazio; };
+        indice_argumento = indice_argumento + 1;
+    };
+    var mapa: MapaInlineLocais = codegen_inline_mapa_coletar_bloco(alvo.corpo, alvo.parametros);
+    se (nao mapa.ok ou codegen_inline_bloco_global_colide(alvo.corpo, mapa, alvo.parametros, programa, raiz, parametros_raiz)): { retornar resultado_vazio; };
+    mapa = codegen_inline_mapa_gerar_nomes(mapa, expressao.pgo_id, raiz, parametros_raiz, programa);
+    var custo: u64 = codegen_inline_custo_bloco(alvo.corpo);
+    se (custo > codegen_inline_orcamento(execucoes) ou custo > codegen_inline_orcamento_global_restante): { retornar resultado_vazio; };
+    var indice_retorno: u64 = codegen_inline_quantidade_instrucoes(alvo.corpo.instrucoes) - 1;
+    var instrucao_retorno: InstrucaoIr = alvo.corpo.instrucoes[indice_retorno];
+    se (nao codegen_inline_tipo_compativel(instrucao_retorno.valor.tipo_valor, destino_tipo)): { retornar resultado_vazio; };
+    codegen_inline_orcamento_global_restante = codegen_inline_orcamento_global_restante - custo;
+    var corpo_expandido: BlocoIr = codegen_inline_clonar_bloco_void(alvo.corpo, alvo.parametros, expressao.filhos, mapa);
+    var alvo_atribuicao: ExpressaoIr = expressao_ir_vazia(expressao.intervalo);
+    alvo_atribuicao.tipo = TipoExpressaoIr.Variavel;
+    alvo_atribuicao.nome = destino_nome;
+    alvo_atribuicao.tipo_valor = destino_tipo;
+    var atribuicao_retorno: InstrucaoIr = instrucao_ir_vazia(expressao.intervalo);
+    atribuicao_retorno.tipo = TipoInstrucaoIr.Atribuicao;
+    atribuicao_retorno.alvo = alvo_atribuicao;
+    atribuicao_retorno.valor = codegen_inline_clonar_expressao(instrucao_retorno.valor, alvo.parametros, expressao.filhos, mapa);
+    corpo_expandido.instrucoes = corpo_expandido.instrucoes + [atribuicao_retorno];
+    retornar ResultadoInlineBloco(ok = verdadeiro, bloco = corpo_expandido);
+};
+
 funcao codegen_inline_bloco(bloco: BlocoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada, raiz: BlocoIr, parametros_raiz: lista_ParametroIr) -> BlocoIr: {
     var resultado: BlocoIr = bloco;
     var indice: u64 = 0;
