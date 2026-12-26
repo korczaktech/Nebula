@@ -159,7 +159,8 @@ publico estrutura InstrucaoIr: {
     tem_valor: booleano,
     intervalo: Intervalo,
     pgo_id: u64,
-    pgo_tendencia: i32;
+    pgo_tendencia: i32,
+    vetorizar_simd: booleano;
 };
 
 publico funcao tipo_ir_desconhecido() -> TipoIr: {
@@ -231,7 +232,8 @@ publico funcao instrucao_ir_vazia(intervalo: Intervalo) -> InstrucaoIr: {
         tem_valor = falso,
         intervalo = intervalo,
         pgo_id = 0,
-        pgo_tendencia = 0
+        pgo_tendencia = 0,
+        vetorizar_simd = falso
     );
 };
 
