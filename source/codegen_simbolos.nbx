@@ -128,6 +128,10 @@ funcao codegen_simbolos_coletar_declaracao(declaracao_atual: Declaracao, prefixo
                 ImportacaoSimboloIr(
                     nome_curto = nome_curto,
                     nome_completo = nome_completo
+                ),
+                ImportacaoSimboloIr(
+                    nome_curto = declaracao_atual.importacao.recurso,
+                    nome_completo = nome_completo
                 )
             ];
         };
