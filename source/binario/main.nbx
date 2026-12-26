@@ -81,7 +81,7 @@ funcao binario_planos_simd(fatos: lista_FatoLoopSimd, minimo_iteracoes: u64) -> 
     retornar planos;
 };
 
-publico funcao binario_etapa1_analisar(programa: ProgramaIr, perfil: PerfilExecucao, fatos_escape: lista_FatoEscape, campos: lista_EstatisticaCampo, estrutura: texto, recursos: lista_RecursoPosse, loops: lista_FatoLoopSimd, limiar_quente: u64, limiar_frio: u64, limite_inline_quente: u64, limite_inline_frio: u64, limite_campos: u64, minimo_iteracoes_simd: u64) -> ResultadoEtapa1: {
+publico funcao binario_etapa1_analisar(programa: ProgramaIr, perfil: PerfilExecucao, fatos_escape: lista_FatoEscape, campos: lista_EstatisticaCampo, nome_estrutura: texto, recursos: lista_RecursoPosse, loops: lista_FatoLoopSimd, limiar_quente: u64, limiar_frio: u64, limite_inline_quente: u64, limite_inline_frio: u64, limite_campos: u64, minimo_iteracoes_simd: u64) -> ResultadoEtapa1: {
     var planos_funcoes: lista_PlanoFuncaoEtapa1 = [];
     var quentes: u64 = 0;
     var frias: u64 = 0;
@@ -99,7 +99,7 @@ publico funcao binario_etapa1_analisar(programa: ProgramaIr, perfil: PerfilExecu
         funcoes = planos_funcoes,
         alocacoes = binario_planos_escape(fatos_escape),
         drop = memoria_planejar_drop(binario_nomes_drop(fatos_escape)),
-        layout = layout_planejar(estrutura, campos, limiar_quente, limite_campos),
+        layout = layout_planejar(nome_estrutura, campos, limiar_quente, limite_campos),
         loops_simd = binario_planos_simd(loops, minimo_iteracoes_simd),
         ownership = posse_validar_conjunto(recursos),
         quantidade_quentes = quentes,
