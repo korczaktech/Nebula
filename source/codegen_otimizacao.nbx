@@ -497,6 +497,79 @@ funcao codegen_inline_limite_instrucoes(execucoes: u64) -> u64: {
     retornar 5;
 };
 
+funcao codegen_inline_expressao_substituir_locais(expressao: ExpressaoIr, parametros: lista_ParametroIr, argumentos: lista_ExpressaoIr, nomes_locais: lista_texto, valores_locais: lista_ExpressaoIr) -> ExpressaoIr: {
+    var resultado: ExpressaoIr = codegen_inline_substituir(expressao, parametros, argumentos);
+    var indice: u64 = 0;
+    enquanto (indice < codegen_inline_quantidade_nomes_locais(nomes_locais)): {
+        resultado = codegen_inline_substituir_variavel(resultado, nomes_locais[indice], valores_locais[indice]);
+        indice = indice + 1;
+    };
+    retornar resultado;
+};
+
+funcao codegen_inline_condicional(condicao: ExpressaoIr, verdadeiro: ExpressaoIr, falso: ExpressaoIr) -> ExpressaoIr: {
+    var resultado: ExpressaoIr = expressao_ir_vazia(condicao.intervalo);
+    resultado.tipo = TipoExpressaoIr.Condicional;
+    resultado.tipo_valor = verdadeiro.tipo_valor;
+    resultado.filhos = [condicao, verdadeiro, falso];
+    retornar resultado;
+};
+
+funcao codegen_inline_converter_bloco(bloco: BlocoIr, parametros: lista_ParametroIr, argumentos: lista_ExpressaoIr, nomes_locais: lista_texto, valores_locais: lista_ExpressaoIr, fallback: ExpressaoIr, tem_fallback: booleano) -> ExpressaoIr: {
+    retornar codegen_inline_converter_sequencia(bloco.instrucoes, 0, parametros, argumentos, nomes_locais, valores_locais, fallback, tem_fallback);
+};
+
+funcao codegen_inline_converter_sequencia(instrucoes: lista_InstrucaoIr, indice: u64, parametros: lista_ParametroIr, argumentos: lista_ExpressaoIr, nomes_locais: lista_texto, valores_locais: lista_ExpressaoIr, fallback: ExpressaoIr, tem_fallback: booleano) -> ExpressaoIr: {
+    var total: u64 = codegen_inline_quantidade_instrucoes(instrucoes);
+    se (indice >= total): {
+        se (tem_fallback): { retornar fallback; };
+        retornar expressao_ir_vazia(Intervalo(inicio = Posicao(linha = 0, coluna = 0, deslocamento = 0), fim = Posicao(linha = 0, coluna = 0, deslocamento = 0)));
+    };
+    var instrucao: InstrucaoIr = instrucoes[indice];
+    se (instrucao.tipo == TipoInstrucaoIr.Retorno): {
+        se (nao instrucao.tem_valor): { retornar expressao_ir_vazia(instrucao.intervalo); };
+        var retorno: ExpressaoIr = codegen_inline_expressao_substituir_locais(instrucao.valor, parametros, argumentos, nomes_locais, valores_locais);
+        retornar retorno;
+    };
+    se (instrucao.tipo == TipoInstrucaoIr.DeclaracaoLocal): {
+        se (instrucao.nome == "" ou instrucao.eh_constante ou codegen_inline_parametro_indice(parametros, instrucao.nome) < codegen_inline_quantidade_parametros(parametros) ou codegen_inline_nome_local_tem(nomes_locais, instrucao.nome)): {
+            retornar expressao_ir_vazia(instrucao.intervalo);
+        };
+        se (nao codegen_inline_tipo_compativel(instrucao.tipo_valor, instrucao.valor.tipo_valor) ou nao codegen_inline_corpo_puro(instrucao.valor, parametros, nomes_locais)): {
+            retornar expressao_ir_vazia(instrucao.intervalo);
+        };
+        var valor_local: ExpressaoIr = codegen_inline_expressao_substituir_locais(instrucao.valor, parametros, argumentos, nomes_locais, valores_locais);
+        var novos_nomes: lista_texto = nomes_locais + [instrucao.nome];
+        var novos_valores: lista_ExpressaoIr = valores_locais + [valor_local];
+        retornar codegen_inline_converter_sequencia(instrucoes, indice + 1, parametros, argumentos, novos_nomes, novos_valores, fallback, tem_fallback);
+    };
+    se (instrucao.tipo == TipoInstrucaoIr.Se): {
+        se (nao codegen_inline_corpo_puro(instrucao.condicao, parametros, nomes_locais)): {
+            retornar expressao_ir_vazia(instrucao.intervalo);
+        };
+        var condicao: ExpressaoIr = codegen_inline_expressao_substituir_locais(instrucao.condicao, parametros, argumentos, nomes_locais, valores_locais);
+        var restante: ExpressaoIr = codegen_inline_converter_sequencia(instrucoes, indice + 1, parametros, argumentos, nomes_locais, valores_locais, fallback, tem_fallback);
+        se (restante.tipo_valor.classe == ClasseTipoIr.Desconhecido): { retornar restante; };
+        var ramo_verdadeiro: ExpressaoIr = codegen_inline_converter_bloco(instrucao.corpo, parametros, argumentos, nomes_locais, valores_locais, restante, verdadeiro);
+        se (ramo_verdadeiro.tipo_valor.classe == ClasseTipoIr.Desconhecido): { retornar ramo_verdadeiro; };
+        var ramo_falso: ExpressaoIr = restante;
+        se (instrucao.tem_alternativa): {
+            ramo_falso = codegen_inline_converter_bloco(instrucao.alternativa, parametros, argumentos, nomes_locais, valores_locais, restante, verdadeiro);
+            se (ramo_falso.tipo_valor.classe == ClasseTipoIr.Desconhecido): { retornar ramo_falso; };
+        };
+        se (nao codegen_inline_tipo_compativel(ramo_verdadeiro.tipo_valor, ramo_falso.tipo_valor)): {
+            retornar expressao_ir_vazia(instrucao.intervalo);
+        };
+        retornar codegen_inline_condicional(condicao, ramo_verdadeiro, ramo_falso);
+    };
+    se (instrucao.tipo == TipoInstrucaoIr.Bloco): {
+        var restante_bloco: ExpressaoIr = codegen_inline_converter_sequencia(instrucoes, indice + 1, parametros, argumentos, nomes_locais, valores_locais, fallback, tem_fallback);
+        se (restante_bloco.tipo_valor.classe == ClasseTipoIr.Desconhecido): { retornar restante_bloco; };
+        retornar codegen_inline_converter_bloco(instrucao.corpo, parametros, argumentos, nomes_locais, valores_locais, restante_bloco, verdadeiro);
+    };
+    retornar expressao_ir_vazia(instrucao.intervalo);
+};
+
 funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada) -> ExpressaoIr: {
     se (expressao.tipo != TipoExpressaoIr.Chamada): { retornar expressao; };
     var execucoes: u64 = codegen_inline_perfil_execucoes_chamada(perfil, expressao);
@@ -505,13 +578,7 @@ funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfi
     var indice_funcao: u64 = codegen_inline_funcao_indice(programa, expressao.nome);
     se (indice_funcao >= codegen_inline_quantidade_funcoes(programa.funcoes)): { retornar expressao; };
     var alvo: FuncaoIr = programa.funcoes[indice_funcao];
-    se (alvo.nome == ""): { retornar expressao; };
-    se (nao codegen_inline_tipo_compativel(alvo.retorno, expressao.tipo_valor)): { retornar expressao; };
-    var total_instrucoes: u64 = codegen_inline_quantidade_instrucoes(alvo.corpo.instrucoes);
-    se (total_instrucoes == 0 ou total_instrucoes > codegen_inline_limite_instrucoes(execucoes)): { retornar expressao; };
-    var indice_retorno: u64 = total_instrucoes - 1;
-    var instrucao_retorno: InstrucaoIr = alvo.corpo.instrucoes[indice_retorno];
-    se (instrucao_retorno.tipo != TipoInstrucaoIr.Retorno ou nao instrucao_retorno.tem_valor): { retornar expressao; };
+    se (alvo.nome == "" ou nao codegen_inline_tipo_compativel(alvo.retorno, expressao.tipo_valor)): { retornar expressao; };
     se (codegen_inline_quantidade_parametros(alvo.parametros) != codegen_tamanho_expressoes_ir(expressao.filhos)): { retornar expressao; };
     var indice_argumento: u64 = 0;
     para (argumento em expressao.filhos): {
@@ -519,40 +586,11 @@ funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfi
         se (nao codegen_inline_tipo_compativel(argumento.tipo_valor, alvo.parametros[indice_argumento].tipo)): { retornar expressao; };
         indice_argumento = indice_argumento + 1;
     };
-    var nomes_locais: lista_texto = [];
-    var valores_locais: lista_ExpressaoIr = [];
-    var custo_expansao: u64 = 0;
-    var indice_instrucao: u64 = 0;
-    enquanto (indice_instrucao < indice_retorno): {
-        var declaracao_local: InstrucaoIr = alvo.corpo.instrucoes[indice_instrucao];
-        se (declaracao_local.tipo != TipoInstrucaoIr.DeclaracaoLocal ou declaracao_local.nome == ""): { retornar expressao; };
-        se (codegen_inline_parametro_indice(alvo.parametros, declaracao_local.nome) < codegen_inline_quantidade_parametros(alvo.parametros)): { retornar expressao; };
-        se (codegen_inline_nome_local_tem(nomes_locais, declaracao_local.nome)): { retornar expressao; };
-        se (nao codegen_inline_tipo_compativel(declaracao_local.tipo_valor, declaracao_local.valor.tipo_valor)): { retornar expressao; };
-        se (nao codegen_inline_corpo_puro(declaracao_local.valor, alvo.parametros, nomes_locais)): { retornar expressao; };
-        var valor_local: ExpressaoIr = codegen_inline_substituir(declaracao_local.valor, alvo.parametros, expressao.filhos);
-        var indice_local_anterior: u64 = 0;
-        enquanto (indice_local_anterior < codegen_inline_quantidade_nomes_locais(nomes_locais)): {
-            valor_local = codegen_inline_substituir_variavel(valor_local, nomes_locais[indice_local_anterior], valores_locais[indice_local_anterior]);
-            indice_local_anterior = indice_local_anterior + 1;
-        };
-        custo_expansao = custo_expansao + codegen_inline_custo(valor_local) + 2;
-        nomes_locais = nomes_locais + [declaracao_local.nome];
-        valores_locais = valores_locais + [valor_local];
-        indice_instrucao = indice_instrucao + 1;
-    };
-    var retorno: ExpressaoIr = instrucao_retorno.valor;
-    se (nao codegen_inline_corpo_puro(retorno, alvo.parametros, nomes_locais)): { retornar expressao; };
-    var substituida: ExpressaoIr = codegen_inline_substituir(retorno, alvo.parametros, expressao.filhos);
-    var indice_local: u64 = 0;
-    para (nome_local em nomes_locais): {
-        substituida = codegen_inline_substituir_variavel(substituida, nome_local, valores_locais[indice_local]);
-        indice_local = indice_local + 1;
-    };
-    custo_expansao = custo_expansao + codegen_inline_custo(substituida);
-    se (custo_expansao > codegen_inline_orcamento(execucoes)): { retornar expressao; };
-    substituida.intervalo = expressao.intervalo;
-    retornar substituida;
+    var retorno: ExpressaoIr = codegen_inline_converter_bloco(alvo.corpo, alvo.parametros, expressao.filhos, [], [], expressao_ir_vazia(expressao.intervalo), falso);
+    se (retorno.tipo_valor.classe == ClasseTipoIr.Desconhecido ou nao codegen_inline_tipo_compativel(retorno.tipo_valor, alvo.retorno)): { retornar expressao; };
+    se (codegen_inline_custo(retorno) > codegen_inline_orcamento(execucoes)): { retornar expressao; };
+    retorno.intervalo = expressao.intervalo;
+    retornar retorno;
 };
 
 funcao codegen_inline_expressao(expressao: ExpressaoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada) -> ExpressaoIr: {
