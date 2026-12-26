@@ -17,6 +17,9 @@ importar codegen_ir(CasoIr);
 importar codegen_ir(ValorCampoIr);
 importar codegen_ir(InstrucaoIr);
 importar codegen_ir(DeclaracaoIr);
+importar runtime_texto(texto_de_u64);
+
+global variavel codegen_pgo_proximo_ramo: u64 = 0;
 
 funcao anexar_lista_expressao_ir(valores: lista_ExpressaoIr, novos: lista_ExpressaoIr) -> lista_ExpressaoIr: {
     retornar valores + novos;
@@ -516,6 +519,61 @@ funcao codegen_inline_bloco(bloco: BlocoIr, programa: ProgramaIr, perfil: lista_
 };
 
 
+funcao codegen_pgo_tendencia_ramo(perfil: lista_RegistroPerfilEntrada, nome_funcao: texto, identificador: u64) -> i32: {
+    var sufixo: texto = texto_de_u64(identificador);
+    var verdadeiras: u64 = codegen_inline_perfil_execucoes(perfil, nome_funcao + "#se" + sufixo + "#verdadeiro");
+    var falsas: u64 = codegen_inline_perfil_execucoes(perfil, nome_funcao + "#se" + sufixo + "#falso");
+    se (verdadeiras > 0 e falsas == 0): { retornar 1; };
+    se (falsas > 0 e verdadeiras == 0): { retornar -1; };
+    se (verdadeiras > 0 e falsas > 0): {
+        se (verdadeiras / falsas >= 9): { retornar 1; };
+        se (falsas / verdadeiras >= 9): { retornar -1; };
+    };
+    retornar 0;
+};
+
+funcao codegen_pgo_anotar_bloco(bloco: BlocoIr, nome_funcao: texto, perfil: lista_RegistroPerfilEntrada) -> BlocoIr: {
+    var resultado: BlocoIr = bloco;
+    var indice: u64 = 0;
+    enquanto (indice < codegen_inline_quantidade_instrucoes(resultado.instrucoes)): {
+        var instrucao: InstrucaoIr = resultado.instrucoes[indice];
+        combinar instrucao.tipo: {
+            caso TipoInstrucaoIr.Se: {
+                codegen_pgo_proximo_ramo = codegen_pgo_proximo_ramo + 1;
+                instrucao.pgo_id = codegen_pgo_proximo_ramo;
+                instrucao.pgo_tendencia = codegen_pgo_tendencia_ramo(perfil, nome_funcao, instrucao.pgo_id);
+                instrucao.corpo = codegen_pgo_anotar_bloco(instrucao.corpo, nome_funcao, perfil);
+                se (instrucao.tem_alternativa): {
+                    instrucao.alternativa = codegen_pgo_anotar_bloco(instrucao.alternativa, nome_funcao, perfil);
+                };
+            };
+            caso TipoInstrucaoIr.Enquanto: {
+                instrucao.corpo = codegen_pgo_anotar_bloco(instrucao.corpo, nome_funcao, perfil);
+            };
+            caso TipoInstrucaoIr.Para: {
+                instrucao.corpo = codegen_pgo_anotar_bloco(instrucao.corpo, nome_funcao, perfil);
+            };
+            caso TipoInstrucaoIr.Bloco: {
+                instrucao.corpo = codegen_pgo_anotar_bloco(instrucao.corpo, nome_funcao, perfil);
+            };
+            caso TipoInstrucaoIr.Combinar: {
+                var casos_anotados: lista_CasoIr = [];
+                para (caso_atual em instrucao.casos): {
+                    casos_anotados = casos_anotados + [CasoIr(valor = caso_atual.valor, corpo = codegen_pgo_anotar_bloco(caso_atual.corpo, nome_funcao, perfil))];
+                };
+                instrucao.casos = casos_anotados;
+                se (instrucao.tem_padrao): {
+                    instrucao.bloco_padrao = codegen_pgo_anotar_bloco(instrucao.bloco_padrao, nome_funcao, perfil);
+                };
+            };
+            padrao: {};
+        };
+        resultado.instrucoes[indice] = instrucao;
+        indice = indice + 1;
+    };
+    retornar resultado;
+};
+
 funcao codegen_stack_contar_referencias_expressao(expressao: ExpressaoIr, nome: texto) -> u64: {
     var total: u64 = 0;
     se (expressao.tipo == TipoExpressaoIr.Variavel e expressao.nome == nome): { total = total + 1; };
@@ -623,6 +681,8 @@ publico funcao codegen_otimizar_programa_pgo(programa: ProgramaIr, perfil: lista
         var execucoes_pgo: u64 = codegen_inline_perfil_execucoes(perfil, funcao_atual.nome);
         funcao_atual.pgo_quente = execucoes_pgo >= 8;
         funcao_atual.pgo_fria = codegen_inline_perfil_tem_registro(perfil, funcao_atual.nome) e execucoes_pgo <= 1;
+        codegen_pgo_proximo_ramo = 0;
+        funcao_atual.corpo = codegen_pgo_anotar_bloco(funcao_atual.corpo, funcao_atual.nome, perfil);
         funcao_atual.corpo = codegen_inline_bloco(funcao_atual.corpo, resultado, perfil);
         funcao_atual.corpo = codegen_stack_promover_bloco(funcao_atual.corpo, funcao_atual.corpo);
         resultado.funcoes[indice] = funcao_atual;
