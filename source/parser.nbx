@@ -734,14 +734,14 @@ funcao parser_modulo(modificadores: Modificadores, inicio: Posicao) -> Modulo: {
     enquanto (nao parser_eh("}") e nao parser_fim() e nao parser_falhou): {
         var antes: u64 = parser_indice;
         se (parser_eh("importar")): {
-            itens = itens + [item_declaracao_novo(parser_importacao())];
+            itens = anexar_lista_item(itens, [item_declaracao_novo(parser_importacao())]);
         };
         senao: {
             se (parser_eh("modulo")): {
                 parser_definir_erro("Modulos nao podem ser declarados dentro de outro modulo.");
             };
             senao: {
-                itens = itens + [item_declaracao_novo(parser_declaracao(verdadeiro))];
+                itens = anexar_lista_item(itens, [item_declaracao_novo(parser_declaracao(verdadeiro))]);
             };
         };
         se (parser_indice == antes): {
