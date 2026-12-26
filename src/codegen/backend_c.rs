@@ -198,6 +198,8 @@ impl<'a> Gerador<'a> {
                     let op = valores.get(1).map(String::as_str).unwrap_or("\"\"");
                     let b = valores.get(2).map(String::as_str).unwrap_or("\"\"");
                     format!("(({}){{ .nb_ok = nebula_operar_i128_ok({}, {}, {}), .nb_valor = nebula_operar_i128_valor({}, {}, {}) }})", tipo, a, op, b, a, op, b)
+                } else if nome_curto == "lexer_tokens_anexar" {
+                    format!("nebula_lista_anexar({})", valores.join(", "))
                 } else {
                     let nativo = if nome.split('.').any(|parte| parte == "runtime_texto") {
                         match nome_curto {
@@ -323,6 +325,26 @@ static NebulaLista nebula_lista_concat(NebulaLista a, NebulaLista b) {
     if (a.tamanho) memcpy(resultado.dados, a.dados, a.tamanho * a.tamanho_elemento);
     if (b.tamanho) memcpy((char *)resultado.dados + a.tamanho * a.tamanho_elemento, b.dados, b.tamanho * b.tamanho_elemento);
     return resultado;
+}
+static NebulaLista nebula_lista_anexar(NebulaLista a, NebulaLista b) {
+    if (a.tamanho_elemento == 0) a.tamanho_elemento = b.tamanho_elemento;
+    if (a.tamanho_elemento != b.tamanho_elemento || a.tamanho > SIZE_MAX - b.tamanho) {
+        fputs("Nebula: listas incompativeis ou grandes demais\\n", stderr);
+        exit(70);
+    }
+    size_t tamanho = a.tamanho + b.tamanho;
+    if (a.tamanho_elemento != 0 && tamanho > SIZE_MAX / a.tamanho_elemento) {
+        fputs("Nebula: lista grande demais\\n", stderr);
+        exit(70);
+    }
+    if (tamanho == 0) return a;
+    void *dados = realloc(a.dados, tamanho * a.tamanho_elemento);
+    if (dados == NULL) { fputs("Nebula: memoria insuficiente\\n", stderr); exit(70); }
+    a.dados = dados;
+    if (b.tamanho) memcpy((char *)a.dados + a.tamanho * a.tamanho_elemento, b.dados, b.tamanho * b.tamanho_elemento);
+    a.tamanho = tamanho;
+    if (b.dados != NULL && b.dados != a.dados) free(b.dados);
+    return a;
 }
 
 static char *nebula_ler_arquivo(const char *caminho) {
