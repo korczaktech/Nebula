@@ -339,6 +339,16 @@ funcao codegen_inline_perfil_execucoes(perfil: lista_RegistroPerfilEntrada, nome
     retornar 0;
 };
 
+funcao codegen_inline_perfil_custo_medio(perfil: lista_RegistroPerfilEntrada, nome: texto) -> u64: {
+    para (registro em perfil): {
+        se (registro.nome == nome): {
+            se (registro.amostras == 0): { retornar 0; };
+            retornar registro.custo_total / registro.amostras;
+        };
+    };
+    retornar 0;
+};
+
 funcao codegen_inline_argumento_puro(expressao: ExpressaoIr) -> booleano: {
     se (expressao.tipo == TipoExpressaoIr.Constante ou expressao.tipo == TipoExpressaoIr.Variavel): { retornar verdadeiro; };
     se (expressao.tipo == TipoExpressaoIr.Unaria e codegen_tamanho_expressoes_ir(expressao.filhos) == 1): {
@@ -408,6 +418,7 @@ funcao codegen_inline_funcao_indice(programa: ProgramaIr, nome: texto) -> u64: {
 funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada) -> ExpressaoIr: {
     se (expressao.tipo != TipoExpressaoIr.Chamada): { retornar expressao; };
     se (codegen_inline_perfil_execucoes(perfil, expressao.nome) < 8): { retornar expressao; };
+    se (codegen_inline_perfil_custo_medio(perfil, expressao.nome) > 1000): { retornar expressao; };
     var indice_funcao: u64 = codegen_inline_funcao_indice(programa, expressao.nome);
     var total_funcoes: u64 = 0;
     para (funcao_atual em programa.funcoes): { total_funcoes = total_funcoes + 1; };
