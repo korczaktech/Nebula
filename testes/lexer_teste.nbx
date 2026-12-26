@@ -1,6 +1,7 @@
 importar lexer(Lexer);
 importar lexer(ResultadoLexico);
 importar lexer(Token);
+importar token(TipoToken);
 importar lexer(lexer_novo);
 importar lexer(lexer_tokenizar);
 importar runtime_texto(tamanho_texto);
