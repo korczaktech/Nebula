@@ -86,7 +86,7 @@ funcao codegen_binario_numero(valor: texto) -> u64: {
     retornar resultado;
 };
 
-funcao codegen_binario_quantidade_registros(registros: lista_RegistroPerfilEntrada) -> u64: {
+publico funcao codegen_binario_quantidade_registros(registros: lista_RegistroPerfilEntrada) -> u64: {
     var total: u64 = 0;
     para (registro em registros): { total = total + 1; };
     retornar total;
