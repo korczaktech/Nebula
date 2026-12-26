@@ -771,6 +771,7 @@ impl Interpretador {
             "lexer_tokens_anexar"
                 | "semantica_simbolos_anexar"
                 | "caracteres_texto"
+                | "tamanho_texto"
                 | "tamanho_lista_car"
                 | "tamanho_bytes_car"
                 | "eh_espaco"
@@ -804,6 +805,10 @@ impl Interpretador {
                         "A operacao de anexacao espera duas listas compativeis.",
                         intervalo,
                     )),
+                },
+                "tamanho_texto" => match argumentos.as_slice() {
+                    [Valor::Texto(valor)] => Ok(Valor::Inteiro(valor.chars().count() as i128)),
+                    _ => Err(self.erro("tamanho_texto espera um argumento texto.", intervalo)),
                 },
                 "caracteres_texto" => match argumentos.as_slice() {
                     [Valor::Texto(valor)] => {
