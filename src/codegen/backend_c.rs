@@ -184,33 +184,38 @@ impl<'a> Gerador<'a> {
                 let mut valores = Vec::new();
                 for argumento in argumentos { valores.push(self.expressao(argumento)?); }
                 let nome_curto = nome.rsplit('.').next().unwrap_or(nome);
-                let nativo = if nome.split('.').any(|parte| parte == "runtime_texto") {
-                    match nome_curto {
-                        "arquivo_existe" => Some("nebula_arquivo_existe"),
-                        "diretorio_de" => Some("nebula_diretorio_de"),
-                        "juntar_caminho" => Some("nebula_juntar_caminho"),
-                        "caminho_canonico" => Some("nebula_caminho_canonico"),
-                        "caminho_dentro_de" => Some("nebula_caminho_dentro_de"),
-                        "caracteres_texto" => Some("nebula_caracteres_texto"),
-                        "tamanho_lista_car" => Some("nebula_tamanho_lista_car"),
-                        "tamanho_bytes_car" => Some("nebula_tamanho_bytes_car"),
-                        "eh_espaco" => Some("nebula_eh_espaco"),
-                        "eh_alfabetico" => Some("nebula_eh_alfabetico"),
-                        "eh_digito_ascii" => Some("nebula_eh_digito_ascii"),
-                        "car_para_texto" => Some("nebula_car_para_texto"),
-                        "juntar_caracteres" => Some("nebula_juntar_caracteres"),
-                        "comeca_com" => Some("nebula_comeca_com"),
-                        "remover_prefixo" => Some("nebula_remover_prefixo"),
-                        "contem_texto" => Some("nebula_contem_texto"),
-                        "substituir_texto" => Some("nebula_substituir_texto"),
-                        "texto_de_d64" => Some("nebula_texto_de_d64"),
-                        "converter_d64" => Some("nebula_converter_d64"),
-                        _ => None,
-                    }
+                if nome.split('.').any(|parte| parte == "runtime_texto") && nome_curto == "converter_d64" {
+                    let tipo = Self::tipo(&expressao.tipo)?;
+                    let argumento = valores.first().map(String::as_str).unwrap_or("\"\"");
+                    format!("(({}){{ .ok = nebula_converter_d64_ok({}), .valor = nebula_converter_d64({}), .finito = nebula_converter_d64_finito({}) }})", tipo, argumento, argumento, argumento)
                 } else {
-                    None
-                };
-                format!("{}({})", nativo.unwrap_or(&Self::identificador(nome)), valores.join(", "))
+                    let nativo = if nome.split('.').any(|parte| parte == "runtime_texto") {
+                        match nome_curto {
+                            "arquivo_existe" => Some("nebula_arquivo_existe"),
+                            "diretorio_de" => Some("nebula_diretorio_de"),
+                            "juntar_caminho" => Some("nebula_juntar_caminho"),
+                            "caminho_canonico" => Some("nebula_caminho_canonico"),
+                            "caminho_dentro_de" => Some("nebula_caminho_dentro_de"),
+                            "caracteres_texto" => Some("nebula_caracteres_texto"),
+                            "tamanho_lista_car" => Some("nebula_tamanho_lista_car"),
+                            "tamanho_bytes_car" => Some("nebula_tamanho_bytes_car"),
+                            "eh_espaco" => Some("nebula_eh_espaco"),
+                            "eh_alfabetico" => Some("nebula_eh_alfabetico"),
+                            "eh_digito_ascii" => Some("nebula_eh_digito_ascii"),
+                            "car_para_texto" => Some("nebula_car_para_texto"),
+                            "juntar_caracteres" => Some("nebula_juntar_caracteres"),
+                            "comeca_com" => Some("nebula_comeca_com"),
+                            "remover_prefixo" => Some("nebula_remover_prefixo"),
+                            "contem_texto" => Some("nebula_contem_texto"),
+                            "substituir_texto" => Some("nebula_substituir_texto"),
+                            "texto_de_d64" => Some("nebula_texto_de_d64"),
+                            _ => None,
+                        }
+                    } else {
+                        None
+                    };
+                    format!("{}({})", nativo.unwrap_or(&Self::identificador(nome)), valores.join(", "))
+                }
             }
             ExpressaoIrTipo::AcessoCampo { objeto, campo } => {
                 if let ExpressaoIrTipo::Variavel(nome) = &objeto.valor {
@@ -501,6 +506,8 @@ static char *nebula_texto_de_d64(double valor) {
     snprintf(buffer, sizeof(buffer), "%.17g", valor);
     return strdup(buffer);
 }
+static bool nebula_converter_d64_ok(const char *valor) { if (!valor) return false; char *fim = NULL; strtod(valor, &fim); return fim != valor && *fim == '\\0'; }
+static bool nebula_converter_d64_finito(const char *valor) { return valor && isfinite(strtod(valor, NULL)); }
 static double nebula_converter_d64(const char *valor) { return strtod(valor, NULL); }
 "#);
     }
