@@ -96,7 +96,7 @@ jobs:
           cat /tmp/nebula_backend_cli.c.funcao_0.inc
           cat /tmp/nebula_backend_cli.c.principal.inc
           cc -std=c11 -O2 /tmp/nebula_backend_cli.c -o /tmp/nebula_backend_cli -lm
-          saida_cli_c="$(/tmp/nebula_backend_cli)"
+          saida_cli_c="$(timeout 10s /tmp/nebula_backend_cli)"
           printf '%s\\n' "$saida_cli_c"
           grep -Fxq "cli_emit_c_ok" <<<"$saida_cli_c"
 
