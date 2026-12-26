@@ -115,8 +115,7 @@ jobs:
           printf '%s\\n' "$saida_stage0"
           grep -Fq "Codigo C gerado:" <<<"$saida_stage0"
           test -s /tmp/nebula_stage0_self.c
-          cc -std=c11 -O2 /tmp/nebula_stage0_self.c -o /tmp/nebula_stage0_self -lm
-          ulimit -s 16384
+          cc -std=c11 -O3 -flto /tmp/nebula_stage0_self.c -o /tmp/nebula_stage0_self -lm
           timeout 300s /tmp/nebula_stage0_self check source/main.nbx
           set +e
           timeout 600s /tmp/nebula_stage0_self emit-c source/main.nbx -o /tmp/nebula_selfhost.c > /tmp/nebula-selfhost.log 2>&1
