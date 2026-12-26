@@ -349,33 +349,58 @@ static void nebula_imprimir_caractere(uint32_t valor) {
 
     fn emitir_tipo_declaracoes(&mut self) -> Result<(), ErroBackend> {
         let declaracoes = self.programa.declaracoes.clone();
+        let estruturas: Vec<_> = declaracoes.iter().filter_map(|declaracao| {
+            if let DeclaracaoIr::Estrutura { nome, campos, .. } = declaracao {
+                Some((nome.clone(), campos.clone()))
+            } else {
+                None
+            }
+        }).collect();
+        let nomes_estruturas: HashSet<String> =
+            estruturas.iter().map(|(nome, _)| nome.clone()).collect();
+
+        for (nome, _) in &estruturas {
+            self.linha(format!("typedef struct {} {};", Self::identificador(nome), Self::identificador(nome)));
+        }
+
         for declaracao in &declaracoes {
-            if let DeclaracaoIr::Estrutura { nome, .. } = declaracao {
-                self.linha(format!("typedef struct {} {};", Self::identificador(nome), Self::identificador(nome)));
+            if let DeclaracaoIr::Enumeracao { nome, variantes, .. } = declaracao {
+                self.linha(format!("typedef enum {} {{", Self::identificador(nome)));
+                self.nivel += 1;
+                for (indice, variante) in variantes.iter().enumerate() {
+                    self.linha(format!("{}_{} = {},", Self::identificador(nome), Self::identificador(variante).trim_start_matches("nb_"), indice));
+                }
+                self.nivel -= 1;
+                self.linha(format!("}} {};", Self::identificador(nome)));
             }
         }
-        for declaracao in &declaracoes {
-            match declaracao {
-                DeclaracaoIr::Estrutura { nome, campos, .. } => {
-                    self.linha(format!("struct {} {{", Self::identificador(nome)));
-                    self.nivel += 1;
-                    for campo in campos {
-                        self.linha(format!("{} {};", Self::tipo(&campo.tipo)?, Self::identificador(&campo.nome)));
-                    }
-                    self.nivel -= 1;
-                    self.linha("};");
-                }
-                DeclaracaoIr::Enumeracao { nome, variantes, .. } => {
-                    self.linha(format!("typedef enum {} {{", Self::identificador(nome)));
-                    self.nivel += 1;
-                    for (indice, variante) in variantes.iter().enumerate() {
-                        self.linha(format!("{}_{} = {},", Self::identificador(nome), Self::identificador(variante).trim_start_matches("nb_"), indice));
-                    }
-                    self.nivel -= 1;
-                    self.linha(format!("}} {};", Self::identificador(nome)));
-                }
-                _ => {}
+
+        let mut emitidas = HashSet::new();
+        while emitidas.len() < estruturas.len() {
+            let proxima = estruturas.iter().find(|(nome, campos)| {
+                !emitidas.contains(nome)
+                    && campos.iter().all(|campo| match &campo.tipo {
+                        TipoIr::Nomeado(dependencia) if nomes_estruturas.contains(dependencia) => {
+                            emitidas.contains(dependencia)
+                        }
+                        _ => true,
+                    })
+            });
+            let Some((nome, campos)) = proxima else {
+                return Err(ErroBackend {
+                    codigo: "CGN018",
+                    mensagem: "Dependencia circular entre estruturas por valor.".into(),
+                });
+            };
+
+            self.linha(format!("struct {} {{", Self::identificador(nome)));
+            self.nivel += 1;
+            for campo in campos {
+                self.linha(format!("{} {};", Self::tipo(&campo.tipo)?, Self::identificador(&campo.nome)));
             }
+            self.nivel -= 1;
+            self.linha("};");
+            emitidas.insert(nome.clone());
         }
         Ok(())
     }
@@ -885,6 +910,17 @@ mod testes {
         assert!(saida.status.success());
         assert_eq!(String::from_utf8_lossy(&saida.stdout), "olá mundo\nl\ntexto_ok\n");
         fs::remove_dir_all(diretorio).unwrap();
+    }
+
+    #[test]
+    fn emite_estruturas_na_ordem_de_dependencia() {
+        let ir = programa(
+            "estrutura Primeiro: { segundo: Segundo; }; estrutura Segundo: { valor: i32; }; funcao principal(): { variavel primeiro: Primeiro = Primeiro(segundo = Segundo(valor = 7)); exibir(primeiro.segundo.valor); };",
+        );
+        let codigo = gerar_c(&ir).unwrap();
+        let segundo = codigo.find("struct nb_Segundo {").unwrap();
+        let primeiro = codigo.find("struct nb_Primeiro {").unwrap();
+        assert!(segundo < primeiro);
     }
 
     #[test]
