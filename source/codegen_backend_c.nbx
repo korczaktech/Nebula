@@ -816,9 +816,10 @@ funcao backend_emitir_funcoes() -> vazio: {
 };
 
 publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
+    backend_limpar_estado();
     var validacao: ResultadoValidacaoIr = codegen_validar_programa(programa);
     se (nao validacao.valido): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = "IR invalida: " + validacao.erros[0]);
+        retornar backend_resultado_erro("IR invalida: " + validacao.erros[0]);
     };
     backend_programa = programa;
     backend_saida = "";
@@ -832,15 +833,15 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
             principal_encontrada = verdadeiro;
             principal_retorno = funcao_atual.retorno;
             se (backend_quantidade_parametros(funcao_atual.parametros) > 0): {
-                retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = "A funcao principal nao pode receber parametros.");
+                retornar backend_resultado_erro("A funcao principal nao pode receber parametros.");
             };
         };
     };
     se (nao principal_encontrada): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = "O programa precisa declarar a funcao principal.");
+        retornar backend_resultado_erro("O programa precisa declarar a funcao principal.");
     };
     se (principal_retorno.classe != ClasseTipoIr.Vazio e principal_retorno.classe != ClasseTipoIr.Booleano e principal_retorno.classe != ClasseTipoIr.Inteiro): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = "A funcao principal deve retornar vazio, booleano ou inteiro.");
+        retornar backend_resultado_erro("A funcao principal deve retornar vazio, booleano ou inteiro.");
     };
     backend_emitir_runtime();
     backend_emitir_declaracoes();
@@ -862,7 +863,9 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
     };
     backend_nivel = backend_nivel - 1;
     backend_linha("}");
-    retornar ResultadoBackendC(ok = verdadeiro, codigo = backend_saida, mensagem = "");
+    var codigo_gerado: texto = backend_saida;
+    backend_limpar_estado();
+    retornar ResultadoBackendC(ok = verdadeiro, codigo = codigo_gerado, mensagem = "");
 };
 
 funcao backend_escrever_parte(caminho: texto) -> ResultadoExecucao: {
