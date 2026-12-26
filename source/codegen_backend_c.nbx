@@ -477,6 +477,9 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
             se (objeto.tipo_valor.classe == ClasseTipoIr.Texto): {
                 retornar "nebula_texto_indice(" + valor_objeto + ", (size_t)(" + indice + "))";
             };
+            se (expressao.simd_ponteiro != ""): {
+                retornar "(" + backend_identificador(expressao.simd_ponteiro) + "[" + indice + "])";
+            };
             retornar "(((" + backend_tipo(backend_tipo_elemento(objeto.tipo_valor)) + " *)(" + valor_objeto + ").dados)[" + indice + "])";
         };
         caso TipoExpressaoIr.Lista: {
@@ -744,6 +747,16 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
         };
         caso TipoInstrucaoIr.Enquanto: {
             se (instrucao.vetorizar_simd): {
+                var atribuicao_simd: InstrucaoIr = instrucao.corpo.instrucoes[0];
+                var acesso_saida_simd: ExpressaoIr = atribuicao_simd.alvo;
+                var acesso_entrada_simd: ExpressaoIr = atribuicao_simd.valor.filhos[0];
+                var tipo_elemento_simd: texto = backend_tipo(acesso_saida_simd.tipo_valor);
+                var nome_lista_saida_simd: texto = backend_identificador(acesso_saida_simd.filhos[0].nome);
+                var nome_lista_entrada_simd: texto = backend_identificador(acesso_entrada_simd.filhos[0].nome);
+                var nome_ponteiro_saida_simd: texto = backend_identificador(acesso_saida_simd.simd_ponteiro);
+                var nome_ponteiro_entrada_simd: texto = backend_identificador(acesso_entrada_simd.simd_ponteiro);
+                backend_linha(tipo_elemento_simd + " * restrict " + nome_ponteiro_saida_simd + " = (" + tipo_elemento_simd + " *)" + nome_lista_saida_simd + ".dados;");
+                backend_linha("const " + tipo_elemento_simd + " * restrict " + nome_ponteiro_entrada_simd + " = (const " + tipo_elemento_simd + " *)" + nome_lista_entrada_simd + ".dados;");
                 var indice_simd: texto = backend_identificador(instrucao.condicao.filhos[0].nome);
                 backend_linha("NEBULA_IVDEP");
                 backend_linha("for (; " + backend_c_expressao(instrucao.condicao) + "; ++" + indice_simd + ")");
