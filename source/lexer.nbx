@@ -111,6 +111,17 @@ publico funcao lexer_novo(codigo: texto) -> Lexer: {
     );
 };
 
+publico funcao lexer_limpar_estado() -> vazio: {
+    lexer_estado = Lexer(
+        caracteres = [],
+        posicao = 0,
+        linha = 1,
+        coluna = 1,
+        deslocamento_bytes = 0,
+        tokens = []
+    );
+};
+
 funcao lexer_atual_existe(lex: Lexer) -> booleano: {
     retornar lexer_estado.posicao < tamanho_lista_car(lexer_estado.caracteres);
 };
