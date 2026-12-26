@@ -32,3 +32,6 @@ publico funcao posse_validar_conjunto(recursos: lista_RecursoPosse) -> Resultado
  se ((r.estado == EstadoPosse.Movido ou r.estado == EstadoPosse.Destruido) e r.emprestimos_ativos > 0): { erros = erros + ["recurso consumido com emprestimos: " + r.nome]; };
  }; retornar ResultadoVerificacaoPosse(valido = posse_quantidade_erros(erros) == 0, erros = erros);
 };
+publico funcao posse_validar_lifetime(escopo_dono: u64, escopo_emprestimo: u64) -> booleano: {
+    retornar escopo_emprestimo >= escopo_dono;
+};
