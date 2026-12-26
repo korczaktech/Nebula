@@ -772,6 +772,8 @@ impl Interpretador {
                 | "semantica_simbolos_anexar"
                 | "caracteres_texto"
                 | "tamanho_texto"
+                | "tamanho_bytes_texto"
+                | "caractere_em_byte"
                 | "tamanho_lista_car"
                 | "tamanho_bytes_car"
                 | "eh_espaco"
@@ -809,6 +811,19 @@ impl Interpretador {
                 "tamanho_texto" => match argumentos.as_slice() {
                     [Valor::Texto(valor)] => Ok(Valor::Inteiro(valor.chars().count() as i128)),
                     _ => Err(self.erro("tamanho_texto espera um argumento texto.", intervalo)),
+                },
+                "tamanho_bytes_texto" => match argumentos.as_slice() {
+                    [Valor::Texto(valor)] => Ok(Valor::Inteiro(valor.len() as i128)),
+                    _ => Err(self.erro("tamanho_bytes_texto espera um argumento texto.", intervalo)),
+                },
+                "caractere_em_byte" => match argumentos.as_slice() {
+                    [Valor::Texto(valor), Valor::Inteiro(indice)] if *indice >= 0 => {
+                        let indice = usize::try_from(*indice).unwrap_or(usize::MAX);
+                        valor.get(indice..).and_then(|fatia| fatia.chars().next())
+                            .map(Valor::Caractere)
+                            .ok_or_else(|| self.erro("Indice de byte invalido para o texto.", intervalo))
+                    }
+                    _ => Err(self.erro("caractere_em_byte espera texto e indice de byte.", intervalo)),
                 },
                 "caracteres_texto" => match argumentos.as_slice() {
                     [Valor::Texto(valor)] => {
