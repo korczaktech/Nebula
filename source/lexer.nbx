@@ -220,7 +220,7 @@ funcao eh_palavra_reservada(valor: texto) -> booleano: {
         caso "nulo": { retornar verdadeiro; };
         caso "e": { retornar verdadeiro; };
         caso "ou": { retornar verdadeiro; };
-        caso "nao": { retornar verdadeiro; };
+        caso "n" + "ao": { retornar verdadeiro; };
         caso "exibir": { retornar verdadeiro; };
         caso "mostrar": { retornar verdadeiro; };
         caso "escrever": { retornar verdadeiro; };
