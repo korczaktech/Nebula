@@ -209,7 +209,10 @@ pub mod simbolos {
                     coletar_importacoes(tabela, &modulo.itens, &qualificar(prefixo, &modulo.nome));
                 }
                 Declaracao::Importacao(importacao) => {
-                    let destino = format!("{}.{}", importacao.biblioteca, importacao.recurso);
+                    let destino = qualificar(
+                        prefixo,
+                        &format!("{}.{}", importacao.biblioteca, importacao.recurso),
+                    );
                     tabela.importacoes.insert(
                         qualificar(prefixo, &importacao.recurso),
                         destino.clone(),
