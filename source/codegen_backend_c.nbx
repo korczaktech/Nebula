@@ -908,22 +908,22 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
     var caminho_principal: texto = destino + ".principal.inc";
 
     backend_emitir_runtime();
-    var escrita: ResultadoExecucao = backend_escrever_parte(caminho_runtime);
-    se (nao escrita.ok): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = escrita.mensagem);
+    var resultado_escrita_parte: ResultadoExecucao = backend_escrever_parte(caminho_runtime);
+    se (nao resultado_escrita_parte.ok): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita_parte.mensagem);
     };
 
     backend_emitir_declaracoes();
-    escrita = backend_escrever_parte(caminho_declaracoes);
-    se (nao escrita.ok): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = escrita.mensagem);
+    resultado_escrita_parte = backend_escrever_parte(caminho_declaracoes);
+    se (nao resultado_escrita_parte.ok): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita_parte.mensagem);
     };
 
     backend_emitir_prototipos();
     backend_emitir_globais();
-    escrita = backend_escrever_parte(caminho_globais);
-    se (nao escrita.ok): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = escrita.mensagem);
+    resultado_escrita_parte = backend_escrever_parte(caminho_globais);
+    se (nao resultado_escrita_parte.ok): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita_parte.mensagem);
     };
 
     var includes: texto =
@@ -941,9 +941,9 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
         backend_linha("");
 
         var nome_parte_funcao: texto = nome_base + ".funcao_" + texto_de_u64(indice_funcao) + ".inc";
-        escrita = backend_escrever_parte(destino + ".funcao_" + texto_de_u64(indice_funcao) + ".inc");
-        se (nao escrita.ok): {
-            retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = escrita.mensagem);
+        resultado_escrita_parte = backend_escrever_parte(destino + ".funcao_" + texto_de_u64(indice_funcao) + ".inc");
+        se (nao resultado_escrita_parte.ok): {
+            retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita_parte.mensagem);
         };
         includes = includes + "#include " + backend_literal_texto(nome_parte_funcao) + "\\n";
         indice_funcao = indice_funcao + 1;
@@ -964,15 +964,15 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
     };
     backend_nivel = backend_nivel - 1;
     backend_linha("}");
-    escrita = backend_escrever_parte(caminho_principal);
-    se (nao escrita.ok): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = escrita.mensagem);
+    resultado_escrita_parte = backend_escrever_parte(caminho_principal);
+    se (nao resultado_escrita_parte.ok): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita_parte.mensagem);
     };
 
     includes = includes + "#include " + backend_literal_texto(nome_base + ".principal.inc") + "\\n";
-    escrita = escrever_arquivo(destino, includes);
-    se (nao escrita.ok): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = escrita.mensagem);
+    resultado_escrita_parte = escrever_arquivo(destino, includes);
+    se (nao resultado_escrita_parte.ok): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita_parte.mensagem);
     };
 
     retornar ResultadoBackendC(ok = verdadeiro, codigo = destino, mensagem = "");
