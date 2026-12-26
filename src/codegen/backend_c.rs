@@ -200,7 +200,7 @@ impl<'a> Gerador<'a> {
                     format!("(({}){{ .nb_ok = nebula_operar_i128_ok({}, {}, {}), .nb_valor = nebula_operar_i128_valor({}, {}, {}) }})", tipo, a, op, b, a, op, b)
                 } else if nome_curto == "backend_saida_anexar" {
                     format!("nebula_texto_anexar({})", valores.join(", "))
-                } else if nome_curto.starts_with("lista_anexar_") || matches!(nome_curto, "lexer_tokens_anexar" | "semantica_simbolos_anexar") {
+                } else if nome_curto.starts_with("anexar_lista_") || matches!(nome_curto, "lexer_tokens_anexar" | "semantica_simbolos_anexar") {
                     format!("nebula_lista_anexar({})", valores.join(", "))
                 } else {
                     let nativo = if nome.split('.').any(|parte| parte == "runtime_texto") {
