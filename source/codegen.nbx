@@ -596,7 +596,11 @@ publico funcao codegen_baixar_bloco(bloco: Bloco) -> BlocoIr: {
     var quantidade_locais: u64 = codegen_tamanho_simbolos(codegen_locais_atual);
     var resultado: BlocoIr = BlocoIr(instrucoes = []);
     para (instrucao_atual em bloco.instrucoes): {
-        resultado.instrucoes = anexar_lista_instrucao_ir(resultado.instrucoes, [codegen_baixar_instrucao(instrucao_atual)]);
+        exibir("IR_INSTRUCAO_INICIO");
+        var instrucao_ir_atual: InstrucaoIr = codegen_baixar_instrucao(instrucao_atual);
+        exibir("IR_INSTRUCAO_BAIXADA");
+        resultado.instrucoes = anexar_lista_instrucao_ir(resultado.instrucoes, [instrucao_ir_atual]);
+        exibir("IR_INSTRUCAO_ANEXADA");
     };
     codegen_locais_atual = codegen_manter_locais(codegen_locais_atual, quantidade_locais);
     retornar resultado;
