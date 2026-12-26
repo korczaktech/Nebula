@@ -26,6 +26,8 @@ importar ast(TipoVisibilidade);
 importar ast(OperadorUnario);
 importar ast(OperadorBinario);
 importar ast(Expressao);
+importar ast(Intervalo);
+importar ast(Posicao);
 importar ast(Literal);
 importar ast(ValorCampo);
 importar ast(Bloco);
