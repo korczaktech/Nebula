@@ -1,7 +1,7 @@
-importar runtime_texto(caracteres_texto);
-importar runtime_texto(tamanho_lista_car);
-importar runtime_texto(car_para_texto);
-importar runtime_texto(arquivo_existe);
+importar runtime_texto(runtime_caracteres_texto);
+importar runtime_texto(runtime_tamanho_lista_car);
+importar runtime_texto(runtime_car_para_texto);
+importar runtime_texto(runtime_arquivo_existe);
 
 publico estrutura ResultadoExecucao: {
     ok: booleano,
@@ -49,12 +49,12 @@ publico funcao tamanho_lista_caracteres(valores: lista_car) -> u64: {
 };
 
 publico funcao tamanho_texto(valor: texto) -> u64: {
-    var caracteres: lista_car = caracteres_texto(valor);
-    retornar tamanho_lista_car(caracteres);
+    var caracteres: lista_car = runtime_caracteres_texto(valor);
+    retornar runtime_tamanho_lista_car(caracteres);
 };
 
 publico funcao texto_de_caractere(valor: car) -> texto: {
-    retornar car_para_texto(valor);
+    retornar runtime_car_para_texto(valor);
 };
 
 funcao texto_de_digito(valor: u64) -> texto: {
@@ -124,7 +124,7 @@ publico funcao obter_argumentos_cli() -> lista_texto: {
 };
 
 publico funcao arquivo_existe_no_sistema(caminho: texto) -> booleano: {
-    retornar arquivo_existe(caminho);
+    retornar runtime_arquivo_existe(caminho);
 };
 
 publico funcao ler_arquivo(caminho: texto) -> texto: {
