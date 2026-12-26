@@ -6,6 +6,13 @@ importar codegen_ir(ClasseTipoIr);
 importar binario(RegistroPerfilEntrada);
 importar binario(ResultadoEtapa1);
 importar codegen_binario(codegen_binario_analisar);
+importar codegen_binario(codegen_binario_analisar_completo);
+importar binario(FatoEscapeEntradaEtapa1);
+importar binario(CampoEntradaEtapa1);
+importar binario(RecursoPosseEntradaEtapa1);
+importar binario(EstadoPosseEntradaEtapa1);
+importar binario(LoopSimdEntradaEtapa1);
+importar binario(ChamadaVirtualEntradaEtapa1);
 importar codegen_binario(codegen_binario_perfil_registrar);
 importar codegen_binario(codegen_binario_perfil_serializar);
 importar codegen_binario(codegen_binario_perfil_carregar_texto);
@@ -39,5 +46,30 @@ publico funcao principal() -> i32: {
     se (resultado.quantidade_inline != 1): { retornar 2; };
     se (nao resultado.perfil_disponivel): { retornar 3; };
     se (resultado.funcoes[0].nome != "principal"): { retornar 4; };
+    var fatos_escape: lista_FatoEscapeEntradaEtapa1 = [
+        FatoEscapeEntradaEtapa1(nome = "temporario", tamanho_conhecido = verdadeiro, tamanho_bytes = 32, retorna_referencia = falso, armazenado_globalmente = falso, passado_a_chamada_desconhecida = falso, usado_apos_escopo = falso, exige_destrutor = falso)
+    ];
+    var campos: lista_CampoEntradaEtapa1 = [
+        CampoEntradaEtapa1(nome = "x", leituras = 100, escritas = 0, sequencial = verdadeiro),
+        CampoEntradaEtapa1(nome = "y", leituras = 100, escritas = 0, sequencial = verdadeiro)
+    ];
+    var recursos: lista_RecursoPosseEntradaEtapa1 = [];
+    var loops: lista_LoopSimdEntradaEtapa1 = [
+        LoopSimdEntradaEtapa1(nome = "soma", iteracoes_estimadas = 1000, operacoes_por_iteracao = 2, dependencias_entre_iteracoes = falso, alias_desconhecido = falso, acesso_contiguo = verdadeiro, largura_simd = 4, ownership_comprovado = verdadeiro)
+    ];
+    var chamadas: lista_ChamadaVirtualEntradaEtapa1 = [
+        ChamadaVirtualEntradaEtapa1(chamada = "virtual", alvo_observado = "implementacao", quantidade_alvos = 1, guardas_suportadas = verdadeiro)
+    ];
+    var completo: ResultadoEtapa1 = codegen_binario_analisar_completo(programa, lido, fatos_escape, campos, "Ponto", recursos, loops, chamadas, 2, 0, 10, 100, 8, 32);
+    se (nao completo.alocacoes[0].pode_promover_stack): { retornar 8; };
+    se (completo.layout.beneficio_estimado < 100): { retornar 9; };
+    se (nao completo.loops_simd[0].vetorizar): { retornar 10; };
+    se (nao completo.desvirtualizacoes[0].permitida): { retornar 11; };
+    var recursos_invalidos: lista_RecursoPosseEntradaEtapa1 = [
+        RecursoPosseEntradaEtapa1(nome = "conflito", estado = EstadoPosseEntradaEtapa1.EmprestadoMutavel, mutavel = verdadeiro, emprestimos_ativos = 2, emprestimo_mutavel_ativo = verdadeiro, escopo = 1, ultimo_uso = 0)
+    ];
+    var bloqueado: ResultadoEtapa1 = codegen_binario_analisar_completo(programa, lido, fatos_escape, campos, "Ponto", recursos_invalidos, loops, chamadas, 2, 0, 10, 100, 8, 32);
+    se (bloqueado.ownership.valido): { retornar 12; };
+    se (bloqueado.loops_simd[0].vetorizar): { retornar 13; };
     retornar 0;
 };
