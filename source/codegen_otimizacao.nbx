@@ -973,7 +973,7 @@ funcao codegen_inline_bloco(bloco: BlocoIr, programa: ProgramaIr, perfil: lista_
             };
             caso TipoInstrucaoIr.Para: {
                 instrucao.iteravel = codegen_inline_expressao(instrucao.iteravel, programa, perfil);
-                instrucao.corpo = codegen_inline_bloco(instrucao.corpo, programa, perfil, raiz);
+                instrucao.corpo = codegen_inline_bloco(instrucao.corpo, programa, perfil, raiz, parametros_raiz);
             };
             caso TipoInstrucaoIr.Combinar: {
                 instrucao.valor = codegen_inline_expressao(instrucao.valor, programa, perfil);
@@ -984,7 +984,7 @@ funcao codegen_inline_bloco(bloco: BlocoIr, programa: ProgramaIr, perfil: lista_
                 instrucao.casos = casos;
                 se (instrucao.tem_padrao): { instrucao.bloco_padrao = codegen_inline_bloco(instrucao.bloco_padrao, programa, perfil, raiz, parametros_raiz); };
             };
-            caso TipoInstrucaoIr.Bloco: { instrucao.corpo = codegen_inline_bloco(instrucao.corpo, programa, perfil, raiz); };
+            caso TipoInstrucaoIr.Bloco: { instrucao.corpo = codegen_inline_bloco(instrucao.corpo, programa, perfil, raiz, parametros_raiz); };
             padrao: {};
         };
         resultado.instrucoes = resultado.instrucoes + [instrucao];
