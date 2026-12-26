@@ -33,8 +33,9 @@ publico funcao principal() -> i32: {
     se (perfil_classificar(perfil, "processar", 2, 0) != ClasseCalor.Quente): { retornar 2; };
     se (perfil_serializar(perfil) == ""): { retornar 3; };
     se (perfil_quantidade(perfil) != 1): { retornar 4; };
-    se (nao pgo_planejar_desvirtualizacao("chamada", "alvo", 1, falso).permitida): { retornar 5; };
+    se (nao pgo_planejar_desvirtualizacao("chamada", "alvo", 1, verdadeiro).permitida): { retornar 5; };
     se (nao pgo_planejar_desvirtualizacao("chamada", "alvo", 3, verdadeiro).exige_guarda): { retornar 6; };
+    se (pgo_planejar_desvirtualizacao("chamada", "alvo", 1, falso).permitida): { retornar 25; };
     se (pgo_planejar_desvirtualizacao("chamada", "", 0, falso).permitida): { retornar 7; };
 
     var recurso: RecursoPosse = posse_recurso_novo("dados", verdadeiro, 1);
