@@ -66,6 +66,13 @@ funcao principal(): {
     exibir(transformar_local(6, 7));
     exibir(transformar_local(7, 8));
     exibir(transformar_local(8, 9));
+    variavel repeticao_inline: i32 = 0;
+    enquanto (repeticao_inline < 20): {
+        exibir(escolher(repeticao_inline, 5));
+        exibir(classificar(repeticao_inline - 5));
+        exibir(categoria(repeticao_inline % 3));
+        repeticao_inline = repeticao_inline + 1;
+    };
     variavel ramo: booleano = verdadeiro;
     variavel repeticoes: i32 = 0;
     enquanto (repeticoes < 20): {
