@@ -1,0 +1,7 @@
+importar stage1_modulo(EstadoTeste);
+importar stage1_modulo(valor_teste);
+
+funcao principal(): {
+    exibir(valor_teste());
+    exibir("STAGE1_INTERPRETADOR_OK");
+};
