@@ -37,6 +37,13 @@ funcao categoria(valor: i32) -> i32: {
     };
 };
 
+funcao recursiva(valor: i32) -> i32: {
+    se (valor <= 0): {
+        retornar 0;
+    };
+    retornar recursiva(valor - 1);
+};
+
 funcao emitir_repeticoes(limite: i32): {
     variavel indice: i32 = 0;
     enquanto (indice < limite): {
@@ -79,6 +86,7 @@ funcao principal(): {
         exibir(escolher(repeticao_inline, 5));
         exibir(classificar(repeticao_inline - 5));
         exibir(categoria(repeticao_inline % 3));
+        exibir(recursiva(repeticao_inline % 3));
         emitir_repeticoes(2);
         repeticao_inline = repeticao_inline + 1;
     };
