@@ -1171,8 +1171,8 @@ mod testes {
 
     #[test]
     fn escapa_controles_sem_ambiguidades_de_sequencia_hexadecimal() {
-        assert_eq!(Gerador::literal_texto("\u{0001}a"), "\"\001a\"");
-        assert_eq!(Gerador::literal_texto("\0"), "\"\000\"");
+        assert_eq!(Gerador::literal_texto("\u{0001}a"), "\"\\001a\"");
+        assert_eq!(Gerador::literal_texto("\0"), "\"\\000\"");
     }
 
     #[test]
