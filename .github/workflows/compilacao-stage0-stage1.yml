@@ -52,6 +52,11 @@ jobs:
           test -x /tmp/nebula-stage1
           /tmp/nebula-stage1 --version
 
+      - name: Diagnosticar tokens de texto do parser Stage1
+        run: |
+          timeout 300s /tmp/nebula-stage1 tokens source/parser.nbx > /tmp/nebula-parser-tokens.log
+          grep -n -C 2 'nao' /tmp/nebula-parser-tokens.log | tail -n 30 || true
+
       - name: Stage1 valida semanticamente o proprio codigo-fonte
         run: |
           timeout 300s /tmp/nebula-stage1 check source/main.nbx
