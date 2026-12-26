@@ -582,9 +582,11 @@ impl Interpretador {
                         });
                     }
                 }
-                let qualificado = format!("{}.{}", self.nome_chamada(objeto)?, membro);
-                if let Some(valor) = self.buscar(&qualificado) {
-                    return Ok(valor.clone());
+                if let Ok(prefixo) = self.nome_chamada(objeto) {
+                    let qualificado = format!("{prefixo}.{membro}");
+                    if let Some(valor) = self.buscar(&qualificado) {
+                        return Ok(valor.clone());
+                    }
                 }
                 match self.avaliar(objeto)? {
                     Valor::Estrutura { campos, .. } => {
@@ -766,7 +768,8 @@ impl Interpretador {
     ) -> Result<Valor, ErroExecucao> {
         if matches!(
             nome,
-            "caracteres_texto"
+            "lexer_tokens_anexar"
+                | "caracteres_texto"
                 | "tamanho_lista_car"
                 | "tamanho_bytes_car"
                 | "eh_espaco"
@@ -790,6 +793,17 @@ impl Interpretador {
                 | "converter_d64"
         ) {
             return match nome {
+                "lexer_tokens_anexar" => match argumentos.as_slice() {
+                    [Valor::Lista(valores), Valor::Lista(novos)] => {
+                        let mut resultado = valores.clone();
+                        resultado.extend(novos.iter().cloned());
+                        Ok(Valor::Lista(resultado))
+                    }
+                    _ => Err(self.erro(
+                        "lexer_tokens_anexar espera duas listas compativeis.",
+                        intervalo,
+                    )),
+                },
                 "caracteres_texto" => match argumentos.as_slice() {
                     [Valor::Texto(valor)] => {
                         Ok(Valor::Lista(valor.chars().map(Valor::Caractere).collect()))
