@@ -1016,10 +1016,21 @@ pub mod validacao {
     fn validar_expressao(expressao: &ExpressaoIr, erros: &mut Vec<ErroValidacaoIr>) {
         let inicio_erros = erros.len();
         validar_tipo(&expressao.tipo, erros);
+        let detalhe = match &expressao.valor {
+            ExpressaoIrTipo::AcessoCampo { objeto, campo } => {
+                format!(" Campo '{campo}' sobre tipo {:?}.", objeto.tipo)
+            }
+            ExpressaoIrTipo::AcessoIndice { objeto, .. } => {
+                format!(" Indice sobre tipo {:?}.", objeto.tipo)
+            }
+            ExpressaoIrTipo::Variavel(nome) => format!(" Variavel '{nome}'."),
+            _ => String::new(),
+        };
         for erro in &mut erros[inicio_erros..] {
             erro.mensagem = format!(
-                "{} (linha {}, coluna {}).",
+                "{}{} (linha {}, coluna {}).",
                 erro.mensagem.trim_end_matches('.'),
+                detalhe,
                 expressao.intervalo.inicio.linha,
                 expressao.intervalo.inicio.coluna
             );
