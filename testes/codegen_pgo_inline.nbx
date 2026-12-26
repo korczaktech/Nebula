@@ -11,6 +11,24 @@ funcao transformar_local(a: i32, b: i32) -> i32: {
     retornar soma * (a - b);
 };
 
+funcao escolher(a: i32, b: i32) -> i32: {
+    se (a > b): {
+        retornar a;
+    }; senao: {
+        retornar b;
+    };
+};
+
+funcao classificar(valor: i32) -> i32: {
+    se (valor < 0): {
+        retornar -1;
+    };
+    se (valor == 0): {
+        retornar 0;
+    };
+    retornar 1;
+};
+
 funcao fria() -> i32: {
     retornar 0;
 };
