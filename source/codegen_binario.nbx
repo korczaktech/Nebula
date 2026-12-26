@@ -86,8 +86,6 @@ funcao codegen_binario_numero(valor: texto) -> u64: {
     retornar resultado;
 };
 
-funcao codegen_binario_quantidade_registros};
-
 funcao codegen_binario_quantidade_registros(registros: lista_RegistroPerfilEntrada) -> u64: {
     var total: u64 = 0;
     para (registro em registros): { total = total + 1; };
@@ -159,8 +157,6 @@ publico funcao codegen_binario_perfil_carregar_texto(conteudo: texto) -> lista_R
     se (linha != ""): { resultado = codegen_binario_analisar_linha(resultado, linha); };
     retornar resultado;
 };
-
-publico funcao codegen_binario_perfil_carregar(caminho};
 
 publico funcao codegen_binario_perfil_carregar(caminho: texto) -> lista_RegistroPerfilEntrada: {
     retornar codegen_binario_perfil_carregar_texto(ler_arquivo(caminho));
