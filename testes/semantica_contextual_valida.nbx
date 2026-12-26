@@ -1,0 +1,26 @@
+estrutura Caixa: {
+    itens: lista_i32;
+};
+
+funcao principal(): {
+    variavel valor: u64 = 10;
+    se (valor > 0): {
+        exibir(valor);
+    };
+
+    variavel decimal: d32 = 1.5;
+    se (decimal >= 1.0): {
+        exibir(decimal);
+    };
+
+    variavel caixa: Caixa = Caixa(itens = [1, 2]);
+    para (item em caixa.itens): {
+        exibir(item);
+    };
+
+    para (letra em "nebula"): {
+        exibir(letra);
+    };
+
+    variavel minimo: i8 = -128;
+};
