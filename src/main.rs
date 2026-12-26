@@ -189,6 +189,14 @@ fn comando_emitir_objeto(argumentos: Vec<String>) -> Result<(), String> {
 }
 
 fn validar_resultado_programa(valor: &Valor) -> Result<(), String> {
+    if let Valor::Inteiro(codigo) = valor {
+        return if *codigo == 0 {
+            Ok(())
+        } else {
+            Err(format!("O programa terminou com codigo de saida {codigo}."))
+        };
+    }
+
     let Valor::Estrutura { tipo, campos } = valor else {
         return Ok(());
     };
