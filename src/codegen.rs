@@ -743,6 +743,7 @@ pub mod baixar {
                     self.buscar_local(nome)
                         .or_else(|| self.simbolos.globais.get(nome).cloned())
                         .or_else(|| self.simbolos.globais.get(&qualificado).cloned())
+                        .map(|tipo| self.resolver_tipo(&tipo))
                         .unwrap_or(TipoIr::Desconhecido)
                 },
                 ExpressaoTipo::Unaria { operador, operando } => {
@@ -763,7 +764,7 @@ pub mod baixar {
                 ExpressaoTipo::Chamada { chamada, .. } => {
                     nome_referencia(chamada)
                         .map(|nome| self.resolver_nome(&nome))
-                        .and_then(|nome| self.simbolos.funcoes.get(&nome).map(|f| f.retorno.clone()))
+                        .and_then(|nome| self.simbolos.funcoes.get(&nome).map(|f| self.resolver_tipo(&f.retorno)))
                         .unwrap_or(TipoIr::Desconhecido)
                 }
                 ExpressaoTipo::AcessoMembro { objeto, membro } => {
@@ -784,7 +785,7 @@ pub mod baixar {
                                 .get(&qualificado)
                                 .or_else(|| self.simbolos.estruturas.get(&nome))
                                 .and_then(|campos| campos.get(membro))
-                                .cloned()
+                                .map(|tipo| self.resolver_tipo(tipo))
                                 .unwrap_or(TipoIr::Desconhecido)
                         },
                         _ => TipoIr::Desconhecido,
