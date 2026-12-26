@@ -29,6 +29,11 @@ importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(texto_de_u64);
 importar runtime_texto(substituir_texto);
 
+funcao lista_anexar_texto(valores: lista_texto, novos: lista_texto) -> lista_texto: {
+    retornar valores + novos;
+};
+
+
 publico estrutura ResultadoBackendC: {
     ok: booleano,
     codigo: texto,
@@ -53,7 +58,7 @@ funcao backend_manter_textos(valores: lista_texto, quantidade: u64) -> lista_tex
     var indice: u64 = 0;
     para (valor em valores): {
         se (indice < quantidade): {
-            resultado = resultado + [valor];
+            resultado = lista_anexar_texto(resultado, [valor]);
         };
         indice = indice + 1;
     };
@@ -503,7 +508,7 @@ funcao backend_emitir_exibicao_tipo(tipo: TipoIr, expressao: texto) -> vazio: {
                 backend_linha("putchar(60); putchar(114); putchar(101); putchar(99); putchar(117); putchar(114); putchar(115); putchar(105); putchar(118); putchar(111); putchar(62);");
             }; senao: {
                 var quantidade_anterior: u64 = backend_quantidade_textos(backend_tipos_exibicao);
-                backend_tipos_exibicao = backend_tipos_exibicao + [tipo.nome];
+                backend_tipos_exibicao = lista_anexar_texto(backend_tipos_exibicao, [tipo.nome]);
             para (declaracao_atual em backend_programa.declaracoes): {
                 se (declaracao_atual.nome == tipo.nome e declaracao_atual.tipo == TipoDeclaracaoIr.Enumeracao): {
                     var nome_enum: texto = backend_identificador(tipo.nome);
@@ -717,7 +722,7 @@ funcao backend_emitir_declaracoes() -> vazio: {
     var nomes_estruturas: lista_texto = [];
     para (declaracao_atual em backend_programa.declaracoes): {
         se (declaracao_atual.tipo == TipoDeclaracaoIr.Estrutura): {
-            nomes_estruturas = nomes_estruturas + [declaracao_atual.nome];
+            nomes_estruturas = lista_anexar_texto(nomes_estruturas, [declaracao_atual.nome]);
         };
     };
     var emitidas: lista_texto = [];
@@ -731,7 +736,7 @@ funcao backend_emitir_declaracoes() -> vazio: {
                 nao backend_texto_contem(emitidas, declaracao_atual.nome) e
                 backend_estrutura_pronta(declaracao_atual, nomes_estruturas, emitidas)): {
                 backend_emitir_estrutura(declaracao_atual);
-                emitidas = emitidas + [declaracao_atual.nome];
+                emitidas = lista_anexar_texto(emitidas, [declaracao_atual.nome]);
                 quantidade_emitida = quantidade_emitida + 1;
                 houve_progresso = verdadeiro;
             };
@@ -742,7 +747,7 @@ funcao backend_emitir_declaracoes() -> vazio: {
             se (declaracao_atual.tipo == TipoDeclaracaoIr.Estrutura e
                 nao backend_texto_contem(emitidas, declaracao_atual.nome)): {
                 backend_emitir_estrutura(declaracao_atual);
-                emitidas = emitidas + [declaracao_atual.nome];
+                emitidas = lista_anexar_texto(emitidas, [declaracao_atual.nome]);
             };
         };
     };
