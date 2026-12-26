@@ -48,6 +48,7 @@ publico funcao principal() -> i32: {
     se (perfil_mesclado[0].execucoes != 5): { retornar 14; };
     se (perfil_mesclado[0].custo_total != 50): { retornar 15; };
     se (perfil_mesclado[0].amostras != 5): { retornar 16; };
+    se (codegen_binario_quantidade_registros(perfil_mesclado) != 1): { retornar 19; };
     var perfil_sem_cabecalho: lista_RegistroPerfilEntrada = codegen_binario_perfil_carregar_texto("funcao|9|90|9\n");
     se (codegen_binario_quantidade_registros(perfil_sem_cabecalho) != 0): { retornar 17; };
     var perfil_cabecalho_invalido: lista_RegistroPerfilEntrada = codegen_binario_perfil_carregar_texto("NEBULA-PGO-99\nfuncao|9|90|9\n");
