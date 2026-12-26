@@ -25,9 +25,9 @@ publico funcao perfil_mesclar(a: PerfilExecucao, b: PerfilExecucao) -> PerfilExe
  var r: PerfilExecucao = a; para (x em b.registros): { var i: u64 = perfil_buscar(r, x.nome); se (i == perfil_quantidade(r)): { r.registros = r.registros + [x]; } senao: { var y: RegistroPerfil = r.registros[i]; y.execucoes = y.execucoes + x.execucoes; y.custo_total = y.custo_total + x.custo_total; y.amostras = y.amostras + x.amostras; r.registros[i] = y; }; }; r.total_execucoes = r.total_execucoes + b.total_execucoes; retornar r;
 };
 publico funcao perfil_classificar(p: PerfilExecucao, nome: texto, quente: u64, frio: u64) -> ClasseCalor: {
- var i: u64 = perfil_buscar(p, nome); se (i == tamanho_lista(p.registros)): { retornar ClasseCalor.Desconhecido; }; var x: RegistroPerfil = p.registros[i]; se (x.execucoes >= quente): { retornar ClasseCalor.Quente; }; se (x.execucoes <= frio): { retornar ClasseCalor.Frio; }; retornar ClasseCalor.Morno;
+ var i: u64 = perfil_buscar(p, nome); se (i == perfil_quantidade(p)): { retornar ClasseCalor.Desconhecido; }; var x: RegistroPerfil = p.registros[i]; se (x.execucoes >= quente): { retornar ClasseCalor.Quente; }; se (x.execucoes <= frio): { retornar ClasseCalor.Frio; }; retornar ClasseCalor.Morno;
 };
-publico funcao perfil_custo_medio(p: PerfilExecucao, nome: texto) -> u64: { var i: u64 = perfil_buscar(p, nome); se (i == tamanho_lista(p.registros)): { retornar 0; }; var x: RegistroPerfil = p.registros[i]; se (x.amostras == 0): { retornar 0; }; retornar x.custo_total / x.amostras; };
+publico funcao perfil_custo_medio(p: PerfilExecucao, nome: texto) -> u64: { var i: u64 = perfil_buscar(p, nome); se (i == perfil_quantidade(p)): { retornar 0; }; var x: RegistroPerfil = p.registros[i]; se (x.amostras == 0): { retornar 0; }; retornar x.custo_total / x.amostras; };
 publico funcao perfil_serializar(p: PerfilExecucao) -> texto: { var s: texto = "NEBULA-PGO-1\n"; para (x em p.registros): { s = s + x.nome + "|" + texto_de_u64(x.execucoes) + "|" + texto_de_u64(x.custo_total) + "|" + texto_de_u64(x.amostras) + "\n"; }; retornar s; };
 publico funcao perfil_salvar(p: PerfilExecucao, caminho: texto) -> booleano: { retornar escrever_arquivo(caminho, perfil_serializar(p)).ok; };
 funcao perfil_digito(valor: car) -> u64: {
