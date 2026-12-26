@@ -318,7 +318,7 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
                 codegen_tabela_atual,
                 codegen_resolver_nome(expressao.nome)
             );
-            se (resultado_busca_global.encontrado): { retornar codegen_resolver_tipo_ir(resultado_busca_global.tipo); };
+            se (resultado_global.encontrado): { retornar codegen_resolver_tipo_ir(resultado_global.tipo); };
             retornar tipo_ir_desconhecido();
         };
         caso TipoExpressao.Chamada: {
