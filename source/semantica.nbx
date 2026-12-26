@@ -945,36 +945,28 @@ funcao semantica_analisar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             semantica_profundidade_lacos = semantica_profundidade_lacos - 1;
         };
         caso TipoInstrucao.Para: {
-            var expressao_iteravel: Expressao = instrucao_atual.instrucao_para.iteravel;
-            var iteravel: Tipo = semantica_tipo_expressao(expressao_iteravel);
-            se (iteravel.classe != ClasseTipo.Lista ou semantica_tamanho_tipos(iteravel.elementos) == 0): {
-                var tipo_objeto_iteravel: Tipo = tipo_simples(ClasseTipo.Vazio);
-                var detalhes_estrutura: texto = "";
-                se (expressao_iteravel.tipo == TipoExpressao.AcessoMembro): {
-                    tipo_objeto_iteravel = semantica_tipo_expressao(expressao_iteravel.filhos[0]);
-                    se (tipo_objeto_iteravel.classe == ClasseTipo.Nomeado): {
-                        var estrutura_iteravel: ResultadoBusca = semantica_buscar_estrutura(tipo_objeto_iteravel.nome);
-                        se (estrutura_iteravel.encontrado): {
-                            para (campo_iteravel em estrutura_iteravel.simbolo.campos): {
-                                detalhes_estrutura = detalhes_estrutura + campo_iteravel.nome + ":" + semantica_descrever_tipo(campo_iteravel.tipo) + ";";
-                            };
-                        };
-                    };
+            var iteravel: Tipo = semantica_tipo_expressao(instrucao_atual.instrucao_para.iteravel);
+            var tipo_elemento_iteracao: Tipo = tipo_simples(ClasseTipo.Vazio);
+            var iteravel_valido: booleano = falso;
+            se (iteravel.classe == ClasseTipo.Lista e semantica_tamanho_tipos(iteravel.elementos) > 0): {
+                tipo_elemento_iteracao = iteravel.elementos[0];
+                iteravel_valido = verdadeiro;
+            };
+            senao: {
+                se (iteravel.classe == ClasseTipo.Texto): {
+                    tipo_elemento_iteracao = tipo_simples(ClasseTipo.Caractere);
+                    iteravel_valido = verdadeiro;
                 };
-                semantica_erro(
-                    "SEM086",
-                    "'para' exige uma lista iteravel; recebeu '" + semantica_descrever_tipo(iteravel) +
-                    "' no membro '" + expressao_iteravel.nome + "' do tipo '" +
-                    semantica_descrever_tipo(tipo_objeto_iteravel) + "'; campos: " + detalhes_estrutura,
-                    instrucao_atual.intervalo
-                );
+            };
+            se (nao iteravel_valido): {
+                semantica_erro("SEM086", "'para' exige uma lista ou texto iteravel; recebeu '" + semantica_descrever_tipo(iteravel) + "'.", instrucao_atual.intervalo);
             };
             senao: {
                 semantica_profundidade = semantica_profundidade + 1;
                 var simbolo_iteracao: SimboloSemantico = semantica_simbolo_vazio();
                 simbolo_iteracao.nome = instrucao_atual.instrucao_para.nome_variavel;
                 simbolo_iteracao.categoria = CategoriaSimbolo.Variavel;
-                simbolo_iteracao.tipo = iteravel.elementos[0];
+                simbolo_iteracao.tipo = tipo_elemento_iteracao;
                 semantica_declarar(simbolo_iteracao, instrucao_atual.intervalo);
                 semantica_profundidade_lacos = semantica_profundidade_lacos + 1;
                 semantica_analisar_bloco(instrucao_atual.instrucao_para.corpo, falso);
