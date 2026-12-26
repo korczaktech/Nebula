@@ -384,6 +384,25 @@ publico funcao projeto_carregar(caminho: texto) -> Projeto: {
     projeto_limpar_cache();
     retornar Projeto(ok = verdadeiro, erro = "", entrada = caminho, programa = programa, arquivos = arquivos_carregados);
 };
+publico funcao projeto_modulos_deduplicados(programa: Programa) -> booleano: {
+    var nomes_modulos: lista_texto = [];
+    para (item_atual em programa.itens): {
+        se (item_atual.tipo == TipoItem.Declaracao e item_atual.declaracao.tipo == TipoDeclaracao.Modulo): {
+            var nome_modulo: texto = item_atual.declaracao.declaracao_modulo.nome;
+            se (projeto_lista_contem(nomes_modulos, nome_modulo)): {
+                retornar falso;
+            };
+            nomes_modulos = anexar_lista_texto(nomes_modulos, [nome_modulo]);
+            para (item_interno em item_atual.declaracao.declaracao_modulo.itens): {
+                se (item_interno.tipo == TipoItem.Declaracao e item_interno.declaracao.tipo == TipoDeclaracao.Modulo): {
+                    retornar falso;
+                };
+            };
+        };
+    };
+    retornar verdadeiro;
+};
+
 publico funcao projeto_limpar_cache() -> vazio: {
     projeto_modulos_carregados = [];
     projeto_caminhos_carregados = [];
