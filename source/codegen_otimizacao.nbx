@@ -704,7 +704,6 @@ funcao codegen_drop_injetar_retorno(bloco: BlocoIr, nomes_vivos: lista_texto) ->
         var instrucao: InstrucaoIr = instrucao_original;
         se (instrucao.tipo == TipoInstrucaoIr.Retorno): {
             resultado.instrucoes = codegen_drop_anexar_liberacoes(resultado.instrucoes, nomes_vivos, instrucao.intervalo);
-            terminou = verdadeiro;
         }; senao: {
             combinar instrucao.tipo: {
                 caso TipoInstrucaoIr.Se: {
