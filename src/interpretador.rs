@@ -772,7 +772,7 @@ impl Interpretador {
                 | "semantica_simbolos_anexar"
                 | "caracteres_texto"
                 | "tamanho_texto"
-                | "escrever_arquivo_anexar"
+                | "arquivo_anexar_texto"
                 | "tamanho_bytes_texto"
                 | "caractere_em_byte"
                 | "tamanho_lista_car"
@@ -813,7 +813,7 @@ impl Interpretador {
                     [Valor::Texto(valor)] => Ok(Valor::Inteiro(valor.chars().count() as i128)),
                     _ => Err(self.erro("tamanho_texto espera um argumento texto.", intervalo)),
                 },
-                "escrever_arquivo_anexar" => match argumentos.as_slice() {
+                "arquivo_anexar_texto" => match argumentos.as_slice() {
                     [Valor::Texto(caminho), Valor::Texto(conteudo)] => {
                         let resultado = fs::OpenOptions::new()
                             .create(true)
@@ -822,7 +822,7 @@ impl Interpretador {
                             .and_then(|mut arquivo| arquivo.write_all(conteudo.as_bytes()));
                         Ok(Valor::Booleano(resultado.is_ok()))
                     }
-                    _ => Err(self.erro("escrever_arquivo_anexar espera caminho e conteudo texto.", intervalo)),
+                    _ => Err(self.erro("arquivo_anexar_texto espera caminho e conteudo texto.", intervalo)),
                 },
                 "tamanho_bytes_texto" => match argumentos.as_slice() {
                     [Valor::Texto(valor)] => Ok(Valor::Inteiro(valor.len() as i128)),
