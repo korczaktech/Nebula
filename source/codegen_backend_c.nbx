@@ -51,6 +51,9 @@ global variavel backend_tipos_exibicao: lista_texto = [];
 
 funcao backend_limpar_estado() -> vazio: {
     backend_programa = programa_ir_vazio();
+    se (backend_saida != ""): {
+        texto_liberar_mutavel(backend_saida);
+    };
     backend_saida = "";
     backend_nivel = 0;
     backend_contador = 0;
@@ -124,18 +127,8 @@ funcao backend_quantidade_instrucoes(valores: lista_InstrucaoIr) -> u64: {
     retornar total;
 };
 
-funcao backend_saida_anexar(atual: texto, parte: texto) -> texto: {
-    retornar atual + parte;
-};
-
 funcao backend_linha(valor: texto) -> vazio: {
-    var recuo: texto = "";
-    var indice: u64 = 0;
-    enquanto (indice < backend_nivel): {
-        recuo = recuo + "    ";
-        indice = indice + 1;
-    };
-    backend_saida = backend_saida_anexar(backend_saida, recuo + valor + "\n");
+    backend_saida = texto_anexar_linha_mutavel(backend_saida, backend_nivel, valor);
 };
 
 
@@ -867,13 +860,16 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
     };
     backend_nivel = backend_nivel - 1;
     backend_linha("}");
-    var codigo_gerado: texto = backend_saida;
+    var codigo_gerado: texto = backend_saida + "";
     backend_limpar_estado();
     retornar ResultadoBackendC(ok = verdadeiro, codigo = codigo_gerado, mensagem = "");
 };
 
 funcao backend_escrever_parte(caminho: texto) -> ResultadoExecucao: {
     var resultado: ResultadoExecucao = escrever_arquivo_anexar(caminho, backend_saida);
+    se (backend_saida != ""): {
+        texto_liberar_mutavel(backend_saida);
+    };
     backend_saida = "";
     retornar resultado;
 };
