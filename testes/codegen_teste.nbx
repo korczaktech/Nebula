@@ -142,13 +142,14 @@ funcao principal(): {
         "global variavel nomes_globais: lista_texto = []; funcao principal(): { variavel nomes_locais: lista_texto = []; variavel total: i64 = 1; total = 2 + 3; };"
     );
     var programa_tipagem: ProgramaIr = codegen_baixar_programa(ast_tipagem);
-    var tipagem_ok: booleano = falso;
+    var tipagem_global_ok: booleano = falso;
+    var tipagem_local_ok: booleano = falso;
     para (declaracao_atual em programa_tipagem.declaracoes): {
         se (declaracao_atual.nome == "nomes_globais" e
             declaracao_atual.tipo_valor.classe == ClasseTipoIr.Lista e
             declaracao_atual.valor.tipo_valor.classe == ClasseTipoIr.Lista e
             declaracao_atual.valor.tipo_valor.elementos[0].classe == ClasseTipoIr.Texto): {
-            tipagem_ok = verdadeiro;
+            tipagem_global_ok = verdadeiro;
         };
     };
     para (funcao_atual em programa_tipagem.funcoes): {
@@ -157,11 +158,11 @@ funcao principal(): {
                 funcao_atual.corpo.instrucoes[0].valor.tipo_valor.elementos[0].classe == ClasseTipoIr.Texto e
                 funcao_atual.corpo.instrucoes[1].valor.tipo_valor.largura == 64 e
                 funcao_atual.corpo.instrucoes[2].valor.tipo_valor.largura == 64): {
-                tipagem_ok = verdadeiro;
+                tipagem_local_ok = verdadeiro;
             };
         };
     };
-    se (tipagem_ok): {
+    se (tipagem_global_ok e tipagem_local_ok): {
         exibir("CODEGEN_TIPAGEM_CONTEXTUAL_OK");
     };
     senao: {
