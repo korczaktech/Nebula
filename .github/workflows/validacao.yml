@@ -43,7 +43,7 @@ jobs:
 
       - name: Testar IR escrita em Nebula
         run: |
-          saida="$(timeout 60s cargo run -- run source/codegen_ir_teste.nbx)"
+          saida="$(timeout 60s cargo run -- run testes/codegen_ir_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "CODEGEN_IR_MODELO_OK" <<<"$saida"
           ! grep -Fq "CODEGEN_IR_MODELO_FALHOU" <<<"$saida"
@@ -53,7 +53,7 @@ jobs:
 
       - name: Testar tabela de simbolos do Codegen
         run: |
-          saida="$(timeout 60s cargo run -- run source/codegen_simbolos_teste.nbx)"
+          saida="$(timeout 60s cargo run -- run testes/codegen_simbolos_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "CODEGEN_SIMBOLOS_OK" <<<"$saida"
           ! grep -Fq "CODEGEN_SIMBOLOS_FALHOU" <<<"$saida"
@@ -63,7 +63,7 @@ jobs:
 
       - name: Testar geracao C11 escrita em Nebula
         run: |
-          saida_nbx="$(timeout 120s cargo run -- run source/codegen_backend_c_teste.nbx)"
+          saida_nbx="$(timeout 120s cargo run -- run testes/codegen_backend_c_teste.nbx)"
           printf '%s\\n' "$saida_nbx"
           grep -Fq "CODEGEN_BACKEND_NEBULA_OK" <<<"$saida_nbx"
           cc -std=c11 -O2 /tmp/nebula_backend_nbx.c -o /tmp/nebula_backend_nbx -lm
@@ -83,7 +83,7 @@ jobs:
           grep -Fxq "senao" <<<"$saida_c"
           grep -Fxq "arquivo_ok" <<<"$saida_c"
           grep -Fxq "[alpha, beta]" <<<"$saida_c"
-          saida_cli="$(timeout 120s cargo run -- run source/main.nbx emit-c source/codegen_backend_c_cli.nbx -o /tmp/nebula_backend_cli.c)"
+          saida_cli="$(timeout 120s cargo run -- run source/main.nbx emit-c testes/codegen_backend_c_cli.nbx -o /tmp/nebula_backend_cli.c)"
           printf '%s\\n' "$saida_cli"
           grep -Fq "Codigo C11 gerado:" <<<"$saida_cli"
           cc -std=c11 -O2 /tmp/nebula_backend_cli.c -o /tmp/nebula_backend_cli -lm
@@ -93,14 +93,14 @@ jobs:
       - name: Testar backend C11 do Codegen
         run: |
           cargo test codegen::backend_c::testes -- --nocapture
-          cargo run -- build source/codegen_backend_teste.nbx -o /tmp/nebula_backend_teste
+          cargo run -- build testes/codegen_backend_teste.nbx -o /tmp/nebula_backend_teste
           saida="$(/tmp/nebula_backend_teste)"
           printf '%s\\n' "$saida"
           grep -Fxq "6" <<<"$saida"
           grep -Fxq "nebula" <<<"$saida"
-          cargo run -- emit-c source/codegen_backend_teste.nbx -o /tmp/nebula_backend_teste.c
+          cargo run -- emit-c testes/codegen_backend_teste.nbx -o /tmp/nebula_backend_teste.c
           test -s /tmp/nebula_backend_teste.c
-          cargo run -- emit-obj source/codegen_backend_teste.nbx -o /tmp/nebula_backend_teste.o
+          cargo run -- emit-obj testes/codegen_backend_teste.nbx -o /tmp/nebula_backend_teste.o
           test -s /tmp/nebula_backend_teste.o
 
       - name: Validar Codegen escrito em Nebula
@@ -114,7 +114,7 @@ jobs:
 
       - name: Testar conversao AST para IR em Nebula
         run: |
-          saida="$(timeout 60s cargo run -- run source/codegen_teste.nbx)"
+          saida="$(timeout 60s cargo run -- run testes/codegen_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "CODEGEN_AST_IR_OK" <<<"$saida"
           ! grep -Fq "CODEGEN_AST_IR_FALHOU" <<<"$saida"
@@ -136,7 +136,7 @@ jobs:
 
       - name: Testar execucao do modulo de sistema
         run: |
-          saida="$(timeout 300s cargo run -- run source/sistema_teste.nbx)"
+          saida="$(timeout 300s cargo run -- run testes/sistema_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "SISTEMA_LISTAS_OK" <<<"$saida"
           grep -Fq "SISTEMA_CONVERSAO_OK" <<<"$saida"
@@ -146,7 +146,7 @@ jobs:
           grep -Fq "SISTEMA_TEXTO_UNICODE_OK" <<<"$saida"
           grep -Fq "SISTEMA_ARQUIVOS_OK" <<<"$saida"
           ! grep -Fq "FALHOU" <<<"$saida"
-          saida_argumentos="$(timeout 300s cargo run --quiet -- run source/sistema_teste.nbx alpha beta)"
+          saida_argumentos="$(timeout 300s cargo run --quiet -- run testes/sistema_teste.nbx alpha beta)"
           printf '%s\\n' "$saida_argumentos"
           grep -Fq "SISTEMA_ARGUMENTOS_PARAMETROS_OK" <<<"$saida_argumentos"
           ! grep -Fq "SISTEMA_ARGUMENTOS_FALHOU" <<<"$saida_argumentos"
@@ -165,7 +165,7 @@ jobs:
 
       - name: Testar carregamento recursivo de modulos
         run: |
-          saida="$(timeout 300s cargo run -- run source/projeto_teste.nbx)"
+          saida="$(timeout 300s cargo run -- run testes/projeto_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "PROJETO_MODULOS_OK" <<<"$saida"
           grep -Fq "PROJETO_CICLO_OK" <<<"$saida"
@@ -181,17 +181,17 @@ jobs:
       - name: Testar bloqueio de modulo fora da arvore do projeto
         run: |
           destino="$(mktemp -d)"
-          trap 'rm -f source/projeto_symlink_escape.nbx; rm -rf "$destino"' EXIT
+          trap 'rm -f testes/projeto_symlink_escape.nbx; rm -rf "$destino"' EXIT
           printf 'publico funcao recurso(): { retornar; };\n' > "$destino/projeto_symlink_escape.nbx"
-          ln -s "$destino/projeto_symlink_escape.nbx" source/projeto_symlink_escape.nbx
-          saida="$(timeout 300s cargo run -- run source/projeto_symlink_teste.nbx)"
+          ln -s "$destino/projeto_symlink_escape.nbx" testes/projeto_symlink_escape.nbx
+          saida="$(timeout 300s cargo run -- run testes/projeto_symlink_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "PROJETO_CAMINHO_FORA_OK" <<<"$saida"
           ! grep -Fq "PROJETO_CAMINHO_FORA_FALHOU" <<<"$saida"
 
       - name: Testar limites do carregador de projetos
         run: |
-          saida="$(timeout 300s cargo run -- run source/projeto_limite_teste.nbx)"
+          saida="$(timeout 300s cargo run -- run testes/projeto_limite_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "PROJETO_LIMITE_MODULOS_OK" <<<"$saida"
           grep -Fq "PROJETO_LIMITE_PROFUNDIDADE_OK" <<<"$saida"
@@ -208,7 +208,7 @@ jobs:
 
       - name: Testar execucao do interpretador escrito em Nebula
         run: |
-          saida="$(timeout 300s cargo run -- run source/interpretador_teste.nbx)"
+          saida="$(timeout 300s cargo run -- run testes/interpretador_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "INTERPRETADOR_ESTRUTURA_OK" <<<"$saida"
           grep -Fq "INTERPRETADOR_ENUM_OK" <<<"$saida"
@@ -218,7 +218,7 @@ jobs:
 
       - name: Testar funcoes, escopos, imports, estruturas e enums do interpretador
         run: |
-          saida="$(timeout 300s cargo run -- run source/interpretador_recursos_teste.nbx)"
+          saida="$(timeout 300s cargo run -- run testes/interpretador_recursos_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "INTERPRETADOR_ATRIBUICAO_ENCADEADA_OK" <<<"$saida"
           grep -Fq "INTERPRETADOR_ENUM_REGISTRADO_OK" <<<"$saida"
@@ -232,7 +232,7 @@ jobs:
 
       - name: Testar variaveis e funcoes qualificadas por modulo no interpretador
         run: |
-          saida="$(timeout 300s cargo run -- run source/interpretador_modulo_teste.nbx)"
+          saida="$(timeout 300s cargo run -- run testes/interpretador_modulo_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "INTERPRETADOR_GLOBAL_MODULO_LEITURA_OK" <<<"$saida"
           grep -Fq "INTERPRETADOR_GLOBAL_MODULO_IMPORT_OK" <<<"$saida"
@@ -246,16 +246,16 @@ jobs:
           versao="$(timeout 300s cargo run -- run source/main.nbx --version)"
           printf '%s\\n' "$versao"
           grep -Fq "Nebula Compiler 0.1.0" <<<"$versao"
-          tokens="$(timeout 300s cargo run -- run source/main.nbx tokens source/bootstrap_programa_teste.nbx)"
+          tokens="$(timeout 300s cargo run -- run source/main.nbx tokens testes/bootstrap_programa_teste.nbx)"
           printf '%s\\n' "$tokens"
           grep -Fq "principal" <<<"$tokens"
-          arvore="$(timeout 300s cargo run -- run source/main.nbx parse source/bootstrap_programa_teste.nbx)"
+          arvore="$(timeout 300s cargo run -- run source/main.nbx parse testes/bootstrap_programa_teste.nbx)"
           printf '%s\\n' "$arvore"
           grep -Fq "Projeto analisado:" <<<"$arvore"
-          verificacao="$(timeout 300s cargo run -- run source/main.nbx check source/bootstrap_programa_teste.nbx)"
+          verificacao="$(timeout 300s cargo run -- run source/main.nbx check testes/bootstrap_programa_teste.nbx)"
           printf '%s\\n' "$verificacao"
           grep -Fq "Analise semantica concluida" <<<"$verificacao"
-          saida="$(timeout 300s cargo run -- run source/main.nbx run source/bootstrap_programa_teste.nbx)"
+          saida="$(timeout 300s cargo run -- run source/main.nbx run testes/bootstrap_programa_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "BOOTSTRAP_TIPOS_E_LOOPS_OK" <<<"$saida"
           grep -Fq "BOOTSTRAP_IO_OK" <<<"$saida"
@@ -296,7 +296,7 @@ jobs:
             exit 1
           fi
           grep -Fq "Arquivo de entrada nao encontrado" <<<"$saida"
-          if saida="$(timeout 60s cargo run --quiet -- run source/main.nbx check source/main_semantica_invalida_teste.nbx 2>&1)"; then
+          if saida="$(timeout 60s cargo run --quiet -- run source/main.nbx check testes/main_semantica_invalida_teste.nbx 2>&1)"; then
             printf '%s\\n' "$saida"
             echo "A CLI aceitou programa semanticamente invalido."
             exit 1
@@ -305,14 +305,14 @@ jobs:
 
       - name: Testar argumentos CLI recebidos pelo programa Nebula
         run: |
-          encaminhados="$(timeout 60s cargo run --quiet -- run source/main_argumentos_teste.nbx alpha beta)"
+          encaminhados="$(timeout 60s cargo run --quiet -- run testes/main_argumentos_teste.nbx alpha beta)"
           printf '%s\\n' "$encaminhados"
           grep -Fq "MAIN_ARGUMENTOS_ENCAMINHADOS_OK" <<<"$encaminhados"
           ! grep -Fq "MAIN_ARGUMENTOS_ENCAMINHADOS_FALHOU" <<<"$encaminhados"
 
       - name: Testar execucao da semantica escrita em Nebula
         run: |
-          saida="$(timeout 300s cargo run -- run source/semantica_teste.nbx)"
+          saida="$(timeout 300s cargo run -- run testes/semantica_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "SEMANTICA_PROGRAMA_VALIDO_OK" <<<"$saida"
           grep -Fq "SEMANTICA_TIPO_INVALIDO_OK" <<<"$saida"
@@ -320,13 +320,13 @@ jobs:
 
       - name: Verificar estado global entre funcoes Nebula
         run: |
-          saida="$(cargo run -- run source/estado_teste_main.nbx)"
+          saida="$(cargo run -- run testes/estado_teste_main.nbx)"
           printf '%s\\n' "$saida"
           grep -Fxq "1" <<<"$saida"
 
       - name: Testar execucao do parser escrito em Nebula
         run: |
-          saida="$(timeout 300s cargo run -- run source/parser_teste.nbx)"
+          saida="$(timeout 300s cargo run -- run testes/parser_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "PARSER_FUNC_DECL_OK" <<<"$saida"
           grep -Fq "PARSER_EXPR_OK" <<<"$saida"

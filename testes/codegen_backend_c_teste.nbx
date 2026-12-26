@@ -11,7 +11,7 @@ importar sistema(resultado_execucao_erro);
 importar sistema(escrever_arquivo);
 
 funcao principal() -> ResultadoExecucao: {
-    var carregado: Projeto = projeto_carregar("source/codegen_backend_c_completo.nbx");
+    var carregado: Projeto = projeto_carregar("testes/codegen_backend_c_completo.nbx");
     se (nao carregado.ok): {
         retornar resultado_execucao_erro(carregado.erro);
     };
