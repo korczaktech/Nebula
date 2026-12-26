@@ -942,7 +942,6 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
     };
     backend_emitir_runtime();
     backend_emitir_pgo_runtime();
-    backend_emitir_pgo_runtime();
     backend_emitir_declaracoes();
     backend_linha("");
     backend_emitir_prototipos();
@@ -954,7 +953,6 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
     backend_linha("nebula_argc = argc;");
     backend_linha("nebula_argv = argv;");
     backend_linha("nebula_inicializar_globais();");
-    backend_linha("atexit(nebula_pgo_salvar);");
     backend_linha("atexit(nebula_pgo_salvar);");
     se (principal_retorno.classe == ClasseTipoIr.Vazio): {
         backend_linha("nb_principal();");
@@ -1034,13 +1032,22 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
         retornar backend_resultado_erro(resultado_escrita.mensagem);
     };
 
+    var indice_funcao_escrita: u64 = 0;
     para (funcao_atual em backend_programa.funcoes): {
         backend_saida = "";
         backend_nivel = 0;
         backend_tipos_exibicao = [];
         backend_linha(backend_assinatura(funcao_atual));
-        backend_emitir_bloco(funcao_atual.corpo);
+        backend_linha("{");
+        backend_nivel = backend_nivel + 1;
+        backend_linha("nebula_pgo_contadores[" + texto_de_u64(indice_funcao_escrita) + "]++;");
+        para (instrucao_atual em funcao_atual.corpo.instrucoes): {
+            backend_emitir_instrucao(instrucao_atual);
+        };
+        backend_nivel = backend_nivel - 1;
+        backend_linha("}");
         backend_linha("");
+        indice_funcao_escrita = indice_funcao_escrita + 1;
         resultado_escrita = backend_escrever_parte(destino);
         se (nao resultado_escrita.ok): {
             retornar backend_resultado_erro(resultado_escrita.mensagem);
