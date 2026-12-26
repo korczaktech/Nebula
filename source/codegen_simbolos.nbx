@@ -221,8 +221,8 @@ funcao codegen_simbolos_profundidade_nome(nome: texto) -> u64: {
 };
 
 funcao codegen_simbolos_tem_ponto(nome: texto) -> booleano: {
-    para (caractere em nome): {
-        se (caractere == '.'): { retornar verdadeiro; };
+    para (car_atual em nome): {
+        se (car_atual == '.'): { retornar verdadeiro; };
     };
     retornar falso;
 };
