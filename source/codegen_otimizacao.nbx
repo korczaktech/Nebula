@@ -442,10 +442,10 @@ funcao codegen_inline_funcao_indice(programa: ProgramaIr, nome: texto) -> u64: {
     retornar total;
 };
 
-funcao codegen_inline_orcamento(exec u64) -> u64: {
-    se (exec >= 512): { retornar 96; };
-    se (exec >= 128): { retornar 48; };
-    se (exec >= 32): { retornar 24; };
+funcao codegen_inline_orcamento(execucoes: u64) -> u64: {
+    se (execucoes >= 512): { retornar 96; };
+    se (execucoes >= 128): { retornar 48; };
+    se (execucoes >= 32): { retornar 24; };
     retornar 12;
 };
 
@@ -457,7 +457,7 @@ funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfi
     var indice_funcao: u64 = codegen_inline_funcao_indice(programa, expressao.nome);
     se (indice_funcao >= codegen_inline_quantidade_funcoes(programa.funcoes)): { retornar expressao; };
     var alvo: FuncaoIr = programa.funcoes[indice_funcao];
-    se (alvo.nome == "" ou alvo.nome == expressao.nome e expressao.nome == ""): { retornar expressao; };
+    se (alvo.nome == ""): { retornar expressao; };
     se (nao codegen_inline_tipo_compativel(alvo.retorno, expressao.tipo_valor)): { retornar expressao; };
     se (codegen_inline_quantidade_instrucoes(alvo.corpo.instrucoes) != 1): { retornar expressao; };
     se (alvo.corpo.instrucoes[0].tipo != TipoInstrucaoIr.Retorno ou nao alvo.corpo.instrucoes[0].tem_valor): { retornar expressao; };
