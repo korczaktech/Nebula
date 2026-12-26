@@ -21,6 +21,7 @@ importar ast(OperadorBinario);
 importar codegen_validacao(ResultadoValidacaoIr);
 importar codegen_validacao(codegen_validar_programa);
 importar sistema(escrever_arquivo);
+importar sistema(escrever_arquivo_anexar);
 importar sistema(ResultadoExecucao);
 importar runtime_texto(caracteres_texto);
 importar runtime_texto(car_para_texto);
@@ -850,29 +851,8 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
     retornar ResultadoBackendC(ok = verdadeiro, codigo = backend_saida, mensagem = "");
 };
 
-funcao backend_nome_arquivo(caminho: texto) -> texto: {
-    var caracteres: lista_car = caracteres_texto(caminho);
-    var total: u64 = tamanho_lista_car(caracteres);
-    var inicio: u64 = 0;
-    var indice: u64 = 0;
-
-    enquanto (indice < total): {
-        se (caracteres[indice] == '/' ou caracteres[indice] == '\\'): {
-            inicio = indice + 1;
-        };
-        indice = indice + 1;
-    };
-
-    var nome: lista_car = [];
-    enquanto (inicio < total): {
-        nome = nome + [caracteres[inicio]];
-        inicio = inicio + 1;
-    };
-    retornar juntar_caracteres(nome);
-};
-
 funcao backend_escrever_parte(caminho: texto) -> ResultadoExecucao: {
-    var resultado: ResultadoExecucao = escrever_arquivo(caminho, backend_saida);
+    var resultado: ResultadoExecucao = escrever_arquivo_anexar(caminho, backend_saida);
     backend_saida = "";
     retornar resultado;
 };
@@ -907,37 +887,30 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
         retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = "A funcao principal deve retornar vazio, booleano ou inteiro.");
     };
 
-    var nome_base: texto = backend_nome_arquivo(destino);
-    var caminho_runtime: texto = destino + ".runtime.h";
-    var caminho_declaracoes: texto = destino + ".declaracoes.h";
-    var caminho_globais: texto = destino + ".globais.inc";
-    var caminho_principal: texto = destino + ".principal.inc";
+    var arquivo_limpo: ResultadoExecucao = escrever_arquivo(destino, "");
+    se (nao arquivo_limpo.ok): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = arquivo_limpo.mensagem);
+    };
 
     backend_emitir_runtime();
-    var resultado_escrita_parte: ResultadoExecucao = backend_escrever_parte(caminho_runtime);
-    se (nao resultado_escrita_parte.ok): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita_parte.mensagem);
+    var resultado_escrita: ResultadoExecucao = backend_escrever_parte(destino);
+    se (nao resultado_escrita.ok): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita.mensagem);
     };
 
     backend_emitir_declaracoes();
-    resultado_escrita_parte = backend_escrever_parte(caminho_declaracoes);
-    se (nao resultado_escrita_parte.ok): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita_parte.mensagem);
+    resultado_escrita = backend_escrever_parte(destino);
+    se (nao resultado_escrita.ok): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita.mensagem);
     };
 
     backend_emitir_prototipos();
     backend_emitir_globais();
-    resultado_escrita_parte = backend_escrever_parte(caminho_globais);
-    se (nao resultado_escrita_parte.ok): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita_parte.mensagem);
+    resultado_escrita = backend_escrever_parte(destino);
+    se (nao resultado_escrita.ok): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita.mensagem);
     };
 
-    var includes: texto =
-        "#include " + backend_literal_texto(nome_base + ".runtime.h") + "\n" +
-        "#include " + backend_literal_texto(nome_base + ".declaracoes.h") + "\n" +
-        "#include " + backend_literal_texto(nome_base + ".globais.inc") + "\n";
-
-    var indice_funcao: u64 = 0;
     para (funcao_atual em backend_programa.funcoes): {
         backend_saida = "";
         backend_nivel = 0;
@@ -945,14 +918,10 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
         backend_linha(backend_assinatura(funcao_atual));
         backend_emitir_bloco(funcao_atual.corpo);
         backend_linha("");
-
-        var nome_parte_funcao: texto = nome_base + ".funcao_" + texto_de_u64(indice_funcao) + ".inc";
-        resultado_escrita_parte = backend_escrever_parte(destino + ".funcao_" + texto_de_u64(indice_funcao) + ".inc");
-        se (nao resultado_escrita_parte.ok): {
-            retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita_parte.mensagem);
+        resultado_escrita = backend_escrever_parte(destino);
+        se (nao resultado_escrita.ok): {
+            retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita.mensagem);
         };
-        includes = includes + "#include " + backend_literal_texto(nome_parte_funcao) + "\n";
-        indice_funcao = indice_funcao + 1;
     };
 
     backend_saida = "";
@@ -970,15 +939,9 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
     };
     backend_nivel = backend_nivel - 1;
     backend_linha("}");
-    resultado_escrita_parte = backend_escrever_parte(caminho_principal);
-    se (nao resultado_escrita_parte.ok): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita_parte.mensagem);
-    };
-
-    includes = includes + "#include " + backend_literal_texto(nome_base + ".principal.inc") + "\n";
-    resultado_escrita_parte = escrever_arquivo(destino, includes);
-    se (nao resultado_escrita_parte.ok): {
-        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita_parte.mensagem);
+    resultado_escrita = backend_escrever_parte(destino);
+    se (nao resultado_escrita.ok): {
+        retornar ResultadoBackendC(ok = falso, codigo = "", mensagem = resultado_escrita.mensagem);
     };
 
     retornar ResultadoBackendC(ok = verdadeiro, codigo = destino, mensagem = "");
