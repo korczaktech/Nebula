@@ -42,7 +42,7 @@ funcao principal(): {
         exibir("SEMANTICA_LISTA_CAMPO_FALHOU");
     };
 
-    var programa_comparacao_invalida: Programa = parser_obter_programa("funcao principal(): { se (\\"a\\" < \\"b\\"): {}; };");
+    var programa_comparacao_invalida: Programa = parser_obter_programa("funcao principal(): { se (\"a\" < \"b\"): {}; };");
     var resultado_comparacao_invalida: ResultadoSemantica = analisar(programa_comparacao_invalida);
     se (nao resultado_comparacao_invalida.valido): {
         exibir("SEMANTICA_COMPARACAO_INVALIDA_OK");
