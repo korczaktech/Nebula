@@ -687,8 +687,19 @@ pub mod baixar {
                     TipoIr::Nomeado(tipo_nome),
                 ) => {
                     let nome_resolvido = self.resolver_nome(nome);
-                    let definicao = self.simbolos.estruturas.get(tipo_nome)
+                    let nome_curto = tipo_nome.rsplit('.').next().unwrap_or(tipo_nome);
+                    let definicao_exata = self.simbolos.estruturas.get(tipo_nome)
                         .or_else(|| self.simbolos.estruturas.get(&nome_resolvido));
+                    let definicoes_correspondentes = self.simbolos.estruturas.iter()
+                        .filter(|(nome, _)| nome.rsplit('.').next() == Some(nome_curto))
+                        .collect::<Vec<_>>();
+                    let definicao = definicao_exata.or_else(|| {
+                        if definicoes_correspondentes.len() == 1 {
+                            Some(definicoes_correspondentes[0].1)
+                        } else {
+                            None
+                        }
+                    });
                     if let Some(definicao) = definicao {
                         for (campo, (_, valor_ir)) in campos.iter().zip(campos_ir.iter_mut()) {
                             if let Some(tipo_campo) = definicao.get(&campo.nome) {
