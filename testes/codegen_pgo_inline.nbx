@@ -37,6 +37,11 @@ funcao categoria(valor: i32) -> i32: {
     };
 };
 
+funcao mutar_copia(valor: i32): {
+    valor = valor + 1;
+    exibir(valor);
+};
+
 funcao recursiva(valor: i32) -> i32: {
     se (valor <= 0): {
         retornar 0;
@@ -88,6 +93,7 @@ funcao principal(): {
         exibir(categoria(repeticao_inline % 3));
         exibir(recursiva(repeticao_inline % 3));
         emitir_repeticoes(2);
+        mutar_copia(repeticao_inline);
         repeticao_inline = repeticao_inline + 1;
     };
     variavel ramo: booleano = verdadeiro;
