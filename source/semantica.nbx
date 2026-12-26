@@ -911,7 +911,10 @@ funcao semantica_analisar_declaracao(declaracao: Declaracao) -> vazio: {
             var variavel_atual: Variavel = declaracao.declaracao_variavel;
             semantica_validar_tipo(variavel_atual.tipo, variavel_atual.intervalo, falso);
             var existente: ResultadoBusca = semantica_buscar_no_escopo(variavel_atual.nome, semantica_profundidade);
-            se (nao existente.encontrado): {
+            se (existente.encontrado): {
+                semantica_erro("SEM001", "'" + variavel_atual.nome + "' ja foi declarado neste escopo.", variavel_atual.intervalo);
+            };
+            senao: {
                 var simbolo_variavel: SimboloSemantico = semantica_criar_simbolo(declaracao);
                 semantica_declarar(simbolo_variavel, variavel_atual.intervalo);
             };
@@ -921,7 +924,10 @@ funcao semantica_analisar_declaracao(declaracao: Declaracao) -> vazio: {
             var constante_atual: Constante = declaracao.declaracao_constante;
             semantica_validar_tipo(constante_atual.tipo, constante_atual.intervalo, falso);
             var existente_constante: ResultadoBusca = semantica_buscar_no_escopo(constante_atual.nome, semantica_profundidade);
-            se (nao existente_constante.encontrado): {
+            se (existente_constante.encontrado): {
+                semantica_erro("SEM001", "'" + constante_atual.nome + "' ja foi declarado neste escopo.", constante_atual.intervalo);
+            };
+            senao: {
                 var simbolo_constante: SimboloSemantico = semantica_criar_simbolo(declaracao);
                 semantica_declarar(simbolo_constante, constante_atual.intervalo);
             };
