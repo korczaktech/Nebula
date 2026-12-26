@@ -59,6 +59,8 @@ importar runtime_texto(juntar_caminho);
 importar runtime_texto(caminho_canonico);
 importar runtime_texto(caminho_dentro_de);
 importar runtime_texto(contem_texto);
+importar runtime_texto(caracteres_texto);
+importar runtime_texto(car_para_texto);
 
 publico estrutura Projeto: {
     ok: booleano,
@@ -144,7 +146,7 @@ funcao projeto_remover_em_carga(caminho: texto): {
 };
 
 funcao projeto_resolver_caminho(importador: texto, nome: texto) -> texto: {
-    se (nome == "" ou contem_texto(nome, "..") ou contem_texto(nome, "/") ou contem_texto(nome, "\\\\")): {
+    se (nome == "" ou contem_texto(nome, "..") ou contem_texto(nome, car_para_texto(caracteres_texto("//")[0])) ou contem_texto(nome, "\\\\")): {
         projeto_erro_atual = "Nome de modulo invalido: '" + nome + "'.";
         retornar "";
     };
