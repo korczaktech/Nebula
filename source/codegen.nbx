@@ -515,7 +515,7 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
             para (filho em expressao.filhos): {
                 var filho_ir: ExpressaoIr = codegen_baixar_expressao(filho);
                 resultado.filhos = anexar_lista_expressao_ir(resultado.filhos, [filho_ir]);
-                se (elementos_lista == []): {
+                se (codegen_tamanho_tipos_ir(elementos_lista) == 0): {
                     elementos_lista = [filho_ir.tipo_valor];
                 };
             };
