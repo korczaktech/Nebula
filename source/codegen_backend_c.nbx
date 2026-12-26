@@ -867,11 +867,48 @@ funcao backend_emitir_globais() -> vazio: {
     backend_linha("}");
 };
 
+funcao backend_emitir_pgo_runtime() -> vazio: {
+    var quantidade: u64 = backend_quantidade_funcoes(backend_programa.funcoes);
+    se (quantidade == 0): { quantidade = 1; };
+    backend_linha("static uint64_t nebula_pgo_contadores[" + texto_de_u64(quantidade) + "] = {0};");
+    backend_linha("static const char *nebula_pgo_nomes[" + texto_de_u64(quantidade) + "] = {");
+    backend_nivel = backend_nivel + 1;
+    var indice_nome: u64 = 0;
+    para (funcao_atual em backend_programa.funcoes): {
+        var sufixo: texto = ",";
+        se (indice_nome + 1 == quantidade): { sufixo = ""; };
+        backend_linha(backend_literal_texto(funcao_atual.nome) + sufixo);
+        indice_nome = indice_nome + 1;
+    };
+    backend_nivel = backend_nivel - 1;
+    backend_linha("};");
+    backend_linha("static void nebula_pgo_salvar(void) {");
+    backend_nivel = backend_nivel + 1;
+    backend_linha("const char *caminho = getenv(\"NEBULA_PGO_FILE\");");
+    backend_linha("if (!caminho || !*caminho) caminho = \".nebula.pgo\";");
+    backend_linha("FILE *arquivo = fopen(caminho, \"w\");");
+    backend_linha("if (!arquivo) return;");
+    backend_linha("fputs(\"NEBULA-PGO-1\\n\", arquivo);");
+    backend_linha("for (size_t i = 0; i < " + texto_de_u64(backend_quantidade_funcoes(backend_programa.funcoes)) + "; ++i) fprintf(arquivo, \"%s|%\\\" PRIu64 \"|0|%\\\" PRIu64 \"\\n\", nebula_pgo_nomes[i], nebula_pgo_contadores[i], nebula_pgo_contadores[i]);");
+    backend_linha("if (fclose(arquivo) != 0) return;");
+    backend_nivel = backend_nivel - 1;
+    backend_linha("}");
+};
+
 funcao backend_emitir_funcoes() -> vazio: {
+    var indice_funcao: u64 = 0;
     para (funcao_atual em backend_programa.funcoes): {
         backend_linha(backend_assinatura(funcao_atual));
-        backend_emitir_bloco(funcao_atual.corpo);
+        backend_linha("{");
+        backend_nivel = backend_nivel + 1;
+        backend_linha("nebula_pgo_contadores[" + texto_de_u64(indice_funcao) + "]++;");
+        para (instrucao_atual em funcao_atual.corpo.instrucoes): {
+            backend_emitir_instrucao(instrucao_atual);
+        };
+        backend_nivel = backend_nivel - 1;
+        backend_linha("}");
         backend_linha("");
+        indice_funcao = indice_funcao + 1;
     };
 };
 
@@ -904,6 +941,7 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
         retornar backend_resultado_erro("A funcao principal deve retornar vazio, booleano ou inteiro.");
     };
     backend_emitir_runtime();
+    backend_emitir_pgo_runtime();
     backend_emitir_declaracoes();
     backend_linha("");
     backend_emitir_prototipos();
@@ -915,6 +953,7 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
     backend_linha("nebula_argc = argc;");
     backend_linha("nebula_argv = argv;");
     backend_linha("nebula_inicializar_globais();");
+    backend_linha("atexit(nebula_pgo_salvar);");
     se (principal_retorno.classe == ClasseTipoIr.Vazio): {
         backend_linha("nb_principal();");
         backend_linha("return 0;");
