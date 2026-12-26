@@ -755,11 +755,11 @@ pub mod baixar {
                 if let Some(definicao) = definicao {
                     for (campo, (_, valor_ir)) in campos.iter().zip(campos_ir.iter_mut()) {
                         if let (
-                            ExpressaoTipo::Lista(_)
-                                | ExpressaoTipo::Agrupada(_)
-                                | ExpressaoTipo::ConstrutorEstrutura { .. },
+                            ExpressaoTipo::Lista(valores),
                             Some(tipo_campo),
-                        ) = (&campo.valor.tipo, definicao.get(&campo.nome)) {
+                        ) = (&campo.valor.tipo, definicao.get(&campo.nome))
+                            && valores.is_empty()
+                        {
                             let tipo_campo = self.resolver_tipo(tipo_campo);
                             *valor_ir = self.baixar_expressao_com_tipo(&campo.valor, &tipo_campo);
                         }
