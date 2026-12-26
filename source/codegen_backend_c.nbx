@@ -153,7 +153,62 @@ funcao backend_identificador(nome: texto) -> texto: {
     retornar resultado;
 };
 
+funcao backend_termina_com(valor: texto, sufixo: texto) -> booleano: {
+    var caracteres: lista_car = caracteres_texto(valor);
+    var caracteres_sufixo: lista_car = caracteres_texto(sufixo);
+    var total: u64 = tamanho_lista_car(caracteres);
+    var total_sufixo: u64 = tamanho_lista_car(caracteres_sufixo);
+    se (total_sufixo > total): {
+        retornar falso;
+    };
+    var indice: u64 = 0;
+    enquanto (indice < total_sufixo): {
+        se (caracteres[total - total_sufixo + indice] != caracteres_sufixo[indice]): {
+            retornar falso;
+        };
+        indice = indice + 1;
+    };
+    retornar verdadeiro;
+};
+
 funcao backend_nome_curto(nome: texto) -> texto: {
+    se (comeca_com(nome, "nb_") e (contem_texto(nome, "_runtime_texto_") ou contem_texto(nome, "_sistema_"))): {
+        var nomes_nativos: lista_texto = [
+            "tamanho_texto",
+            "tamanho_bytes_texto",
+            "caractere_em_byte",
+            "tamanho_bytes_car",
+            "caracteres_texto",
+            "tamanho_lista_car",
+            "car_para_texto",
+            "juntar_caracteres",
+            "eh_espaco",
+            "eh_alfabetico",
+            "eh_digito_ascii",
+            "comeca_com",
+            "remover_prefixo",
+            "contem_texto",
+            "substituir_texto",
+            "arquivo_anexar_texto",
+            "texto_anexar_linha_mutavel",
+            "texto_liberar_mutavel",
+            "converter_i128",
+            "operar_i128",
+            "comparar_i128",
+            "texto_de_d64",
+            "arquivo_existe",
+            "diretorio_de",
+            "juntar_caminho",
+            "caminho_canonico",
+            "caminho_dentro_de"
+        ];
+        para (nome_nativo em nomes_nativos): {
+            se (backend_termina_com(nome, "_" + nome_nativo)): {
+                retornar nome_nativo;
+            };
+        };
+    };
+
     var caracteres: lista_car = caracteres_texto(nome);
     var indice: u64 = tamanho_lista_car(caracteres);
     var resultado: texto = "";
