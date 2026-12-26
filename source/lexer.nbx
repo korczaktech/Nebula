@@ -731,6 +731,16 @@ publico funcao lexer_tokenizar(lex: Lexer) -> ResultadoLexico: {
             continuar;
         };
 
+        var c_teste: texto = car_para_texto(c) + "x";
+        se (c_teste == "=x" ou c_teste == "!x" ou c_teste == "<x" ou c_teste == ">x"
+            ou c_teste == "+x" ou c_teste == "-x" ou c_teste == "*x" ou c_teste == "/x" ou c_teste == "%x"): {
+            var res_operador: ResultadoInterno = lexer_operador_ou_seta(lex);
+            se (nao res_operador.ok): {
+                retornar ResultadoLexico(ok = falso, tokens = [], erro = res_operador.erro);
+            };
+            continuar;
+        };
+
         combinar c: {
             caso '"': {
                 var res_txt: ResultadoInterno = lexer_texto(lex);
@@ -743,42 +753,6 @@ publico funcao lexer_tokenizar(lex: Lexer) -> ResultadoLexico: {
                 se (nao res_car.ok): {
                     retornar ResultadoLexico(ok = falso, tokens = [], erro = res_car.erro);
                 };
-            };
-            caso '=': {
-                var res_op1: ResultadoInterno = lexer_operador_ou_seta(lex);
-                se (nao res_op1.ok): { retornar ResultadoLexico(ok = falso, tokens = [], erro = res_op1.erro); };
-            };
-            caso '!': {
-                var res_op2: ResultadoInterno = lexer_operador_ou_seta(lex);
-                se (nao res_op2.ok): { retornar ResultadoLexico(ok = falso, tokens = [], erro = res_op2.erro); };
-            };
-            caso '<': {
-                var res_op3: ResultadoInterno = lexer_operador_ou_seta(lex);
-                se (nao res_op3.ok): { retornar ResultadoLexico(ok = falso, tokens = [], erro = res_op3.erro); };
-            };
-            caso '>': {
-                var res_op4: ResultadoInterno = lexer_operador_ou_seta(lex);
-                se (nao res_op4.ok): { retornar ResultadoLexico(ok = falso, tokens = [], erro = res_op4.erro); };
-            };
-            caso '+': {
-                var res_op5: ResultadoInterno = lexer_operador_ou_seta(lex);
-                se (nao res_op5.ok): { retornar ResultadoLexico(ok = falso, tokens = [], erro = res_op5.erro); };
-            };
-            caso '-': {
-                var res_op6: ResultadoInterno = lexer_operador_ou_seta(lex);
-                se (nao res_op6.ok): { retornar ResultadoLexico(ok = falso, tokens = [], erro = res_op6.erro); };
-            };
-            caso '*': {
-                var res_op7: ResultadoInterno = lexer_operador_ou_seta(lex);
-                se (nao res_op7.ok): { retornar ResultadoLexico(ok = falso, tokens = [], erro = res_op7.erro); };
-            };
-            caso '/': {
-                var res_op8: ResultadoInterno = lexer_operador_ou_seta(lex);
-                se (nao res_op8.ok): { retornar ResultadoLexico(ok = falso, tokens = [], erro = res_op8.erro); };
-            };
-            caso '%': {
-                var res_op9: ResultadoInterno = lexer_operador_ou_seta(lex);
-                se (nao res_op9.ok): { retornar ResultadoLexico(ok = falso, tokens = [], erro = res_op9.erro); };
             };
             caso '(': { lexer_delimitador(lex); };
             caso ')': { lexer_delimitador(lex); };
