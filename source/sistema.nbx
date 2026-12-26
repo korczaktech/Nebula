@@ -50,8 +50,7 @@ publico funcao tamanho_lista_caracteres(valores: lista_car) -> u64: {
 };
 
 publico funcao tamanho_texto(valor: texto) -> u64: {
-    var caracteres: lista_car = caracteres_texto(valor);
-    retornar tamanho_lista_car(caracteres);
+    retornar tamanho_texto(valor);
 };
 
 publico funcao texto_de_caractere(valor: car) -> texto: {
