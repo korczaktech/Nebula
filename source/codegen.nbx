@@ -318,7 +318,7 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
                 codegen_tabela_atual,
                 codegen_resolver_nome(expressao.nome)
             );
-            se (resultado_global.encontrado): { retornar codegen_resolver_tipo_ir(resultado_global.tipo); };
+            se (resultado_busca_global.encontrado): { retornar codegen_resolver_tipo_ir(resultado_busca_global.tipo); };
             retornar tipo_ir_desconhecido();
         };
         caso TipoExpressao.Chamada: {
@@ -420,9 +420,9 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
                 resultado.tipo_valor = local.tipo;
             };
             senao: {
-                var global: ResultadoBuscaTipoIr = codegen_simbolos_buscar_global(codegen_tabela_atual, resultado.nome);
-                se (global.encontrado): {
-                    resultado.tipo_valor = codegen_resolver_tipo_ir(global.tipo);
+                var busca_global: ResultadoBuscaTipoIr = codegen_simbolos_buscar_global(codegen_tabela_atual, resultado.nome);
+                se (busca_global.encontrado): {
+                    resultado.tipo_valor = codegen_resolver_tipo_ir(busca_global.tipo);
                 };
             };
         };
