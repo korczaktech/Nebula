@@ -1,0 +1,83 @@
+name: Teste de compilacao Stage0 e Stage1
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/compilacao-stage0-stage1.yml"
+      - "src/**"
+      - "source/**"
+      - "testes/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compilacao:
+    name: Stage0, Stage1 e recompilacao
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar compilador Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Instalar compilador C
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential
+
+      - name: Construir Stage0 Rust em modo release
+        run: |
+          cargo build --release --bin nebula
+          test -x target/release/nebula
+          target/release/nebula --version
+
+      - name: Stage0 compila o codigo-fonte Nebula e produz Stage1
+        run: |
+          timeout 300s target/release/nebula emit-c source/main.nbx -o /tmp/nebula-stage1.c
+          test -s /tmp/nebula-stage1.c
+          cc -std=c11 -O2 /tmp/nebula-stage1.c -o /tmp/nebula-stage1 -lm
+          test -x /tmp/nebula-stage1
+          /tmp/nebula-stage1 --version
+
+      - name: Stage1 recompila o proprio compilador e produz Stage2
+        run: |
+          timeout 300s /tmp/nebula-stage1 emit-c source/main.nbx -o /tmp/nebula-stage2.c
+          test -s /tmp/nebula-stage2.c
+          cc -std=c11 -O2 /tmp/nebula-stage2.c -o /tmp/nebula-stage2 -lm
+          test -x /tmp/nebula-stage2
+          /tmp/nebula-stage2 --version
+
+      - name: Comparar Stage0, Stage1 e Stage2 compilando um programa Nebula
+        run: |
+          compilar_e_executar() {
+            nome="$1"
+            compilador="$2"
+            codigo="/tmp/${nome}.c"
+            executavel="/tmp/${nome}"
+
+            timeout 300s "$compilador" emit-c testes/codegen_backend_c_cli.nbx -o "$codigo"
+            test -s "$codigo"
+            cc -std=c11 -O2 "$codigo" -o "$executavel" -lm
+            saida="$(timeout 30s "$executavel")"
+            printf '%s: %s\\n' "$nome" "$saida"
+            test "$saida" = "cli_emit_c_ok"
+          }
+
+          compilar_e_executar stage0 target/release/nebula
+          compilar_e_executar stage1 /tmp/nebula-stage1
+          compilar_e_executar stage2 /tmp/nebula-stage2
+
+      - name: Resumo das etapas
+        run: |
+          echo "STAGE0_OK: compilador Rust de bootstrap"
+          echo "STAGE1_OK: compilador gerado pelo Stage0"
+          echo "STAGE2_OK: recompilacao gerada pelo Stage1"
+          echo "COMPILACAO_COMPLETA_OK: os tres compiladores geraram e executaram o mesmo programa"
