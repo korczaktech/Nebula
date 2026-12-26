@@ -4,6 +4,7 @@ importar codegen_ir(BlocoIr);
 importar codegen_ir(TipoIr);
 importar codegen_ir(ClasseTipoIr);
 importar binario(RegistroPerfilEntrada);
+importar binario(ResultadoEtapa1);
 importar codegen_binario(codegen_binario_analisar);
 
 publico funcao principal() -> i32: {
@@ -22,7 +23,7 @@ publico funcao principal() -> i32: {
     var perfil: lista_RegistroPerfilEntrada = [
         RegistroPerfilEntrada(nome = "principal", execucoes = 20, custo_total = 100, amostras = 2)
     ];
-    var resultado = codegen_binario_analisar(programa, perfil, 10, 0, 10, 100);
+    var resultado: ResultadoEtapa1 = codegen_binario_analisar(programa, perfil, 10, 0, 10, 100);
     se (resultado.quantidade_quentes != 1): { retornar 1; };
     se (resultado.quantidade_inline != 1): { retornar 2; };
     se (nao resultado.perfil_disponivel): { retornar 3; };
