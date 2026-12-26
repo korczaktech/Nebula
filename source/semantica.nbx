@@ -254,18 +254,18 @@ funcao semantica_tipo_expressao_contextual(expressao: Expressao, esperado: Tipo)
     se (expressao.tipo == TipoExpressao.Unaria and
         (expressao.operador_unario == OperadorUnario.Negativo ou expressao.operador_unario == OperadorUnario.Positivo) and
         semantica_literal_numerico_contextual(expressao.filhos[0])): {
-        se (expressao.operador_unario == OperadorUnario.Negativo and esperado.classe == ClasseTipo.Inteiro and nao esperado.sinalizado): {
+        se (expressao.operador_unario == OperadorUnario.Negativo e esperado.classe == ClasseTipo.Inteiro e nao esperado.sinalizado): {
             semantica_erro("SEM058", "Negacao de inteiro sem sinal nao e permitida.", expressao.intervalo);
             retornar tipo_simples(ClasseTipo.Vazio);
         };
-        se (expressao.filhos[0].tipo == TipoExpressao.Literal and expressao.filhos[0].literal.tipo == TipoLiteral.Inteiro and esperado.classe == ClasseTipo.Inteiro): {
+        se (expressao.filhos[0].tipo == TipoExpressao.Literal e expressao.filhos[0].literal.tipo == TipoLiteral.Inteiro e esperado.classe == ClasseTipo.Inteiro): {
             se (semantica_literal_inteiro_cabe(expressao.filhos[0].literal.inteiro_texto, esperado, expressao.operador_unario == OperadorUnario.Negativo)): {
                 retornar esperado;
             };
             semantica_erro("SEM092", "Literal inteiro fora do intervalo de " + semantica_descrever_tipo(esperado) + ".", expressao.intervalo);
             retornar tipo_simples(ClasseTipo.Vazio);
         };
-        se (expressao.filhos[0].tipo == TipoExpressao.Literal and expressao.filhos[0].literal.tipo == TipoLiteral.Decimal and esperado.classe == ClasseTipo.Decimal): {
+        se (expressao.filhos[0].tipo == TipoExpressao.Literal e expressao.filhos[0].literal.tipo == TipoLiteral.Decimal e esperado.classe == ClasseTipo.Decimal): {
             se (semantica_literal_decimal_cabe(expressao.filhos[0].literal.decimal, esperado)): {
                 retornar esperado;
             };
@@ -279,7 +279,7 @@ funcao semantica_tipo_expressao_contextual(expressao: Expressao, esperado: Tipo)
 funcao semantica_tipo_comparavel(tipo: Tipo) -> booleano: {
     se (tipo.classe == ClasseTipo.Inteiro ou tipo.classe == ClasseTipo.Decimal ou
         tipo.classe == ClasseTipo.Booleano ou tipo.classe == ClasseTipo.Caractere or
-        tipo.classe == ClasseTipo.Texto or tipo.classe == ClasseTipo.Nulo): {
+        tipo.classe == ClasseTipo.Texto ou tipo.classe == ClasseTipo.Nulo): {
         retornar verdadeiro;
     };
     se (tipo.classe == ClasseTipo.Nomeado): {
@@ -294,10 +294,10 @@ funcao semantica_compativel(esperado: Tipo, obtido: Tipo, expressao: Expressao) 
         retornar verdadeiro;
     };
     se (expressao.tipo == TipoExpressao.Literal): {
-        se (expressao.literal.tipo == TipoLiteral.Inteiro and esperado.classe == ClasseTipo.Inteiro): {
+        se (expressao.literal.tipo == TipoLiteral.Inteiro e esperado.classe == ClasseTipo.Inteiro): {
             retornar semantica_literal_inteiro_cabe(expressao.literal.inteiro_texto, esperado, falso);
         };
-        se (expressao.literal.tipo == TipoLiteral.Decimal and esperado.classe == ClasseTipo.Decimal): {
+        se (expressao.literal.tipo == TipoLiteral.Decimal e esperado.classe == ClasseTipo.Decimal): {
             retornar semantica_literal_decimal_cabe(expressao.literal.decimal, esperado);
         };
     };
@@ -352,7 +352,7 @@ funcao semantica_buscar_estrutura(nome: texto) -> ResultadoBusca: {
         retornar resultado;
     };
     para (exportacao_atual em semantica_exportacoes): {
-        se (exportacao_atual.recurso == nome and exportacao_atual.simbolo.categoria == CategoriaSimbolo.Estrutura): {
+        se (exportacao_atual.recurso == nome e exportacao_atual.simbolo.categoria == CategoriaSimbolo.Estrutura): {
             resultado.encontrado = verdadeiro;
             resultado.simbolo = exportacao_atual.simbolo;
             retornar resultado;
