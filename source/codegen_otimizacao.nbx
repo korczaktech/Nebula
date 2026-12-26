@@ -1164,6 +1164,29 @@ funcao codegen_inline_retorno_final_seguro(bloco: BlocoIr, raiz: booleano) -> bo
     retornar verdadeiro;
 };
 
+funcao codegen_inline_tipo_zero_suportado(tipo: TipoIr) -> booleano: {
+    retornar tipo.classe == ClasseTipoIr.Inteiro ou tipo.classe == ClasseTipoIr.Decimal ou tipo.classe == ClasseTipoIr.Booleano ou tipo.classe == ClasseTipoIr.Texto;
+};
+
+funcao codegen_inline_expressao_zero(tipo: TipoIr, intervalo: Intervalo) -> ExpressaoIr: {
+    var resultado: ExpressaoIr = expressao_ir_vazia(intervalo);
+    resultado.tipo = TipoExpressaoIr.Constante;
+    resultado.tipo_valor = tipo;
+    se (tipo.classe == ClasseTipoIr.Decimal): {
+        resultado.valor_constante = ConstanteIr(classe = TipoConstanteIr.Decimal, inteiro_texto = "", decimal = 0.0, texto_valor = "", caractere_valor = ' ', booleano_valor = falso);
+    };
+    se (tipo.classe == ClasseTipoIr.Booleano): {
+        resultado.valor_constante = ConstanteIr(classe = TipoConstanteIr.Booleano, inteiro_texto = "", decimal = 0.0, texto_valor = "", caractere_valor = ' ', booleano_valor = falso);
+    };
+    se (tipo.classe == ClasseTipoIr.Texto): {
+        resultado.valor_constante = ConstanteIr(classe = TipoConstanteIr.Texto, inteiro_texto = "", decimal = 0.0, texto_valor = "", caractere_valor = ' ', booleano_valor = falso);
+    };
+    se (tipo.classe == ClasseTipoIr.Inteiro): {
+        resultado.valor_constante = ConstanteIr(classe = TipoConstanteIr.Inteiro, inteiro_texto = "0", decimal = 0.0, texto_valor = "", caractere_valor = ' ', booleano_valor = falso);
+    };
+    retornar resultado;
+};
+
 funcao codegen_inline_tentar_bloco_retorno(expressao: ExpressaoIr, destino_nome: texto, destino_tipo: TipoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada, raiz: BlocoIr, parametros_raiz: lista_ParametroIr) -> ResultadoInlineBloco: {
     var resultado_vazio: ResultadoInlineBloco = ResultadoInlineBloco(ok = falso, bloco = BlocoIr(instrucoes = []));
     se (expressao.tipo != TipoExpressaoIr.Chamada ou destino_nome == ""): { retornar resultado_vazio; };
@@ -1172,7 +1195,7 @@ funcao codegen_inline_tentar_bloco_retorno(expressao: ExpressaoIr, destino_nome:
     var indice_funcao: u64 = codegen_inline_funcao_indice(programa, expressao.nome);
     se (indice_funcao >= codegen_inline_quantidade_funcoes(programa.funcoes)): { retornar resultado_vazio; };
     var alvo: FuncaoIr = programa.funcoes[indice_funcao];
-    se (alvo.retorno.classe == ClasseTipoIr.Vazio ou nao codegen_inline_tipo_compativel(alvo.retorno, expressao.tipo_valor) ou nao codegen_inline_tipo_compativel(alvo.retorno, destino_tipo)): { retornar resultado_vazio; };
+    se (alvo.retorno.classe == ClasseTipoIr.Vazio ou nao codegen_inline_tipo_zero_suportado(destino_tipo) ou nao codegen_inline_tipo_compativel(alvo.retorno, expressao.tipo_valor) ou nao codegen_inline_tipo_compativel(alvo.retorno, destino_tipo)): { retornar resultado_vazio; };
     se (codegen_inline_quantidade_instrucoes(alvo.corpo.instrucoes) == 0 ou codegen_inline_quantidade_instrucoes(alvo.corpo.instrucoes) > codegen_inline_limite_instrucoes(execucoes)): { retornar resultado_vazio; };
     se (nao codegen_inline_bloco_sem_chamada(alvo.corpo, programa) ou nao codegen_inline_retorno_final_seguro(alvo.corpo, verdadeiro) ou nao codegen_inline_bloco_nao_modifica_parametros(alvo.corpo, alvo.parametros) ou nao codegen_inline_bloco_controle_loop_seguro(alvo.corpo, 0)): { retornar resultado_vazio; };
     se (codegen_inline_quantidade_parametros(alvo.parametros) != codegen_tamanho_expressoes_ir(expressao.filhos)): { retornar resultado_vazio; };
@@ -1222,8 +1245,8 @@ funcao codegen_inline_bloco(bloco: BlocoIr, programa: ProgramaIr, perfil: lista_
             se (instrucao.tipo == TipoInstrucaoIr.DeclaracaoLocal e instrucao.valor.tipo == TipoExpressaoIr.Chamada e nao instrucao.eh_constante): {
                 var inline_retorno: ResultadoInlineBloco = codegen_inline_tentar_bloco_retorno(instrucao.valor, instrucao.nome, instrucao.tipo_valor, programa, perfil, raiz, parametros_raiz);
                 se (inline_retorno.ok): {
-                    instrucao.tem_valor = falso;
-                    instrucao.valor = expressao_ir_vazia(instrucao.intervalo);
+                    instrucao.tem_valor = verdadeiro;
+                    instrucao.valor = codegen_inline_expressao_zero(instrucao.tipo_valor, instrucao.intervalo);
                     novas = novas + [instrucao];
                     var instrucao_bloco_retorno: InstrucaoIr = instrucao_ir_vazia(instrucao.intervalo);
                     instrucao_bloco_retorno.tipo = TipoInstrucaoIr.Bloco;
