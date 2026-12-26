@@ -9,6 +9,7 @@ importar perfil(perfil_classificar);
 importar perfil(pgo_decidir_inlining);
 importar perfil(pgo_planejar_desvirtualizacao);
 importar ownership(RecursoPosse);
+importar ownership(EstadoPosse);
 importar ownership(ResultadoVerificacaoPosse);
 importar ownership(posse_validar_conjunto);
 importar memoria(FatoEscape);
@@ -24,6 +25,13 @@ importar vetorizacao(PlanoSimd);
 importar vetorizacao(simd_planejar);
 
 publico estrutura RegistroPerfilEntrada: { nome: texto, execucoes: u64, custo_total: u64, amostras: u64; };
+
+publico sinonimo EstadoPosseEntradaEtapa1: { Disponivel, EmprestadoImutavel, EmprestadoMutavel, Movido, Destruido, };
+publico estrutura FatoEscapeEntradaEtapa1: { nome: texto, tamanho_conhecido: booleano, tamanho_bytes: u64, retorna_referencia: booleano, armazenado_globalmente: booleano, passado_a_chamada_desconhecida: booleano, usado_apos_escopo: booleano, exige_destrutor: booleano; };
+publico estrutura CampoEntradaEtapa1: { nome: texto, leituras: u64, escritas: u64, sequencial: booleano; };
+publico estrutura RecursoPosseEntradaEtapa1: { nome: texto, estado: EstadoPosseEntradaEtapa1, mutavel: booleano, emprestimos_ativos: u64, emprestimo_mutavel_ativo: booleano, escopo: u64, ultimo_uso: u64; };
+publico estrutura LoopSimdEntradaEtapa1: { nome: texto, iteracoes_estimadas: u64, operacoes_por_iteracao: u64, dependencias_entre_iteracoes: booleano, alias_desconhecido: booleano, acesso_contiguo: booleano, largura_simd: u64, ownership_comprovado: booleano; };
+publico estrutura ChamadaVirtualEntradaEtapa1: { chamada: texto, alvo_observado: texto, quantidade_alvos: u64, guardas_suportadas: booleano; };
 
 publico estrutura EntradaFuncaoEtapa1: {
     nome: texto,
@@ -79,6 +87,45 @@ funcao binario_planos_desvirtualizacao(fatos: lista_FatoChamadaVirtual) -> lista
         planos = planos + [pgo_planejar_desvirtualizacao(fato.chamada, fato.alvo_observado, fato.quantidade_alvos, fato.guardas_suportadas)];
     };
     retornar planos;
+};
+
+funcao binario_converter_estado_posse(estado: EstadoPosseEntradaEtapa1) -> EstadoPosse: {
+    combinar estado: {
+        caso EstadoPosseEntradaEtapa1.EmprestadoImutavel: { retornar EstadoPosse.EmprestadoImutavel; };
+        caso EstadoPosseEntradaEtapa1.EmprestadoMutavel: { retornar EstadoPosse.EmprestadoMutavel; };
+        caso EstadoPosseEntradaEtapa1.Movido: { retornar EstadoPosse.Movido; };
+        caso EstadoPosseEntradaEtapa1.Destruido: { retornar EstadoPosse.Destruido; };
+        padrao: { retornar EstadoPosse.Disponivel; };
+    };
+};
+
+publico funcao binario_etapa1_analisar_completo(entradas: lista_EntradaFuncaoEtapa1, registros: lista_RegistroPerfilEntrada, fatos_entrada: lista_FatoEscapeEntradaEtapa1, campos_entrada: lista_CampoEntradaEtapa1, nome_estrutura: texto, recursos_entrada: lista_RecursoPosseEntradaEtapa1, loops_entrada: lista_LoopSimdEntradaEtapa1, chamadas_entrada: lista_ChamadaVirtualEntradaEtapa1, limiar_quente: u64, limiar_frio: u64, limite_inline_quente: u64, limite_inline_frio: u64, limite_campos: u64, minimo_iteracoes_simd: u64) -> ResultadoEtapa1: {
+    var perfil: PerfilExecucao = perfil_vazio();
+    para (registro em registros): {
+        perfil.registros = perfil.registros + [RegistroPerfil(nome = registro.nome, execucoes = registro.execucoes, custo_total = registro.custo_total, amostras = registro.amostras)];
+        perfil.total_execucoes = perfil.total_execucoes + registro.execucoes;
+    };
+    var fatos: lista_FatoEscape = [];
+    para (entrada em fatos_entrada): {
+        fatos = fatos + [FatoEscape(nome = entrada.nome, tamanho_conhecido = entrada.tamanho_conhecido, tamanho_bytes = entrada.tamanho_bytes, retorna_referencia = entrada.retorna_referencia, armazenado_globalmente = entrada.armazenado_globalmente, passado_a_chamada_desconhecida = entrada.passado_a_chamada_desconhecida, usado_apos_escopo = entrada.usado_apos_escopo, exige_destrutor = entrada.exige_destrutor)];
+    };
+    var campos: lista_EstatisticaCampo = [];
+    para (entrada em campos_entrada): {
+        campos = campos + [EstatisticaCampo(nome = entrada.nome, leituras = entrada.leituras, escritas = entrada.escritas, sequencial = entrada.sequencial)];
+    };
+    var recursos: lista_RecursoPosse = [];
+    para (entrada em recursos_entrada): {
+        recursos = recursos + [RecursoPosse(nome = entrada.nome, estado = binario_converter_estado_posse(entrada.estado), mutavel = entrada.mutavel, emprestimos_ativos = entrada.emprestimos_ativos, emprestimo_mutavel_ativo = entrada.emprestimo_mutavel_ativo, escopo = entrada.escopo, ultimo_uso = entrada.ultimo_uso)];
+    };
+    var loops: lista_FatoLoopSimd = [];
+    para (entrada em loops_entrada): {
+        loops = loops + [FatoLoopSimd(nome = entrada.nome, iteracoes_estimadas = entrada.iteracoes_estimadas, operacoes_por_iteracao = entrada.operacoes_por_iteracao, dependencias_entre_iteracoes = entrada.dependencias_entre_iteracoes, alias_desconhecido = entrada.alias_desconhecido, acesso_contiguo = entrada.acesso_contiguo, largura_simd = entrada.largura_simd, ownership_comprovado = entrada.ownership_comprovado)];
+    };
+    var chamadas: lista_FatoChamadaVirtual = [];
+    para (entrada em chamadas_entrada): {
+        chamadas = chamadas + [FatoChamadaVirtual(chamada = entrada.chamada, alvo_observado = entrada.alvo_observado, quantidade_alvos = entrada.quantidade_alvos, guardas_suportadas = entrada.guardas_suportadas)];
+    };
+    retornar binario_etapa1_analisar(entradas, perfil, fatos, campos, nome_estrutura, recursos, loops, limiar_quente, limiar_frio, limite_inline_quente, limite_inline_frio, limite_campos, minimo_iteracoes_simd, chamadas);
 };
 
 publico funcao binario_etapa1_analisar_basico(entradas: lista_EntradaFuncaoEtapa1, registros: lista_RegistroPerfilEntrada, limiar_quente: u64, limiar_frio: u64, limite_inline_quente: u64, limite_inline_frio: u64) -> ResultadoEtapa1: {
