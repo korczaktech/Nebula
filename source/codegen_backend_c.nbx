@@ -981,6 +981,68 @@ funcao backend_emitir_globais() -> vazio: {
     backend_linha("}");
 };
 
+funcao backend_quantidade_chamadas_expressao(expressao: ExpressaoIr) -> u64: {
+    var total: u64 = 0;
+    para (filho em expressao.filhos): { total = total + backend_quantidade_chamadas_expressao(filho); };
+    para (campo em expressao.campos): { total = total + backend_quantidade_chamadas_expressao(campo.valor); };
+    se (expressao.pgo_id > 0): { total = total + 1; };
+    retornar total;
+};
+
+funcao backend_quantidade_chamadas_bloco(bloco: BlocoIr) -> u64: {
+    var total: u64 = 0;
+    para (instrucao em bloco.instrucoes): {
+        total = total + backend_quantidade_chamadas_expressao(instrucao.valor);
+        total = total + backend_quantidade_chamadas_expressao(instrucao.alvo);
+        total = total + backend_quantidade_chamadas_expressao(instrucao.condicao);
+        total = total + backend_quantidade_chamadas_expressao(instrucao.iteravel);
+        se (instrucao.tipo == TipoInstrucaoIr.Combinar): {
+            para (caso_atual em instrucao.casos): {
+                total = total + backend_quantidade_chamadas_expressao(caso_atual.valor);
+                total = total + backend_quantidade_chamadas_bloco(caso_atual.corpo);
+            };
+            total = total + backend_quantidade_chamadas_bloco(instrucao.bloco_padrao);
+        }; senao: {
+            total = total + backend_quantidade_chamadas_bloco(instrucao.corpo);
+            total = total + backend_quantidade_chamadas_bloco(instrucao.alternativa);
+        };
+    };
+    retornar total;
+};
+
+funcao backend_quantidade_chamadas_programa() -> u64: {
+    var total: u64 = 0;
+    para (funcao_atual em backend_programa.funcoes): {
+        total = total + backend_quantidade_chamadas_bloco(funcao_atual.corpo);
+    };
+    retornar total;
+};
+
+funcao backend_emitir_nomes_chamadas_expressao(expressao: ExpressaoIr) -> vazio: {
+    para (filho em expressao.filhos): { backend_emitir_nomes_chamadas_expressao(filho); };
+    para (campo em expressao.campos): { backend_emitir_nomes_chamadas_expressao(campo.valor); };
+    se (expressao.pgo_id > 0): { backend_linha(backend_literal_texto(expressao.pgo_nome) + ","); };
+};
+
+funcao backend_emitir_nomes_chamadas_bloco(bloco: BlocoIr) -> vazio: {
+    para (instrucao em bloco.instrucoes): {
+        backend_emitir_nomes_chamadas_expressao(instrucao.valor);
+        backend_emitir_nomes_chamadas_expressao(instrucao.alvo);
+        backend_emitir_nomes_chamadas_expressao(instrucao.condicao);
+        backend_emitir_nomes_chamadas_expressao(instrucao.iteravel);
+        se (instrucao.tipo == TipoInstrucaoIr.Combinar): {
+            para (caso_atual em instrucao.casos): {
+                backend_emitir_nomes_chamadas_expressao(caso_atual.valor);
+                backend_emitir_nomes_chamadas_bloco(caso_atual.corpo);
+            };
+            backend_emitir_nomes_chamadas_bloco(instrucao.bloco_padrao);
+        }; senao: {
+            backend_emitir_nomes_chamadas_bloco(instrucao.corpo);
+            backend_emitir_nomes_chamadas_bloco(instrucao.alternativa);
+        };
+    };
+};
+
 funcao backend_quantidade_ramos_bloco(bloco: BlocoIr) -> u64: {
     var total: u64 = 0;
     para (instrucao em bloco.instrucoes): {
@@ -1063,12 +1125,22 @@ funcao backend_emitir_pgo_runtime() -> vazio: {
     var quantidade: u64 = backend_quantidade_funcoes(backend_programa.funcoes);
     var quantidade_ramos: u64 = backend_quantidade_ramos_programa();
     var quantidade_loops: u64 = backend_quantidade_loops_programa();
+    var quantidade_chamadas: u64 = backend_quantidade_chamadas_programa();
     var quantidade_array: u64 = quantidade;
     var quantidade_ramos_array: u64 = quantidade_ramos;
     var quantidade_loops_array: u64 = quantidade_loops;
+    var quantidade_chamadas_array: u64 = quantidade_chamadas;
     se (quantidade_array == 0): { quantidade_array = 1; };
     se (quantidade_ramos_array == 0): { quantidade_ramos_array = 1; };
     se (quantidade_loops_array == 0): { quantidade_loops_array = 1; };
+    se (quantidade_chamadas_array == 0): { quantidade_chamadas_array = 1; };
+    backend_linha("static uint64_t nebula_pgo_chamadas[" + texto_de_u64(quantidade_chamadas_array) + "] = {0};");
+    backend_linha("static const char *nebula_pgo_nomes_chamadas[" + texto_de_u64(quantidade_chamadas_array) + "] = {");
+    backend_nivel = backend_nivel + 1;
+    se (quantidade_chamadas == 0): { backend_linha("\"\""); };
+    senao: { para (funcao_atual em backend_programa.funcoes): { backend_emitir_nomes_chamadas_bloco(funcao_atual.corpo); } };
+    backend_nivel = backend_nivel - 1;
+    backend_linha("};");
     backend_linha("static uint64_t nebula_pgo_contadores[" + texto_de_u64(quantidade_array) + "] = {0};");
     backend_linha("static uint64_t nebula_pgo_custos[" + texto_de_u64(quantidade_array) + "] = {0};");
     backend_linha("static const char *nebula_pgo_nomes[" + texto_de_u64(quantidade_array) + "] = {");
@@ -1115,6 +1187,7 @@ funcao backend_emitir_pgo_runtime() -> vazio: {
     backend_linha("for (size_t i = 0; i < " + texto_de_u64(backend_quantidade_funcoes(backend_programa.funcoes)) + "; ++i) fprintf(arquivo, \"%s|%llu|%llu|%llu\\n\", nebula_pgo_nomes[i], (unsigned long long)nebula_pgo_contadores[i], (unsigned long long)nebula_pgo_custos[i], (unsigned long long)nebula_pgo_contadores[i]);");
     backend_linha("for (size_t i = 0; i < " + texto_de_u64(quantidade_ramos) + "; ++i) { fprintf(arquivo, \"%s#verdadeiro|%llu|0|%llu\\n\", nebula_pgo_nomes_ramos[i], (unsigned long long)nebula_pgo_ramos_verdadeiros[i], (unsigned long long)nebula_pgo_ramos_verdadeiros[i]); fprintf(arquivo, \"%s#falso|%llu|0|%llu\\n\", nebula_pgo_nomes_ramos[i], (unsigned long long)nebula_pgo_ramos_falsos[i], (unsigned long long)nebula_pgo_ramos_falsos[i]); }");
     backend_linha("for (size_t i = 0; i < " + texto_de_u64(quantidade_loops) + "; ++i) fprintf(arquivo, \"%s#iteracoes|%llu|0|%llu\\n\", nebula_pgo_nomes_loops[i], (unsigned long long)nebula_pgo_loops_iteracoes[i], (unsigned long long)nebula_pgo_loops_iteracoes[i]);");
+    backend_linha("for (size_t i = 0; i < " + texto_de_u64(quantidade_chamadas) + "; ++i) fprintf(arquivo, \"%s|%llu|0|%llu\\n\", nebula_pgo_nomes_chamadas[i], (unsigned long long)nebula_pgo_chamadas[i], (unsigned long long)nebula_pgo_chamadas[i]);");
     backend_linha("if (fclose(arquivo) != 0) return;");
     backend_nivel = backend_nivel - 1;
     backend_linha("}");
