@@ -111,12 +111,12 @@ jobs:
 
       - name: Compilar o compilador completo com o Stage0 e testar self-hosting
         run: |
-          saida_stage0="$(timeout 300s cargo run --quiet -- run source/main.nbx emit-c source/main.nbx -o /tmp/nebula_stage0_self.c)"
+          saida_stage0="$(timeout 180s cargo run --quiet -- emit-c source/main.nbx -o /tmp/nebula_stage0_self.c)"
           printf '%s\\n' "$saida_stage0"
-          grep -Fq "Codigo C11 gerado:" <<<"$saida_stage0"
+          grep -Fq "Codigo C gerado:" <<<"$saida_stage0"
           test -s /tmp/nebula_stage0_self.c
           cc -std=c11 -O2 /tmp/nebula_stage0_self.c -o /tmp/nebula_stage0_self -lm
-          saida_self="$(timeout 300s /tmp/nebula_stage0_self emit-c source/main.nbx -o /tmp/nebula_selfhost.c)"
+          saida_self="$(timeout 180s /tmp/nebula_stage0_self emit-c source/main.nbx -o /tmp/nebula_selfhost.c)"
           printf '%s\\n' "$saida_self"
           grep -Fq "Codigo C11 gerado:" <<<"$saida_self"
           test -s /tmp/nebula_selfhost.c
