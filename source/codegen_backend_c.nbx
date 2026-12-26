@@ -1088,7 +1088,8 @@ funcao backend_emitir_pgo_runtime() -> vazio: {
     backend_linha("static uint64_t nebula_pgo_loops_iteracoes[" + texto_de_u64(quantidade_loops_array) + "] = {0};");
     backend_linha("static const char *nebula_pgo_nomes_loops[" + texto_de_u64(quantidade_loops_array) + "] = {");
     backend_nivel = backend_nivel + 1;
-    se (quantidade_loops == 0): { backend_linha("\"\""); }; senao: {
+    se (quantidade_loops == 0): { backend_linha("\"\""); };
+    senao: {
         para (funcao_atual em backend_programa.funcoes): { backend_emitir_nomes_loops_bloco(funcao_atual.nome, funcao_atual.corpo); };
     };
     backend_nivel = backend_nivel - 1;
