@@ -896,8 +896,8 @@ funcao codegen_inline_custo_bloco(bloco: BlocoIr) -> u64: {
 };
 
 funcao codegen_inline_tentar_bloco_void(expressao: ExpressaoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada, raiz: BlocoIr) -> ResultadoInlineBloco: {
-    var vazio: ResultadoInlineBloco = ResultadoInlineBloco(ok = falso, bloco = BlocoIr(instrucoes = []));
-    se (expressao.tipo != TipoExpressaoIr.Chamada): { retornar vazio; };
+    var resultado_vazio: ResultadoInlineBloco = ResultadoInlineBloco(ok = falso, bloco = BlocoIr(instrucoes = []));
+    se (expressao.tipo != TipoExpressaoIr.Chamada): { retornar resultado_vazio; };
     var execucoes: u64 = codegen_inline_perfil_execucoes_chamada(perfil, expressao);
     se (execucoes < 8 ou codegen_inline_perfil_custo_medio(perfil, expressao.nome) > 1000): { retornar vazio; };
     var indice_funcao: u64 = codegen_inline_funcao_indice(programa, expressao.nome);
