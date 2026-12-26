@@ -20,35 +20,35 @@ importar codegen_ir(TipoIr);
 importar codegen_ir(CampoIr);
 importar runtime_texto(car_para_texto);
 
-funcao lista_anexar_tipo_ir(valores: lista_TipoIr, novos: lista_TipoIr) -> lista_TipoIr: {
+funcao anexar_lista_tipo_ir(valores: lista_TipoIr, novos: lista_TipoIr) -> lista_TipoIr: {
     retornar valores + novos;
 };
 
-funcao lista_anexar_importacao_simbolo_ir(valores: lista_ImportacaoSimboloIr, novos: lista_ImportacaoSimboloIr) -> lista_ImportacaoSimboloIr: {
+funcao anexar_lista_importacao_simbolo_ir(valores: lista_ImportacaoSimboloIr, novos: lista_ImportacaoSimboloIr) -> lista_ImportacaoSimboloIr: {
     retornar valores + novos;
 };
 
-funcao lista_anexar_simbolo_ir(valores: lista_SimboloIr, novos: lista_SimboloIr) -> lista_SimboloIr: {
+funcao anexar_lista_simbolo_ir(valores: lista_SimboloIr, novos: lista_SimboloIr) -> lista_SimboloIr: {
     retornar valores + novos;
 };
 
-funcao lista_anexar_campo_ir(valores: lista_CampoIr, novos: lista_CampoIr) -> lista_CampoIr: {
+funcao anexar_lista_campo_ir(valores: lista_CampoIr, novos: lista_CampoIr) -> lista_CampoIr: {
     retornar valores + novos;
 };
 
-funcao lista_anexar_estrutura_simbolos_ir(valores: lista_EstruturaSimbolosIr, novos: lista_EstruturaSimbolosIr) -> lista_EstruturaSimbolosIr: {
+funcao anexar_lista_estrutura_simbolos_ir(valores: lista_EstruturaSimbolosIr, novos: lista_EstruturaSimbolosIr) -> lista_EstruturaSimbolosIr: {
     retornar valores + novos;
 };
 
-funcao lista_anexar_texto(valores: lista_texto, novos: lista_texto) -> lista_texto: {
+funcao anexar_lista_texto(valores: lista_texto, novos: lista_texto) -> lista_texto: {
     retornar valores + novos;
 };
 
-funcao lista_anexar_enumeracao_simbolos_ir(valores: lista_EnumeracaoSimbolosIr, novos: lista_EnumeracaoSimbolosIr) -> lista_EnumeracaoSimbolosIr: {
+funcao anexar_lista_enumeracao_simbolos_ir(valores: lista_EnumeracaoSimbolosIr, novos: lista_EnumeracaoSimbolosIr) -> lista_EnumeracaoSimbolosIr: {
     retornar valores + novos;
 };
 
-funcao lista_anexar_assinatura_funcao_ir(valores: lista_AssinaturaFuncaoIr, novos: lista_AssinaturaFuncaoIr) -> lista_AssinaturaFuncaoIr: {
+funcao anexar_lista_assinatura_funcao_ir(valores: lista_AssinaturaFuncaoIr, novos: lista_AssinaturaFuncaoIr) -> lista_AssinaturaFuncaoIr: {
     retornar valores + novos;
 };
 
@@ -123,7 +123,7 @@ funcao codegen_simbolos_tipo_ir(tipo_atual: Tipo) -> TipoIr: {
         caso ClasseTipo.Lista: {
             var elementos: lista_TipoIr = [];
             para (elemento em tipo_atual.elementos): {
-                elementos = lista_anexar_tipo_ir(elementos, [codegen_simbolos_tipo_ir(elemento)]);
+                elementos = anexar_lista_tipo_ir(elementos, [codegen_simbolos_tipo_ir(elemento)]);
             };
             retornar TipoIr(classe = ClasseTipoIr.Lista, sinalizado = falso, largura = 0, nome = "", elementos = elementos);
         };
@@ -156,7 +156,7 @@ funcao codegen_simbolos_coletar_declaracao(declaracao_atual: Declaracao, prefixo
         caso TipoDeclaracao.Importacao: {
             var nome_completo: texto = declaracao_atual.importacao.biblioteca + "." + declaracao_atual.importacao.recurso;
             var nome_curto: texto = codegen_nome_qualificado(prefixo, declaracao_atual.importacao.recurso);
-            resultado.importacoes = lista_anexar_importacao_simbolo_ir(resultado.importacoes, [
+            resultado.importacoes = anexar_lista_importacao_simbolo_ir(resultado.importacoes, [
                 ImportacaoSimboloIr(
                     nome_curto = nome_curto,
                     nome_completo = nome_completo
@@ -172,7 +172,7 @@ funcao codegen_simbolos_coletar_declaracao(declaracao_atual: Declaracao, prefixo
             resultado = codegen_simbolos_coletar_itens(declaracao_atual.declaracao_modulo.itens, novo_prefixo, resultado);
         };
         caso TipoDeclaracao.Variavel: {
-            resultado.globais = lista_anexar_simbolo_ir(resultado.globais, [
+            resultado.globais = anexar_lista_simbolo_ir(resultado.globais, [
                 SimboloIr(
                     nome = codegen_nome_qualificado(prefixo, declaracao_atual.declaracao_variavel.nome),
                     tipo = codegen_simbolos_tipo_ir(declaracao_atual.declaracao_variavel.tipo)
@@ -180,7 +180,7 @@ funcao codegen_simbolos_coletar_declaracao(declaracao_atual: Declaracao, prefixo
             ]);
         };
         caso TipoDeclaracao.Constante: {
-            resultado.globais = lista_anexar_simbolo_ir(resultado.globais, [
+            resultado.globais = anexar_lista_simbolo_ir(resultado.globais, [
                 SimboloIr(
                     nome = codegen_nome_qualificado(prefixo, declaracao_atual.declaracao_constante.nome),
                     tipo = codegen_simbolos_tipo_ir(declaracao_atual.declaracao_constante.tipo)
@@ -190,14 +190,14 @@ funcao codegen_simbolos_coletar_declaracao(declaracao_atual: Declaracao, prefixo
         caso TipoDeclaracao.Estrutura: {
             var campos: lista_CampoIr = [];
             para (campo_atual em declaracao_atual.declaracao_estrutura.campos): {
-                campos = lista_anexar_campo_ir(campos, [
+                campos = anexar_lista_campo_ir(campos, [
                     CampoIr(
                         nome = campo_atual.nome,
                         tipo = codegen_simbolos_tipo_ir(campo_atual.tipo)
                     )
                 ]);
             };
-            resultado.estruturas = lista_anexar_estrutura_simbolos_ir(resultado.estruturas, [
+            resultado.estruturas = anexar_lista_estrutura_simbolos_ir(resultado.estruturas, [
                 EstruturaSimbolosIr(
                     nome = codegen_nome_qualificado(prefixo, declaracao_atual.declaracao_estrutura.nome),
                     campos = campos
@@ -207,9 +207,9 @@ funcao codegen_simbolos_coletar_declaracao(declaracao_atual: Declaracao, prefixo
         caso TipoDeclaracao.Enumeracao: {
             var variantes: lista_texto = [];
             para (variante_atual em declaracao_atual.enumeracao.variantes): {
-                variantes = lista_anexar_texto(variantes, [variante_atual.nome]);
+                variantes = anexar_lista_texto(variantes, [variante_atual.nome]);
             };
-            resultado.enumeracoes = lista_anexar_enumeracao_simbolos_ir(resultado.enumeracoes, [
+            resultado.enumeracoes = anexar_lista_enumeracao_simbolos_ir(resultado.enumeracoes, [
                 EnumeracaoSimbolosIr(
                     nome = codegen_nome_qualificado(prefixo, declaracao_atual.enumeracao.nome),
                     variantes = variantes
@@ -219,13 +219,13 @@ funcao codegen_simbolos_coletar_declaracao(declaracao_atual: Declaracao, prefixo
         caso TipoDeclaracao.Funcao: {
             var parametros: lista_TipoIr = [];
             para (parametro_atual em declaracao_atual.declaracao_funcao.parametros): {
-                parametros = lista_anexar_tipo_ir(parametros, [codegen_simbolos_tipo_ir(parametro_atual.tipo)]);
+                parametros = anexar_lista_tipo_ir(parametros, [codegen_simbolos_tipo_ir(parametro_atual.tipo)]);
             };
             var retorno: TipoIr = TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []);
             se (declaracao_atual.declaracao_funcao.tem_retorno): {
                 retorno = codegen_simbolos_tipo_ir(declaracao_atual.declaracao_funcao.retorno);
             };
-            resultado.funcoes = lista_anexar_assinatura_funcao_ir(resultado.funcoes, [
+            resultado.funcoes = anexar_lista_assinatura_funcao_ir(resultado.funcoes, [
                 AssinaturaFuncaoIr(
                     nome = codegen_nome_qualificado(prefixo, declaracao_atual.declaracao_funcao.nome),
                     parametros = parametros,
