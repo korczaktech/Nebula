@@ -245,8 +245,8 @@ funcao backend_operador_unario(operador: OperadorUnario) -> texto: {
     var operadores: lista_car = caracteres_texto("!+-");
     combinar operador: {
         caso OperadorUnario.Nao: { retornar car_para_texto(operadores[0]); };
-        caso OperadorUnario.Negativo: { retornar car_para_texto(operadores[1]); };
-        padrao: { retornar car_para_texto(operadores[2]); };
+        caso OperadorUnario.Negativo: { retornar car_para_texto(operadores[2]); };
+        padrao: { retornar car_para_texto(operadores[1]); };
     };
 };
 
