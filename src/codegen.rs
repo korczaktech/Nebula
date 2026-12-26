@@ -223,12 +223,23 @@ pub mod simbolos {
 
     fn resolver_tipo_importado(tipo: &TipoIr, tabela: &TabelaSimbolos, prefixo: &str) -> TipoIr {
         match tipo {
-            TipoIr::Nomeado(nome) if !nome.contains('.') => {
-                let chave = qualificar(prefixo, nome);
-                let resolvido = tabela.importacoes.get(nome)
+            TipoIr::Nomeado(nome) => {
+                let recurso = nome.rsplit('.').next().unwrap_or(nome);
+                let chave = qualificar(prefixo, recurso);
+                let resolvido = tabela.importacoes.get(recurso)
                     .or_else(|| tabela.importacoes.get(&chave))
                     .cloned()
-                    .unwrap_or_else(|| qualificar(prefixo, nome));
+                    .unwrap_or_else(|| {
+                        if nome.contains('.') {
+                            if prefixo.is_empty() || nome.starts_with(&format!("{prefixo}.")) {
+                                nome.clone()
+                            } else {
+                                qualificar(prefixo, nome)
+                            }
+                        } else {
+                            qualificar(prefixo, nome)
+                        }
+                    });
                 TipoIr::Nomeado(resolvido)
             }
             TipoIr::Lista(elemento) => {
@@ -412,6 +423,14 @@ pub mod baixar {
             }
             if let Some(destino) = self.simbolos.importacoes.get(&self.nome(nome)) {
                 return destino.clone();
+            }
+            if let Some((_, recurso)) = nome.rsplit_once('.') {
+                if let Some(destino) = self.simbolos.importacoes.get(recurso) {
+                    return destino.clone();
+                }
+                if let Some(destino) = self.simbolos.importacoes.get(&self.nome(recurso)) {
+                    return destino.clone();
+                }
             }
             if nome.contains('.')
                 || self.simbolos.funcoes.contains_key(nome)
