@@ -35,8 +35,14 @@ jobs:
           timeout 300s build/nebula-stage2 check source/main.nbx
           timeout 300s build/nebula-stage2 check source/interpretador.nbx
           timeout 300s build/nebula-stage2 check source/codegen_backend_c.nbx
-          timeout 300s build/nebula-stage2 check source/binario/main.nbx
-          timeout 300s build/nebula-stage2 check source/binario/testes_etapa1.nbx
+
+      - name: Construir Stage2 atualizado e validar etapa 1 do gerador binario
+        run: |
+          timeout 300s build/nebula-stage2 emit-c source/main.nbx -o /tmp/nebula-stage2.c
+          cc -std=c11 -O2 /tmp/nebula-stage2.c -o /tmp/nebula-stage2 -lm
+          timeout 300s /tmp/nebula-stage2 check source/binario/main.nbx
+          timeout 300s /tmp/nebula-stage2 check source/binario/testes_etapa1.nbx
+          timeout 180s /tmp/nebula-stage2 run source/binario/testes_etapa1.nbx
 
       - name: Verificar aprovacao e rejeicao semantica
         run: |
