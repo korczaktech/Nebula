@@ -28,7 +28,9 @@ publico funcao principal() -> i32: {
                 parametros = [],
                 retorno = TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []),
                 corpo = BlocoIr(instrucoes = []),
-                publica = verdadeiro
+                publica = verdadeiro,
+                pgo_quente = falso,
+                pgo_fria = falso
             )
         ]
     );
