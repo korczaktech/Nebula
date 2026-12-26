@@ -757,6 +757,23 @@ funcao codegen_inline_mapa_coletar_bloco(bloco: BlocoIr, parametros: lista_Param
     retornar resultado;
 };
 
+funcao codegen_inline_parametro_tem_nome(parametros: lista_ParametroIr, nome: texto) -> booleano: {
+    para (parametro em parametros): {
+        se (parametro.nome == nome): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
+
+funcao codegen_inline_nome_existe_programa(programa: ProgramaIr, nome: texto) -> booleano: {
+    para (declaracao em programa.declaracoes): {
+        se (declaracao.nome == nome): { retornar verdadeiro; };
+    };
+    para (funcao_atual em programa.funcoes): {
+        se (funcao_atual.nome == nome): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
+
 funcao codegen_inline_nome_existe_bloco(bloco: BlocoIr, nome: texto) -> booleano: {
     para (instrucao em bloco.instrucoes): {
         se ((instrucao.tipo == TipoInstrucaoIr.DeclaracaoLocal ou instrucao.tipo == TipoInstrucaoIr.Para) e instrucao.nome == nome): { retornar verdadeiro; };
@@ -768,14 +785,14 @@ funcao codegen_inline_nome_existe_bloco(bloco: BlocoIr, nome: texto) -> booleano
     retornar falso;
 };
 
-funcao codegen_inline_mapa_gerar_nomes(mapa: MapaInlineLocais, identificador: u64, raiz: BlocoIr) -> MapaInlineLocais: {
+funcao codegen_inline_mapa_gerar_nomes(mapa: MapaInlineLocais, identificador: u64, raiz: BlocoIr, parametros_raiz: lista_ParametroIr, programa: ProgramaIr) -> MapaInlineLocais: {
     var resultado: MapaInlineLocais = mapa;
     var indice: u64 = 0;
     enquanto (indice < codegen_inline_quantidade_nomes_locais(resultado.originais)): {
         var base: texto = "__nebula_inline_" + texto_de_u64(identificador) + "_" + texto_de_u64(indice);
         var candidato: texto = base;
         var sufixo: u64 = 0;
-        enquanto (codegen_inline_nome_existe_bloco(raiz, candidato)): {
+        enquanto (codegen_inline_nome_existe_bloco(raiz, candidato) ou codegen_inline_parametro_tem_nome(parametros_raiz, candidato) ou codegen_inline_nome_existe_programa(programa, candidato)): {
             candidato = base + "_" + texto_de_u64(sufixo);
             sufixo = sufixo + 1;
         };
@@ -895,7 +912,7 @@ funcao codegen_inline_custo_bloco(bloco: BlocoIr) -> u64: {
     retornar total;
 };
 
-funcao codegen_inline_tentar_bloco_void(expressao: ExpressaoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada, raiz: BlocoIr) -> ResultadoInlineBloco: {
+funcao codegen_inline_tentar_bloco_void(expressao: ExpressaoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada, raiz: BlocoIr, parametros_raiz: lista_ParametroIr) -> ResultadoInlineBloco: {
     var resultado_vazio: ResultadoInlineBloco = ResultadoInlineBloco(ok = falso, bloco = BlocoIr(instrucoes = []));
     se (expressao.tipo != TipoExpressaoIr.Chamada): { retornar resultado_vazio; };
     var execucoes: u64 = codegen_inline_perfil_execucoes_chamada(perfil, expressao);
@@ -913,21 +930,21 @@ funcao codegen_inline_tentar_bloco_void(expressao: ExpressaoIr, programa: Progra
     };
     var mapa: MapaInlineLocais = codegen_inline_mapa_coletar_bloco(alvo.corpo, alvo.parametros);
     se (nao mapa.ok): { retornar vazio; };
-    mapa = codegen_inline_mapa_gerar_nomes(mapa, expressao.pgo_id, raiz);
+    mapa = codegen_inline_mapa_gerar_nomes(mapa, expressao.pgo_id, raiz, parametros_raiz, programa);
     var custo: u64 = codegen_inline_custo_bloco(alvo.corpo);
     se (custo > codegen_inline_orcamento(execucoes) ou custo > codegen_inline_orcamento_global_restante): { retornar vazio; };
     codegen_inline_orcamento_global_restante = codegen_inline_orcamento_global_restante - custo;
     retornar ResultadoInlineBloco(ok = verdadeiro, bloco = codegen_inline_clonar_bloco_void(alvo.corpo, alvo.parametros, expressao.filhos, mapa));
 };
 
-funcao codegen_inline_bloco(bloco: BlocoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada, raiz: BlocoIr) -> BlocoIr: {
+funcao codegen_inline_bloco(bloco: BlocoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada, raiz: BlocoIr, parametros_raiz: lista_ParametroIr) -> BlocoIr: {
     var resultado: BlocoIr = BlocoIr(instrucoes = []);
     para (instrucao_original em bloco.instrucoes): {
         var instrucao: InstrucaoIr = instrucao_original;
         se (instrucao.tipo == TipoInstrucaoIr.Expressao e instrucao.valor.tipo == TipoExpressaoIr.Chamada): {
-            var inline_bloco: ResultadoInlineBloco = codegen_inline_tentar_bloco_void(instrucao.valor, programa, perfil, raiz);
+            var inline_bloco: ResultadoInlineBloco = codegen_inline_tentar_bloco_void(instrucao.valor, programa, perfil, raiz, parametros_raiz);
             se (inline_bloco.ok): {
-                var corpo_expandido: BlocoIr = codegen_inline_bloco(inline_bloco.bloco, programa, perfil, raiz);
+                var corpo_expandido: BlocoIr = codegen_inline_bloco(inline_bloco.bloco, programa, perfil, raiz, parametros_raiz);
                 resultado.instrucoes = resultado.instrucoes + corpo_expandido.instrucoes;
                 continuar;
             };
@@ -947,8 +964,8 @@ funcao codegen_inline_bloco(bloco: BlocoIr, programa: ProgramaIr, perfil: lista_
             };
             caso TipoInstrucaoIr.Se: {
                 instrucao.condicao = codegen_inline_expressao(instrucao.condicao, programa, perfil);
-                instrucao.corpo = codegen_inline_bloco(instrucao.corpo, programa, perfil, raiz);
-                se (instrucao.tem_alternativa): { instrucao.alternativa = codegen_inline_bloco(instrucao.alternativa, programa, perfil, raiz); };
+                instrucao.corpo = codegen_inline_bloco(instrucao.corpo, programa, perfil, raiz, parametros_raiz);
+                se (instrucao.tem_alternativa): { instrucao.alternativa = codegen_inline_bloco(instrucao.alternativa, programa, perfil, raiz, parametros_raiz); };
             };
             caso TipoInstrucaoIr.Enquanto: {
                 instrucao.condicao = codegen_inline_expressao(instrucao.condicao, programa, perfil);
@@ -962,10 +979,10 @@ funcao codegen_inline_bloco(bloco: BlocoIr, programa: ProgramaIr, perfil: lista_
                 instrucao.valor = codegen_inline_expressao(instrucao.valor, programa, perfil);
                 var casos: lista_CasoIr = [];
                 para (caso_atual em instrucao.casos): {
-                    casos = casos + [CasoIr(valor = codegen_inline_expressao(caso_atual.valor, programa, perfil), corpo = codegen_inline_bloco(caso_atual.corpo, programa, perfil, raiz))];
+                    casos = casos + [CasoIr(valor = codegen_inline_expressao(caso_atual.valor, programa, perfil), corpo = codegen_inline_bloco(caso_atual.corpo, programa, perfil, raiz, parametros_raiz))];
                 };
                 instrucao.casos = casos;
-                se (instrucao.tem_padrao): { instrucao.bloco_padrao = codegen_inline_bloco(instrucao.bloco_padrao, programa, perfil, raiz); };
+                se (instrucao.tem_padrao): { instrucao.bloco_padrao = codegen_inline_bloco(instrucao.bloco_padrao, programa, perfil, raiz, parametros_raiz); };
             };
             caso TipoInstrucaoIr.Bloco: { instrucao.corpo = codegen_inline_bloco(instrucao.corpo, programa, perfil, raiz); };
             padrao: {};
@@ -1546,7 +1563,7 @@ publico funcao codegen_otimizar_programa_pgo(programa: ProgramaIr, perfil: lista
         codegen_pgo_proximo_loop = 0;
         funcao_atual.corpo = codegen_pgo_anotar_bloco(funcao_atual.corpo, funcao_atual.nome, perfil);
         funcao_atual.corpo = codegen_pgo_anotar_chamadas_bloco(funcao_atual.corpo, funcao_atual.nome, resultado);
-        funcao_atual.corpo = codegen_inline_bloco(funcao_atual.corpo, resultado, perfil, funcao_atual.corpo);
+        funcao_atual.corpo = codegen_inline_bloco(funcao_atual.corpo, resultado, perfil, funcao_atual.corpo, funcao_atual.parametros);
         resultado.funcoes[indice] = funcao_atual;
         indice = indice + 1;
     };
