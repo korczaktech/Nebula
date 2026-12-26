@@ -379,6 +379,14 @@ pub mod baixar {
             }
         }
 
+        fn resolver_tipo(&self, tipo: &TipoIr) -> TipoIr {
+            match tipo {
+                TipoIr::Nomeado(nome) => TipoIr::Nomeado(self.resolver_nome(nome)),
+                TipoIr::Lista(elemento) => TipoIr::Lista(Box::new(self.resolver_tipo(elemento))),
+                _ => tipo.clone(),
+            }
+        }
+
         fn baixar_itens(
             &mut self,
             itens: &[Item],
@@ -407,7 +415,7 @@ pub mod baixar {
                     self.prefixo = anterior;
                 }
                 Declaracao::Variavel(variavel) => {
-                    let tipo = converter_tipo(&variavel.tipo);
+                    let tipo = self.resolver_tipo(&converter_tipo(&variavel.tipo));
                     let valor = self.baixar_expressao_com_tipo(&variavel.inicializador, &tipo);
                     declaracoes.push(DeclaracaoIr::VariavelGlobal {
                         nome: self.nome(&variavel.nome),
@@ -418,7 +426,7 @@ pub mod baixar {
                     });
                 }
                 Declaracao::Constante(constante) => {
-                    let tipo = converter_tipo(&constante.tipo);
+                    let tipo = self.resolver_tipo(&converter_tipo(&constante.tipo));
                     let valor = self.baixar_expressao_com_tipo(&constante.valor, &tipo);
                     declaracoes.push(DeclaracaoIr::VariavelGlobal {
                         nome: self.nome(&constante.nome),
@@ -433,7 +441,7 @@ pub mod baixar {
                         nome: self.nome(&estrutura.nome),
                         campos: estrutura.campos.iter().map(|campo| CampoIr {
                             nome: campo.nome.clone(),
-                            tipo: converter_tipo(&campo.tipo),
+                            tipo: self.resolver_tipo(&converter_tipo(&campo.tipo)),
                         }).collect(),
                         publica: estrutura.modificadores.visibilidade == Visibilidade::Publica,
                     });
@@ -455,11 +463,11 @@ pub mod baixar {
             let nome = self.nome(&funcao.nome);
             self.escopos.push(HashMap::new());
             let parametros = funcao.parametros.iter().map(|parametro| {
-                let tipo = converter_tipo(&parametro.tipo);
+                let tipo = self.resolver_tipo(&converter_tipo(&parametro.tipo));
                 self.declarar_local(&parametro.nome, tipo.clone(), parametro.intervalo);
                 ParametroIr { nome: parametro.nome.clone(), tipo }
             }).collect();
-            let retorno = funcao.retorno.as_ref().map(converter_tipo).unwrap_or(TipoIr::Vazio);
+            let retorno = funcao.retorno.as_ref().map(converter_tipo).map(|tipo| self.resolver_tipo(&tipo)).unwrap_or(TipoIr::Vazio);
             let corpo = self.baixar_bloco(&funcao.corpo);
             let _ = self.escopos.pop();
             FuncaoIr {
@@ -481,13 +489,13 @@ pub mod baixar {
         fn baixar_instrucao(&mut self, instrucao: &Instrucao) -> Option<InstrucaoIr> {
             match instrucao {
                 Instrucao::Declaracao(Declaracao::Variavel(v)) => {
-                    let tipo = converter_tipo(&v.tipo);
+                    let tipo = self.resolver_tipo(&converter_tipo(&v.tipo));
                     let valor = self.baixar_expressao_com_tipo(&v.inicializador, &tipo);
                     self.declarar_local(&v.nome, tipo.clone(), v.intervalo);
                     Some(InstrucaoIr::DeclaracaoLocal { nome: v.nome.clone(), tipo, valor, constante: false })
                 }
                 Instrucao::Declaracao(Declaracao::Constante(c)) => {
-                    let tipo = converter_tipo(&c.tipo);
+                    let tipo = self.resolver_tipo(&converter_tipo(&c.tipo));
                     let valor = self.baixar_expressao_com_tipo(&c.valor, &tipo);
                     self.declarar_local(&c.nome, tipo.clone(), c.intervalo);
                     Some(InstrucaoIr::DeclaracaoLocal { nome: c.nome.clone(), tipo, valor, constante: true })
@@ -619,7 +627,7 @@ pub mod baixar {
                 },
                 ExpressaoTipo::Lista(valores) => ExpressaoIrTipo::Lista(valores.iter().map(|v| self.baixar_expressao(v)).collect()),
                 ExpressaoTipo::ConstrutorEstrutura { nome, campos } => ExpressaoIrTipo::Estrutura {
-                    nome: nome.clone(),
+                    nome: self.resolver_nome(nome),
                     campos: campos.iter().map(|c| (c.nome.clone(), self.baixar_expressao(&c.valor))).collect(),
                 },
                 ExpressaoTipo::LeituraArquivo { caminho } => ExpressaoIrTipo::LerArquivo(Box::new(self.baixar_expressao(caminho))),
@@ -646,6 +654,24 @@ pub mod baixar {
                 ) => {
                     for (valor, valor_ir) in valores.iter().zip(valores_ir.iter_mut()) {
                         *valor_ir = self.baixar_expressao_com_tipo(valor, elemento);
+                    }
+                    resultado.tipo = esperado.clone();
+                }
+                (
+                    ExpressaoTipo::ConstrutorEstrutura { nome, campos },
+                    ExpressaoIrTipo::Estrutura { campos: campos_ir, .. },
+                    TipoIr::Nomeado(tipo_nome),
+                ) => {
+                    let nome_resolvido = self.resolver_nome(nome);
+                    let definicao = self.simbolos.estruturas.get(tipo_nome)
+                        .or_else(|| self.simbolos.estruturas.get(&nome_resolvido));
+                    if let Some(definicao) = definicao {
+                        for (campo, (_, valor_ir)) in campos.iter().zip(campos_ir.iter_mut()) {
+                            if let Some(tipo_campo) = definicao.get(&campo.nome) {
+                                let tipo_campo = self.resolver_tipo(tipo_campo);
+                                *valor_ir = self.baixar_expressao_com_tipo(&campo.valor, &tipo_campo);
+                            }
+                        }
                     }
                     resultado.tipo = esperado.clone();
                 }
