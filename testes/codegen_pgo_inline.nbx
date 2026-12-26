@@ -37,6 +37,14 @@ funcao categoria(valor: i32) -> i32: {
     };
 };
 
+funcao emitir_repeticoes(limite: i32): {
+    variavel indice: i32 = 0;
+    enquanto (indice < limite): {
+        exibir(indice);
+        indice = indice + 1;
+    };
+};
+
 funcao fria() -> i32: {
     retornar 0;
 };
@@ -71,6 +79,7 @@ funcao principal(): {
         exibir(escolher(repeticao_inline, 5));
         exibir(classificar(repeticao_inline - 5));
         exibir(categoria(repeticao_inline % 3));
+        emitir_repeticoes(2);
         repeticao_inline = repeticao_inline + 1;
     };
     variavel ramo: booleano = verdadeiro;
