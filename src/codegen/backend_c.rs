@@ -218,6 +218,9 @@ impl<'a> Gerador<'a> {
                             "caracteres_texto" => Some("nebula_caracteres_texto"),
                             "tamanho_lista_car" => Some("nebula_tamanho_lista_car"),
                             "tamanho_bytes_car" => Some("nebula_tamanho_bytes_car"),
+                            "arquivo_anexar_texto" => Some("nebula_arquivo_anexar_texto"),
+                            "texto_anexar_linha_mutavel" => Some("nebula_texto_anexar_linha_mutavel"),
+                            "texto_liberar_mutavel" => Some("nebula_texto_liberar_mutavel"),
                             "eh_espaco" => Some("nebula_eh_espaco"),
                             "eh_alfabetico" => Some("nebula_eh_alfabetico"),
                             "eh_digito_ascii" => Some("nebula_eh_digito_ascii"),
@@ -430,6 +433,43 @@ static void nebula_escrever_arquivo(const char *caminho, const char *conteudo) {
     size_t tamanho = strlen(conteudo);
     if (fwrite(conteudo, 1, tamanho, arquivo) != tamanho) { perror(caminho); exit(74); }
     if (fclose(arquivo) != 0) { perror(caminho); exit(74); }
+}
+
+static bool nebula_arquivo_anexar_texto(const char *caminho, const char *conteudo) {
+    FILE *arquivo = fopen(caminho, "ab");
+    if (arquivo == NULL) return false;
+    size_t tamanho = strlen(conteudo);
+    bool sucesso = fwrite(conteudo, 1, tamanho, arquivo) == tamanho;
+    if (fclose(arquivo) != 0) sucesso = false;
+    return sucesso;
+}
+
+static char *nebula_texto_anexar_linha_mutavel(char *base, uint64_t nivel, const char *conteudo) {
+    const char *atual = base == NULL ? "" : base;
+    size_t tamanho_base = strlen(atual);
+    size_t tamanho_conteudo = strlen(conteudo);
+    if (nivel > (SIZE_MAX - tamanho_base - tamanho_conteudo - 2) / 4) {
+        fputs("Nebula: texto grande demais\\n", stderr);
+        exit(70);
+    }
+    size_t indentacao = (size_t)nivel * 4;
+    size_t total = tamanho_base + indentacao + tamanho_conteudo + 1;
+    char *resultado = (base == NULL || base[0] == '\\0')
+        ? malloc(total + 1)
+        : realloc(base, total + 1);
+    if (resultado == NULL) {
+        fputs("Nebula: memoria insuficiente\\n", stderr);
+        exit(70);
+    }
+    memset(resultado + tamanho_base, ' ', indentacao);
+    memcpy(resultado + tamanho_base + indentacao, conteudo, tamanho_conteudo);
+    resultado[total - 1] = '\\n';
+    resultado[total] = '\\0';
+    return resultado;
+}
+
+static void nebula_texto_liberar_mutavel(char *valor) {
+    if (valor != NULL && valor[0] != '\\0') free(valor);
 }
 
 static NebulaLista nebula_argumentos_cli(void) {
