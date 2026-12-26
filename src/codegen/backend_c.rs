@@ -167,7 +167,11 @@ impl<'a> Gerador<'a> {
             ExpressaoIrTipo::Binaria { esquerda, operador, direita } => {
                 let a = self.expressao(esquerda)?;
                 let b = self.expressao(direita)?;
-                if matches!(&esquerda.tipo, TipoIr::Texto) && matches!(&direita.tipo, TipoIr::Texto) {
+                if matches!((&esquerda.tipo, &direita.tipo), (TipoIr::Lista(_), TipoIr::Lista(_)))
+                    && operador == "Soma"
+                {
+                    format!("nebula_lista_concat({a}, {b})")
+                } else if matches!(&esquerda.tipo, TipoIr::Texto) && matches!(&direita.tipo, TipoIr::Texto) {
                     match operador.as_str() {
                         "Soma" => format!("nebula_texto_concat({a}, {b})"),
                         "Igual" => format!("(strcmp({a}, {b}) == 0)"),
@@ -255,6 +259,24 @@ static NebulaLista nebula_lista_criar(size_t tamanho_elemento, size_t tamanho, c
     if (lista.dados == NULL) { fputs("Nebula: memoria insuficiente\n", stderr); exit(70); }
     memcpy(lista.dados, dados, tamanho_elemento * tamanho);
     return lista;
+}
+static NebulaLista nebula_lista_concat(NebulaLista a, NebulaLista b) {
+    if (a.tamanho_elemento != b.tamanho_elemento || a.tamanho > SIZE_MAX - b.tamanho) {
+        fputs("Nebula: listas incompativeis ou grandes demais\\n", stderr);
+        exit(70);
+    }
+    size_t tamanho = a.tamanho + b.tamanho;
+    if (a.tamanho_elemento != 0 && tamanho > SIZE_MAX / a.tamanho_elemento) {
+        fputs("Nebula: lista grande demais\\n", stderr);
+        exit(70);
+    }
+    NebulaLista resultado = { NULL, tamanho, a.tamanho_elemento };
+    if (tamanho == 0 || a.tamanho_elemento == 0) return resultado;
+    resultado.dados = malloc(tamanho * a.tamanho_elemento);
+    if (!resultado.dados) { fputs("Nebula: memoria insuficiente\\n", stderr); exit(70); }
+    if (a.tamanho) memcpy(resultado.dados, a.dados, a.tamanho * a.tamanho_elemento);
+    if (b.tamanho) memcpy((char *)resultado.dados + a.tamanho * a.tamanho_elemento, b.dados, b.tamanho * b.tamanho_elemento);
+    return resultado;
 }
 
 static char *nebula_ler_arquivo(const char *caminho) {
@@ -864,6 +886,25 @@ mod testes {
         let saida = Command::new(&executavel).output().unwrap();
         assert!(saida.status.success());
         assert_eq!(String::from_utf8_lossy(&saida.stdout), "olá mundo\nl\ntexto_ok\n");
+        fs::remove_dir_all(diretorio).unwrap();
+    }
+
+    #[test]
+    fn compila_concatenacao_de_listas() {
+        if Command::new(std::env::var_os("CC").unwrap_or_else(|| "cc".into())).arg("--version").output().is_err() {
+            return;
+        }
+        let ir = programa(
+            "funcao principal(): { variavel primeira: lista_i32 = [1, 2]; variavel segunda: lista_i32 = [3]; variavel resultado: lista_i32 = primeira + segunda; exibir(resultado); };",
+        );
+        let codigo = gerar_c(&ir).unwrap();
+        assert!(codigo.contains("nebula_lista_concat"));
+        let diretorio = diretorio_temporario();
+        let executavel = diretorio.join("listas");
+        compilar(&ir, &executavel).unwrap();
+        let saida = Command::new(&executavel).output().unwrap();
+        assert!(saida.status.success());
+        assert_eq!(String::from_utf8_lossy(&saida.stdout).trim(), "[1, 2, 3]");
         fs::remove_dir_all(diretorio).unwrap();
     }
 
