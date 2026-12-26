@@ -1,0 +1,14 @@
+funcao somar(a: i32, b: i32) -> i32: {
+    retornar a + b;
+};
+
+funcao principal(): {
+    exibir(somar(1, 2));
+    exibir(somar(2, 3));
+    exibir(somar(3, 4));
+    exibir(somar(4, 5));
+    exibir(somar(5, 6));
+    exibir(somar(6, 7));
+    exibir(somar(7, 8));
+    exibir(somar(8, 9));
+};
