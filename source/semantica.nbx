@@ -230,6 +230,39 @@ funcao semantica_literal_numerico_contextual(expressao: Expressao) -> booleano: 
     };
     retornar falso;
 };
+funcao semantica_literal_inteiro_contextual_valido(expressao: Expressao, esperado: Tipo, negativo: booleano) -> booleano: {
+    se (expressao.tipo == TipoExpressao.Agrupada): {
+        retornar semantica_literal_inteiro_contextual_valido(expressao.filhos[0], esperado, negativo);
+    };
+    se (expressao.tipo == TipoExpressao.Unaria): {
+        se (expressao.operador_unario == OperadorUnario.Negativo): {
+            retornar semantica_literal_inteiro_contextual_valido(expressao.filhos[0], esperado, nao negativo);
+        };
+        se (expressao.operador_unario == OperadorUnario.Positivo): {
+            retornar semantica_literal_inteiro_contextual_valido(expressao.filhos[0], esperado, negativo);
+        };
+    };
+    se (expressao.tipo == TipoExpressao.Literal e expressao.literal.tipo == TipoLiteral.Inteiro): {
+        retornar semantica_literal_inteiro_cabe(expressao.literal.inteiro_texto, esperado, negativo);
+    };
+    retornar falso;
+};
+
+funcao semantica_literal_decimal_contextual_valido(expressao: Expressao, esperado: Tipo) -> booleano: {
+    se (expressao.tipo == TipoExpressao.Agrupada): {
+        retornar semantica_literal_decimal_contextual_valido(expressao.filhos[0], esperado);
+    };
+    se (expressao.tipo == TipoExpressao.Unaria): {
+        se (expressao.operador_unario == OperadorUnario.Negativo ou expressao.operador_unario == OperadorUnario.Positivo): {
+            retornar semantica_literal_decimal_contextual_valido(expressao.filhos[0], esperado);
+        };
+    };
+    se (expressao.tipo == TipoExpressao.Literal e expressao.literal.tipo == TipoLiteral.Decimal): {
+        retornar semantica_literal_decimal_cabe(expressao.literal.decimal, esperado);
+    };
+    retornar falso;
+};
+
 
 funcao semantica_tipo_expressao_contextual(expressao: Expressao, esperado: Tipo) -> Tipo: {
     se (expressao.tipo == TipoExpressao.Agrupada): {
@@ -254,15 +287,24 @@ funcao semantica_tipo_expressao_contextual(expressao: Expressao, esperado: Tipo)
     se (expressao.tipo == TipoExpressao.Unaria e
         (expressao.operador_unario == OperadorUnario.Negativo ou expressao.operador_unario == OperadorUnario.Positivo) e
         semantica_literal_numerico_contextual(expressao.filhos[0])): {
-        se (expressao.operador_unario == OperadorUnario.Negativo e esperado.classe == ClasseTipo.Inteiro e nao esperado.sinalizado): {
-            semantica_erro("SEM058", "Negacao de inteiro sem sinal nao e permitida.", expressao.intervalo);
+        se (esperado.classe == ClasseTipo.Inteiro): {
+            se (expressao.operador_unario == OperadorUnario.Negativo e nao esperado.sinalizado): {
+                semantica_erro("SEM058", "Negacao de inteiro sem sinal nao e permitida.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+            se (semantica_literal_inteiro_contextual_valido(expressao, esperado, falso)): {
+                retornar esperado;
+            };
+            semantica_erro("SEM092", "Literal inteiro fora do intervalo de " + semantica_descrever_tipo(esperado) + ".", expressao.intervalo);
             retornar tipo_simples(ClasseTipo.Vazio);
         };
-        var tipo_operando_contextual: Tipo = semantica_tipo_expressao_contextual(expressao.filhos[0], esperado);
-        se (tipo_operando_contextual.classe == ClasseTipo.Vazio): {
-            retornar tipo_operando_contextual;
+        se (esperado.classe == ClasseTipo.Decimal): {
+            se (semantica_literal_decimal_contextual_valido(expressao, esperado)): {
+                retornar esperado;
+            };
+            semantica_erro("SEM093", "Literal decimal fora do intervalo de " + semantica_descrever_tipo(esperado) + ".", expressao.intervalo);
+            retornar tipo_simples(ClasseTipo.Vazio);
         };
-        retornar esperado;
     };
     retornar semantica_tipo_expressao(expressao);
 };
