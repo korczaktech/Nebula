@@ -80,6 +80,38 @@ estrutura ErroAnalise: {
     linha: u64,
     coluna: u64;
 };
+funcao anexar_lista_expressao(valores: lista_Expressao, novos: lista_Expressao) -> lista_Expressao: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_valor_campo(valores: lista_ValorCampo, novos: lista_ValorCampo) -> lista_ValorCampo: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_item(valores: lista_Item, novos: lista_Item) -> lista_Item: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_campo(valores: lista_Campo, novos: lista_Campo) -> lista_Campo: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_variante_enumeracao(valores: lista_VarianteEnumeracao, novos: lista_VarianteEnumeracao) -> lista_VarianteEnumeracao: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_parametro(valores: lista_Parametro, novos: lista_Parametro) -> lista_Parametro: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_instrucao(valores: lista_Instrucao, novos: lista_Instrucao) -> lista_Instrucao: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_caso(valores: lista_Caso, novos: lista_Caso) -> lista_Caso: {
+    retornar valores + novos;
+};
+
 
 global variavel parser_tokens: lista_Token = [];
 global variavel parser_indice: u64 = 0;
@@ -472,7 +504,7 @@ funcao parser_argumentos_fechamento() -> lista_Expressao: {
     };
     var continuar_argumentos: booleano = verdadeiro;
     enquanto (continuar_argumentos): {
-        argumentos = argumentos + [parser_expressao()];
+        argumentos = anexar_lista_expressao(argumentos, [parser_expressao()]);
         se (nao parser_conferir(",")): {
             continuar_argumentos = falso;
         };
@@ -501,7 +533,7 @@ funcao parser_construtor(nome: Token) -> Expressao: {
         var campo: Token = parser_esperar_identificador();
         parser_esperar(parser_operador_igual_texto());
         var valor: Expressao = parser_expressao();
-        campos = campos + [ValorCampo(nome = campo.valor, valor = valor, intervalo = parser_intervalo_desde(inicio))];
+        campos = anexar_lista_valor_campo(campos, [ValorCampo(nome = campo.valor, valor = valor, intervalo = parser_intervalo_desde(inicio))]);
         se (nao parser_conferir(",")): {
             parar;
         };
@@ -531,7 +563,7 @@ funcao parser_lista_ou_leitura() -> Expressao: {
     var itens: lista_Expressao = [];
     se (nao parser_eh("]")): {
         enquanto (verdadeiro): {
-            itens = itens + [parser_expressao()];
+            itens = anexar_lista_expressao(itens, [parser_expressao()]);
             se (nao parser_conferir(",")): {
                 parar;
             };
@@ -638,14 +670,14 @@ publico funcao parser_analisar(codigo: texto) -> Programa: {
     enquanto (nao parser_fim() e nao parser_falhou): {
         var antes: u64 = parser_indice;
         se (parser_eh("importar")): {
-            itens = itens + [item_declaracao_novo(parser_importacao())];
+            itens = anexar_lista_item(itens, [item_declaracao_novo(parser_importacao())]);
         };
         senao: {
             se (parser_inicia_declaracao() ou parser_eh("global") ou parser_eh_visibilidade()): {
-                itens = itens + [item_declaracao_novo(parser_declaracao(verdadeiro))];
+                itens = anexar_lista_item(itens, [item_declaracao_novo(parser_declaracao(verdadeiro))]);
             };
             senao: {
-                itens = itens + [item_instrucao_novo(parser_instrucao())];
+                itens = anexar_lista_item(itens, [item_instrucao_novo(parser_instrucao())]);
             };
         };
         se (parser_indice == antes): {
@@ -736,7 +768,7 @@ funcao parser_estrutura(modificadores: Modificadores, inicio: Posicao) -> Estrut
         var nome_campo: texto = parser_identificador_esperado();
         parser_esperar(":");
         var tipo: Tipo = parser_tipo();
-        campos = campos + [Campo(nome = nome_campo, tipo = tipo, intervalo = parser_intervalo_desde(inicio_campo))];
+        campos = anexar_lista_campo(campos, [Campo(nome = nome_campo, tipo = tipo, intervalo = parser_intervalo_desde(inicio_campo))]);
         se (parser_conferir(",")): {
             se (parser_eh(";")): {
                 parser_definir_erro("O ultimo campo nao pode ter virgula antes de ';'.");
@@ -769,7 +801,7 @@ funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enume
     };
     enquanto (nao parser_eh("}") e nao parser_fim() e nao parser_falhou): {
         var variante: Token = parser_esperar_identificador();
-        variantes = variantes + [VarianteEnumeracao(nome = variante.valor, intervalo = variante.intervalo)];
+        variantes = anexar_lista_variante_enumeracao(variantes, [VarianteEnumeracao(nome = variante.valor, intervalo = variante.intervalo)]);
         se (parser_conferir(",")): {
             se (parser_eh("}") e nao eh_sinonimo): {
                 parser_definir_erro("A forma 'sin' nao aceita virgula apos a ultima variante.");
@@ -804,7 +836,7 @@ funcao parser_funcao(modificadores: Modificadores, inicio: Posicao) -> Funcao: {
             var nome_parametro: texto = parser_identificador_esperado();
             parser_esperar(":");
             var tipo_parametro: Tipo = parser_tipo();
-            parametros = parametros + [Parametro(nome = nome_parametro, tipo = tipo_parametro, intervalo = parser_intervalo_desde(inicio_parametro))];
+            parametros = anexar_lista_parametro(parametros, [Parametro(nome = nome_parametro, tipo = tipo_parametro, intervalo = parser_intervalo_desde(inicio_parametro))]);
             se (nao parser_conferir(",")): {
                 parar;
             };
@@ -879,7 +911,7 @@ funcao parser_bloco() -> Bloco: {
     var instrucoes: lista_Instrucao = [];
     enquanto (nao parser_eh("}") e nao parser_fim() e nao parser_falhou): {
         var antes: u64 = parser_indice;
-        instrucoes = instrucoes + [parser_instrucao()];
+        instrucoes = anexar_lista_instrucao(instrucoes, [parser_instrucao()]);
         se (antes == parser_indice): {
             parser_definir_erro("Instrucao sem progresso dentro do bloco.");
         };
@@ -1063,7 +1095,7 @@ funcao parser_combinar() -> Instrucao: {
             parser_esperar(":");
             var corpo_caso: Bloco = parser_bloco();
             parser_esperar(";");
-            casos = casos + [Caso(valor = valor_caso, corpo = corpo_caso, intervalo = parser_intervalo_desde(inicio_caso))];
+            casos = anexar_lista_caso(casos, [Caso(valor = valor_caso, corpo = corpo_caso, intervalo = parser_intervalo_desde(inicio_caso))]);
         };
         senao: {
             se (parser_conferir("padrao")): {
