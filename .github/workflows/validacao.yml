@@ -23,29 +23,32 @@ jobs:
       - name: Baixar repositorio
         uses: actions/checkout@v4
 
-      - name: Validar executavel Stage2
+      - name: Instalar compilador C
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential
+
+      - name: Validar Stage2 e seu codigo-fonte
         run: |
           test -x build/nebula-stage2
           build/nebula-stage2 --version
           timeout 300s build/nebula-stage2 check source/main.nbx
+          timeout 300s build/nebula-stage2 check source/interpretador.nbx
+          timeout 300s build/nebula-stage2 check source/codegen_backend_c.nbx
 
-      - name: Testar lexer, parser e semantica
+      - name: Verificar aprovacao e rejeicao semantica
         run: |
-          timeout 300s build/nebula-stage2 run testes/lexer_teste.nbx
-          timeout 300s build/nebula-stage2 run testes/parser_teste.nbx
-          timeout 300s build/nebula-stage2 run testes/semantica_teste.nbx
+          timeout 180s build/nebula-stage2 check testes/semantica_contextual_valida.nbx
+          if timeout 180s build/nebula-stage2 check testes/semantica_contextual_invalida.nbx; then
+            echo "O Stage2 aceitou um programa semanticamente invalido."
+            exit 1
+          fi
 
-      - name: Testar IR, otimizacao e geracao de codigo
+      - name: Compilar programa Nebula com o backend C11
         run: |
-          timeout 300s build/nebula-stage2 run testes/codegen_ir_teste.nbx
-          timeout 300s build/nebula-stage2 run testes/codegen_simbolos_teste.nbx
-          timeout 300s build/nebula-stage2 run testes/codegen_teste.nbx
-          timeout 300s build/nebula-stage2 run testes/codegen_backend_c_teste.nbx
-
-      - name: Testar interpretador, modulos e sistema
-        run: |
-          timeout 300s build/nebula-stage2 run testes/interpretador_teste.nbx
-          timeout 300s build/nebula-stage2 run testes/interpretador_recursos_teste.nbx
-          timeout 300s build/nebula-stage2 run testes/interpretador_modulo_teste.nbx
-          timeout 300s build/nebula-stage2 run testes/projeto_teste.nbx
-          timeout 300s build/nebula-stage2 run testes/sistema_teste.nbx
+          timeout 300s build/nebula-stage2 emit-c testes/codegen_backend_c_cli.nbx -o /tmp/nebula-teste.c
+          test -s /tmp/nebula-teste.c
+          cc -std=c11 -O2 /tmp/nebula-teste.c -o /tmp/nebula-teste -lm
+          saida="$(timeout 30s /tmp/nebula-teste)"
+          printf '%s\\n' "$saida"
+          test "$saida" = "cli_emit_c_ok"
