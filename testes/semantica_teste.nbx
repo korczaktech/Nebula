@@ -14,6 +14,52 @@ funcao principal(): {
         exibir("SEMANTICA_PROGRAMA_VALIDO_FALHOU");
     };
 
+
+    var programa_contextual: Programa = parser_obter_programa("funcao principal(): { variavel valor: u64 = 10; se (valor > 0): { exibir(valor); }; };");
+    var resultado_contextual: ResultadoSemantica = analisar(programa_contextual);
+    se (resultado_contextual.valido): {
+        exibir("SEMANTICA_TIPAGEM_CONTEXTUAL_OK");
+    };
+    senao: {
+        exibir("SEMANTICA_TIPAGEM_CONTEXTUAL_FALHOU");
+    };
+
+    var programa_decimal: Programa = parser_obter_programa("funcao principal(): { variavel valor: d32 = 1.5; se (valor >= 1.0): { exibir(valor); }; };");
+    var resultado_decimal: ResultadoSemantica = analisar(programa_decimal);
+    se (resultado_decimal.valido): {
+        exibir("SEMANTICA_DECIMAL_CONTEXTUAL_OK");
+    };
+    senao: {
+        exibir("SEMANTICA_DECIMAL_CONTEXTUAL_FALHOU");
+    };
+
+    var programa_lista_membro: Programa = parser_obter_programa("estrutura Caixa: { itens: lista_i32; }; funcao principal(): { variavel caixa: Caixa = Caixa(itens = [1, 2]); para (item em caixa.itens): { exibir(item); }; };");
+    var resultado_lista_membro: ResultadoSemantica = analisar(programa_lista_membro);
+    se (resultado_lista_membro.valido): {
+        exibir("SEMANTICA_LISTA_CAMPO_OK");
+    };
+    senao: {
+        exibir("SEMANTICA_LISTA_CAMPO_FALHOU");
+    };
+
+    var programa_comparacao_invalida: Programa = parser_obter_programa("funcao principal(): { se (\\"a\\" < \\"b\\"): {}; };");
+    var resultado_comparacao_invalida: ResultadoSemantica = analisar(programa_comparacao_invalida);
+    se (nao resultado_comparacao_invalida.valido): {
+        exibir("SEMANTICA_COMPARACAO_INVALIDA_OK");
+    };
+    senao: {
+        exibir("SEMANTICA_COMPARACAO_INVALIDA_FALHOU");
+    };
+
+    var programa_fora_intervalo: Programa = parser_obter_programa("funcao principal(): { variavel valor: u8 = 256; };");
+    var resultado_fora_intervalo: ResultadoSemantica = analisar(programa_fora_intervalo);
+    se (nao resultado_fora_intervalo.valido): {
+        exibir("SEMANTICA_LIMITE_INTEIRO_OK");
+    };
+    senao: {
+        exibir("SEMANTICA_LIMITE_INTEIRO_FALHOU");
+    };
+
     var programa_invalido: Programa = parser_obter_programa("funcao principal(): { variavel valor: i32 = verdadeiro; };");
     var resultado_invalido: ResultadoSemantica = analisar(programa_invalido);
 
