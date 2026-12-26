@@ -52,6 +52,10 @@ jobs:
           test -x /tmp/nebula-stage1
           /tmp/nebula-stage1 --version
 
+      - name: Stage1 valida semanticamente o proprio codigo-fonte
+        run: |
+          timeout 300s /tmp/nebula-stage1 check source/main.nbx
+
       - name: Stage1 recompila o proprio compilador e gera o C do Stage2
         run: |
           set +e
