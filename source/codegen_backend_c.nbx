@@ -121,7 +121,7 @@ funcao backend_identificador(nome: texto) -> texto: {
     var caracteres: lista_car = caracteres_texto(nome);
     para (caractere_atual em caracteres): {
         var parte: texto = car_para_texto(caractere_atual);
-        se (parte == "." ou parte == "-" ou parte == " "): {
+        se (parte + "x" == ".x" ou parte + "x" == "-x" ou parte + "x" == " x"): {
             resultado = resultado + "_";
         }; senao: {
             resultado = resultado + parte;
@@ -222,29 +222,31 @@ funcao backend_literal_caractere(valor: car) -> texto: {
 };
 
 funcao backend_operador_binario(operador: OperadorBinario) -> texto: {
+    var operadores: lista_car = caracteres_texto("+-*/%<>");
     combinar operador: {
-        caso OperadorBinario.Soma: { retornar "+"; };
-        caso OperadorBinario.Subtracao: { retornar "-"; };
-        caso OperadorBinario.Multiplicacao: { retornar "*"; };
-        caso OperadorBinario.Divisao: { retornar "/"; };
-        caso OperadorBinario.Modulo: { retornar "%"; };
+        caso OperadorBinario.Soma: { retornar car_para_texto(operadores[0]); };
+        caso OperadorBinario.Subtracao: { retornar car_para_texto(operadores[1]); };
+        caso OperadorBinario.Multiplicacao: { retornar car_para_texto(operadores[2]); };
+        caso OperadorBinario.Divisao: { retornar car_para_texto(operadores[3]); };
+        caso OperadorBinario.Modulo: { retornar car_para_texto(operadores[4]); };
         caso OperadorBinario.Igual: { retornar "=="; };
         caso OperadorBinario.Diferente: { retornar "!="; };
-        caso OperadorBinario.Menor: { retornar "<"; };
-        caso OperadorBinario.Maior: { retornar ">"; };
+        caso OperadorBinario.Menor: { retornar car_para_texto(operadores[5]); };
+        caso OperadorBinario.Maior: { retornar car_para_texto(operadores[6]); };
         caso OperadorBinario.MenorOuIgual: { retornar "<="; };
         caso OperadorBinario.MaiorOuIgual: { retornar ">="; };
         caso OperadorBinario.E: { retornar "&&"; };
         caso OperadorBinario.Ou: { retornar "||"; };
-        padrao: { retornar "+"; };
+        padrao: { retornar car_para_texto(operadores[0]); };
     };
 };
 
 funcao backend_operador_unario(operador: OperadorUnario) -> texto: {
+    var operadores: lista_car = caracteres_texto("!+-");
     combinar operador: {
-        caso OperadorUnario.Nao: { retornar "!"; };
-        caso OperadorUnario.Negativo: { retornar "-"; };
-        padrao: { retornar "+"; };
+        caso OperadorUnario.Nao: { retornar car_para_texto(operadores[0]); };
+        caso OperadorUnario.Negativo: { retornar car_para_texto(operadores[1]); };
+        padrao: { retornar car_para_texto(operadores[2]); };
     };
 };
 
