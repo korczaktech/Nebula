@@ -81,6 +81,22 @@ estrutura ExportacaoSemantica: {
     recurso: texto,
     simbolo: SimboloSemantico;
 };
+funcao anexar_lista_texto(valores: lista_texto, novos: lista_texto) -> lista_texto: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_tipo(valores: lista_Tipo, novos: lista_Tipo) -> lista_Tipo: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_exportacao_semantica(valores: lista_ExportacaoSemantica, novos: lista_ExportacaoSemantica) -> lista_ExportacaoSemantica: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_expressao(valores: lista_Expressao, novos: lista_Expressao) -> lista_Expressao: {
+    retornar valores + novos;
+};
+
 
 estrutura ResultadoBusca: {
     encontrado: booleano,
@@ -100,11 +116,11 @@ global variavel semantica_retorno_atual: Tipo = Tipo(classe = ClasseTipo.Vazio, 
 global variavel semantica_profundidade_lacos: u64 = 0;
 
 funcao semantica_erro(codigo: texto, mensagem: texto, intervalo: Intervalo) -> vazio: {
-    semantica_erros = semantica_erros + [
+    semantica_erros = anexar_lista_texto(semantica_erros, [
         codigo + ": " + mensagem + " na linha " +
         texto_de_u64(intervalo.inicio.linha) + ", coluna " +
         texto_de_u64(intervalo.inicio.coluna)
-    ];
+    ]);
 };
 
 funcao semantica_simbolo_vazio() -> SimboloSemantico: {
@@ -441,7 +457,7 @@ funcao semantica_criar_simbolo(declaracao: Declaracao) -> SimboloSemantico: {
             simbolo.tem_retorno = declaracao.declaracao_funcao.tem_retorno;
             simbolo.visibilidade = declaracao.declaracao_funcao.modificadores.visibilidade;
             para (parametro_atual em declaracao.declaracao_funcao.parametros): {
-                simbolo.parametros = simbolo.parametros + [parametro_atual.tipo];
+                simbolo.parametros = anexar_lista_tipo(simbolo.parametros, [parametro_atual.tipo]);
             };
         };
         caso TipoDeclaracao.Estrutura: {
@@ -483,9 +499,9 @@ funcao semantica_coletar_exportacoes(modulo_atual: Modulo) -> vazio: {
                             };
                         };
                         se (nao duplicada): {
-                            semantica_exportacoes = semantica_exportacoes + [
+                            semantica_exportacoes = anexar_lista_exportacao_semantica(semantica_exportacoes, [
                                 ExportacaoSemantica(nome_modulo = modulo_atual.nome, recurso = exportacao.nome, simbolo = exportacao)
-                            ];
+                            ]);
                         };
                     };
                 };
@@ -789,7 +805,7 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
                 ignorar_funcao = falso;
             };
             senao: {
-                argumentos = argumentos + [filho_atual];
+                argumentos = anexar_lista_expressao(argumentos, [filho_atual]);
             };
         };
         var total_argumentos: u64 = semantica_tamanho_expressoes(argumentos);
