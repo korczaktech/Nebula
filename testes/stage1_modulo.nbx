@@ -1,0 +1,8 @@
+publico sinonimo EstadoTeste: {
+    Ativo,
+    Inativo,
+};
+
+publico funcao valor_teste() -> i32: {
+    retornar 42;
+};
