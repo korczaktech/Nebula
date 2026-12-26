@@ -25,8 +25,12 @@ importar codegen_backend_c(backend_c_escrever);
 importar token(Token);
 importar token(tipo_token_texto);
 
-funcao principal() -> ResultadoExecucao: {
-    retornar executar();
+funcao principal() -> i32: {
+    var resultado: ResultadoExecucao = executar();
+    se (resultado.ok): {
+        retornar 0;
+    };
+    retornar 1;
 };
 
 funcao texto_ajuda() -> texto: {
