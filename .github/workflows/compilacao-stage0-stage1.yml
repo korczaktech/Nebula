@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: compilacao-stage0-stage1-v3-${{ github.ref }}
+  group: compilacao-stage0-stage1-v4-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
