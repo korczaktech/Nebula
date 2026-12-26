@@ -198,7 +198,7 @@ impl<'a> Gerador<'a> {
                     let op = valores.get(1).map(String::as_str).unwrap_or("\"\"");
                     let b = valores.get(2).map(String::as_str).unwrap_or("\"\"");
                     format!("(({}){{ .nb_ok = nebula_operar_i128_ok({}, {}, {}), .nb_valor = nebula_operar_i128_valor({}, {}, {}) }})", tipo, a, op, b, a, op, b)
-                } else if nome_curto == "lexer_tokens_anexar" {
+                } else if matches!(nome_curto, "lexer_tokens_anexar" | "semantica_simbolos_anexar") {
                     format!("nebula_lista_anexar({})", valores.join(", "))
                 } else {
                     let nativo = if nome.split('.').any(|parte| parte == "runtime_texto") {
