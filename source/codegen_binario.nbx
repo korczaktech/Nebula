@@ -83,7 +83,7 @@ funcao codegen_binario_analisar_linha(perfil: lista_RegistroPerfilEntrada, linha
     var caracteres: lista_car = caracteres_texto(linha);
     var indice: u64 = 0;
     enquanto (indice < tamanho_lista_car(caracteres)): {
-        se (caracteres[indice] == '|'): { partes = partes + [atual]; atual = ""; }
+        se (caracteres[indice] == '|'): { partes = partes + [atual]; atual = ""; };
         senao: { atual = atual + car_para_texto(caracteres[indice]); };
         indice = indice + 1;
     };
@@ -109,7 +109,7 @@ publico funcao codegen_binario_perfil_carregar_texto(conteudo: texto) -> lista_R
     var caracteres: lista_car = caracteres_texto(conteudo);
     var indice: u64 = 0;
     enquanto (indice < tamanho_lista_car(caracteres)): {
-        se (caracteres[indice] == '\n'): { resultado = codegen_binario_analisar_linha(resultado, linha); linha = ""; }
+        se (caracteres[indice] == '\n'): { resultado = codegen_binario_analisar_linha(resultado, linha); linha = ""; };
         senao: { linha = linha + car_para_texto(caracteres[indice]); };
         indice = indice + 1;
     };
