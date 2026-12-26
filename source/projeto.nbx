@@ -363,8 +363,7 @@ publico funcao projeto_carregar(caminho: texto) -> Projeto: {
         };
     };
 
-    var itens_entrada: lista_Item = programa.itens;
-    var itens_programa: lista_Item = [];
+    var modulos: lista_Item = [];
     var total_modulos: u64 = 0;
     para (modulo_atual em projeto_modulos_carregados): {
         total_modulos = total_modulos + 1;
@@ -375,14 +374,12 @@ publico funcao projeto_carregar(caminho: texto) -> Projeto: {
         var declaracao_modulo: Declaracao = declaracao_vazia(modulo_atual.intervalo);
         declaracao_modulo.tipo = TipoDeclaracao.Modulo;
         declaracao_modulo.declaracao_modulo = modulo_atual;
-        itens_programa = anexar_lista_item(itens_programa, [item_declaracao_novo(declaracao_modulo)]);
+        modulos = anexar_lista_item(modulos, [item_declaracao_novo(declaracao_modulo)]);
         projeto_modulos_carregados[indice_modulo] = projeto_modulo_vazio();
         indice_modulo = indice_modulo + 1;
     };
-    para (item_entrada em itens_entrada): {
-        itens_programa = anexar_lista_item(itens_programa, [item_entrada]);
-    };
-    programa.itens = itens_programa;
+    programa.itens = modulos + programa.itens;
+    modulos = [];
     var arquivos_carregados: lista_texto = projeto_arquivos;
     projeto_limpar_cache();
     retornar Projeto(ok = verdadeiro, erro = "", entrada = caminho, programa = programa, arquivos = arquivos_carregados);
