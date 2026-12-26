@@ -18,6 +18,6 @@ funcao memoria_inverter_nomes(nomes: lista_texto) -> lista_texto: {
 publico funcao memoria_planejar_drop(nomes: lista_texto) -> PlanoDrop: { retornar PlanoDrop(nomes = memoria_inverter_nomes(nomes), ordem_reversa = verdadeiro); };
 publico funcao memoria_planejar_arena(escopo: u64, fatos: lista_FatoEscape, limite: u64) -> PlanoArena: {
  var nomes: lista_texto = []; var total: u64 = 0; var valido: booleano = verdadeiro;
- para (f em fatos): { se (nao f.retorna_referencia e nao f.armazenado_globalmente e nao f.passado_a_chamada_desconhecida e nao f.usado_apos_escopo e f.tamanho_conhecido): { nomes = nomes + [f.nome]; total = total + f.tamanho_bytes; }; senao: { valido = falso; }; };
+ para (f em fatos): { var elegivel: booleano = nao f.retorna_referencia e nao f.armazenado_globalmente e nao f.passado_a_chamada_desconhecida e nao f.usado_apos_escopo e f.tamanho_conhecido; se (elegivel): { nomes = nomes + [f.nome]; total = total + f.tamanho_bytes; }; se (nao elegivel): { valido = falso; }; };
  retornar PlanoArena(escopo = escopo, recursos = nomes, tamanho_total = total, pode_usar_arena = valido e total <= limite);
 };
