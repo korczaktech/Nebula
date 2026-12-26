@@ -119,6 +119,8 @@ jobs:
           echo "OK C inline 3"
           rm -f .nebula.pgo
           quantidade_chamadas="$(grep -o "nb_somar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
+          echo "Quantidade somar: $quantidade_chamadas"
+          grep -n "nb_somar(" /tmp/nebula-pgo-inline-otimizado.c || true
           test "$quantidade_chamadas" -eq 9
           echo "OK C inline 4"
           quantidade_transformar="$(grep -o "nb_transformar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
