@@ -941,11 +941,14 @@ funcao backend_quantidade_ramos_bloco(bloco: BlocoIr) -> u64: {
     var total: u64 = 0;
     para (instrucao em bloco.instrucoes): {
         se (instrucao.tipo == TipoInstrucaoIr.Se e instrucao.pgo_id > 0): { total = total + 1; };
-        total = total + backend_quantidade_ramos_bloco(instrucao.corpo);
-        total = total + backend_quantidade_ramos_bloco(instrucao.alternativa);
-        total = total + backend_quantidade_ramos_bloco(instrucao.bloco_padrao);
-        para (caso_atual em instrucao.casos): {
-            total = total + backend_quantidade_ramos_bloco(caso_atual.corpo);
+        se (instrucao.tipo == TipoInstrucaoIr.Combinar): {
+            para (caso_atual em instrucao.casos): {
+                total = total + backend_quantidade_ramos_bloco(caso_atual.corpo);
+            };
+            total = total + backend_quantidade_ramos_bloco(instrucao.bloco_padrao);
+        }; senao: {
+            total = total + backend_quantidade_ramos_bloco(instrucao.corpo);
+            total = total + backend_quantidade_ramos_bloco(instrucao.alternativa);
         };
     };
     retornar total;
@@ -964,11 +967,14 @@ funcao backend_emitir_nomes_ramos_bloco(nome_funcao: texto, bloco: BlocoIr) -> v
         se (instrucao.tipo == TipoInstrucaoIr.Se e instrucao.pgo_id > 0): {
             backend_linha(backend_literal_texto(nome_funcao + "#se" + texto_de_u64(instrucao.pgo_id)) + ",");
         };
-        backend_emitir_nomes_ramos_bloco(nome_funcao, instrucao.corpo);
-        backend_emitir_nomes_ramos_bloco(nome_funcao, instrucao.alternativa);
-        backend_emitir_nomes_ramos_bloco(nome_funcao, instrucao.bloco_padrao);
-        para (caso_atual em instrucao.casos): {
-            backend_emitir_nomes_ramos_bloco(nome_funcao, caso_atual.corpo);
+        se (instrucao.tipo == TipoInstrucaoIr.Combinar): {
+            para (caso_atual em instrucao.casos): {
+                backend_emitir_nomes_ramos_bloco(nome_funcao, caso_atual.corpo);
+            };
+            backend_emitir_nomes_ramos_bloco(nome_funcao, instrucao.bloco_padrao);
+        }; senao: {
+            backend_emitir_nomes_ramos_bloco(nome_funcao, instrucao.corpo);
+            backend_emitir_nomes_ramos_bloco(nome_funcao, instrucao.alternativa);
         };
     };
 };
