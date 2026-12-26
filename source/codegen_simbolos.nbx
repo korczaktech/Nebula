@@ -230,15 +230,11 @@ funcao codegen_simbolos_tem_ponto(nome: texto) -> booleano: {
 publico funcao codegen_simbolos_resolver_nome(tabela: TabelaSimbolosIr, nome: texto, prefixo: texto) -> texto: {
     var nome_escopado: texto = codegen_nome_qualificado(prefixo, nome);
     var nome_curto: texto = codegen_simbolos_nome_curto(nome);
-    para (importacao_atual em tabela.importacoes): {
-        se (importacao_atual.nome_curto == nome_escopado): {
-            retornar importacao_atual.nome_completo;
-        };
-    };
     var melhor_nome: texto = "";
-    var melhor_profundidade: u64 = 18446744073709551615;
+    var melhor_profundidade: u64 = 999999999;
     para (importacao_atual em tabela.importacoes): {
-        se (importacao_atual.nome_curto == nome ou
+        se (importacao_atual.nome_curto == nome_escopado ou
+            importacao_atual.nome_curto == nome ou
             importacao_atual.nome_curto == nome_curto): {
             var profundidade: u64 = codegen_simbolos_profundidade_nome(importacao_atual.nome_completo);
             se (profundidade < melhor_profundidade): {
