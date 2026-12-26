@@ -322,17 +322,7 @@ pub mod simbolos {
                     },
                 );
             }
-            Declaracao::Importacao(importacao) => {
-                let chave = qualificar(prefixo, &importacao.recurso);
-                if !tabela.importacoes.contains_key(&chave) {
-                    let destino = qualificar(
-                        prefixo,
-                        &format!("{}.{}", importacao.biblioteca, importacao.recurso),
-                    );
-                    tabela.importacoes.insert(chave, destino.clone());
-                    tabela.importacoes.entry(importacao.recurso.clone()).or_insert(destino);
-                }
-            }
+            Declaracao::Importacao(_) => {}
         }
     }
 
