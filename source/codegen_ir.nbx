@@ -156,7 +156,9 @@ publico estrutura InstrucaoIr: {
     tem_padrao: booleano,
     eh_constante: booleano,
     tem_valor: booleano,
-    intervalo: Intervalo;
+    intervalo: Intervalo,
+    pgo_id: u64,
+    pgo_tendencia: i32;
 };
 
 publico funcao tipo_ir_desconhecido() -> TipoIr: {
@@ -226,7 +228,9 @@ publico funcao instrucao_ir_vazia(intervalo: Intervalo) -> InstrucaoIr: {
         tem_padrao = falso,
         eh_constante = falso,
         tem_valor = falso,
-        intervalo = intervalo
+        intervalo = intervalo,
+        pgo_id = 0,
+        pgo_tendencia = 0
     );
 };
 
