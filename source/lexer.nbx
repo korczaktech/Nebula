@@ -16,7 +16,8 @@ importar token(valor_literal_booleano);
 importar token(valor_literal_nulo);
 importar token(token_novo_com_intervalo);
 importar runtime_texto(caracteres_texto);
-importar runtime_texto(tamanho_texto);
+importar runtime_texto(tamanho_bytes_texto);
+importar runtime_texto(caractere_em_byte);
 importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(tamanho_bytes_car);
 importar runtime_texto(eh_espaco);
@@ -59,7 +60,7 @@ estrutura ResultadoCaractere: {
 
 publico estrutura Lexer: {
     codigo: texto,
-    total_caracteres: u64,
+    total_bytes: u64,
     posicao: u64,
     linha: u64,
     coluna: u64,
@@ -73,7 +74,7 @@ funcao anexar_lista_car(valores: lista_car, novos: lista_car) -> lista_car: {
 
 global variavel lexer_estado: Lexer = Lexer(
     codigo = "",
-    total_caracteres = 0,
+    total_bytes = 0,
     posicao = 0,
     linha = 1,
     coluna = 1,
@@ -106,7 +107,7 @@ funcao falha_interna(err: ErroLexico) -> ResultadoInterno: {
 publico funcao lexer_novo(codigo: texto) -> Lexer: {
     retornar Lexer(
         codigo = codigo,
-        total_caracteres = tamanho_texto(codigo),
+        total_bytes = tamanho_bytes_texto(codigo),
         posicao = 0,
         linha = 1,
         coluna = 1,
@@ -118,7 +119,7 @@ publico funcao lexer_novo(codigo: texto) -> Lexer: {
 publico funcao lexer_limpar_estado() -> vazio: {
     lexer_estado = Lexer(
         codigo = "",
-        total_caracteres = 0,
+        total_bytes = 0,
         posicao = 0,
         linha = 1,
         coluna = 1,
@@ -128,25 +129,26 @@ publico funcao lexer_limpar_estado() -> vazio: {
 };
 
 funcao lexer_atual_existe(lex: Lexer) -> booleano: {
-    retornar lexer_estado.posicao < lexer_estado.total_caracteres;
+    retornar lexer_estado.posicao < lexer_estado.total_bytes;
 };
 
 funcao lexer_atual(lex: Lexer) -> car: {
-    retornar lexer_estado.codigo[lexer_estado.posicao];
+    retornar caractere_em_byte(lexer_estado.codigo, lexer_estado.posicao);
 };
 
 funcao lexer_proximo_existe(lex: Lexer) -> booleano: {
-    retornar (lexer_estado.posicao + 1) < lexer_estado.total_caracteres;
+    retornar (lexer_estado.posicao + tamanho_bytes_car(lexer_atual(lex))) < lexer_estado.total_bytes;
 };
 
 funcao lexer_proximo(lex: Lexer) -> car: {
-    retornar lexer_estado.codigo[lexer_estado.posicao + 1];
+    retornar caractere_em_byte(lexer_estado.codigo, lexer_estado.posicao + tamanho_bytes_car(lexer_atual(lex)));
 };
 
 funcao lexer_avancar(lex: Lexer) -> car: {
-    var c: car = lexer_estado.codigo[lexer_estado.posicao];
-    lexer_estado.posicao = lexer_estado.posicao + 1;
-    lexer_estado.deslocamento_bytes = lexer_estado.deslocamento_bytes + tamanho_bytes_car(c);
+    var c: car = caractere_em_byte(lexer_estado.codigo, lexer_estado.posicao);
+    var largura_bytes: u64 = tamanho_bytes_car(c);
+    lexer_estado.posicao = lexer_estado.posicao + largura_bytes;
+    lexer_estado.deslocamento_bytes = lexer_estado.deslocamento_bytes + largura_bytes;
 
     se (c == '\n'): {
         lexer_estado.linha = lexer_estado.linha + 1;
@@ -439,8 +441,9 @@ funcao lexer_numero(lex: Lexer) -> ResultadoInterno: {
     var fatia: lista_car = [];
     var idx: u64 = inicio;
     enquanto (idx < lexer_estado.posicao): {
-        fatia = anexar_lista_car(fatia, [lexer_estado.codigo[idx]]);
-        idx = idx + 1;
+        var caractere_fatia: car = caractere_em_byte(lexer_estado.codigo, idx);
+        fatia = anexar_lista_car(fatia, [caractere_fatia]);
+        idx = idx + tamanho_bytes_car(caractere_fatia);
     };
 
     var valor: texto = juntar_caracteres(fatia);
