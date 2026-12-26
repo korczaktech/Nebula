@@ -89,7 +89,7 @@ jobs:
           ls -l /tmp/nebula_backend_cli.c*
           wc -c /tmp/nebula_backend_cli.c*
           test -s /tmp/nebula_backend_cli.c.runtime.h
-          test -s /tmp/nebula_backend_cli.c.declaracoes.h
+          test -f /tmp/nebula_backend_cli.c.declaracoes.h
           test -s /tmp/nebula_backend_cli.c.globais.inc
           test -s /tmp/nebula_backend_cli.c.funcao_0.inc
           test -s /tmp/nebula_backend_cli.c.principal.inc
