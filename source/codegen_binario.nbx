@@ -60,6 +60,21 @@ funcao codegen_binario_digito(valor: car) -> u64: {
     };
 };
 
+funcao codegen_binario_numero_valido(valor: texto) -> booleano: {
+    var caracteres: lista_car = caracteres_texto(valor);
+    se (tamanho_lista_car(caracteres) == 0): { retornar falso; };
+    var indice: u64 = 0;
+    enquanto (indice < tamanho_lista_car(caracteres)): {
+        combinar caracteres[indice]: {
+            caso '0': {}; caso '1': {}; caso '2': {}; caso '3': {}; caso '4': {};
+            caso '5': {}; caso '6': {}; caso '7': {}; caso '8': {}; caso '9': {};
+            padrao: { retornar falso; };
+        };
+        indice = indice + 1;
+    };
+    retornar verdadeiro;
+};
+
 funcao codegen_binario_numero(valor: texto) -> u64: {
     var caracteres: lista_car = caracteres_texto(valor);
     var indice: u64 = 0;
@@ -70,6 +85,8 @@ funcao codegen_binario_numero(valor: texto) -> u64: {
     };
     retornar resultado;
 };
+
+funcao codegen_binario_quantidade_registros};
 
 funcao codegen_binario_quantidade_registros(registros: lista_RegistroPerfilEntrada) -> u64: {
     var total: u64 = 0;
@@ -94,13 +111,23 @@ funcao codegen_binario_analisar_linha(perfil: lista_RegistroPerfilEntrada, linha
         indice = indice + 1;
     };
     partes = partes + [atual];
-    se (codegen_binario_quantidade_partes(partes) == 4 e partes[0] != "NEBULA-PGO-1"): {
+    se (codegen_binario_quantidade_partes(partes) == 4 e partes[0] != "" e
+        codegen_binario_numero_valido(partes[1]) e
+        codegen_binario_numero_valido(partes[2]) e
+        codegen_binario_numero_valido(partes[3])): {
         var novo: RegistroPerfilEntrada = RegistroPerfilEntrada(nome = partes[0], execucoes = codegen_binario_numero(partes[1]), custo_total = codegen_binario_numero(partes[2]), amostras = codegen_binario_numero(partes[3]));
         var resultado: lista_RegistroPerfilEntrada = perfil;
         var posicao: u64 = 0;
         var encontrado: booleano = falso;
         para (registro em resultado): {
-            se (registro.nome == novo.nome): { resultado[posicao] = novo; encontrado = verdadeiro; };
+            se (registro.nome == novo.nome): {
+                var atualizado: RegistroPerfilEntrada = registro;
+                atualizado.execucoes = atualizado.execucoes + novo.execucoes;
+                atualizado.custo_total = atualizado.custo_total + novo.custo_total;
+                atualizado.amostras = atualizado.amostras + novo.amostras;
+                resultado[posicao] = atualizado;
+                encontrado = verdadeiro;
+            };
             posicao = posicao + 1;
         };
         se (nao encontrado): { resultado = resultado + [novo]; };
@@ -112,16 +139,28 @@ funcao codegen_binario_analisar_linha(perfil: lista_RegistroPerfilEntrada, linha
 publico funcao codegen_binario_perfil_carregar_texto(conteudo: texto) -> lista_RegistroPerfilEntrada: {
     var resultado: lista_RegistroPerfilEntrada = [];
     var linha: texto = "";
+    var cabecalho_validado: booleano = falso;
     var caracteres: lista_car = caracteres_texto(conteudo);
     var indice: u64 = 0;
     enquanto (indice < tamanho_lista_car(caracteres)): {
-        se (caracteres[indice] == '\n'): { resultado = codegen_binario_analisar_linha(resultado, linha); linha = ""; };
-        senao: { linha = linha + car_para_texto(caracteres[indice]); };
+        se (caracteres[indice] == '\\n'): {
+            se (nao cabecalho_validado): {
+                cabecalho_validado = linha == "NEBULA-PGO-1";
+            }; senao: {
+                resultado = codegen_binario_analisar_linha(resultado, linha);
+            };
+            linha = "";
+        }; senao: {
+            linha = linha + car_para_texto(caracteres[indice]);
+        };
         indice = indice + 1;
     };
+    se (nao cabecalho_validado): { retornar []; };
     se (linha != ""): { resultado = codegen_binario_analisar_linha(resultado, linha); };
     retornar resultado;
 };
+
+publico funcao codegen_binario_perfil_carregar(caminho};
 
 publico funcao codegen_binario_perfil_carregar(caminho: texto) -> lista_RegistroPerfilEntrada: {
     retornar codegen_binario_perfil_carregar_texto(ler_arquivo(caminho));
