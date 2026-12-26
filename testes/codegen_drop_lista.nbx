@@ -1,0 +1,8 @@
+funcao principal() -> i32: {
+    variavel argumentos: lista_texto = argumentos_cli();
+    se (argumentos[0] == "sair"): {
+        retornar 7;
+    };
+    exibir(argumentos[0]);
+    retornar 0;
+};
