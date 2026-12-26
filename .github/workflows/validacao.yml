@@ -35,6 +35,8 @@ jobs:
           timeout 300s build/nebula-stage2 check source/main.nbx
           timeout 300s build/nebula-stage2 check source/interpretador.nbx
           timeout 300s build/nebula-stage2 check source/codegen_backend_c.nbx
+          timeout 300s build/nebula-stage2 check source/binario/main.nbx
+          timeout 300s build/nebula-stage2 check source/binario/testes_etapa1.nbx
 
       - name: Verificar aprovacao e rejeicao semantica
         run: |
@@ -52,3 +54,7 @@ jobs:
           saida="$(timeout 30s /tmp/nebula-teste)"
           printf '%s\\n' "$saida"
           test "$saida" = "cli_emit_c_ok"
+
+      - name: Testar analises da etapa 1 do gerador binario
+        run: |
+          timeout 180s build/nebula-stage2 run source/binario/testes_etapa1.nbx
