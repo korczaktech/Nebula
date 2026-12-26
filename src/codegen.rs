@@ -299,8 +299,12 @@ pub mod simbolos {
                 );
                 tabela.importacoes.insert(
                     qualificar(prefixo, &importacao.recurso),
-                    destino,
+                    destino.clone(),
                 );
+                tabela
+                    .importacoes
+                    .entry(importacao.recurso.clone())
+                    .or_insert(destino);
             }
         }
     }
