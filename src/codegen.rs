@@ -195,24 +195,49 @@ pub mod simbolos {
     impl TabelaSimbolos {
         pub fn construir(programa: &Programa) -> Self {
             let mut tabela = Self::default();
-            coletar_importacoes(&mut tabela, &programa.itens, "");
+            let mut modulos = HashMap::new();
+            coletar_modulos_canonicos(&mut modulos, &programa.itens, "");
+            coletar_importacoes(&mut tabela, &programa.itens, "", &modulos);
             coletar_itens(&mut tabela, &programa.itens, "");
             tabela
         }
     }
 
-    fn coletar_importacoes(tabela: &mut TabelaSimbolos, itens: &[Item], prefixo: &str) {
+    fn coletar_modulos_canonicos(
+        modulos: &mut HashMap<String, String>,
+        itens: &[Item],
+        prefixo: &str,
+    ) {
+        for item in itens {
+            let Item::Declaracao(Declaracao::Modulo(modulo)) = item else { continue };
+            let caminho = qualificar(prefixo, &modulo.nome);
+            modulos.entry(modulo.nome.clone()).or_insert_with(|| caminho.clone());
+            coletar_modulos_canonicos(modulos, &modulo.itens, &caminho);
+        }
+    }
+
+    fn coletar_importacoes(
+        tabela: &mut TabelaSimbolos,
+        itens: &[Item],
+        prefixo: &str,
+        modulos: &HashMap<String, String>,
+    ) {
         for item in itens {
             let Item::Declaracao(declaracao) = item else { continue };
             match declaracao {
                 Declaracao::Modulo(modulo) => {
-                    coletar_importacoes(tabela, &modulo.itens, &qualificar(prefixo, &modulo.nome));
+                    coletar_importacoes(
+                        tabela,
+                        &modulo.itens,
+                        &qualificar(prefixo, &modulo.nome),
+                        modulos,
+                    );
                 }
                 Declaracao::Importacao(importacao) => {
-                    let destino = qualificar(
-                        prefixo,
-                        &format!("{}.{}", importacao.biblioteca, importacao.recurso),
-                    );
+                    let caminho_modulo = modulos.get(&importacao.biblioteca)
+                        .cloned()
+                        .unwrap_or_else(|| qualificar(prefixo, &importacao.biblioteca));
+                    let destino = qualificar(&caminho_modulo, &importacao.recurso);
                     tabela.importacoes.insert(
                         qualificar(prefixo, &importacao.recurso),
                         destino.clone(),
