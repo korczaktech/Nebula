@@ -19,6 +19,7 @@ importar codegen_ir(ClasseTipoIr);
 importar codegen_ir(TipoIr);
 importar codegen_ir(CampoIr);
 importar runtime_texto(runtime_car_para_texto);
+importar runtime_texto(caracteres_texto);
 
 publico estrutura SimboloIr: {
     nome: texto,
@@ -221,7 +222,7 @@ funcao codegen_simbolos_profundidade_nome(nome: texto) -> u64: {
 };
 
 funcao codegen_simbolos_tem_ponto(nome: texto) -> booleano: {
-    para (car_atual em nome): {
+    para (car_atual em runtime_caracteres_texto(nome)): {
         se (car_atual == '.'): { retornar verdadeiro; };
     };
     retornar falso;
