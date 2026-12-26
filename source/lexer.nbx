@@ -15,22 +15,22 @@ importar token(valor_literal_caractere);
 importar token(valor_literal_booleano);
 importar token(valor_literal_nulo);
 importar token(token_novo_com_intervalo);
-importar runtime_texto(runtime_caracteres_texto);
-importar runtime_texto(runtime_tamanho_lista_car);
-importar runtime_texto(runtime_tamanho_bytes_car);
-importar runtime_texto(runtime_eh_espaco);
-importar runtime_texto(runtime_eh_alfabetico);
-importar runtime_texto(runtime_eh_digito_ascii);
-importar runtime_texto(runtime_car_para_texto);
-importar runtime_texto(runtime_juntar_caracteres);
-importar runtime_texto(runtime_comeca_com);
-importar runtime_texto(runtime_remover_prefixo);
-importar runtime_texto(runtime_contem_texto);
-importar runtime_texto(runtime_substituir_texto);
-importar runtime_texto(runtime_converter_i128);
+importar runtime_texto(caracteres_texto);
+importar runtime_texto(tamanho_lista_car);
+importar runtime_texto(tamanho_bytes_car);
+importar runtime_texto(eh_espaco);
+importar runtime_texto(eh_alfabetico);
+importar runtime_texto(eh_digito_ascii);
+importar runtime_texto(car_para_texto);
+importar runtime_texto(juntar_caracteres);
+importar runtime_texto(comeca_com);
+importar runtime_texto(remover_prefixo);
+importar runtime_texto(contem_texto);
+importar runtime_texto(substituir_texto);
+importar runtime_texto(converter_i128);
 importar runtime_texto(ResultadoInteiro);
 importar runtime_texto(ResultadoDecimal);
-importar runtime_texto(runtime_converter_d64);
+importar runtime_texto(converter_d64);
 importar runtime_texto(texto_de_u64);
 
 publico estrutura ErroLexico: {
@@ -94,7 +94,7 @@ funcao falha_interna(err: ErroLexico) -> ResultadoInterno: {
 
 publico funcao lexer_novo(codigo: texto) -> Lexer: {
     retornar Lexer(
-        caracteres = runtime_caracteres_texto(codigo),
+        caracteres = caracteres_texto(codigo),
         posicao = 0,
         linha = 1,
         coluna = 1,
@@ -104,7 +104,7 @@ publico funcao lexer_novo(codigo: texto) -> Lexer: {
 };
 
 funcao lexer_atual_existe(lex: Lexer) -> booleano: {
-    retornar lexer_estado.posicao < runtime_tamanho_lista_car(lexer_estado.caracteres);
+    retornar lexer_estado.posicao < tamanho_lista_car(lexer_estado.caracteres);
 };
 
 funcao lexer_atual(lex: Lexer) -> car: {
@@ -112,7 +112,7 @@ funcao lexer_atual(lex: Lexer) -> car: {
 };
 
 funcao lexer_proximo_existe(lex: Lexer) -> booleano: {
-    retornar (lexer_estado.posicao + 1) < runtime_tamanho_lista_car(lexer_estado.caracteres);
+    retornar (lexer_estado.posicao + 1) < tamanho_lista_car(lexer_estado.caracteres);
 };
 
 funcao lexer_proximo(lex: Lexer) -> car: {
@@ -122,7 +122,7 @@ funcao lexer_proximo(lex: Lexer) -> car: {
 funcao lexer_avancar(lex: Lexer) -> car: {
     var c: car = lexer_estado.caracteres[lexer_estado.posicao];
     lexer_estado.posicao = lexer_estado.posicao + 1;
-    lexer_estado.deslocamento_bytes = lexer_estado.deslocamento_bytes + runtime_tamanho_bytes_car(c);
+    lexer_estado.deslocamento_bytes = lexer_estado.deslocamento_bytes + tamanho_bytes_car(c);
 
     se (c == '\n'): {
         lexer_estado.linha = lexer_estado.linha + 1;
@@ -177,7 +177,7 @@ funcao lexer_adicionar(
 };
 
 funcao inicio_identificador(c: car) -> booleano: {
-    retornar runtime_eh_alfabetico(c) ou c == '_';
+    retornar eh_alfabetico(c) ou c == '_';
 };
 
 funcao eh_palavra_reservada(valor: texto) -> booleano: {
@@ -265,7 +265,7 @@ funcao lexer_identificador(lex: Lexer) -> ResultadoInterno: {
 
     enquanto (lexer_atual_existe(lex)): {
         var c: car = lexer_atual(lex);
-        se (runtime_eh_alfabetico(c) ou runtime_eh_digito_ascii(c) ou c == '_'): {
+        se (eh_alfabetico(c) ou eh_digito_ascii(c) ou c == '_'): {
             acumulador = acumulador + [c];
             lexer_avancar(lex);
         };
@@ -274,18 +274,18 @@ funcao lexer_identificador(lex: Lexer) -> ResultadoInterno: {
         };
     };
 
-    var valor: texto = runtime_juntar_caracteres(acumulador);
+    var valor: texto = juntar_caracteres(acumulador);
     var tipo: TipoToken = TipoToken.Identificador;
 
     se (eh_palavra_reservada(valor)): {
         tipo = TipoToken.PalavraReservada;
     };
     senao: {
-        se (runtime_comeca_com(valor, "lista_")): {
-            var sufixo: texto = runtime_remover_prefixo(valor, "lista_");
-            var chars_sufixo: lista_car = runtime_caracteres_texto(sufixo);
+        se (comeca_com(valor, "lista_")): {
+            var sufixo: texto = remover_prefixo(valor, "lista_");
+            var chars_sufixo: lista_car = caracteres_texto(sufixo);
 
-            se (runtime_tamanho_lista_car(chars_sufixo) > 0 e inicio_identificador(chars_sufixo[0])): {
+            se (tamanho_lista_car(chars_sufixo) > 0 e inicio_identificador(chars_sufixo[0])): {
                 tipo = TipoToken.TipoLista;
             };
             senao: {
@@ -352,7 +352,7 @@ funcao lexer_consumir_digitos(lex: Lexer, linha: u64, coluna: u64) -> ResultadoI
 
     enquanto (lexer_atual_existe(lex)): {
         var c: car = lexer_atual(lex);
-        se (runtime_eh_digito_ascii(c) ou c == '_'): {
+        se (eh_digito_ascii(c) ou c == '_'): {
             digitos = digitos + [c];
             lexer_avancar(lex);
         };
@@ -361,10 +361,10 @@ funcao lexer_consumir_digitos(lex: Lexer, linha: u64, coluna: u64) -> ResultadoI
         };
     };
 
-    var qtd: u64 = runtime_tamanho_lista_car(digitos);
-    var sequencia: texto = runtime_juntar_caracteres(digitos);
+    var qtd: u64 = tamanho_lista_car(digitos);
+    var sequencia: texto = juntar_caracteres(digitos);
 
-    se (qtd == 0 ou nao runtime_eh_digito_ascii(digitos[0]) ou nao runtime_eh_digito_ascii(digitos[qtd - 1]) ou runtime_contem_texto(sequencia, "__")): {
+    se (qtd == 0 ou nao eh_digito_ascii(digitos[0]) ou nao eh_digito_ascii(digitos[qtd - 1]) ou contem_texto(sequencia, "__")): {
         retornar falha_interna(lexer_erro_em("Separador '_' deve ficar entre digitos", linha, coluna));
     };
 
@@ -384,7 +384,7 @@ funcao lexer_numero(lex: Lexer) -> ResultadoInterno: {
 
     var decimal: booleano = falso;
     se (lexer_atual_existe(lex) e lexer_atual(lex) == '.'): {
-        se (nao lexer_proximo_existe(lex) ou nao runtime_eh_digito_ascii(lexer_proximo(lex))): {
+        se (nao lexer_proximo_existe(lex) ou nao eh_digito_ascii(lexer_proximo(lex))): {
             retornar falha_interna(lexer_erro_em(
                 "Literal decimal precisa de digitos depois do ponto",
                 linha,
@@ -419,11 +419,11 @@ funcao lexer_numero(lex: Lexer) -> ResultadoInterno: {
         idx = idx + 1;
     };
 
-    var valor: texto = runtime_juntar_caracteres(fatia);
-    var normalizado: texto = runtime_substituir_texto(valor, "_", "");
+    var valor: texto = juntar_caracteres(fatia);
+    var normalizado: texto = substituir_texto(valor, "_", "");
 
     se (decimal): {
-        var conv_dec: ResultadoDecimal = runtime_converter_d64(normalizado);
+        var conv_dec: ResultadoDecimal = converter_d64(normalizado);
         se (nao conv_dec.ok): {
             retornar falha_interna(lexer_erro_em("Literal decimal invalido: " + valor, linha, coluna));
         };
@@ -442,7 +442,7 @@ funcao lexer_numero(lex: Lexer) -> ResultadoInterno: {
         );
     };
     senao: {
-        var conv_int: ResultadoInteiro = runtime_converter_i128(normalizado);
+        var conv_int: ResultadoInteiro = converter_i128(normalizado);
         se (nao conv_int.ok): {
             retornar falha_interna(lexer_erro_em("Literal inteiro fora do intervalo suportado: " + valor, linha, coluna));
         };
@@ -501,7 +501,7 @@ funcao lexer_texto(lex: Lexer) -> ResultadoInterno: {
 
         se (c == '"'): {
             lexer_avancar(lex);
-            var texto_final: texto = runtime_juntar_caracteres(chars_valor);
+            var texto_final: texto = juntar_caracteres(chars_valor);
             lexer_adicionar(
                 lex,
                 TipoToken.Texto,
@@ -582,7 +582,7 @@ funcao lexer_caractere(lex: Lexer) -> ResultadoInterno: {
     lexer_adicionar(
         lex,
         TipoToken.Caractere,
-        runtime_car_para_texto(valor_car),
+        car_para_texto(valor_car),
         linha,
         coluna,
         deslocamento_inicio,
@@ -611,7 +611,7 @@ funcao lexer_operador_ou_seta(lex: Lexer) -> ResultadoInterno: {
         ));
     };
 
-    var valor: texto = runtime_car_para_texto(primeiro);
+    var valor: texto = car_para_texto(primeiro);
 
     se (primeiro == '-' e lexer_atual_existe(lex) e lexer_atual(lex) == '>'): {
         lexer_avancar(lex);
@@ -621,7 +621,7 @@ funcao lexer_operador_ou_seta(lex: Lexer) -> ResultadoInterno: {
         se ((primeiro == '=' ou primeiro == '!' ou primeiro == '<' ou primeiro == '>')
             e lexer_atual_existe(lex) e lexer_atual(lex) == '='): {
             lexer_avancar(lex);
-            valor = runtime_car_para_texto(primeiro) + "=";
+            valor = car_para_texto(primeiro) + "=";
         };
     };
 
@@ -652,7 +652,7 @@ funcao lexer_delimitador(lex: Lexer) -> vazio: {
         lexer_adicionar(
             lex,
             TipoToken.Delimitador,
-            runtime_car_para_texto(valor),
+            car_para_texto(valor),
             linha,
             coluna,
             deslocamento_inicio,
@@ -671,7 +671,7 @@ funcao lexer_pontuacao(lex: Lexer) -> vazio: {
         lexer_adicionar(
             lex,
             TipoToken.Pontuacao,
-            runtime_car_para_texto(valor),
+            car_para_texto(valor),
             linha,
             coluna,
             deslocamento_inicio,
@@ -685,7 +685,7 @@ publico funcao lexer_tokenizar(lex: Lexer) -> ResultadoLexico: {
     enquanto (lexer_atual_existe(lex)): {
         var c: car = lexer_atual(lex);
 
-        se (runtime_eh_espaco(c)): {
+        se (eh_espaco(c)): {
             lexer_avancar(lex);
             continuar;
         };
@@ -711,7 +711,7 @@ publico funcao lexer_tokenizar(lex: Lexer) -> ResultadoLexico: {
             continuar;
         };
 
-        se (runtime_eh_digito_ascii(c)): {
+        se (eh_digito_ascii(c)): {
             var res_num: ResultadoInterno = lexer_numero(lex);
             se (nao res_num.ok): {
                 retornar ResultadoLexico(ok = falso, tokens = [], erro = res_num.erro);
@@ -782,7 +782,7 @@ publico funcao lexer_tokenizar(lex: Lexer) -> ResultadoLexico: {
                 retornar ResultadoLexico(
                     ok = falso,
                     tokens = [],
-                    erro = lexer_erro(lex, "Caractere inesperado: " + runtime_car_para_texto(c))
+                    erro = lexer_erro(lex, "Caractere inesperado: " + car_para_texto(c))
                 );
             };
         };
