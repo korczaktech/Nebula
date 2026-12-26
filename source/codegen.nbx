@@ -438,6 +438,56 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
     retornar resultado;
 };
 
+funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -> ExpressaoIr: {
+    var resultado: ExpressaoIr = codegen_baixar_expressao(expressao);
+
+    se (expressao.tipo == TipoExpressao.Agrupada): {
+        retornar codegen_baixar_expressao_tipada(expressao.filhos[0], esperado);
+    };
+
+    se (expressao.tipo == TipoExpressao.Lista e
+        esperado.classe == ClasseTipoIr.Lista e
+        codegen_tamanho_tipos_ir(esperado.elementos) == 1): {
+        resultado.tipo_valor = esperado;
+        resultado.filhos = [];
+        para (filho em expressao.filhos): {
+            resultado.filhos = resultado.filhos + [
+                codegen_baixar_expressao_tipada(filho, esperado.elementos[0])
+            ];
+        };
+    };
+
+    se (expressao.tipo == TipoExpressao.Literal e
+        ((resultado.tipo_valor.classe == ClasseTipoIr.Inteiro e esperado.classe == ClasseTipoIr.Inteiro) ou
+         (resultado.tipo_valor.classe == ClasseTipoIr.Decimal e esperado.classe == ClasseTipoIr.Decimal))): {
+        resultado.tipo_valor = esperado;
+    };
+
+    se (expressao.tipo == TipoExpressao.Binaria e
+        (esperado.classe == ClasseTipoIr.Inteiro ou esperado.classe == ClasseTipoIr.Decimal) e
+        (expressao.operador_binario == OperadorBinario.Soma ou
+         expressao.operador_binario == OperadorBinario.Subtracao ou
+         expressao.operador_binario == OperadorBinario.Multiplicacao ou
+         expressao.operador_binario == OperadorBinario.Divisao ou
+         expressao.operador_binario == OperadorBinario.Modulo)): {
+        resultado.tipo_valor = esperado;
+        resultado.filhos = [
+            codegen_baixar_expressao_tipada(expressao.filhos[0], esperado),
+            codegen_baixar_expressao_tipada(expressao.filhos[1], esperado)
+        ];
+    };
+
+    se (expressao.tipo == TipoExpressao.Unaria e
+        (esperado.classe == ClasseTipoIr.Inteiro ou esperado.classe == ClasseTipoIr.Decimal) e
+        (expressao.operador_unario == OperadorUnario.Positivo ou
+         expressao.operador_unario == OperadorUnario.Negativo)): {
+        resultado.tipo_valor = esperado;
+        resultado.filhos = [codegen_baixar_expressao_tipada(expressao.filhos[0], esperado)];
+    };
+
+    retornar resultado;
+};
+
 publico funcao codegen_baixar_bloco(bloco: Bloco) -> BlocoIr: {
     var quantidade_locais: u64 = codegen_tamanho_simbolos(codegen_locais_atual);
     var resultado: BlocoIr = BlocoIr(instrucoes = []);
@@ -457,7 +507,10 @@ publico funcao codegen_baixar_instrucao(instrucao_atual: Instrucao) -> Instrucao
                 resultado.tipo = TipoInstrucaoIr.DeclaracaoLocal;
                 resultado.nome = instrucao_atual.declaracao.declaracao_variavel.nome;
                 resultado.tipo_valor = codegen_tipo_ir(instrucao_atual.declaracao.declaracao_variavel.tipo);
-                resultado.valor = codegen_baixar_expressao(instrucao_atual.declaracao.declaracao_variavel.inicializador);
+                resultado.valor = codegen_baixar_expressao_tipada(
+                    instrucao_atual.declaracao.declaracao_variavel.inicializador,
+                    resultado.tipo_valor
+                );
                 codegen_locais_atual = codegen_locais_atual + [
                     SimboloIr(nome = resultado.nome, tipo = resultado.tipo_valor)
                 ];
@@ -466,7 +519,10 @@ publico funcao codegen_baixar_instrucao(instrucao_atual: Instrucao) -> Instrucao
                 resultado.tipo = TipoInstrucaoIr.DeclaracaoLocal;
                 resultado.nome = instrucao_atual.declaracao.declaracao_constante.nome;
                 resultado.tipo_valor = codegen_tipo_ir(instrucao_atual.declaracao.declaracao_constante.tipo);
-                resultado.valor = codegen_baixar_expressao(instrucao_atual.declaracao.declaracao_constante.valor);
+                resultado.valor = codegen_baixar_expressao_tipada(
+                    instrucao_atual.declaracao.declaracao_constante.valor,
+                    resultado.tipo_valor
+                );
                 resultado.eh_constante = verdadeiro;
                 codegen_locais_atual = codegen_locais_atual + [
                     SimboloIr(nome = resultado.nome, tipo = resultado.tipo_valor)
@@ -476,7 +532,10 @@ publico funcao codegen_baixar_instrucao(instrucao_atual: Instrucao) -> Instrucao
         caso TipoInstrucao.Atribuicao: {
             resultado.tipo = TipoInstrucaoIr.Atribuicao;
             resultado.alvo = codegen_baixar_expressao(instrucao_atual.atribuicao.alvo);
-            resultado.valor = codegen_baixar_expressao(instrucao_atual.atribuicao.valor);
+            resultado.valor = codegen_baixar_expressao_tipada(
+                instrucao_atual.atribuicao.valor,
+                resultado.alvo.tipo_valor
+            );
         };
         caso TipoInstrucao.Retorno: {
             resultado.tipo = TipoInstrucaoIr.Retorno;
@@ -618,7 +677,10 @@ funcao codegen_coletar_declaracao(declaracao_atual: Declaracao) -> vazio: {
                     tipo = TipoDeclaracaoIr.VariavelGlobal,
                     nome = codegen_qualificar_nome(codegen_prefixo_atual, declaracao_atual.declaracao_variavel.nome),
                     tipo_valor = codegen_tipo_ir(declaracao_atual.declaracao_variavel.tipo),
-                    valor = codegen_baixar_expressao(declaracao_atual.declaracao_variavel.inicializador),
+                    valor = codegen_baixar_expressao_tipada(
+                        declaracao_atual.declaracao_variavel.inicializador,
+                        codegen_tipo_ir(declaracao_atual.declaracao_variavel.tipo)
+                    ),
                     eh_constante = falso,
                     campos = [],
                     variantes = [],
@@ -632,7 +694,10 @@ funcao codegen_coletar_declaracao(declaracao_atual: Declaracao) -> vazio: {
                     tipo = TipoDeclaracaoIr.VariavelGlobal,
                     nome = codegen_qualificar_nome(codegen_prefixo_atual, declaracao_atual.declaracao_constante.nome),
                     tipo_valor = codegen_tipo_ir(declaracao_atual.declaracao_constante.tipo),
-                    valor = codegen_baixar_expressao(declaracao_atual.declaracao_constante.valor),
+                    valor = codegen_baixar_expressao_tipada(
+                        declaracao_atual.declaracao_constante.valor,
+                        codegen_tipo_ir(declaracao_atual.declaracao_constante.tipo)
+                    ),
                     eh_constante = verdadeiro,
                     campos = [],
                     variantes = [],
