@@ -95,7 +95,7 @@ jobs:
           echo "OK perfil categoria"
           awk -F'|' '$1 ~ /#call[0-9]+#emitir_repeticoes$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
           echo "OK perfil emitir_repeticoes"
-          awk -F'|' '$1 ~ /#call[0-9]+#recursiva$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          awk -F'|' '$1 ~ /^principal#call[0-9]+#recursiva$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
           echo "OK perfil recursiva"
           awk -F'|' '$1 == "principal#se1#verdadeiro" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
           echo "OK perfil ramo"
