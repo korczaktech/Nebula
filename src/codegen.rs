@@ -716,7 +716,9 @@ pub mod baixar {
                 if let Some(definicao) = definicao {
                     for (campo, (_, valor_ir)) in campos.iter().zip(campos_ir.iter_mut()) {
                         if let (
-                            ExpressaoTipo::Lista(_) | ExpressaoTipo::Agrupada(_),
+                            ExpressaoTipo::Lista(_)
+                                | ExpressaoTipo::Agrupada(_)
+                                | ExpressaoTipo::ConstrutorEstrutura { .. },
                             Some(tipo_campo),
                         ) = (&campo.valor.tipo, definicao.get(&campo.nome)) {
                             let tipo_campo = self.resolver_tipo(tipo_campo);
@@ -1320,6 +1322,33 @@ mod testes {
             panic!("atribuicao esperada");
         };
         assert_eq!(atribuicao.tipo, tipo_total.clone());
+    }
+
+    #[test]
+    fn aplica_tipo_contextual_a_construtores_de_estrutura_aninhados() {
+        let programa = compilar(
+            "estrutura Caixa: { itens: lista_i32; }; estrutura Contenedor: { caixa: Caixa; }; funcao principal(): { variavel valor: Contenedor = Contenedor(caixa = Caixa(itens = [])); };",
+        );
+        assert!(validar(&programa).is_empty());
+
+        let InstrucaoIr::DeclaracaoLocal { valor, .. } =
+            &programa.funcoes[0].corpo.instrucoes[0]
+        else {
+            panic!("declaracao local esperada");
+        };
+        let ExpressaoIrTipo::Estrutura { campos, .. } = &valor.valor else {
+            panic!("construtor externo esperado");
+        };
+        let ExpressaoIrTipo::Estrutura { campos: campos_internos, .. } = &campos[0].1.valor else {
+            panic!("construtor interno esperado");
+        };
+        assert_eq!(
+            campos_internos[0].1.tipo,
+            TipoIr::Lista(Box::new(TipoIr::Inteiro {
+                sinalizado: true,
+                largura: 32
+            }))
+        );
     }
 
     #[test]
