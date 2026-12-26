@@ -404,7 +404,7 @@ funcao backend_emitir_exibicao_tipo(tipo: TipoIr, expressao: texto) -> vazio: {
         };
         caso ClasseTipoIr.Nomeado: {
             se (backend_texto_contem(backend_tipos_exibicao, tipo.nome)): {
-                backend_linha("fputs(\\"<recursivo>\\", stdout);");
+                backend_linha("fputs(\"<recursivo>\", stdout);");
             }; senao: {
                 var quantidade_anterior: u64 = backend_quantidade_textos(backend_tipos_exibicao);
                 backend_tipos_exibicao = backend_tipos_exibicao + [tipo.nome];
