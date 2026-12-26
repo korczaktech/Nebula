@@ -327,24 +327,30 @@ static NebulaLista nebula_lista_concat(NebulaLista a, NebulaLista b) {
     return resultado;
 }
 static NebulaLista nebula_lista_anexar(NebulaLista a, NebulaLista b) {
-    if (a.tamanho_elemento == 0) a.tamanho_elemento = b.tamanho_elemento;
-    if (a.tamanho_elemento != b.tamanho_elemento || a.tamanho > SIZE_MAX - b.tamanho) {
-        fputs("Nebula: listas incompativeis ou grandes demais\\n", stderr);
+    size_t tamanho_elemento = a.tamanho_elemento != 0 ? a.tamanho_elemento : b.tamanho_elemento;
+    if (tamanho_elemento != b.tamanho_elemento && b.tamanho != 0) {
+        fputs("Nebula: listas incompativeis\\n", stderr);
         exit(70);
     }
-    size_t tamanho = a.tamanho + b.tamanho;
-    if (a.tamanho_elemento != 0 && tamanho > SIZE_MAX / a.tamanho_elemento) {
+    if (a.tamanho > SIZE_MAX - b.tamanho) {
         fputs("Nebula: lista grande demais\\n", stderr);
         exit(70);
     }
-    if (tamanho == 0) return a;
-    void *dados = realloc(a.dados, tamanho * a.tamanho_elemento);
-    if (dados == NULL) { fputs("Nebula: memoria insuficiente\\n", stderr); exit(70); }
-    a.dados = dados;
-    if (b.tamanho) memcpy((char *)a.dados + a.tamanho * a.tamanho_elemento, b.dados, b.tamanho * b.tamanho_elemento);
-    a.tamanho = tamanho;
-    if (b.dados != NULL && b.dados != a.dados) free(b.dados);
-    return a;
+    size_t tamanho = a.tamanho + b.tamanho;
+    if (tamanho_elemento != 0 && tamanho > SIZE_MAX / tamanho_elemento) {
+        fputs("Nebula: lista grande demais\\n", stderr);
+        exit(70);
+    }
+    NebulaLista resultado = { NULL, tamanho, tamanho_elemento };
+    if (tamanho == 0 || tamanho_elemento == 0) return resultado;
+    resultado.dados = malloc(tamanho * tamanho_elemento);
+    if (resultado.dados == NULL) {
+        fputs("Nebula: memoria insuficiente\\n", stderr);
+        exit(70);
+    }
+    if (a.tamanho != 0) memcpy(resultado.dados, a.dados, a.tamanho * tamanho_elemento);
+    if (b.tamanho != 0) memcpy((char *)resultado.dados + a.tamanho * tamanho_elemento, b.dados, b.tamanho * tamanho_elemento);
+    return resultado;
 }
 
 static char *nebula_ler_arquivo(const char *caminho) {
