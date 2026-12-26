@@ -147,11 +147,11 @@ funcao codegen_binario_texto_u64(valor: u64) -> texto: {
 };
 
 publico funcao codegen_binario_perfil_serializar(perfil: lista_RegistroPerfilEntrada) -> texto: {
-    var saida: texto = "NEBULA-PGO-1\n";
+    var conteudo_saida: texto = "NEBULA-PGO-1\n";
     para (registro em perfil): {
-        saida = saida + registro.nome + "|" + codegen_binario_texto_u64(registro.execucoes) + "|" + codegen_binario_texto_u64(registro.custo_total) + "|" + codegen_binario_texto_u64(registro.amostras) + "\n";
+        conteudo_saida = conteudo_saida + registro.nome + "|" + codegen_binario_texto_u64(registro.execucoes) + "|" + codegen_binario_texto_u64(registro.custo_total) + "|" + codegen_binario_texto_u64(registro.amostras) + "\n";
     };
-    retornar saida;
+    retornar conteudo_saida;
 };
 
 publico funcao codegen_binario_perfil_salvar(perfil: lista_RegistroPerfilEntrada, caminho: texto) -> booleano: {
