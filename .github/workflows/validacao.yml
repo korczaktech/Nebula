@@ -87,6 +87,7 @@ jobs:
           awk -F'|' '$1 ~ /#call[0-9]+#classificar$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
           awk -F'|' '$1 ~ /#call[0-9]+#categoria$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
           awk -F'|' '$1 ~ /#call[0-9]+#emitir_repeticoes$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          awk -F'|' '$1 ~ /#call[0-9]+#recursiva$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
           awk -F'|' '$1 == "principal#se1#verdadeiro" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
           awk -F'|' '$1 == "principal#loop1#iteracoes" { iteracoes += $2; amostras += $4 } END { exit !(iteracoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
           cp /tmp/nebula-pgo-inline.pgo .nebula.pgo
@@ -109,6 +110,8 @@ jobs:
           test "$quantidade_categoria" -eq 1
           quantidade_emitir_repeticoes="$(grep -o "nb_emitir_repeticoes(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
           test "$quantidade_emitir_repeticoes" -eq 1
+          quantidade_recursiva="$(grep -o "nb_recursiva(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
+          test "$quantidade_recursiva" -eq 3
           timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_stack_promocao.nbx -o /tmp/nebula-stack-promocao.c
           grep -q '(int32_t\[\]){10, 20, 30}' /tmp/nebula-stack-promocao.c
           grep -q '(int32_t\[\]){7, 8, 9}' /tmp/nebula-stack-promocao.c
