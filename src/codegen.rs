@@ -739,6 +739,23 @@ pub mod baixar {
                 }
                 (
                     ExpressaoTipo::Binaria {
+                        operador: OperadorBinario::Soma,
+                        esquerda,
+                        direita,
+                    },
+                    ExpressaoIrTipo::Binaria {
+                        esquerda: esquerda_ir,
+                        direita: direita_ir,
+                        ..
+                    },
+                    TipoIr::Lista(_),
+                ) => {
+                    **esquerda_ir = self.baixar_expressao_com_tipo(esquerda, esperado);
+                    **direita_ir = self.baixar_expressao_com_tipo(direita, esperado);
+                    resultado.tipo = esperado.clone();
+                }
+                (
+                    ExpressaoTipo::Binaria {
                         operador:
                             OperadorBinario::Soma
                             | OperadorBinario::Subtracao
