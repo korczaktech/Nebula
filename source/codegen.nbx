@@ -73,6 +73,7 @@ global variavel codegen_programa_atual: ProgramaIr = programa_ir_vazio();
 global variavel codegen_tabela_atual: TabelaSimbolosIr = codegen_tabela_simbolos_vazia();
 global variavel codegen_locais_atual: lista_SimboloIr = [];
 global variavel codegen_prefixo_atual: texto = "";
+global variavel codegen_retorno_atual: TipoIr = TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []);
 
 funcao codegen_qualificar_nome(prefixo: texto, nome: texto) -> texto: {
     se (prefixo == ""): { retornar nome; };
@@ -274,7 +275,7 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
                 codegen_tabela_atual,
                 codegen_resolver_nome(expressao.nome)
             );
-            se (resultado_global.encontrado): { retornar resultado_global.tipo; };
+            se (resultado_global.encontrado): { retornar codegen_resolver_tipo_ir(resultado_global.tipo); };
             retornar tipo_ir_desconhecido();
         };
         caso TipoExpressao.Chamada: {
@@ -283,7 +284,7 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
                 codegen_tabela_atual,
                 codegen_resolver_nome(nome_chamada)
             );
-            se (assinatura.encontrado): { retornar assinatura.assinatura.retorno; };
+            se (assinatura.encontrado): { retornar codegen_resolver_tipo_ir(assinatura.assinatura.retorno); };
             retornar tipo_ir_desconhecido();
         };
         caso TipoExpressao.AcessoMembro: {
@@ -305,7 +306,7 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
                     tipo_objeto.nome,
                     expressao.nome
                 );
-                se (campo.encontrado): { retornar campo.tipo; };
+                se (campo.encontrado): { retornar codegen_resolver_tipo_ir(campo.tipo); };
             };
             retornar tipo_ir_desconhecido();
         };
@@ -388,9 +389,22 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
         caso TipoExpressao.Chamada: {
             resultado.tipo = TipoExpressaoIr.Chamada;
             resultado.nome = codegen_resolver_nome(codegen_nome_referencia(expressao.filhos[0]));
+            var assinatura_chamada: ResultadoBuscaFuncaoIr = codegen_simbolos_buscar_funcao(
+                codegen_tabela_atual,
+                resultado.nome
+            );
             var indice: u64 = 1;
             enquanto (indice < codegen_tamanho_expressoes(expressao.filhos)): {
-                resultado.filhos = resultado.filhos + [codegen_baixar_expressao(expressao.filhos[indice])];
+                var argumento: Expressao = expressao.filhos[indice];
+                var argumento_ir: ExpressaoIr = expressao_ir_vazia(argumento.intervalo);
+                se (assinatura_chamada.encontrado e
+                    indice <= codegen_tamanho_tipos_ir(assinatura_chamada.assinatura.parametros)): {
+                    var tipo_parametro: TipoIr = codegen_resolver_tipo_ir(assinatura_chamada.assinatura.parametros[indice - 1]);
+                    argumento_ir = codegen_baixar_expressao_tipada(argumento, tipo_parametro);
+                }; senao: {
+                    argumento_ir = codegen_baixar_expressao(argumento);
+                };
+                resultado.filhos = resultado.filhos + [argumento_ir];
                 indice = indice + 1;
             };
         };
@@ -574,7 +588,10 @@ publico funcao codegen_baixar_instrucao(instrucao_atual: Instrucao) -> Instrucao
         caso TipoInstrucao.Retorno: {
             resultado.tipo = TipoInstrucaoIr.Retorno;
             se (instrucao_atual.retorno.tem_valor): {
-                resultado.valor = codegen_baixar_expressao(instrucao_atual.retorno.valor);
+                resultado.valor = codegen_baixar_expressao_tipada(
+                    instrucao_atual.retorno.valor,
+                    codegen_retorno_atual
+                );
                 resultado.tem_valor = verdadeiro;
             };
         };
@@ -655,6 +672,7 @@ publico funcao codegen_baixar_instrucao(instrucao_atual: Instrucao) -> Instrucao
 
 publico funcao codegen_baixar_funcao(funcao_atual: Funcao) -> FuncaoIr: {
     var locais_anteriores: lista_SimboloIr = codegen_locais_atual;
+    var retorno_anterior: TipoIr = codegen_retorno_atual;
     codegen_locais_atual = [];
     var parametros: lista_ParametroIr = [];
     para (parametro_atual em funcao_atual.parametros): {
@@ -675,8 +693,10 @@ publico funcao codegen_baixar_funcao(funcao_atual: Funcao) -> FuncaoIr: {
         retorno = codegen_tipo_ir(funcao_atual.retorno);
     };
 
+    codegen_retorno_atual = retorno;
     var corpo: BlocoIr = codegen_baixar_bloco(funcao_atual.corpo);
     codegen_locais_atual = locais_anteriores;
+    codegen_retorno_atual = retorno_anterior;
     retornar FuncaoIr(
         nome = codegen_qualificar_nome(codegen_prefixo_atual, funcao_atual.nome),
         parametros = parametros,
