@@ -87,6 +87,16 @@ jobs:
           cc -std=c11 -O2 /tmp/nebula-stack-promocao.c -o /tmp/nebula-stack-promocao -lm
           saida_stack="$(timeout 30s /tmp/nebula-stack-promocao)"
           test "$saida_stack" = "$(printf '20\n9\n4')"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_drop_lista.nbx -o /tmp/nebula-drop-lista.c
+          test "$(grep -o 'free(nb_argumentos.dados)' /tmp/nebula-drop-lista.c | wc -l)" -eq 2
+          cc -std=c11 -O2 /tmp/nebula-drop-lista.c -o /tmp/nebula-drop-lista -lm
+          saida_drop="$(timeout 30s /tmp/nebula-drop-lista hello)"
+          test "$saida_drop" = "hello"
+          set +e
+          timeout 30s /tmp/nebula-drop-lista sair
+          codigo_drop="$?"
+          set -e
+          test "$codigo_drop" -eq 7
 
       - name: Testar analises da etapa 1 do gerador binario
         run: |
