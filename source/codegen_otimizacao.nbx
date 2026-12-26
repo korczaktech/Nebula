@@ -969,7 +969,7 @@ funcao codegen_inline_bloco(bloco: BlocoIr, programa: ProgramaIr, perfil: lista_
             };
             caso TipoInstrucaoIr.Enquanto: {
                 instrucao.condicao = codegen_inline_expressao(instrucao.condicao, programa, perfil);
-                instrucao.corpo = codegen_inline_bloco(instrucao.corpo, programa, perfil, raiz);
+                instrucao.corpo = codegen_inline_bloco(instrucao.corpo, programa, perfil, raiz, parametros_raiz);
             };
             caso TipoInstrucaoIr.Para: {
                 instrucao.iteravel = codegen_inline_expressao(instrucao.iteravel, programa, perfil);
