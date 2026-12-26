@@ -483,7 +483,7 @@ funcao parser_proximo_inicia_construtor() -> booleano: {
         retornar falso;
     };
     var segundo: Token = parser_tokens[parser_indice + 2];
-    retornar segundo.valor == "=";
+    retornar segundo.valor + "x" == "=x";
 };
 
 funcao parser_construtor(nome: Token) -> Expressao: {
