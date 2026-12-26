@@ -428,7 +428,18 @@ static char *nebula_substituir_texto(const char *valor, const char *origem, cons
     if (!valor || !origem || !*origem) return strdup(valor ? valor : "");
     size_t n_origem = strlen(origem), n_destino = strlen(destino), ocorrencias = 0;
     for (const char *p = valor; (p = strstr(p, origem)) != NULL; p += n_origem) ++ocorrencias;
-    size_t tamanho = strlen(valor) + ocorrencias * (n_destino - n_origem) + 1;
+    size_t tamanho_original = strlen(valor);
+    size_t tamanho;
+    if (n_destino >= n_origem) {
+        size_t aumento = n_destino - n_origem;
+        if (aumento != 0 && ocorrencias > (SIZE_MAX - tamanho_original - 1) / aumento) {
+            fputs("Nebula: texto grande demais\\n", stderr);
+            exit(70);
+        }
+        tamanho = tamanho_original + ocorrencias * aumento + 1;
+    } else {
+        tamanho = tamanho_original - ocorrencias * (n_origem - n_destino) + 1;
+    }
     char *resultado = malloc(tamanho);
     if (!resultado) { fputs("Nebula: memoria insuficiente\\n", stderr); exit(70); }
     const char *p = valor;
