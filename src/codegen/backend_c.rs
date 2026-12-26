@@ -25,6 +25,7 @@ struct Gerador<'a> {
     nivel: usize,
     temporario: usize,
     enums: HashSet<String>,
+    tipos_exibicao: HashSet<String>,
 }
 
 impl<'a> Gerador<'a> {
@@ -32,7 +33,14 @@ impl<'a> Gerador<'a> {
         let enums = programa.declaracoes.iter().filter_map(|d| {
             if let DeclaracaoIr::Enumeracao { nome, .. } = d { Some(nome.clone()) } else { None }
         }).collect();
-        Self { programa, saida: String::new(), nivel: 0, temporario: 0, enums }
+        Self {
+            programa,
+            saida: String::new(),
+            nivel: 0,
+            temporario: 0,
+            enums,
+            tipos_exibicao: HashSet::new(),
+        }
     }
 
     fn linha(&mut self, texto: impl AsRef<str>) {
@@ -452,6 +460,10 @@ static void nebula_imprimir_caractere(uint32_t valor) {
                 self.linha("putchar(']');");
             }
             TipoIr::Nomeado(nome) => {
+                if !self.tipos_exibicao.insert(nome.clone()) {
+                    self.linha("fputs(\"<recursivo>\", stdout);");
+                    return Ok(());
+                }
                 let declaracao = self.programa.declaracoes.iter().find(|declaracao| {
                     match declaracao {
                         DeclaracaoIr::Estrutura { nome: declarado, .. }
@@ -502,6 +514,7 @@ static void nebula_imprimir_caractere(uint32_t valor) {
                     }
                     DeclaracaoIr::VariavelGlobal { .. } => unreachable!(),
                 }
+                self.tipos_exibicao.remove(nome);
             }
             TipoIr::Vazio => {}
             TipoIr::Desconhecido => {
@@ -813,6 +826,15 @@ mod testes {
         assert!(c.contains("typedef enum nb_Estado"));
         assert!(c.contains("nebula_lista_criar"));
         assert!(c.contains("nb_ponto).nb_x"));
+    }
+
+    #[test]
+    fn evita_recursao_infinita_ao_exibir_estruturas_recursivas() {
+        let ir = programa(
+            "estrutura No: { filhos: lista_No; }; funcao principal(): { variavel raiz: No = No(filhos = []); exibir(raiz); };",
+        );
+        let codigo = gerar_c(&ir).unwrap();
+        assert!(codigo.contains("<recursivo>"));
     }
 
     #[test]
