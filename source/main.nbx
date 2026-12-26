@@ -5,6 +5,7 @@ importar lexer(lexer_tokenizar);
 importar lexer(formatar_erro_lexico);
 importar projeto(Projeto);
 importar projeto(projeto_carregar);
+importar projeto(projeto_limpar_cache);
 importar sistema(ResultadoExecucao);
 importar sistema(resultado_execucao_sucesso);
 importar sistema(resultado_execucao_erro);
@@ -215,6 +216,8 @@ funcao comando_emitir_c(argumentos: lista_texto) -> ResultadoExecucao: {
 
     var programa: ProgramaIr = codegen_baixar_programa(compilacao.programa);
     exibir_linha("DIAG: lowering_ir_concluido");
+    compilacao.programa.itens = [];
+    projeto_limpar_cache();
     programa = codegen_otimizar_programa(programa);
     exibir_linha("DIAG: otimizacao_ir_concluida");
     var resultado: ResultadoBackendC = backend_c_escrever(programa, destino);
