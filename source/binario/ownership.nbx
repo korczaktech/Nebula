@@ -16,7 +16,7 @@ publico funcao posse_emprestar_mutavel(r: RecursoPosse) -> ResultadoPosse: {
 publico funcao posse_encerrar_emprestimo(r: RecursoPosse, mutavel: booleano) -> ResultadoPosse: {
  se (r.emprestimos_ativos == 0): { retornar ResultadoPosse(valido = falso, recurso = r, erro = "nenhum emprestimo ativo"); };
  var x: RecursoPosse = r;
- se (mutavel): { se (nao x.emprestimo_mutavel_ativo): { retornar ResultadoPosse(valido = falso, recurso = r, erro = "emprestimo mutavel inexistente"); }; x.emprestimo_mutavel_ativo = falso; x.emprestimos_ativos = 0; }
+ se (mutavel): { se (nao x.emprestimo_mutavel_ativo): { retornar ResultadoPosse(valido = falso, recurso = r, erro = "emprestimo mutavel inexistente"); }; x.emprestimo_mutavel_ativo = falso; x.emprestimos_ativos = 0; };
  senao: { se (x.emprestimo_mutavel_ativo): { retornar ResultadoPosse(valido = falso, recurso = r, erro = "emprestimo imutavel conflita"); }; x.emprestimos_ativos = x.emprestimos_ativos - 1; };
  se (x.emprestimos_ativos == 0): { x.estado = EstadoPosse.Disponivel; }; retornar ResultadoPosse(valido = verdadeiro, recurso = x, erro = "");
 };
