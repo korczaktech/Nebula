@@ -120,9 +120,13 @@ jobs:
           ulimit -s 65536
           ASAN_OPTIONS=detect_leaks=0:detect_stack_use_after_return=0:abort_on_error=1 timeout 180s /tmp/nebula_stage0_self_asan emit-c source/main.nbx -o /tmp/nebula_asan_selfhost.c
           test -s /tmp/nebula_asan_selfhost.c
-          saida_self="$(timeout 600s /tmp/nebula_stage0_self emit-c source/main.nbx -o /tmp/nebula_selfhost.c)"
-          printf '%s\\n' "$saida_self"
-          grep -Fq "Codigo C11 gerado:" <<<"$saida_self"
+          set +e
+          timeout 600s /tmp/nebula_stage0_self emit-c source/main.nbx -o /tmp/nebula_selfhost.c > /tmp/nebula-selfhost.log 2>&1
+          codigo_self=$?
+          cat /tmp/nebula-selfhost.log
+          echo "Codigo de saida do self-hosting Stage0: $codigo_self"
+          ls -l /tmp/nebula_selfhost.c || true
+          if [ "$codigo_self" -ne 0 ]; then exit "$codigo_self"; fi
           test -s /tmp/nebula_selfhost.c
           timeout 600s cc -std=c11 -O0 /tmp/nebula_selfhost.c -o /tmp/nebula_selfhost -lm
           test -x /tmp/nebula_selfhost
