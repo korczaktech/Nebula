@@ -86,7 +86,8 @@ publico estrutura ExpressaoIr: {
     operador_binario: OperadorBinario,
     filhos: lista_ExpressaoIr,
     campos: lista_ValorCampoIr,
-    intervalo: Intervalo;
+    intervalo: Intervalo,
+    promovida_stack: booleano;
 };
 
 publico estrutura ValorCampoIr: {
@@ -197,7 +198,8 @@ publico funcao expressao_ir_vazia(intervalo: Intervalo) -> ExpressaoIr: {
         operador_binario = OperadorBinario.Soma,
         filhos = [],
         campos = [],
-        intervalo = intervalo
+        intervalo = intervalo,
+        promovida_stack = falso
     );
 };
 
