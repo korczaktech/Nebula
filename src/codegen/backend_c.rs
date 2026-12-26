@@ -617,14 +617,14 @@ static double nebula_converter_d64(const char *valor) { return strtod(valor, NUL
         let expressao = self.expressao(valor)?;
         if matches!(&valor.tipo, TipoIr::Vazio) {
             self.linha(format!("{expressao};"));
-            self.linha("putchar('\n');");
+            self.linha("putchar('\\n');");
             return Ok(());
         }
         let tipo = Self::tipo(&valor.tipo)?;
         let temporario = self.temporario("exibido");
         self.linha(format!("{tipo} {temporario} = {expressao};"));
         self.emitir_exibicao_tipo(&valor.tipo, &temporario)?;
-        self.linha("putchar('\n');");
+        self.linha("putchar('\\n');");
         Ok(())
     }
 
