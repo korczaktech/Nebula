@@ -122,6 +122,21 @@ funcao semantica_simbolo_vazio() -> SimboloSemantico: {
     );
 };
 
+funcao semantica_descrever_tipo(tipo: Tipo) -> texto: {
+    combinar tipo.classe: {
+        caso ClasseTipo.Inteiro: { retornar "inteiro"; };
+        caso ClasseTipo.Decimal: { retornar "decimal"; };
+        caso ClasseTipo.Booleano: { retornar "booleano"; };
+        caso ClasseTipo.Caractere: { retornar "caractere"; };
+        caso ClasseTipo.Texto: { retornar "texto"; };
+        caso ClasseTipo.Vazio: { retornar "vazio"; };
+        caso ClasseTipo.Nulo: { retornar "nulo"; };
+        caso ClasseTipo.Lista: { retornar "lista"; };
+        caso ClasseTipo.Nomeado: { retornar "nomeado(" + tipo.nome + ")"; };
+        padrao: { retornar "desconhecido"; };
+    };
+};
+
 funcao semantica_tipo_igual(a: Tipo, b: Tipo) -> booleano: {
     se (a.classe != b.classe): {
         retornar falso;
@@ -511,7 +526,12 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             expressao.operador_binario == OperadorBinario.Menor ou expressao.operador_binario == OperadorBinario.Maior ou
             expressao.operador_binario == OperadorBinario.MenorOuIgual ou expressao.operador_binario == OperadorBinario.MaiorOuIgual): {
             se (nao semantica_tipo_igual(esquerda, direita)): {
-                semantica_erro("SEM060", "Comparacao entre tipos incompativeis.", expressao.intervalo);
+                semantica_erro(
+                    "SEM060",
+                    "Comparacao entre tipos incompativeis: '" + semantica_descrever_tipo(esquerda) +
+                    "' e '" + semantica_descrever_tipo(direita) + "'.",
+                    expressao.intervalo
+                );
             };
             retornar tipo_simples(ClasseTipo.Booleano);
         };
