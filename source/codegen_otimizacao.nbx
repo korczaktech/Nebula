@@ -444,28 +444,27 @@ funcao codegen_inline_corpo_puro(expressao: ExpressaoIr, parametros: lista_Param
 };
 
 funcao codegen_inline_substituir(expressao: ExpressaoIr, parametros: lista_ParametroIr, argumentos: lista_ExpressaoIr) -> ExpressaoIr: {
-    var resultado: ExpressaoIr = expressao;
-    se (resultado.tipo == TipoExpressaoIr.Variavel): {
-        var indice_parametro: u64 = codegen_inline_parametro_indice(parametros, resultado.nome);
+    se (expressao.tipo == TipoExpressaoIr.Variavel): {
+        var indice_parametro: u64 = codegen_inline_parametro_indice(parametros, expressao.nome);
         se (indice_parametro < codegen_inline_quantidade_parametros(parametros)): {
-            retornar argumentos[indice_parametro];
+            retornar codegen_inline_substituir(argumentos[indice_parametro], [], []);
         };
     };
-    var indice_filho: u64 = 0;
-    enquanto (indice_filho < codegen_tamanho_expressoes_ir(resultado.filhos)): {
-        resultado.filhos[indice_filho] = codegen_inline_substituir(resultado.filhos[indice_filho], parametros, argumentos);
-        indice_filho = indice_filho + 1;
+    var resultado: ExpressaoIr = expressao;
+    var filhos: lista_ExpressaoIr = [];
+    para (filho em expressao.filhos): {
+        filhos = filhos + [codegen_inline_substituir(filho, parametros, argumentos)];
     };
-    var indice_campo: u64 = 0;
-    enquanto (indice_campo < codegen_inline_quantidade_campos(resultado.campos)): {
-        var campo: ValorCampoIr = resultado.campos[indice_campo];
+    resultado.filhos = filhos;
+    var campos: lista_ValorCampoIr = [];
+    para (campo_original em expressao.campos): {
+        var campo: ValorCampoIr = campo_original;
         campo.valor = codegen_inline_substituir(campo.valor, parametros, argumentos);
-        resultado.campos[indice_campo] = campo;
-        indice_campo = indice_campo + 1;
+        campos = campos + [campo];
     };
+    resultado.campos = campos;
     retornar resultado;
 };
-
 funcao codegen_inline_custo(expressao: ExpressaoIr) -> u64: {
     var total: u64 = 1;
     para (filho em expressao.filhos): { total = total + codegen_inline_custo(filho); };
@@ -485,23 +484,24 @@ funcao codegen_inline_funcao_indice(programa: ProgramaIr, nome: texto) -> u64: {
 };
 
 funcao codegen_inline_substituir_variavel(expressao: ExpressaoIr, nome: texto, valor: ExpressaoIr) -> ExpressaoIr: {
+    se (expressao.tipo == TipoExpressaoIr.Variavel e expressao.nome == nome): {
+        retornar codegen_inline_substituir(valor, [], []);
+    };
     var resultado: ExpressaoIr = expressao;
-    se (resultado.tipo == TipoExpressaoIr.Variavel e resultado.nome == nome): { retornar valor; };
-    var indice_filho: u64 = 0;
-    enquanto (indice_filho < codegen_tamanho_expressoes_ir(resultado.filhos)): {
-        resultado.filhos[indice_filho] = codegen_inline_substituir_variavel(resultado.filhos[indice_filho], nome, valor);
-        indice_filho = indice_filho + 1;
+    var filhos: lista_ExpressaoIr = [];
+    para (filho em expressao.filhos): {
+        filhos = filhos + [codegen_inline_substituir_variavel(filho, nome, valor)];
     };
-    var indice_campo: u64 = 0;
-    enquanto (indice_campo < codegen_inline_quantidade_campos(resultado.campos)): {
-        var campo: ValorCampoIr = resultado.campos[indice_campo];
+    resultado.filhos = filhos;
+    var campos: lista_ValorCampoIr = [];
+    para (campo_original em expressao.campos): {
+        var campo: ValorCampoIr = campo_original;
         campo.valor = codegen_inline_substituir_variavel(campo.valor, nome, valor);
-        resultado.campos[indice_campo] = campo;
-        indice_campo = indice_campo + 1;
+        campos = campos + [campo];
     };
+    resultado.campos = campos;
     retornar resultado;
 };
-
 funcao codegen_inline_orcamento(execucoes: u64) -> u64: {
     se (execucoes >= 512): { retornar 128; };
     se (execucoes >= 128): { retornar 64; };
