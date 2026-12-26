@@ -629,37 +629,72 @@ pub mod baixar {
             ExpressaoIr { tipo, intervalo: expressao.intervalo, valor }
         }
 
-        fn baixar_expressao_com_tipo(&mut self, expressao: &Expressao, esperado: &TipoIr) -> ExpressaoIr {
+        fn baixar_expressao_com_tipo(
+            &mut self,
+            expressao: &Expressao,
+            esperado: &TipoIr,
+        ) -> ExpressaoIr {
             if let ExpressaoTipo::Agrupada(valor) = &expressao.tipo {
                 return self.baixar_expressao_com_tipo(valor, esperado);
             }
             let mut resultado = self.baixar_expressao(expressao);
             match (&expressao.tipo, &mut resultado.valor, esperado) {
-                (ExpressaoTipo::Lista(valores), ExpressaoIrTipo::Lista(valores_ir), TipoIr::Lista(elemento)) => {
-                    if valores.is_empty() {
-                        resultado.tipo = esperado.clone();
-                    } else {
-                        for (valor, valor_ir) in valores.iter().zip(valores_ir.iter_mut()) {
-                            *valor_ir = self.baixar_expressao_com_tipo(valor, elemento);
-                        }
-                        resultado.tipo = esperado.clone();
+                (
+                    ExpressaoTipo::Lista(valores),
+                    ExpressaoIrTipo::Lista(valores_ir),
+                    TipoIr::Lista(elemento),
+                ) => {
+                    for (valor, valor_ir) in valores.iter().zip(valores_ir.iter_mut()) {
+                        *valor_ir = self.baixar_expressao_com_tipo(valor, elemento);
                     }
-                }
-                (ExpressaoTipo::Literal(Literal::Inteiro(_)), _, TipoIr::Inteiro { .. })
-                | (ExpressaoTipo::Literal(Literal::Decimal(_)), _, TipoIr::Decimal { .. }) => {
                     resultado.tipo = esperado.clone();
                 }
-                (ExpressaoTipo::Binaria { operador, esquerda, direita }, ExpressaoIrTipo::Binaria { esquerda: esquerda_ir, direita: direita_ir, .. }, TipoIr::Inteiro { .. } | TipoIr::Decimal { .. })
-                    if matches!(operador, OperadorBinario::Soma | OperadorBinario::Subtracao | OperadorBinario::Multiplicacao | OperadorBinario::Divisao | OperadorBinario::Modulo) =>
-                {
-                    *esquerda_ir = Box::new(self.baixar_expressao_com_tipo(esquerda, esperado));
-                    *direita_ir = Box::new(self.baixar_expressao_com_tipo(direita, esperado));
+                (
+                    ExpressaoTipo::Literal(Literal::Inteiro(_)),
+                    _,
+                    TipoIr::Inteiro { .. },
+                )
+                | (
+                    ExpressaoTipo::Literal(Literal::Decimal(_)),
+                    _,
+                    TipoIr::Decimal { .. },
+                ) => {
                     resultado.tipo = esperado.clone();
                 }
-                (ExpressaoTipo::Unaria { operador, operando }, ExpressaoIrTipo::Unaria { operando: operando_ir, .. }, TipoIr::Inteiro { .. } | TipoIr::Decimal { .. })
-                    if matches!(operador, OperadorUnario::Positivo | OperadorUnario::Negativo) =>
-                {
-                    *operando_ir = Box::new(self.baixar_expressao_com_tipo(operando, esperado));
+                (
+                    ExpressaoTipo::Binaria {
+                        operador:
+                            OperadorBinario::Soma
+                            | OperadorBinario::Subtracao
+                            | OperadorBinario::Multiplicacao
+                            | OperadorBinario::Divisao
+                            | OperadorBinario::Modulo,
+                        esquerda,
+                        direita,
+                    },
+                    ExpressaoIrTipo::Binaria {
+                        esquerda: esquerda_ir,
+                        direita: direita_ir,
+                        ..
+                    },
+                    TipoIr::Inteiro { .. } | TipoIr::Decimal { .. },
+                ) => {
+                    **esquerda_ir = self.baixar_expressao_com_tipo(esquerda, esperado);
+                    **direita_ir = self.baixar_expressao_com_tipo(direita, esperado);
+                    resultado.tipo = esperado.clone();
+                }
+                (
+                    ExpressaoTipo::Unaria {
+                        operador: OperadorUnario::Positivo | OperadorUnario::Negativo,
+                        operando,
+                    },
+                    ExpressaoIrTipo::Unaria {
+                        operando: operando_ir,
+                        ..
+                    },
+                    TipoIr::Inteiro { .. } | TipoIr::Decimal { .. },
+                ) => {
+                    **operando_ir = self.baixar_expressao_com_tipo(operando, esperado);
                     resultado.tipo = esperado.clone();
                 }
                 _ => {}
