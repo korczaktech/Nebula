@@ -530,15 +530,15 @@ funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -
     se (expressao.tipo == TipoExpressao.Lista e
         esperado.classe == ClasseTipoIr.Lista e
         codegen_tamanho_tipos_ir(esperado.elementos) == 1): {
-        var resultado_lista_ir: ExpressaoIr = expressao_ir_vazia(expressao.intervalo);
-        resultado_lista_ir.tipo = TipoExpressaoIr.Lista;
-        resultado_lista_ir.tipo_valor = esperado;
+        var resultado_ir_lista: ExpressaoIr = expressao_ir_vazia(expressao.intervalo);
+        resultado_ir_lista.tipo = TipoExpressaoIr.Lista;
+        resultado_ir_lista.tipo_valor = esperado;
         para (filho em expressao.filhos): {
-            resultado_lista_ir.filhos = anexar_lista_expressao_ir(resultado_lista_ir.filhos, [
+            resultado_ir_lista.filhos = anexar_lista_expressao_ir(resultado_ir_lista.filhos, [
                 codegen_baixar_expressao_tipada(filho, esperado.elementos[0])
             ]);
         };
-        retornar resultado_lista_ir;
+        retornar resultado_ir_lista;
     };
 
     se (expressao.tipo == TipoExpressao.Binaria e
