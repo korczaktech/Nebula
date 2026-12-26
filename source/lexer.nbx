@@ -64,6 +64,10 @@ publico estrutura Lexer: {
     deslocamento_bytes: u64,
     tokens: lista_Token;
 };
+funcao anexar_lista_car(valores: lista_car, novos: lista_car) -> lista_car: {
+    retornar valores + novos;
+};
+
 
 global variavel lexer_estado: Lexer = Lexer(
     caracteres = [],
@@ -270,7 +274,7 @@ funcao lexer_identificador(lex: Lexer) -> ResultadoInterno: {
     enquanto (lexer_atual_existe(lex)): {
         var c: car = lexer_atual(lex);
         se (eh_alfabetico(c) ou eh_digito_ascii(c) ou c == '_'): {
-            acumulador = acumulador + [c];
+            acumulador = anexar_lista_car(acumulador, [c]);
             lexer_avancar(lex);
         };
         senao: {
@@ -357,7 +361,7 @@ funcao lexer_consumir_digitos(lex: Lexer, linha: u64, coluna: u64) -> ResultadoI
     enquanto (lexer_atual_existe(lex)): {
         var c: car = lexer_atual(lex);
         se (eh_digito_ascii(c) ou c == '_'): {
-            digitos = digitos + [c];
+            digitos = anexar_lista_car(digitos, [c]);
             lexer_avancar(lex);
         };
         senao: {
@@ -419,7 +423,7 @@ funcao lexer_numero(lex: Lexer) -> ResultadoInterno: {
     var fatia: lista_car = [];
     var idx: u64 = inicio;
     enquanto (idx < lexer_estado.posicao): {
-        fatia = fatia + [lexer_estado.caracteres[idx]];
+        fatia = anexar_lista_car(fatia, [lexer_estado.caracteres[idx]]);
         idx = idx + 1;
     };
 
@@ -524,7 +528,7 @@ funcao lexer_texto(lex: Lexer) -> ResultadoInterno: {
             se (nao res_esc.ok): {
                 retornar falha_interna(res_esc.erro);
             };
-            chars_valor = chars_valor + [res_esc.valor];
+            chars_valor = anexar_lista_car(chars_valor, [res_esc.valor]);
             continuar;
         };
 
@@ -536,7 +540,7 @@ funcao lexer_texto(lex: Lexer) -> ResultadoInterno: {
             ));
         };
 
-        chars_valor = chars_valor + [c];
+        chars_valor = anexar_lista_car(chars_valor, [c]);
         lexer_avancar(lex);
     };
 
