@@ -70,8 +70,8 @@ importar lexer(ResultadoLexico);
 importar lexer(Lexer);
 importar lexer(lexer_novo);
 importar lexer(lexer_tokenizar);
-importar runtime_texto(runtime_comeca_com);
-importar runtime_texto(runtime_remover_prefixo);
+importar runtime_texto(comeca_com);
+importar runtime_texto(remover_prefixo);
 
 estrutura ErroAnalise: {
     mensagem: texto,
@@ -248,8 +248,8 @@ funcao parser_modificadores(permite_global: booleano) -> Modificadores: {
 };
 
 funcao parser_tipo_elemento_lista(nome: texto) -> Tipo: {
-    se (runtime_comeca_com(nome, "lista_")): {
-        retornar tipo_lista(parser_tipo_elemento_lista(runtime_remover_prefixo(nome, "lista_")));
+    se (comeca_com(nome, "lista_")): {
+        retornar tipo_lista(parser_tipo_elemento_lista(remover_prefixo(nome, "lista_")));
     };
     combinar nome: {
         caso "i8": { retornar tipo_inteiro(verdadeiro, 8); };
@@ -282,11 +282,11 @@ funcao parser_tipo() -> Tipo: {
     var token: Token = parser_atual();
     se (token.tipo == TipoToken.TipoLista): {
         parser_avancar();
-        se (nao runtime_comeca_com(token.valor, "lista_")): {
+        se (nao comeca_com(token.valor, "lista_")): {
             parser_definir_erro("Token de lista sem prefixo 'lista_'.");
             retornar tipo_simples(ClasseTipo.Vazio);
         };
-        retornar tipo_lista(parser_tipo_elemento_lista(runtime_remover_prefixo(token.valor, "lista_")));
+        retornar tipo_lista(parser_tipo_elemento_lista(remover_prefixo(token.valor, "lista_")));
     };
     se (token.tipo != TipoToken.Identificador e token.tipo != TipoToken.PalavraReservada): {
         parser_definir_erro("Tipo invalido.");
