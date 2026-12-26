@@ -613,7 +613,7 @@ funcao lexer_operador_ou_seta(lex: Lexer) -> ResultadoInterno: {
 
     var valor: texto = car_para_texto(primeiro);
 
-    se (primeiro == '-' e lexer_atual_existe(lex) e lexer_atual(lex) == '>'): {
+    se ((primeiro == '-' e lexer_atual_existe(lex) e lexer_atual(lex) == '>')): {
         lexer_avancar(lex);
         valor = "->";
     };
