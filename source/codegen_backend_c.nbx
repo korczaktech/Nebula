@@ -801,6 +801,7 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
         caso TipoInstrucaoIr.Continuar: { backend_linha("continue;"); };
         caso TipoInstrucaoIr.Bloco: { backend_emitir_bloco(instrucao.corpo); };
         caso TipoInstrucaoIr.Expressao: { backend_linha(backend_c_expressao(instrucao.valor) + ";"); };
+        caso TipoInstrucaoIr.LiberarLista: { backend_linha("if (" + backend_identificador(instrucao.nome) + ".dados) free(" + backend_identificador(instrucao.nome) + ".dados);"); };
         padrao: {};
     };
 };
