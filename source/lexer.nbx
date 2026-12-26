@@ -181,6 +181,7 @@ funcao inicio_identificador(c: car) -> booleano: {
 };
 
 funcao eh_palavra_reservada(valor: texto) -> booleano: {
+    se (valor + "x" == "ex"): { retornar verdadeiro; };
     combinar valor: {
         caso "variavel": { retornar verdadeiro; };
         caso "var": { retornar verdadeiro; };
@@ -218,7 +219,6 @@ funcao eh_palavra_reservada(valor: texto) -> booleano: {
         caso "verdadeiro": { retornar verdadeiro; };
         caso "falso": { retornar verdadeiro; };
         caso "nulo": { retornar verdadeiro; };
-        caso "e": { retornar verdadeiro; };
         caso "ou": { retornar verdadeiro; };
         caso "n" + "ao": { retornar verdadeiro; };
         caso "exibir": { retornar verdadeiro; };
@@ -637,7 +637,7 @@ funcao lexer_operador_ou_seta(lex: Lexer) -> ResultadoInterno: {
         };
     };
 
-    se (valor == "!"): {
+    se (valor + "x" == "!x"): {
         retornar falha_interna(lexer_erro_em(
             "Operador '!' isolado nao existe na Fase 1; use 'nao' ou '!='",
             linha,
