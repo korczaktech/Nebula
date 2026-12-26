@@ -680,6 +680,32 @@ pub mod baixar {
                 return self.baixar_expressao_com_tipo(valor, esperado);
             }
             let mut resultado = self.baixar_expressao(expressao);
+            if let (
+                ExpressaoTipo::ConstrutorEstrutura { nome, campos },
+                ExpressaoIrTipo::Estrutura { campos: campos_ir, .. },
+            ) = (&expressao.tipo, &mut resultado.valor) {
+                let nome_tipo = match esperado {
+                    TipoIr::Nomeado(nome) => nome.clone(),
+                    _ => match &resultado.tipo {
+                        TipoIr::Nomeado(nome) => nome.clone(),
+                        _ => self.resolver_nome(nome),
+                    },
+                };
+                if let Some(definicao) = self.buscar_estrutura(&nome_tipo) {
+                    for (campo, (_, valor_ir)) in campos.iter().zip(campos_ir.iter_mut()) {
+                        if let Some(tipo_campo) = definicao.get(&campo.nome) {
+                            let tipo_campo = self.resolver_tipo(tipo_campo);
+                            *valor_ir = self.baixar_expressao_com_tipo(&campo.valor, &tipo_campo);
+                        }
+                    }
+                }
+                if *esperado == TipoIr::Desconhecido {
+                    resultado.tipo = TipoIr::Nomeado(nome_tipo);
+                } else {
+                    resultado.tipo = esperado.clone();
+                }
+                return resultado;
+            }
             match (&expressao.tipo, &mut resultado.valor, esperado) {
                 (
                     ExpressaoTipo::Lista(valores),
@@ -696,24 +722,6 @@ pub mod baixar {
                     _,
                     _,
                 ) => {
-                    resultado.tipo = esperado.clone();
-                }
-                (
-                    ExpressaoTipo::ConstrutorEstrutura { nome, campos },
-                    ExpressaoIrTipo::Estrutura { campos: campos_ir, .. },
-                    TipoIr::Nomeado(tipo_nome),
-                ) => {
-                    let nome_resolvido = self.resolver_nome(nome);
-                    let definicao = self.buscar_estrutura(tipo_nome)
-                        .or_else(|| self.buscar_estrutura(&nome_resolvido));
-                    if let Some(definicao) = definicao {
-                        for (campo, (_, valor_ir)) in campos.iter().zip(campos_ir.iter_mut()) {
-                            if let Some(tipo_campo) = definicao.get(&campo.nome) {
-                                let tipo_campo = self.resolver_tipo(tipo_campo);
-                                *valor_ir = self.baixar_expressao_com_tipo(&campo.valor, &tipo_campo);
-                            }
-                        }
-                    }
                     resultado.tipo = esperado.clone();
                 }
                 (
