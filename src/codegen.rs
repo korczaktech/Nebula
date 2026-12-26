@@ -250,11 +250,11 @@ pub mod simbolos {
                 );
             }
             Declaracao::Importacao(importacao) => {
-                let destino = qualificar(
-                    prefixo,
-                    &format!("{}.{}", importacao.biblioteca, importacao.recurso),
+                let destino = format!("{}.{}", importacao.biblioteca, importacao.recurso);
+                tabela.importacoes.insert(
+                    qualificar(prefixo, &importacao.recurso),
+                    destino,
                 );
-                tabela.importacoes.insert(importacao.recurso.clone(), destino);
             }
         }
     }
@@ -367,6 +367,9 @@ pub mod baixar {
         fn resolver_nome(&self, nome: &str) -> String {
             if self.buscar_local(nome).is_some() {
                 return nome.to_string();
+            }
+            if let Some(destino) = self.simbolos.importacoes.get(&self.nome(nome)) {
+                return destino.clone();
             }
             if let Some(destino) = self.simbolos.importacoes.get(nome) {
                 return destino.clone();
