@@ -88,7 +88,8 @@ publico estrutura ExpressaoIr: {
     filhos: lista_ExpressaoIr,
     campos: lista_ValorCampoIr,
     intervalo: Intervalo,
-    promovida_stack: booleano;
+    promovida_stack: booleano,
+    simd_ponteiro: texto;
 };
 
 publico estrutura ValorCampoIr: {
@@ -205,7 +206,8 @@ publico funcao expressao_ir_vazia(intervalo: Intervalo) -> ExpressaoIr: {
         filhos = [],
         campos = [],
         intervalo = intervalo,
-        promovida_stack = falso
+        promovida_stack = falso,
+        simd_ponteiro = ""
     );
 };
 
