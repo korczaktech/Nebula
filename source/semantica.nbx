@@ -87,6 +87,10 @@ estrutura ResultadoBusca: {
 
 global variavel semantica_erros: lista_texto = [];
 global variavel semantica_simbolos: lista_SimboloSemantico = [];
+funcao semantica_simbolos_anexar(valores: lista_SimboloSemantico, novos: lista_SimboloSemantico) -> lista_SimboloSemantico: {
+    retornar semantica_simbolos_anexar(valores, novos);
+};
+
 global variavel semantica_exportacoes: lista_ExportacaoSemantica = [];
 global variavel semantica_profundidade: u64 = 0;
 global variavel semantica_dentro_funcao: booleano = falso;
@@ -193,7 +197,7 @@ funcao semantica_declarar(simbolo: SimboloSemantico, intervalo: Intervalo) -> va
     senao: {
         var novo: SimboloSemantico = simbolo;
         novo.profundidade = semantica_profundidade;
-        semantica_simbolos = semantica_simbolos + [novo];
+        semantica_simbolos = semantica_simbolos_anexar(semantica_simbolos, [novo]);
     };
 };
 
@@ -201,7 +205,7 @@ funcao semantica_remover_escopo(profundidade: u64) -> vazio: {
     var simbolos_restantes: lista_SimboloSemantico = [];
     para (simbolo_atual em semantica_simbolos): {
         se (simbolo_atual.profundidade != profundidade): {
-            simbolos_restantes = simbolos_restantes + [simbolo_atual];
+            simbolos_restantes = semantica_simbolos_anexar(simbolos_restantes, [simbolo_atual]);
         };
     };
     semantica_simbolos = simbolos_restantes;
