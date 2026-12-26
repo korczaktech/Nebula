@@ -407,20 +407,22 @@ pub mod baixar {
                     self.prefixo = anterior;
                 }
                 Declaracao::Variavel(variavel) => {
-                    let valor = self.baixar_expressao(&variavel.inicializador);
+                    let tipo = converter_tipo(&variavel.tipo);
+                    let valor = self.baixar_expressao_com_tipo(&variavel.inicializador, &tipo);
                     declaracoes.push(DeclaracaoIr::VariavelGlobal {
                         nome: self.nome(&variavel.nome),
-                        tipo: converter_tipo(&variavel.tipo),
+                        tipo,
                         valor,
                         constante: false,
                         publica: variavel.modificadores.visibilidade == Visibilidade::Publica,
                     });
                 }
                 Declaracao::Constante(constante) => {
-                    let valor = self.baixar_expressao(&constante.valor);
+                    let tipo = converter_tipo(&constante.tipo);
+                    let valor = self.baixar_expressao_com_tipo(&constante.valor, &tipo);
                     declaracoes.push(DeclaracaoIr::VariavelGlobal {
                         nome: self.nome(&constante.nome),
-                        tipo: converter_tipo(&constante.tipo),
+                        tipo,
                         valor,
                         constante: true,
                         publica: constante.modificadores.visibilidade == Visibilidade::Publica,
@@ -479,14 +481,14 @@ pub mod baixar {
         fn baixar_instrucao(&mut self, instrucao: &Instrucao) -> Option<InstrucaoIr> {
             match instrucao {
                 Instrucao::Declaracao(Declaracao::Variavel(v)) => {
-                    let valor = self.baixar_expressao(&v.inicializador);
                     let tipo = converter_tipo(&v.tipo);
+                    let valor = self.baixar_expressao_com_tipo(&v.inicializador, &tipo);
                     self.declarar_local(&v.nome, tipo.clone(), v.intervalo);
                     Some(InstrucaoIr::DeclaracaoLocal { nome: v.nome.clone(), tipo, valor, constante: false })
                 }
                 Instrucao::Declaracao(Declaracao::Constante(c)) => {
-                    let valor = self.baixar_expressao(&c.valor);
                     let tipo = converter_tipo(&c.tipo);
+                    let valor = self.baixar_expressao_com_tipo(&c.valor, &tipo);
                     self.declarar_local(&c.nome, tipo.clone(), c.intervalo);
                     Some(InstrucaoIr::DeclaracaoLocal { nome: c.nome.clone(), tipo, valor, constante: true })
                 }
@@ -494,10 +496,11 @@ pub mod baixar {
                     self.erro("CG001", "Declaracao de tipo ou funcao dentro de bloco nao pode ser baixada nesta fase.", intervalo_declaracao(d));
                     None
                 }
-                Instrucao::Atribuicao(a) => Some(InstrucaoIr::Atribuicao {
-                    alvo: self.baixar_expressao(&a.alvo),
-                    valor: self.baixar_expressao(&a.valor),
-                }),
+                Instrucao::Atribuicao(a) => {
+                    let alvo = self.baixar_expressao(&a.alvo);
+                    let valor = self.baixar_expressao_com_tipo(&a.valor, &alvo.tipo);
+                    Some(InstrucaoIr::Atribuicao { alvo, valor })
+                },
                 Instrucao::Retorno(r) => Some(InstrucaoIr::Retorno(r.valor.as_ref().map(|v| self.baixar_expressao(v)))),
                 Instrucao::Exibicao(e) => Some(InstrucaoIr::Exibir(self.baixar_expressao(&e.valor))),
                 Instrucao::EscritaArquivo(e) => Some(InstrucaoIr::EscreverArquivo {
@@ -626,10 +629,48 @@ pub mod baixar {
             ExpressaoIr { tipo, intervalo: expressao.intervalo, valor }
         }
 
+        fn baixar_expressao_com_tipo(&mut self, expressao: &Expressao, esperado: &TipoIr) -> ExpressaoIr {
+            let mut resultado = self.baixar_expressao(expressao);
+            match (&expressao.tipo, &mut resultado.valor, esperado) {
+                (ExpressaoTipo::Lista(valores), ExpressaoIrTipo::Lista(valores_ir), TipoIr::Lista(elemento)) => {
+                    if valores.is_empty() {
+                        resultado.tipo = esperado.clone();
+                    } else {
+                        for (valor, valor_ir) in valores.iter().zip(valores_ir.iter_mut()) {
+                            *valor_ir = self.baixar_expressao_com_tipo(valor, elemento);
+                        }
+                        resultado.tipo = esperado.clone();
+                    }
+                }
+                (ExpressaoTipo::Literal(Literal::Inteiro(_)), _, TipoIr::Inteiro { .. })
+                | (ExpressaoTipo::Literal(Literal::Decimal(_)), _, TipoIr::Decimal { .. }) => {
+                    resultado.tipo = esperado.clone();
+                }
+                (ExpressaoTipo::Binaria { operador, esquerda, direita }, ExpressaoIrTipo::Binaria { esquerda: esquerda_ir, direita: direita_ir, .. }, TipoIr::Inteiro { .. } | TipoIr::Decimal { .. })
+                    if matches!(operador, OperadorBinario::Soma | OperadorBinario::Subtracao | OperadorBinario::Multiplicacao | OperadorBinario::Divisao | OperadorBinario::Modulo) =>
+                {
+                    *esquerda_ir = Box::new(self.baixar_expressao_com_tipo(esquerda, esperado));
+                    *direita_ir = Box::new(self.baixar_expressao_com_tipo(direita, esperado));
+                    resultado.tipo = esperado.clone();
+                }
+                (ExpressaoTipo::Unaria { operador, operando }, ExpressaoIrTipo::Unaria { operando: operando_ir, .. }, TipoIr::Inteiro { .. } | TipoIr::Decimal { .. })
+                    if matches!(operador, OperadorUnario::Positivo | OperadorUnario::Negativo) =>
+                {
+                    *operando_ir = Box::new(self.baixar_expressao_com_tipo(operando, esperado));
+                    resultado.tipo = esperado.clone();
+                }
+                (ExpressaoTipo::Agrupada(valor), _, _) => {
+                    resultado = self.baixar_expressao_com_tipo(valor, esperado);
+                }
+                _ => {}
+            }
+            resultado
+        }
+
         fn inferir_tipo(&self, expressao: &Expressao) -> TipoIr {
             match &expressao.tipo {
                 ExpressaoTipo::Literal(literal) => match literal {
-                    Literal::Inteiro(_) => TipoIr::Inteiro { sinalizado: true, largura: 64 },
+                    Literal::Inteiro(_) => TipoIr::Inteiro { sinalizado: true, largura: 32 },
                     Literal::Decimal(_) => TipoIr::Decimal { largura: 64 },
                     Literal::Texto(_) => TipoIr::Texto,
                     Literal::Caractere(_) => TipoIr::Caractere,
