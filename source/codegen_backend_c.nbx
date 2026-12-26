@@ -428,7 +428,7 @@ funcao backend_emitir_runtime() -> vazio: {
         "static char *nebula_texto_de_d64(double v) { char b[64];snprintf(b,sizeof(b),\"%.17g\",v);return strdup(b); }\n" +
         "static bool nebula_converter_d64_ok(const char *s) { if(!s)return false;char *e=NULL;errno=0;strtod(s,&e);return e!=s&&*e=='\\0'&&errno!=ERANGE; }\n" +
         "static double nebula_converter_d64_valor(const char *s) { return s?strtod(s,NULL):0.0; }\n" +
-        "static bool nebula_converter_d64_finito(const char *s) { return s&&isfinite(strtod(s,NULL)); }\n" +\n\n";
+        "static bool nebula_converter_d64_finito(const char *s) { return s&&isfinite(strtod(s,NULL)); }\n\n";
 };
 
 funcao backend_emitir_exibicao_tipo(tipo: TipoIr, expressao: texto) -> vazio: {
