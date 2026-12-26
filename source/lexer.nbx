@@ -613,15 +613,22 @@ funcao lexer_operador_ou_seta(lex: Lexer) -> ResultadoInterno: {
 
     var valor: texto = car_para_texto(primeiro);
 
-    se ((primeiro == '-' e lexer_atual_existe(lex) e lexer_atual(lex) == '>')): {
-        lexer_avancar(lex);
-        valor = "->";
+    se (primeiro == '-'): {
+        se (lexer_atual_existe(lex)): {
+            se (lexer_atual(lex) == '>'): {
+                lexer_avancar(lex);
+                valor = "->";
+            };
+        };
     };
     senao: {
-        se ((primeiro == '=' ou primeiro == '!' ou primeiro == '<' ou primeiro == '>')
-            e lexer_atual_existe(lex) e lexer_atual(lex) == '='): {
-            lexer_avancar(lex);
-            valor = car_para_texto(primeiro) + "=";
+        se (primeiro == '=' ou primeiro == '!' ou primeiro == '<' ou primeiro == '>'): {
+            se (lexer_atual_existe(lex)): {
+                se (lexer_atual(lex) == '='): {
+                    lexer_avancar(lex);
+                    valor = car_para_texto(primeiro) + "=";
+                };
+            };
         };
     };
 
