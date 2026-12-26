@@ -274,6 +274,11 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
             var a: texto = backend_c_expressao(esquerda);
             var b: texto = backend_c_expressao(direita);
             var operador: OperadorBinario = expressao.operador_binario;
+            se (esquerda.tipo_valor.classe == ClasseTipoIr.Lista e
+                direita.tipo_valor.classe == ClasseTipoIr.Lista e
+                operador == OperadorBinario.Soma): {
+                retornar "nebula_lista_concat(" + a + ", " + b + ")";
+            };
             se (esquerda.tipo_valor.classe == ClasseTipoIr.Texto e direita.tipo_valor.classe == ClasseTipoIr.Texto): {
                 se (operador == OperadorBinario.Soma): { retornar "nebula_texto_concat(" + a + ", " + b + ")"; };
                 se (operador == OperadorBinario.Igual): { retornar "(strcmp(" + a + ", " + b + ") == 0)"; };
@@ -355,6 +360,7 @@ funcao backend_emitir_runtime() -> vazio: {
         "static int nebula_argc;\n" +
         "static char **nebula_argv;\n" +
         "static NebulaLista nebula_lista_criar(size_t e, size_t n, const void *d) { NebulaLista l = { NULL, n, e }; if (!n) return l; l.dados = malloc(e*n); if (!l.dados) { fputs(\"Nebula: memoria insuficiente\\n\", stderr); exit(70); } memcpy(l.dados,d,e*n); return l; }\n" +
+        "static NebulaLista nebula_lista_concat(NebulaLista a, NebulaLista b) { if(a.tamanho_elemento!=b.tamanho_elemento || a.tamanho>SIZE_MAX-b.tamanho){fputs(\"Nebula: listas incompativeis ou grandes demais\\n\",stderr);exit(70);} size_t n=a.tamanho+b.tamanho; if(a.tamanho_elemento && n>SIZE_MAX/a.tamanho_elemento){fputs(\"Nebula: lista grande demais\\n\",stderr);exit(70);} NebulaLista r={NULL,n,a.tamanho_elemento}; if(!n || !r.tamanho_elemento)return r; r.dados=malloc(n*r.tamanho_elemento); if(!r.dados){fputs(\"Nebula: memoria insuficiente\\n\",stderr);exit(70);} if(a.tamanho)memcpy(r.dados,a.dados,a.tamanho*r.tamanho_elemento); if(b.tamanho)memcpy((char *)r.dados+a.tamanho*r.tamanho_elemento,b.dados,b.tamanho*r.tamanho_elemento); return r; }\\n" +
         "static char *nebula_ler_arquivo(const char *c) { FILE *f=fopen(c,\"rb\"); if(!f){perror(c);exit(66);} if(fseek(f,0,SEEK_END)!=0){perror(c);exit(74);} long n=ftell(f); if(n<0){perror(c);exit(74);} rewind(f); char *s=malloc((size_t)n+1); if(!s){fputs(\"Nebula: memoria insuficiente\\n\",stderr);exit(70);} size_t r=fread(s,1,(size_t)n,f); if(r!=(size_t)n||ferror(f)){perror(c);exit(74);} s[r]='\\0'; fclose(f); return s; }\n" +
         "static void nebula_escrever_arquivo(const char *c,const char *s) { FILE *f=fopen(c,\"wb\"); if(!f){perror(c);exit(73);} size_t n=strlen(s); if(fwrite(s,1,n,f)!=n){perror(c);exit(74);} if(fclose(f)!=0){perror(c);exit(74);} }\n" +
         "static NebulaLista nebula_argumentos_cli(void) { size_t n=nebula_argc>1?(size_t)(nebula_argc-1):0; return nebula_lista_criar(sizeof(char *),n,n?(const void *)&nebula_argv[1]:NULL); }\n" +
