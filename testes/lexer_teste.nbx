@@ -1,0 +1,33 @@
+importar lexer(Lexer);
+importar lexer(ResultadoLexico);
+importar lexer(Token);
+importar lexer(lexer_novo);
+importar lexer(lexer_tokenizar);
+importar runtime_texto(tamanho_texto);
+
+funcao principal(): {
+    var codigo: texto = "funcao principal(): { exibir(\"ação\"); };";
+    var lexer: Lexer = lexer_novo(codigo);
+    var resultado: ResultadoLexico = lexer_tokenizar(lexer);
+    var total_tokens: u64 = 0;
+    var texto_unicode_encontrado: booleano = falso;
+    var intervalo_bytes_correto: booleano = falso;
+
+    para (token_atual em resultado.tokens): {
+        total_tokens = total_tokens + 1;
+        se (token_atual.tipo == TipoToken.Texto e token_atual.valor == "ação"): {
+            texto_unicode_encontrado = verdadeiro;
+            intervalo_bytes_correto =
+                token_atual.intervalo.fim.deslocamento -
+                token_atual.intervalo.inicio.deslocamento == 8;
+        };
+    };
+
+    se (resultado.ok e total_tokens > 5 e texto_unicode_encontrado e
+        intervalo_bytes_correto e tamanho_texto("ação") == 4): {
+        exibir("LEXER_TEXTO_DIRETO_OK");
+    };
+    senao: {
+        exibir("LEXER_TEXTO_DIRETO_FALHOU");
+    };
+};
