@@ -3,7 +3,8 @@ importar lexer(ResultadoLexico);
 importar token(TipoToken);
 importar lexer(lexer_novo);
 importar lexer(lexer_tokenizar);
-importar runtime_texto(tamanho_texto);
+importar runtime_texto(tamanho_bytes_texto);
+importar runtime_texto(caractere_em_byte);
 
 funcao principal(): {
     var codigo: texto = "funcao principal(): { exibir(\"ação\"); };";
@@ -24,7 +25,8 @@ funcao principal(): {
     };
 
     se (resultado.ok e total_tokens > 5 e texto_unicode_encontrado e
-        intervalo_bytes_correto e tamanho_texto("ação") == 4): {
+        intervalo_bytes_correto e tamanho_bytes_texto("ação") == 6 e
+        caractere_em_byte("ação", 1) == 'ç' e caractere_em_byte("ação", 3) == 'ã'): {
         exibir("LEXER_TEXTO_DIRETO_OK");
     };
     senao: {
