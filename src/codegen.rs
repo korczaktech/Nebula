@@ -630,6 +630,9 @@ pub mod baixar {
         }
 
         fn baixar_expressao_com_tipo(&mut self, expressao: &Expressao, esperado: &TipoIr) -> ExpressaoIr {
+            if let ExpressaoTipo::Agrupada(valor) = &expressao.tipo {
+                return self.baixar_expressao_com_tipo(valor, esperado);
+            }
             let mut resultado = self.baixar_expressao(expressao);
             match (&expressao.tipo, &mut resultado.valor, esperado) {
                 (ExpressaoTipo::Lista(valores), ExpressaoIrTipo::Lista(valores_ir), TipoIr::Lista(elemento)) => {
@@ -658,9 +661,6 @@ pub mod baixar {
                 {
                     *operando_ir = Box::new(self.baixar_expressao_com_tipo(operando, esperado));
                     resultado.tipo = esperado.clone();
-                }
-                (ExpressaoTipo::Agrupada(valor), _, _) => {
-                    resultado = self.baixar_expressao_com_tipo(valor, esperado);
                 }
                 _ => {}
             }
