@@ -19,7 +19,6 @@ importar codegen_ir(ClasseTipoIr);
 importar codegen_ir(TipoIr);
 importar codegen_ir(CampoIr);
 importar runtime_texto(runtime_car_para_texto);
-importar runtime_texto(caracteres_texto);
 
 publico estrutura SimboloIr: {
     nome: texto,
@@ -211,23 +210,6 @@ publico funcao codegen_simbolos_coletar(programa: Programa) -> TabelaSimbolosIr:
     retornar codegen_simbolos_coletar_itens(programa.itens, "", codegen_tabela_simbolos_vazia());
 };
 
-funcao codegen_simbolos_profundidade_nome(nome: texto) -> u64: {
-    var profundidade: u64 = 0;
-    para (item_car em nome): {
-        se (item_car == '.'): {
-            profundidade = profundidade + 1;
-        };
-    };
-    retornar profundidade;
-};
-
-funcao codegen_simbolos_tem_ponto(nome: texto) -> booleano: {
-    para (car_atual em runtime_caracteres_texto(nome)): {
-        se (car_atual == '.'): { retornar verdadeiro; };
-    };
-    retornar falso;
-};
-
 publico funcao codegen_simbolos_resolver_nome(tabela: TabelaSimbolosIr, nome: texto, prefixo: texto) -> texto: {
     var nome_escopado: texto = codegen_nome_qualificado(prefixo, nome);
     var nome_curto: texto = codegen_simbolos_nome_curto(nome);
@@ -255,7 +237,7 @@ publico funcao codegen_simbolos_resolver_nome(tabela: TabelaSimbolosIr, nome: te
     para (enumeracao_atual em tabela.enumeracoes): {
         se (enumeracao_atual.nome == nome): { retornar nome; };
     };
-    se (codegen_simbolos_tem_ponto(nome)): {
+    se (nome != nome_curto): {
         retornar nome;
     };
     retornar codegen_nome_qualificado(prefixo, nome);
