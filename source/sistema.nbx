@@ -136,6 +136,14 @@ publico funcao escrever_arquivo(caminho: texto, conteudo: texto) -> ResultadoExe
     retornar resultado_execucao_sucesso();
 };
 
+publico funcao escrever_arquivo_anexar(caminho: texto, conteudo: texto) -> ResultadoExecucao: {
+    var escrito: booleano = escrever_arquivo_anexar(caminho, conteudo);
+    se (nao escrito): {
+        retornar resultado_execucao_erro("Falha ao anexar conteudo ao arquivo '" + caminho + "'.");
+    };
+    retornar resultado_execucao_sucesso();
+};
+
 publico funcao exibir_linha(mensagem: texto): {
     exibir(mensagem);
 };
