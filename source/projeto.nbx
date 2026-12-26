@@ -378,11 +378,19 @@ publico funcao projeto_carregar(caminho: texto) -> Projeto: {
     };
 
     var modulos: lista_Item = [];
+    var total_modulos: u64 = 0;
     para (modulo_atual em projeto_modulos_carregados): {
+        total_modulos = total_modulos + 1;
+    };
+    var indice_modulo: u64 = 0;
+    enquanto (indice_modulo < total_modulos): {
+        var modulo_atual: Modulo = projeto_modulos_carregados[indice_modulo];
         var declaracao_modulo: Declaracao = declaracao_vazia(modulo_atual.intervalo);
         declaracao_modulo.tipo = TipoDeclaracao.Modulo;
         declaracao_modulo.declaracao_modulo = modulo_atual;
         modulos = anexar_lista_item(modulos, [item_declaracao_novo(declaracao_modulo)]);
+        projeto_modulos_carregados[indice_modulo] = projeto_modulo_vazio();
+        indice_modulo = indice_modulo + 1;
     };
     programa.itens = modulos + programa.itens;
     var arquivos_carregados: lista_texto = projeto_arquivos;
