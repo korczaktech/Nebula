@@ -1133,6 +1133,10 @@ funcao codegen_inline_tentar_bloco_void(expressao: ExpressaoIr, programa: Progra
 funcao codegen_inline_retorno_final_seguro(bloco: BlocoIr, raiz: booleano) -> booleano: {
     var total: u64 = codegen_inline_quantidade_instrucoes(bloco.instrucoes);
     se (raiz e total == 0): { retornar falso; };
+    se (raiz): {
+        var ultima_instrucao: InstrucaoIr = bloco.instrucoes[total - 1];
+        se (ultima_instrucao.tipo != TipoInstrucaoIr.Retorno ou nao ultima_instrucao.tem_valor): { retornar falso; };
+    };
     var indice: u64 = 0;
     enquanto (indice < total): {
         var instrucao: InstrucaoIr = bloco.instrucoes[indice];
@@ -1184,7 +1188,7 @@ funcao codegen_inline_tentar_bloco_retorno(expressao: ExpressaoIr, destino_nome:
     se (custo > codegen_inline_orcamento(execucoes) ou custo > codegen_inline_orcamento_global_restante): { retornar resultado_vazio; };
     var indice_retorno: u64 = codegen_inline_quantidade_instrucoes(alvo.corpo.instrucoes) - 1;
     var instrucao_retorno: InstrucaoIr = alvo.corpo.instrucoes[indice_retorno];
-    se (nao codegen_inline_tipo_compativel(instrucao_retorno.valor.tipo_valor, destino_tipo)): { retornar resultado_vazio; };
+    se (instrucao_retorno.tipo != TipoInstrucaoIr.Retorno ou nao instrucao_retorno.tem_valor ou nao codegen_inline_tipo_compativel(instrucao_retorno.valor.tipo_valor, destino_tipo)): { retornar resultado_vazio; };
     codegen_inline_orcamento_global_restante = codegen_inline_orcamento_global_restante - custo;
     var corpo_expandido: BlocoIr = codegen_inline_clonar_bloco_void(alvo.corpo, alvo.parametros, expressao.filhos, mapa);
     var alvo_atribuicao: ExpressaoIr = expressao_ir_vazia(expressao.intervalo);
