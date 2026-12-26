@@ -90,7 +90,7 @@ estrutura ResultadoBusca: {
 global variavel semantica_erros: lista_texto = [];
 global variavel semantica_simbolos: lista_SimboloSemantico = [];
 funcao semantica_simbolos_anexar(valores: lista_SimboloSemantico, novos: lista_SimboloSemantico) -> lista_SimboloSemantico: {
-    retornar semantica_simbolos_anexar(valores, novos);
+    retornar valores + novos;
 };
 
 global variavel semantica_exportacoes: lista_ExportacaoSemantica = [];
