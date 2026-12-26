@@ -53,6 +53,7 @@ global variavel backend_contador: u64 = 0;
 global variavel backend_tipos_exibicao: lista_texto = [];
 global variavel backend_pgo_indice_atual: u64 = 0;
 global variavel backend_pgo_inicio_nome: texto = "";
+global variavel backend_pgo_ramo_base: u64 = 0;
 
 funcao backend_limpar_estado() -> vazio: {
     backend_programa = programa_ir_vazio();
@@ -65,6 +66,7 @@ funcao backend_limpar_estado() -> vazio: {
     backend_tipos_exibicao = [];
     backend_pgo_indice_atual = 0;
     backend_pgo_inicio_nome = "";
+    backend_pgo_ramo_base = 0;
 };
 
 funcao backend_resultado_erro(mensagem: texto) -> ResultadoBackendC: {
@@ -534,9 +536,11 @@ funcao backend_emitir_runtime() -> vazio: {
         "#if defined(__GNUC__) || defined(__clang__)\n" +
         "#define NEBULA_HOT __attribute__((hot))\n" +
         "#define NEBULA_COLD __attribute__((cold))\n" +
+        "#define NEBULA_EXPECT(valor, esperado) __builtin_expect(!!(valor), (esperado))\n" +
         "#else\n" +
         "#define NEBULA_HOT\n" +
         "#define NEBULA_COLD\n" +
+        "#define NEBULA_EXPECT(valor, esperado) (valor)\n" +
         "#endif\n\n" +
         "typedef struct { void *dados; size_t tamanho; size_t tamanho_elemento; size_t capacidade; } NebulaLista;\n" +
         "static int nebula_argc;\n" +
