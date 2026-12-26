@@ -72,6 +72,7 @@ jobs:
           set +e
           NEBULA_PGO_FILE=/tmp/nebula-pgo-inline.pgo timeout 30s /tmp/nebula-pgo-inline-base > /tmp/nebula-pgo-inline-saida.txt
           codigo_pgo_primeira_execucao="$?"
+          cp /tmp/nebula-pgo-inline-saida.txt /tmp/nebula-pgo-inline-saida-uma.txt
           NEBULA_PGO_FILE=/tmp/nebula-pgo-inline.pgo timeout 30s /tmp/nebula-pgo-inline-base >> /tmp/nebula-pgo-inline-saida.txt
           codigo_pgo_segunda_execucao="$?"
           set -e
@@ -112,6 +113,9 @@ jobs:
           test "$quantidade_emitir_repeticoes" -eq 1
           quantidade_recursiva="$(grep -o "nb_recursiva(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
           test "$quantidade_recursiva" -eq 3
+          cc -std=c11 -O2 /tmp/nebula-pgo-inline-otimizado.c -o /tmp/nebula-pgo-inline-otimizado -lm
+          timeout 30s /tmp/nebula-pgo-inline-otimizado > /tmp/nebula-pgo-inline-otimizado-saida.txt
+          cmp /tmp/nebula-pgo-inline-saida-uma.txt /tmp/nebula-pgo-inline-otimizado-saida.txt
           timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_stack_promocao.nbx -o /tmp/nebula-stack-promocao.c
           grep -q '(int32_t\[\]){10, 20, 30}' /tmp/nebula-stack-promocao.c
           grep -q '(int32_t\[\]){7, 8, 9}' /tmp/nebula-stack-promocao.c
