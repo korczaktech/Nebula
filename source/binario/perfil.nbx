@@ -41,7 +41,7 @@ publico funcao pgo_decidir_inlining(nome: texto, calor: ClasseCalor, custo: u64,
  retornar DecisaoInlining(nome_funcao = nome, permitida = falso, motivo = "custo alto ou perfil insuficiente", calor = calor, custo_estimado = custo);
 };
 publico funcao pgo_planejar_desvirtualizacao(chamada: texto, alvo: texto, quantidade_alvos: u64, guardas: booleano) -> DecisaoDesvirtualizacao: {
- se (quantidade_alvos == 1 e alvo != ""): { retornar DecisaoDesvirtualizacao(chamada = chamada, permitida = verdadeiro, alvo = alvo, exige_guarda = guardas, motivo = "alvo monomorfico observado"); };
+ se (quantidade_alvos == 1 e alvo != "" e guardas): { retornar DecisaoDesvirtualizacao(chamada = chamada, permitida = verdadeiro, alvo = alvo, exige_guarda = verdadeiro, motivo = "alvo monomorfico protegido por guarda"); };
  se (quantidade_alvos > 1 e guardas e alvo != ""): { retornar DecisaoDesvirtualizacao(chamada = chamada, permitida = verdadeiro, alvo = alvo, exige_guarda = verdadeiro, motivo = "especializacao protegida por guarda"); };
  retornar DecisaoDesvirtualizacao(chamada = chamada, permitida = falso, alvo = "", exige_guarda = falso, motivo = "perfil insuficiente ou guarda indisponivel");
 };
