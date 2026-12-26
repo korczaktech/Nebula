@@ -1088,7 +1088,7 @@ funcao backend_emitir_pgo_runtime() -> vazio: {
     backend_linha("static uint64_t nebula_pgo_loops_iteracoes[" + texto_de_u64(quantidade_loops_array) + "] = {0};");
     backend_linha("static const char *nebula_pgo_nomes_loops[" + texto_de_u64(quantidade_loops_array) + "] = {");
     backend_nivel = backend_nivel + 1;
-    se (quantidade_loops == 0): { backend_linha("\\"\\""); }; senao: {
+    se (quantidade_loops == 0): { backend_linha("\"\""); }; senao: {
         para (funcao_atual em backend_programa.funcoes): { backend_emitir_nomes_loops_bloco(funcao_atual.nome, funcao_atual.corpo); };
     };
     backend_nivel = backend_nivel - 1;
@@ -1102,7 +1102,7 @@ funcao backend_emitir_pgo_runtime() -> vazio: {
     backend_linha("fputs(\"NEBULA-PGO-1\\n\", arquivo);");
     backend_linha("for (size_t i = 0; i < " + texto_de_u64(backend_quantidade_funcoes(backend_programa.funcoes)) + "; ++i) fprintf(arquivo, \"%s|%llu|%llu|%llu\\n\", nebula_pgo_nomes[i], (unsigned long long)nebula_pgo_contadores[i], (unsigned long long)nebula_pgo_custos[i], (unsigned long long)nebula_pgo_contadores[i]);");
     backend_linha("for (size_t i = 0; i < " + texto_de_u64(quantidade_ramos) + "; ++i) { fprintf(arquivo, \"%s#verdadeiro|%llu|0|%llu\\n\", nebula_pgo_nomes_ramos[i], (unsigned long long)nebula_pgo_ramos_verdadeiros[i], (unsigned long long)nebula_pgo_ramos_verdadeiros[i]); fprintf(arquivo, \"%s#falso|%llu|0|%llu\\n\", nebula_pgo_nomes_ramos[i], (unsigned long long)nebula_pgo_ramos_falsos[i], (unsigned long long)nebula_pgo_ramos_falsos[i]); }");
-    backend_linha("for (size_t i = 0; i < " + texto_de_u64(quantidade_loops) + "; ++i) fprintf(arquivo, \\"%s#iteracoes|%llu|0|%llu\\\\n\\", nebula_pgo_nomes_loops[i], (unsigned long long)nebula_pgo_loops_iteracoes[i], (unsigned long long)nebula_pgo_loops_iteracoes[i]);");
+    backend_linha("for (size_t i = 0; i < " + texto_de_u64(quantidade_loops) + "; ++i) fprintf(arquivo, \"%s#iteracoes|%llu|0|%llu\\n\", nebula_pgo_nomes_loops[i], (unsigned long long)nebula_pgo_loops_iteracoes[i], (unsigned long long)nebula_pgo_loops_iteracoes[i]);");
     backend_linha("if (fclose(arquivo) != 0) return;");
     backend_nivel = backend_nivel - 1;
     backend_linha("}");
@@ -1271,6 +1271,7 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
         backend_linha("}");
         backend_linha("");
         backend_pgo_ramo_base = backend_pgo_ramo_base + backend_quantidade_ramos_bloco(funcao_atual.corpo);
+        backend_pgo_loop_base = backend_pgo_loop_base + backend_quantidade_loops_bloco(funcao_atual.corpo);
         indice_funcao_escrita = indice_funcao_escrita + 1;
         resultado_escrita = backend_escrever_parte(destino);
         se (nao resultado_escrita.ok): {
