@@ -141,7 +141,7 @@ publico funcao codegen_binario_perfil_carregar_texto(conteudo: texto) -> lista_R
     var caracteres: lista_car = caracteres_texto(conteudo);
     var indice: u64 = 0;
     enquanto (indice < tamanho_lista_car(caracteres)): {
-        se (caracteres[indice] == '\\n'): {
+        se (caracteres[indice] == '\n'): {
             se (nao cabecalho_validado): {
                 cabecalho_validado = linha == "NEBULA-PGO-1";
             }; senao: {
