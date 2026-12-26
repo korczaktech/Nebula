@@ -1081,6 +1081,16 @@ funcao semantica_tamanho_textos(valores: lista_texto) -> u64: {
     retornar total;
 };
 
+publico funcao semantica_limpar_estado() -> vazio: {
+    semantica_erros = [];
+    semantica_simbolos = [];
+    semantica_exportacoes = [];
+    semantica_profundidade = 0;
+    semantica_dentro_funcao = falso;
+    semantica_retorno_atual = tipo_simples(ClasseTipo.Vazio);
+    semantica_profundidade_lacos = 0;
+};
+
 publico funcao analisar(programa: Programa) -> ResultadoSemantica: {
     semantica_erros = [];
     semantica_simbolos = [];
