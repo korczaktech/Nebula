@@ -197,6 +197,16 @@ funcao semantica_declarar(simbolo: SimboloSemantico, intervalo: Intervalo) -> va
     };
 };
 
+funcao semantica_remover_escopo(profundidade: u64) -> vazio: {
+    var simbolos_restantes: lista_SimboloSemantico = [];
+    para (simbolo_atual em semantica_simbolos): {
+        se (simbolo_atual.profundidade != profundidade): {
+            simbolos_restantes = simbolos_restantes + [simbolo_atual];
+        };
+    };
+    semantica_simbolos = simbolos_restantes;
+};
+
 funcao semantica_criar_simbolo(declaracao: Declaracao) -> SimboloSemantico: {
     var simbolo: SimboloSemantico = semantica_simbolo_vazio();
     combinar declaracao.tipo: {
@@ -587,6 +597,7 @@ funcao semantica_analisar_bloco(bloco: Bloco, criar_escopo: booleano) -> vazio: 
         semantica_analisar_instrucao(instrucao_atual);
     };
     se (criar_escopo): {
+        semantica_remover_escopo(semantica_profundidade);
         semantica_profundidade = semantica_profundidade - 1;
     };
 };
@@ -607,6 +618,7 @@ funcao semantica_analisar_funcao(funcao_atual: Funcao) -> vazio: {
         semantica_declarar(simbolo_parametro, parametro_atual.intervalo);
     };
     semantica_analisar_bloco(funcao_atual.corpo, falso);
+    semantica_remover_escopo(semantica_profundidade);
     semantica_profundidade = profundidade_anterior;
     semantica_retorno_atual = retorno_anterior;
     semantica_dentro_funcao = dentro_anterior;
@@ -651,6 +663,7 @@ funcao semantica_analisar_declaracao(declaracao: Declaracao) -> vazio: {
             semantica_profundidade = semantica_profundidade + 1;
             semantica_predeclarar(modulo_atual.itens);
             semantica_analisar_itens(modulo_atual.itens);
+            semantica_remover_escopo(semantica_profundidade);
             semantica_profundidade = profundidade_anterior;
         };
         caso TipoDeclaracao.Importacao: {};
@@ -727,6 +740,7 @@ funcao semantica_analisar_instrucao(instrucao_atual: Instrucao) -> vazio: {
                 semantica_profundidade_lacos = semantica_profundidade_lacos + 1;
                 semantica_analisar_bloco(instrucao_atual.instrucao_para.corpo, falso);
                 semantica_profundidade_lacos = semantica_profundidade_lacos - 1;
+                semantica_remover_escopo(semantica_profundidade);
                 semantica_profundidade = semantica_profundidade - 1;
             };
         };
