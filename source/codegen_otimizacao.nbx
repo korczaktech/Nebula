@@ -883,6 +883,44 @@ funcao codegen_inline_clonar_bloco_void(bloco: BlocoIr, parametros: lista_Parame
     retornar resultado;
 };
 
+funcao codegen_inline_expressao_tem_parametro(expressao: ExpressaoIr, parametros: lista_ParametroIr) -> booleano: {
+    se (expressao.tipo == TipoExpressaoIr.Variavel e codegen_inline_parametro_indice(parametros, expressao.nome) < codegen_inline_quantidade_parametros(parametros)): {
+        retornar verdadeiro;
+    };
+    para (filho em expressao.filhos): {
+        se (codegen_inline_expressao_tem_parametro(filho, parametros)): { retornar verdadeiro; };
+    };
+    para (campo em expressao.campos): {
+        se (codegen_inline_expressao_tem_parametro(campo.valor, parametros)): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
+
+funcao codegen_inline_bloco_nao_modifica_parametros(bloco: BlocoIr, parametros: lista_ParametroIr) -> booleano: {
+    para (instrucao em bloco.instrucoes): {
+        se (instrucao.tipo == TipoInstrucaoIr.Atribuicao e codegen_inline_expressao_tem_parametro(instrucao.alvo, parametros)): {
+            retornar falso;
+        };
+        se (instrucao.tipo == TipoInstrucaoIr.LiberarLista e codegen_inline_parametro_indice(parametros, instrucao.nome) < codegen_inline_quantidade_parametros(parametros)): {
+            retornar falso;
+        };
+        se (nao codegen_inline_bloco_nao_modifica_parametros(instrucao.corpo, parametros) ou nao codegen_inline_bloco_nao_modifica_parametros(instrucao.alternativa, parametros) ou nao codegen_inline_bloco_nao_modifica_parametros(instrucao.bloco_padrao, parametros)): {
+            retornar falso;
+        };
+        para (caso_atual em instrucao.casos): {
+            se (nao codegen_inline_bloco_nao_modifica_parametros(caso_atual.corpo, parametros)): { retornar falso; };
+        };
+    };
+    retornar verdadeiro;
+};
+
+funcao codegen_inline_argumento_escalar(expressao: ExpressaoIr) -> booleano: {
+    se (expressao.tipo_valor.classe == ClasseTipoIr.Inteiro ou expressao.tipo_valor.classe == ClasseTipoIr.Decimal ou expressao.tipo_valor.classe == ClasseTipoIr.Booleano ou expressao.tipo_valor.classe == ClasseTipoIr.Caractere ou expressao.tipo_valor.classe == ClasseTipoIr.Texto): {
+        retornar verdadeiro;
+    };
+    retornar falso;
+};
+
 funcao codegen_inline_void_retorno_seguro(bloco: BlocoIr, raiz: booleano) -> booleano: {
     var indice: u64 = 0;
     var total: u64 = codegen_inline_quantidade_instrucoes(bloco.instrucoes);
@@ -922,11 +960,11 @@ funcao codegen_inline_tentar_bloco_void(expressao: ExpressaoIr, programa: Progra
     var alvo: FuncaoIr = programa.funcoes[indice_funcao];
     se (alvo.retorno.classe != ClasseTipoIr.Vazio ou nao codegen_inline_tipo_compativel(alvo.retorno, expressao.tipo_valor)): { retornar resultado_vazio; };
     se (codegen_inline_quantidade_instrucoes(alvo.corpo.instrucoes) == 0 ou codegen_inline_quantidade_instrucoes(alvo.corpo.instrucoes) > codegen_inline_limite_instrucoes(execucoes)): { retornar resultado_vazio; };
-    se (nao codegen_inline_bloco_sem_chamada_interna(alvo.corpo, programa) ou nao codegen_inline_void_retorno_seguro(alvo.corpo, verdadeiro)): { retornar resultado_vazio; };
+    se (nao codegen_inline_bloco_sem_chamada_interna(alvo.corpo, programa) ou nao codegen_inline_void_retorno_seguro(alvo.corpo, verdadeiro) ou nao codegen_inline_bloco_nao_modifica_parametros(alvo.corpo, alvo.parametros)): { retornar resultado_vazio; };
     se (codegen_inline_quantidade_parametros(alvo.parametros) != codegen_tamanho_expressoes_ir(expressao.filhos)): { retornar resultado_vazio; };
     var indice_argumento: u64 = 0;
     para (argumento em expressao.filhos): {
-        se (nao codegen_inline_argumento_puro(argumento) ou nao codegen_inline_tipo_compativel(argumento.tipo_valor, alvo.parametros[indice_argumento].tipo)): { retornar resultado_vazio; };
+        se (nao codegen_inline_argumento_puro(argumento) ou nao codegen_inline_argumento_escalar(argumento) ou nao codegen_inline_tipo_compativel(argumento.tipo_valor, alvo.parametros[indice_argumento].tipo)): { retornar resultado_vazio; };
         indice_argumento = indice_argumento + 1;
     };
     var mapa: MapaInlineLocais = codegen_inline_mapa_coletar_bloco(alvo.corpo, alvo.parametros);
