@@ -257,8 +257,10 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
         projeto_erro_atual = "Limite de 512 modulos por projeto excedido.";
         retornar projeto_modulo_vazio();
     };
+
     projeto_caminhos_em_carga = anexar_lista_texto(projeto_caminhos_em_carga, [caminho]);
     projeto_total_modulos_em_carga = projeto_total_modulos_em_carga + 1;
+
     var codigo: texto = [leitura](caminho);
     var programa_modulo: Programa = parser_obter_programa(codigo);
     codigo = "";
@@ -269,6 +271,7 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
         projeto_remover_em_carga(caminho);
         retornar projeto_modulo_vazio();
     };
+
     var importacoes_processadas: lista_texto = [];
     para (item_atual em programa_modulo.itens): {
         se (item_atual.tipo == TipoItem.Declaracao e item_atual.declaracao.tipo == TipoDeclaracao.Importacao): {
@@ -283,28 +286,11 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
             };
         };
     };
+
     var modulo_carregado: Modulo = Modulo(
         nome = importacao.biblioteca,
         modificadores = modificadores_padrao(),
         itens = programa_modulo.itens,
-        intervalo = programa_modulo.intervalo
-    );
-
-    projeto_remover_em_carga(caminho);
-                    retornar projeto_modulo_vazio();
-                };
-                var declaracao_modulo: Declaracao = declaracao_vazia(item_atual.intervalo);
-                declaracao_modulo.tipo = TipoDeclaracao.Modulo;
-                declaracao_modulo.declaracao_modulo = dependencia;
-                dependencias = anexar_lista_item(dependencias, [item_declaracao_novo(declaracao_modulo)]);
-            };
-        };
-    };
-    dependencias = dependencias + programa_modulo.itens;
-    var modulo_carregado: Modulo = Modulo(
-        nome = importacao.biblioteca,
-        modificadores = modificadores_padrao(),
-        itens = dependencias,
         intervalo = programa_modulo.intervalo
     );
 
