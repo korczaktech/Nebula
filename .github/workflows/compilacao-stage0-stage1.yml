@@ -57,6 +57,21 @@ jobs:
           timeout 300s /tmp/nebula-stage1 tokens source/parser.nbx > /tmp/nebula-parser-tokens.log
           grep -n -C 2 'nao' /tmp/nebula-parser-tokens.log | tail -n 30 || true
 
+      - name: Stage1 valida modulo isolado
+        run: |
+          ulimit -v 2097152
+          /usr/bin/time -v timeout 30s /tmp/nebula-stage1 check source/ast.nbx
+
+      - name: Stage1 carrega projeto completo sem analise semantica
+        run: |
+          ulimit -v 2097152
+          set +e
+          /usr/bin/time -v timeout 30s /tmp/nebula-stage1 parse source/main.nbx > /tmp/nebula-stage1-parse.log 2>&1
+          codigo=$?
+          cat /tmp/nebula-stage1-parse.log
+          echo "Codigo de saida do parse Stage1: $codigo"
+          if [ "$codigo" -ne 0 ]; then exit "$codigo"; fi
+
       - name: Stage1 valida semanticamente o proprio codigo-fonte
         run: |
           ulimit -v 2097152
