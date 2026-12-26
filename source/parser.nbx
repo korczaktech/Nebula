@@ -330,40 +330,40 @@ funcao parser_tipo() -> Tipo: {
 
 funcao parser_precedencia() -> u64: {
     var token: Token = parser_atual();
-    combinar token.valor: {
-        caso "ou": { retornar 1; };
-        caso "e": { retornar 2; };
-        caso "==": { retornar 3; };
-        caso "!=": { retornar 3; };
-        caso "<": { retornar 4; };
-        caso ">": { retornar 4; };
-        caso "<=": { retornar 4; };
-        caso ">=": { retornar 4; };
-        caso "+": { retornar 5; };
-        caso "-": { retornar 5; };
-        caso "*": { retornar 6; };
-        caso "/": { retornar 6; };
-        caso "%": { retornar 6; };
+    combinar token.valor + "x": {
+        caso "oux": { retornar 1; };
+        caso "ex": { retornar 2; };
+        caso "==x": { retornar 3; };
+        caso "!=x": { retornar 3; };
+        caso "<x": { retornar 4; };
+        caso ">x": { retornar 4; };
+        caso "<=x": { retornar 4; };
+        caso ">=x": { retornar 4; };
+        caso "+x": { retornar 5; };
+        caso "-x": { retornar 5; };
+        caso "*x": { retornar 6; };
+        caso "/x": { retornar 6; };
+        caso "%x": { retornar 6; };
         padrao: { retornar 0; };
     };
 };
 
 funcao parser_operador_binario() -> OperadorBinario: {
     var token: Token = parser_atual();
-    combinar token.valor: {
-        caso "ou": { retornar OperadorBinario.Ou; };
-        caso "e": { retornar OperadorBinario.E; };
-        caso "==": { retornar OperadorBinario.Igual; };
-        caso "!=": { retornar OperadorBinario.Diferente; };
-        caso "<": { retornar OperadorBinario.Menor; };
-        caso ">": { retornar OperadorBinario.Maior; };
-        caso "<=": { retornar OperadorBinario.MenorOuIgual; };
-        caso ">=": { retornar OperadorBinario.MaiorOuIgual; };
-        caso "+": { retornar OperadorBinario.Soma; };
-        caso "-": { retornar OperadorBinario.Subtracao; };
-        caso "*": { retornar OperadorBinario.Multiplicacao; };
-        caso "/": { retornar OperadorBinario.Divisao; };
-        caso "%": { retornar OperadorBinario.Modulo; };
+    combinar token.valor + "x": {
+        caso "oux": { retornar OperadorBinario.Ou; };
+        caso "ex": { retornar OperadorBinario.E; };
+        caso "==x": { retornar OperadorBinario.Igual; };
+        caso "!=x": { retornar OperadorBinario.Diferente; };
+        caso "<x": { retornar OperadorBinario.Menor; };
+        caso ">x": { retornar OperadorBinario.Maior; };
+        caso "<=x": { retornar OperadorBinario.MenorOuIgual; };
+        caso ">=x": { retornar OperadorBinario.MaiorOuIgual; };
+        caso "+x": { retornar OperadorBinario.Soma; };
+        caso "-x": { retornar OperadorBinario.Subtracao; };
+        caso "*x": { retornar OperadorBinario.Multiplicacao; };
+        caso "/x": { retornar OperadorBinario.Divisao; };
+        caso "%x": { retornar OperadorBinario.Modulo; };
         padrao: { retornar OperadorBinario.Soma; };
     };
 };
