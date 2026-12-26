@@ -212,8 +212,8 @@ publico funcao codegen_simbolos_coletar(programa: Programa) -> TabelaSimbolosIr:
 
 funcao codegen_simbolos_profundidade_nome(nome: texto) -> u64: {
     var profundidade: u64 = 0;
-    para (caractere em nome): {
-        se (caractere == '.'): {
+    para (item_car em nome): {
+        se (item_car == '.'): {
             profundidade = profundidade + 1;
         };
     };
