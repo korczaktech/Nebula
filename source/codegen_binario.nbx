@@ -5,6 +5,12 @@ importar binario(EntradaFuncaoEtapa1);
 importar binario(RegistroPerfilEntrada);
 importar binario(ResultadoEtapa1);
 importar binario(binario_etapa1_analisar_basico);
+importar sistema(ler_arquivo);
+importar sistema(escrever_arquivo);
+importar sistema(texto_de_u64);
+importar runtime_texto(caracteres_texto);
+importar runtime_texto(tamanho_lista_car);
+importar runtime_texto(car_para_texto);
 
 funcao codegen_binario_contar_bloco(bloco: BlocoIr) -> u64: {
     var total: u64 = 0;
@@ -38,4 +44,116 @@ publico funcao codegen_binario_entradas(programa: ProgramaIr) -> lista_EntradaFu
 
 publico funcao codegen_binario_analisar(programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada, limiar_quente: u64, limiar_frio: u64, limite_inline_quente: u64, limite_inline_frio: u64) -> ResultadoEtapa1: {
     retornar binario_etapa1_analisar_basico(codegen_binario_entradas(programa), perfil, limiar_quente, limiar_frio, limite_inline_quente, limite_inline_frio);
+};
+
+funcao codegen_binario_digito(valor: car) -> u64: {
+    combinar valor: {
+        caso '0': { retornar 0; }; caso '1': { retornar 1; }; caso '2': { retornar 2; }; caso '3': { retornar 3; }; caso '4': { retornar 4; };
+        caso '5': { retornar 5; }; caso '6': { retornar 6; }; caso '7': { retornar 7; }; caso '8': { retornar 8; }; caso '9': { retornar 9; };
+        padrao: { retornar 0; };
+    };
+};
+
+funcao codegen_binario_numero(valor: texto) -> u64: {
+    var caracteres: lista_car = caracteres_texto(valor);
+    var indice: u64 = 0;
+    var resultado: u64 = 0;
+    enquanto (indice < tamanho_lista_car(caracteres)): {
+        resultado = resultado * 10 + codegen_binario_digito(caracteres[indice]);
+        indice = indice + 1;
+    };
+    retornar resultado;
+};
+
+funcao codegen_binario_quantidade_registros(registros: lista_RegistroPerfilEntrada) -> u64: {
+    var total: u64 = 0;
+    para (registro em registros): { total = total + 1; };
+    retornar total;
+};
+
+funcao codegen_binario_quantidade_partes(partes: lista_texto) -> u64: {
+    var total: u64 = 0;
+    para (parte em partes): { total = total + 1; };
+    retornar total;
+};
+
+funcao codegen_binario_analisar_linha(perfil: lista_RegistroPerfilEntrada, linha: texto) -> lista_RegistroPerfilEntrada: {
+    var partes: lista_texto = [];
+    var atual: texto = "";
+    var caracteres: lista_car = caracteres_texto(linha);
+    var indice: u64 = 0;
+    enquanto (indice < tamanho_lista_car(caracteres)): {
+        se (caracteres[indice] == '|'): { partes = partes + [atual]; atual = ""; }
+        senao: { atual = atual + car_para_texto(caracteres[indice]); };
+        indice = indice + 1;
+    };
+    partes = partes + [atual];
+    se (codegen_binario_quantidade_partes(partes) == 4 e partes[0] != "NEBULA-PGO-1"): {
+        var novo: RegistroPerfilEntrada = RegistroPerfilEntrada(nome = partes[0], execucoes = codegen_binario_numero(partes[1]), custo_total = codegen_binario_numero(partes[2]), amostras = codegen_binario_numero(partes[3]));
+        var resultado: lista_RegistroPerfilEntrada = perfil;
+        var posicao: u64 = 0;
+        var encontrado: booleano = falso;
+        para (registro em resultado): {
+            se (registro.nome == novo.nome): { resultado[posicao] = novo; encontrado = verdadeiro; };
+            posicao = posicao + 1;
+        };
+        se (nao encontrado): { resultado = resultado + [novo]; };
+        retornar resultado;
+    };
+    retornar perfil;
+};
+
+publico funcao codegen_binario_perfil_carregar_texto(conteudo: texto) -> lista_RegistroPerfilEntrada: {
+    var resultado: lista_RegistroPerfilEntrada = [];
+    var linha: texto = "";
+    var caracteres: lista_car = caracteres_texto(conteudo);
+    var indice: u64 = 0;
+    enquanto (indice < tamanho_lista_car(caracteres)): {
+        se (caracteres[indice] == '\n'): { resultado = codegen_binario_analisar_linha(resultado, linha); linha = ""; }
+        senao: { linha = linha + car_para_texto(caracteres[indice]); };
+        indice = indice + 1;
+    };
+    se (linha != ""): { resultado = codegen_binario_analisar_linha(resultado, linha); };
+    retornar resultado;
+};
+
+publico funcao codegen_binario_perfil_carregar(caminho: texto) -> lista_RegistroPerfilEntrada: {
+    retornar codegen_binario_perfil_carregar_texto(ler_arquivo(caminho));
+};
+
+publico funcao codegen_binario_perfil_registrar(perfil: lista_RegistroPerfilEntrada, nome: texto, custo: u64) -> lista_RegistroPerfilEntrada: {
+    var resultado: lista_RegistroPerfilEntrada = perfil;
+    var indice: u64 = 0;
+    var encontrado: booleano = falso;
+    para (registro em resultado): {
+        se (registro.nome == nome): {
+            var atualizado: RegistroPerfilEntrada = registro;
+            atualizado.execucoes = atualizado.execucoes + 1;
+            atualizado.custo_total = atualizado.custo_total + custo;
+            atualizado.amostras = atualizado.amostras + 1;
+            resultado[indice] = atualizado;
+            encontrado = verdadeiro;
+        };
+        indice = indice + 1;
+    };
+    se (nao encontrado): {
+        resultado = resultado + [RegistroPerfilEntrada(nome = nome, execucoes = 1, custo_total = custo, amostras = 1)];
+    };
+    retornar resultado;
+};
+
+funcao codegen_binario_texto_u64(valor: u64) -> texto: {
+    retornar texto_de_u64(valor);
+};
+
+publico funcao codegen_binario_perfil_serializar(perfil: lista_RegistroPerfilEntrada) -> texto: {
+    var saida: texto = "NEBULA-PGO-1\n";
+    para (registro em perfil): {
+        saida = saida + registro.nome + "|" + codegen_binario_texto_u64(registro.execucoes) + "|" + codegen_binario_texto_u64(registro.custo_total) + "|" + codegen_binario_texto_u64(registro.amostras) + "\n";
+    };
+    retornar saida;
+};
+
+publico funcao codegen_binario_perfil_salvar(perfil: lista_RegistroPerfilEntrada, caminho: texto) -> booleano: {
+    retornar escrever_arquivo(caminho, codegen_binario_perfil_serializar(perfil)).ok;
 };
