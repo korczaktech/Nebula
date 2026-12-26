@@ -308,7 +308,7 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
                 indice = indice + 1;
             };
             var nome_runtime: texto = backend_nome_curto(expressao.nome);
-            se (nome_runtime == "lexer_tokens_anexar"): { retornar "nebula_lista_anexar(" + argumentos + ")"; };
+            se (nome_runtime == "lexer_tokens_anexar" ou nome_runtime == "semantica_simbolos_anexar"): { retornar "nebula_lista_anexar(" + argumentos + ")"; };
             se (nome_runtime == "caracteres_texto"): { retornar "nebula_caracteres_texto(" + argumentos + ")"; };
             se (nome_runtime == "tamanho_lista_car"): { retornar "nebula_tamanho_lista_car(" + argumentos + ")"; };
             se (nome_runtime == "tamanho_bytes_car"): { retornar "nebula_tamanho_bytes_car(" + argumentos + ")"; };
