@@ -386,7 +386,7 @@ static NebulaLista nebula_lista_anexar(NebulaLista a, NebulaLista b) {
     void *dados = realloc(a.dados, capacidade * tamanho_elemento);
     if (dados == NULL && tamanho != 0) {
         free(copia_b);
-        fputs("Nebula: memoria insuficiente\\n", stderr);
+        fprintf(stderr, "Nebula: memoria insuficiente ao anexar lista (itens=%zu, bytes_por_item=%zu, capacidade=%zu)\\n", tamanho, tamanho_elemento, capacidade);
         exit(70);
     }
     a.dados = dados;
