@@ -125,6 +125,34 @@ estrutura ResultadoBuscaValor: {
     valor: ValorRuntime,
     eh_constante: booleano;
 };
+funcao anexar_lista_variavel_runtime(valores: lista_VariavelRuntime, novos: lista_VariavelRuntime) -> lista_VariavelRuntime: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_valor_runtime(valores: lista_ValorRuntime, novos: lista_ValorRuntime) -> lista_ValorRuntime: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_texto(valores: lista_texto, novos: lista_texto) -> lista_texto: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_funcao_runtime(valores: lista_FuncaoRuntime, novos: lista_FuncaoRuntime) -> lista_FuncaoRuntime: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_estrutura_runtime(valores: lista_EstruturaRuntime, novos: lista_EstruturaRuntime) -> lista_EstruturaRuntime: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_enumeracao_runtime(valores: lista_EnumeracaoRuntime, novos: lista_EnumeracaoRuntime) -> lista_EnumeracaoRuntime: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_importacao_runtime(valores: lista_ImportacaoRuntime, novos: lista_ImportacaoRuntime) -> lista_ImportacaoRuntime: {
+    retornar valores + novos;
+};
+
 
 publico sinonimo FluxoRuntime: {
     Normal,
@@ -265,14 +293,14 @@ funcao declarar_variavel(nome: texto, valor: ValorRuntime, eh_constante: boolean
             retornar;
         };
     };
-    interpretador_variaveis = interpretador_variaveis + [VariavelRuntime(nome = nome_completo, valor = valor, eh_constante = eh_constante, profundidade = interpretador_profundidade)];
+    interpretador_variaveis = anexar_lista_variavel_runtime(interpretador_variaveis, [VariavelRuntime(nome = nome_completo, valor = valor, eh_constante = eh_constante, profundidade = interpretador_profundidade)]);
 };
 
 funcao remover_variaveis_profundidade(profundidade: u64) -> vazio: {
     var restantes: lista_VariavelRuntime = [];
     para (variavel_atual em interpretador_variaveis): {
         se (variavel_atual.profundidade != profundidade): {
-            restantes = restantes + [variavel_atual];
+            restantes = anexar_lista_variavel_runtime(restantes, [variavel_atual]);
         };
     };
     interpretador_variaveis = restantes;
@@ -342,7 +370,7 @@ funcao atribuir_variavel(nome: texto, valor: ValorRuntime) -> vazio: {
         se (variavel_atual.nome == nome_selecionado e variavel_atual.profundidade == melhor): {
             atualizada.valor = valor;
         };
-        novas = novas + [atualizada];
+        novas = anexar_lista_variavel_runtime(novas, [atualizada]);
     };
     interpretador_variaveis = novas;
     se (nao encontrou): { definir_erro("Variavel '" + nome + "' nao encontrada."); };
@@ -516,7 +544,7 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
     se (expressao.tipo == TipoExpressao.Agrupada): { retornar avaliar(expressao.filhos[0]); };
     se (expressao.tipo == TipoExpressao.Lista): {
         var itens: lista_ValorRuntime = [];
-        para (item_atual em expressao.filhos): { itens = itens + [avaliar(item_atual)]; };
+        para (item_atual em expressao.filhos): { itens = anexar_lista_valor_runtime(itens, [avaliar(item_atual)]); };
         retornar ValorRuntime(tipo = TipoValorRuntime.Lista, inteiro_texto = "", decimal = 0.0, booleano_valor = falso, texto_valor = "", itens = itens);
     };
     se (expressao.tipo == TipoExpressao.Unaria): {
@@ -561,7 +589,7 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
         var primeiro: booleano = verdadeiro;
         para (filho_atual em expressao.filhos): {
             se (primeiro): { primeiro = falso; };
-            senao: { argumentos = argumentos + [avaliar(filho_atual)]; };
+            senao: { argumentos = anexar_lista_valor_runtime(argumentos, [avaliar(filho_atual)]); };
         };
         retornar chamar(nome, argumentos);
     };
@@ -659,7 +687,7 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
             var campo_valor: ValorRuntime = valor_vazio();
             campo_valor.texto_valor = campo_atual.nome;
             campo_valor.itens = [avaliar(campo_atual.valor)];
-            campos_valor = campos_valor + [campo_valor];
+            campos_valor = anexar_lista_valor_runtime(campos_valor, [campo_valor]);
         };
         para (nome_campo em campos_declarados): {
             var encontrou_campo: booleano = falso;
@@ -688,7 +716,7 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
     };
     se (expressao.tipo == TipoExpressao.ArgumentosCli): {
         var argumentos: lista_ValorRuntime = [];
-        para (argumento_atual em interpretador_argumentos): { argumentos = argumentos + [valor_texto(argumento_atual)]; };
+        para (argumento_atual em interpretador_argumentos): { argumentos = anexar_lista_valor_runtime(argumentos, [valor_texto(argumento_atual)]); };
         retornar ValorRuntime(tipo = TipoValorRuntime.Lista, inteiro_texto = "", decimal = 0.0, booleano_valor = falso, texto_valor = "", itens = argumentos);
     };
     definir_erro("Expressao nao suportada pelo interpretador V0.");
@@ -717,7 +745,7 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
     se (nome == "argumentos_cli"): {
         var valores_argumentos: lista_ValorRuntime = [];
         para (argumento_atual em interpretador_argumentos): {
-            valores_argumentos = valores_argumentos + [valor_texto(argumento_atual)];
+            valores_argumentos = anexar_lista_valor_runtime(valores_argumentos, [valor_texto(argumento_atual)]);
         };
         var valores_cli_runtime: ValorRuntime = valor_vazio();
         valores_cli_runtime.tipo = TipoValorRuntime.Lista;
@@ -728,7 +756,7 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         var caracteres: lista_ValorRuntime = [];
         var texto_entrada: ValorRuntime = argumento_em(argumentos, 0);
         para (car_atual em caracteres_texto(texto_entrada.texto_valor)): {
-            caracteres = caracteres + [valor_caractere(car_atual)];
+            caracteres = anexar_lista_valor_runtime(caracteres, [valor_caractere(car_atual)]);
         };
         var valores_caracteres: ValorRuntime = valor_vazio();
         valores_caracteres.tipo = TipoValorRuntime.Lista;
@@ -896,28 +924,28 @@ funcao registrar_funcoes(itens: lista_Item, nome_modulo: texto) -> vazio: {
         se (texto_esta_na_lista(interpretador_modulos_registrados, nome_modulo)): {
             retornar;
         };
-        interpretador_modulos_registrados = interpretador_modulos_registrados + [nome_modulo];
+        interpretador_modulos_registrados = anexar_lista_texto(interpretador_modulos_registrados, [nome_modulo]);
     };
 
     para (item_atual em itens): {
         se (item_atual.tipo == TipoItem.Declaracao): {
             combinar item_atual.declaracao.tipo: {
                 caso TipoDeclaracao.Funcao: {
-                    interpretador_funcoes = interpretador_funcoes + [FuncaoRuntime(nome_modulo = nome_modulo, funcao_ast = item_atual.declaracao.declaracao_funcao)];
+                    interpretador_funcoes = anexar_lista_funcao_runtime(interpretador_funcoes, [FuncaoRuntime(nome_modulo = nome_modulo, funcao_ast = item_atual.declaracao.declaracao_funcao)]);
                 };
                 caso TipoDeclaracao.Estrutura: {
                     var nomes_campos: lista_texto = [];
                     para (campo_atual em item_atual.declaracao.declaracao_estrutura.campos): {
-                        nomes_campos = nomes_campos + [campo_atual.nome];
+                        nomes_campos = anexar_lista_texto(nomes_campos, [campo_atual.nome]);
                     };
-                    interpretador_estruturas = interpretador_estruturas + [EstruturaRuntime(nome = nome_qualificado(nome_modulo, item_atual.declaracao.declaracao_estrutura.nome), campos = nomes_campos)];
+                    interpretador_estruturas = anexar_lista_estrutura_runtime(interpretador_estruturas, [EstruturaRuntime(nome = nome_qualificado(nome_modulo, item_atual.declaracao.declaracao_estrutura.nome), campos = nomes_campos)]);
                 };
                 caso TipoDeclaracao.Enumeracao: {
                     var nomes_variantes: lista_texto = [];
                     para (variante_atual em item_atual.declaracao.enumeracao.variantes): {
-                        nomes_variantes = nomes_variantes + [variante_atual.nome];
+                        nomes_variantes = anexar_lista_texto(nomes_variantes, [variante_atual.nome]);
                     };
-                    interpretador_enumeracoes = interpretador_enumeracoes + [EnumeracaoRuntime(nome = nome_qualificado(nome_modulo, item_atual.declaracao.enumeracao.nome), variantes = nomes_variantes)];
+                    interpretador_enumeracoes = anexar_lista_enumeracao_runtime(interpretador_enumeracoes, [EnumeracaoRuntime(nome = nome_qualificado(nome_modulo, item_atual.declaracao.enumeracao.nome), variantes = nomes_variantes)]);
                 };
                 caso TipoDeclaracao.Modulo: {
                     var nome_interno: texto = item_atual.declaracao.declaracao_modulo.nome;
@@ -937,7 +965,7 @@ funcao executar_importacao(importacao: Importacao) -> vazio: {
 
     para (funcao_atual em interpretador_funcoes): {
         se (nome_qualificado(funcao_atual.nome_modulo, funcao_atual.funcao_ast.nome) == nome_completo): {
-            interpretador_importacoes_funcoes = interpretador_importacoes_funcoes + [ImportacaoRuntime(modulo_contexto = modulo_contexto, nome_local = importacao.recurso, nome_completo = nome_completo)];
+            interpretador_importacoes_funcoes = anexar_lista_importacao_runtime(interpretador_importacoes_funcoes, [ImportacaoRuntime(modulo_contexto = modulo_contexto, nome_local = importacao.recurso, nome_completo = nome_completo)]);
             encontrou_funcao = verdadeiro;
         };
     };
@@ -948,7 +976,7 @@ funcao executar_importacao(importacao: Importacao) -> vazio: {
         se (enumeracao_atual.nome == nome_completo): { encontrou_tipo = verdadeiro; };
     };
     se (encontrou_tipo): {
-        interpretador_importacoes_tipos = interpretador_importacoes_tipos + [ImportacaoRuntime(modulo_contexto = modulo_contexto, nome_local = importacao.recurso, nome_completo = nome_completo)];
+        interpretador_importacoes_tipos = anexar_lista_importacao_runtime(interpretador_importacoes_tipos, [ImportacaoRuntime(modulo_contexto = modulo_contexto, nome_local = importacao.recurso, nome_completo = nome_completo)]);
         retornar;
     };
     se (encontrou_funcao): { retornar; };
@@ -966,7 +994,7 @@ funcao inicializar_itens(itens: lista_Item, nome_modulo: texto) -> vazio: {
         se (texto_esta_na_lista(interpretador_modulos_inicializados, nome_modulo)): {
             retornar;
         };
-        interpretador_modulos_inicializados = interpretador_modulos_inicializados + [nome_modulo];
+        interpretador_modulos_inicializados = anexar_lista_texto(interpretador_modulos_inicializados, [nome_modulo]);
     };
 
     var modulo_anterior: texto = interpretador_modulo_atual;
@@ -1056,7 +1084,7 @@ funcao atribuir_expressao(alvo: Expressao, valor: ValorRuntime) -> vazio: {
                 campo_novo.itens = [valor];
                 encontrou_campo = verdadeiro;
             };
-            novos_campos = novos_campos + [campo_novo];
+            novos_campos = anexar_lista_valor_runtime(novos_campos, [campo_novo]);
         };
         se (nao encontrou_campo): {
             definir_erro("Campo '" + alvo.nome + "' nao encontrado.");
@@ -1082,7 +1110,7 @@ funcao atribuir_expressao(alvo: Expressao, valor: ValorRuntime) -> vazio: {
                 item_novo = valor;
                 encontrou_indice = verdadeiro;
             };
-            novos_itens = novos_itens + [item_novo];
+            novos_itens = anexar_lista_valor_runtime(novos_itens, [item_novo]);
             indice_atual = indice_atual + 1;
         };
         se (nao encontrou_indice): {
@@ -1160,7 +1188,7 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             senao: {
                 se (iteravel.tipo == TipoValorRuntime.Texto): {
                     para (car_atual em caracteres_texto(iteravel.texto_valor)): {
-                        itens_iteracao = itens_iteracao + [valor_caractere(car_atual)];
+                        itens_iteracao = anexar_lista_valor_runtime(itens_iteracao, [valor_caractere(car_atual)]);
                     };
                 };
                 senao: {
