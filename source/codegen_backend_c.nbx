@@ -953,10 +953,14 @@ funcao backend_emitir_nomes_ramos_bloco(nome_funcao: texto, bloco: BlocoIr) -> v
 
 funcao backend_emitir_pgo_runtime() -> vazio: {
     var quantidade: u64 = backend_quantidade_funcoes(backend_programa.funcoes);
-    se (quantidade == 0): { quantidade = 1; };
-    backend_linha("static uint64_t nebula_pgo_contadores[" + texto_de_u64(quantidade) + "] = {0};");
-    backend_linha("static uint64_t nebula_pgo_custos[" + texto_de_u64(quantidade) + "] = {0};");
-    backend_linha("static const char *nebula_pgo_nomes[" + texto_de_u64(quantidade) + "] = {");
+    var quantidade_ramos: u64 = backend_quantidade_ramos_programa();
+    var quantidade_array: u64 = quantidade;
+    var quantidade_ramos_array: u64 = quantidade_ramos;
+    se (quantidade_array == 0): { quantidade_array = 1; };
+    se (quantidade_ramos_array == 0): { quantidade_ramos_array = 1; };
+    backend_linha("static uint64_t nebula_pgo_contadores[" + texto_de_u64(quantidade_array) + "] = {0};");
+    backend_linha("static uint64_t nebula_pgo_custos[" + texto_de_u64(quantidade_array) + "] = {0};");
+    backend_linha("static const char *nebula_pgo_nomes[" + texto_de_u64(quantidade_array) + "] = {");
     backend_nivel = backend_nivel + 1;
     var indice_nome: u64 = 0;
     para (funcao_atual em backend_programa.funcoes): {
@@ -964,6 +968,19 @@ funcao backend_emitir_pgo_runtime() -> vazio: {
         se (indice_nome + 1 == quantidade): { sufixo = ""; };
         backend_linha(backend_literal_texto(funcao_atual.nome) + sufixo);
         indice_nome = indice_nome + 1;
+    };
+    se (quantidade == 0): { backend_linha("\"\""); };
+    backend_nivel = backend_nivel - 1;
+    backend_linha("};");
+    backend_linha("static uint64_t nebula_pgo_ramos_verdadeiros[" + texto_de_u64(quantidade_ramos_array) + "] = {0};");
+    backend_linha("static uint64_t nebula_pgo_ramos_falsos[" + texto_de_u64(quantidade_ramos_array) + "] = {0};");
+    backend_linha("static const char *nebula_pgo_nomes_ramos[" + texto_de_u64(quantidade_ramos_array) + "] = {");
+    backend_nivel = backend_nivel + 1;
+    se (quantidade_ramos == 0): { backend_linha("\"\""); };
+    senao: {
+        para (funcao_atual em backend_programa.funcoes): {
+            backend_emitir_nomes_ramos_bloco(funcao_atual.nome, funcao_atual.corpo);
+        };
     };
     backend_nivel = backend_nivel - 1;
     backend_linha("};");
@@ -975,6 +992,7 @@ funcao backend_emitir_pgo_runtime() -> vazio: {
     backend_linha("if (!arquivo) return;");
     backend_linha("fputs(\"NEBULA-PGO-1\\n\", arquivo);");
     backend_linha("for (size_t i = 0; i < " + texto_de_u64(backend_quantidade_funcoes(backend_programa.funcoes)) + "; ++i) fprintf(arquivo, \"%s|%llu|%llu|%llu\\n\", nebula_pgo_nomes[i], (unsigned long long)nebula_pgo_contadores[i], (unsigned long long)nebula_pgo_custos[i], (unsigned long long)nebula_pgo_contadores[i]);");
+    backend_linha("for (size_t i = 0; i < " + texto_de_u64(quantidade_ramos) + "; ++i) { fprintf(arquivo, \"%s#verdadeiro|%llu|0|%llu\\n\", nebula_pgo_nomes_ramos[i], (unsigned long long)nebula_pgo_ramos_verdadeiros[i], (unsigned long long)nebula_pgo_ramos_verdadeiros[i]); fprintf(arquivo, \"%s#falso|%llu|0|%llu\\n\", nebula_pgo_nomes_ramos[i], (unsigned long long)nebula_pgo_ramos_falsos[i], (unsigned long long)nebula_pgo_ramos_falsos[i]); }");
     backend_linha("if (fclose(arquivo) != 0) return;");
     backend_nivel = backend_nivel - 1;
     backend_linha("}");
