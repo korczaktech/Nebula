@@ -515,15 +515,19 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
 };
 
 funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -> ExpressaoIr: {
+    exibir("TIPADA_INICIO");
     var resultado: ExpressaoIr = codegen_baixar_expressao(expressao);
+    exibir("TIPADA_BASE_OK");
 
     se (expressao.tipo == TipoExpressao.Agrupada): {
+        exibir("TIPADA_AGRUPADA");
         retornar codegen_baixar_expressao_tipada(expressao.filhos[0], esperado);
     };
 
     se (expressao.tipo == TipoExpressao.Lista e
         esperado.classe == ClasseTipoIr.Lista e
         codegen_tamanho_tipos_ir(esperado.elementos) == 1): {
+        exibir("TIPADA_LISTA");
         resultado.tipo_valor = esperado;
         resultado.filhos = [];
         para (filho em expressao.filhos): {
@@ -546,6 +550,7 @@ funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -
          expressao.operador_binario == OperadorBinario.Multiplicacao ou
          expressao.operador_binario == OperadorBinario.Divisao ou
          expressao.operador_binario == OperadorBinario.Modulo)): {
+        exibir("TIPADA_BINARIA");
         resultado.tipo_valor = esperado;
         resultado.filhos = [
             codegen_baixar_expressao_tipada(expressao.filhos[0], esperado),
@@ -554,6 +559,7 @@ funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -
     };
 
     se (expressao.tipo == TipoExpressao.ConstrutorEstrutura): {
+        exibir("TIPADA_ESTRUTURA");
         var tipo_estrutura: TipoIr = resultado.tipo_valor;
         se (esperado.classe == ClasseTipoIr.Nomeado): {
             tipo_estrutura = esperado;
@@ -585,6 +591,7 @@ funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -
         (esperado.classe == ClasseTipoIr.Inteiro ou esperado.classe == ClasseTipoIr.Decimal) e
         (expressao.operador_unario == OperadorUnario.Positivo ou
          expressao.operador_unario == OperadorUnario.Negativo)): {
+        exibir("TIPADA_UNARIA");
         resultado.tipo_valor = esperado;
         resultado.filhos = [codegen_baixar_expressao_tipada(expressao.filhos[0], esperado)];
     };
