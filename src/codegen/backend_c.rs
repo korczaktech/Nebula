@@ -200,6 +200,8 @@ impl<'a> Gerador<'a> {
                     format!("(({}){{ .nb_ok = nebula_operar_i128_ok({}, {}, {}), .nb_valor = nebula_operar_i128_valor({}, {}, {}) }})", tipo, a, op, b, a, op, b)
                 } else if nome_curto == "backend_saida_anexar" {
                     format!("nebula_texto_anexar({})", valores.join(", "))
+                } else if nome_curto.starts_with("lista_truncar_") {
+                    format!("nebula_lista_truncar({})", valores.join(", "))
                 } else if nome_curto.starts_with("anexar_lista_") || matches!(nome_curto, "lexer_tokens_anexar" | "semantica_simbolos_anexar") {
                     format!("nebula_lista_anexar({})", valores.join(", "))
                 } else {
@@ -328,6 +330,14 @@ static NebulaLista nebula_lista_concat(NebulaLista a, NebulaLista b) {
     if (a.tamanho) memcpy(resultado.dados, a.dados, a.tamanho * a.tamanho_elemento);
     if (b.tamanho) memcpy((char *)resultado.dados + a.tamanho * a.tamanho_elemento, b.dados, b.tamanho * b.tamanho_elemento);
     return resultado;
+}
+static NebulaLista nebula_lista_truncar(NebulaLista a, size_t n) {
+    if (n > a.tamanho) {
+        fputs("Nebula: truncamento de lista invalido\\n", stderr);
+        exit(70);
+    }
+    a.tamanho = n;
+    return a;
 }
 static NebulaLista nebula_lista_anexar(NebulaLista a, NebulaLista b) {
     size_t tamanho_elemento = a.tamanho_elemento != 0 ? a.tamanho_elemento : b.tamanho_elemento;
