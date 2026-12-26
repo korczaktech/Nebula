@@ -861,14 +861,14 @@ funcao codegen_coletar_declaracao(declaracao_atual: Declaracao) -> vazio: {
 };
 
 publico funcao codegen_baixar_programa(programa: Programa) -> ProgramaIr: {
-    exibir_linha("DIAG: simbolos_ir_inicio");
+    exibir("DIAG: simbolos_ir_inicio");
     codegen_tabela_atual = codegen_simbolos_coletar(programa);
-    exibir_linha("DIAG: simbolos_ir_concluido");
+    exibir("DIAG: simbolos_ir_concluido");
     codegen_prefixo_atual = "";
     codegen_locais_atual = [];
     codegen_programa_atual = programa_ir_vazio();
-    exibir_linha("DIAG: declaracoes_ir_inicio");
+    exibir("DIAG: declaracoes_ir_inicio");
     codegen_coletar_itens(programa.itens);
-    exibir_linha("DIAG: declaracoes_ir_concluido");
+    exibir("DIAG: declaracoes_ir_concluido");
     retornar codegen_programa_atual;
 };
