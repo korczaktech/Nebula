@@ -2,6 +2,7 @@ importar lexer(Lexer);
 importar lexer(ResultadoLexico);
 importar lexer(lexer_novo);
 importar lexer(lexer_tokenizar);
+importar lexer(lexer_limpar_estado);
 importar lexer(formatar_erro_lexico);
 importar projeto(Projeto);
 importar projeto(projeto_carregar);
@@ -129,6 +130,7 @@ funcao comando_tokens(argumentos: lista_texto) -> ResultadoExecucao: {
     var resultado: ResultadoLexico = lexer_tokenizar(lexer);
 
     se (nao resultado.ok): {
+        lexer_limpar_estado();
         retornar resultado_execucao_erro(formatar_erro_lexico(resultado.erro));
     };
 
@@ -141,6 +143,7 @@ funcao comando_tokens(argumentos: lista_texto) -> ResultadoExecucao: {
         );
     };
 
+    lexer_limpar_estado();
     retornar resultado_execucao_sucesso();
 };
 
