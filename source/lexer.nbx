@@ -16,6 +16,7 @@ importar token(valor_literal_booleano);
 importar token(valor_literal_nulo);
 importar token(token_novo_com_intervalo);
 importar runtime_texto(caracteres_texto);
+importar runtime_texto(tamanho_texto);
 importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(tamanho_bytes_car);
 importar runtime_texto(eh_espaco);
@@ -105,7 +106,7 @@ funcao falha_interna(err: ErroLexico) -> ResultadoInterno: {
 publico funcao lexer_novo(codigo: texto) -> Lexer: {
     retornar Lexer(
         codigo = codigo,
-        total_caracteres = codigo.tamanho,
+        total_caracteres = tamanho_texto(codigo),
         posicao = 0,
         linha = 1,
         coluna = 1,
