@@ -156,6 +156,13 @@ jobs:
       - name: Validar lexer escrito em Nebula
         run: cargo run -- check source/lexer.nbx
 
+      - name: Testar lexer sem lista global de caracteres
+        run: |
+          saida="$(timeout 120s cargo run --quiet -- run testes/lexer_teste.nbx)"
+          printf '%s\\n' "$saida"
+          grep -Fq "LEXER_TEXTO_DIRETO_OK" <<<"$saida"
+          ! grep -Fq "LEXER_TEXTO_DIRETO_FALHOU" <<<"$saida"
+
       - name: Validar parser escrito em Nebula
         run: cargo run -- check source/parser.nbx
 
