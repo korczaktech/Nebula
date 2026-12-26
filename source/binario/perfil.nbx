@@ -11,7 +11,7 @@ publico funcao perfil_buscar(perfil: PerfilExecucao, nome: texto) -> u64: {
 };
 publico funcao perfil_registrar(perfil: PerfilExecucao, nome: texto, custo: u64) -> PerfilExecucao: {
  var r: PerfilExecucao = perfil; var i: u64 = perfil_buscar(r, nome);
- se (i == perfil_quantidade(r)): { r.registros = r.registros + [RegistroPerfil(nome = nome, execucoes = 1, custo_total = custo, amostras = 1)]; }
+ se (i == perfil_quantidade(r)): { r.registros = r.registros + [RegistroPerfil(nome = nome, execucoes = 1, custo_total = custo, amostras = 1)]; };
  senao: { var x: RegistroPerfil = r.registros[i]; x.execucoes = x.execucoes + 1; x.custo_total = x.custo_total + custo; x.amostras = x.amostras + 1; r.registros[i] = x; };
  r.total_execucoes = r.total_execucoes + 1; retornar r;
 };
