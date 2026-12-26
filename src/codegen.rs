@@ -227,22 +227,16 @@ pub mod simbolos {
     fn resolver_tipo_importado(tipo: &TipoIr, tabela: &TabelaSimbolos, prefixo: &str) -> TipoIr {
         match tipo {
             TipoIr::Nomeado(nome) => {
-                let recurso = nome.rsplit('.').next().unwrap_or(nome);
-                let chave = qualificar(prefixo, recurso);
-                let resolvido = tabela.importacoes.get(recurso)
-                    .or_else(|| tabela.importacoes.get(&chave))
+                if nome.contains('.') {
+                    return TipoIr::Nomeado(nome.clone());
+                }
+                let chave = qualificar(prefixo, nome);
+                let resolvido = tabela
+                    .importacoes
+                    .get(&chave)
+                    .or_else(|| tabela.importacoes.get(nome))
                     .cloned()
-                    .unwrap_or_else(|| {
-                        if nome.contains('.') {
-                            if prefixo.is_empty() || nome.starts_with(&format!("{prefixo}.")) {
-                                nome.clone()
-                            } else {
-                                qualificar(prefixo, nome)
-                            }
-                        } else {
-                            qualificar(prefixo, nome)
-                        }
-                    });
+                    .unwrap_or_else(|| qualificar(prefixo, nome));
                 TipoIr::Nomeado(resolvido)
             }
             TipoIr::Lista(elemento) => {
