@@ -86,6 +86,11 @@ jobs:
           saida_cli="$(timeout 120s cargo run -- run source/main.nbx emit-c testes/codegen_backend_c_cli.nbx -o /tmp/nebula_backend_cli.c)"
           printf '%s\\n' "$saida_cli"
           grep -Fq "Codigo C11 gerado:" <<<"$saida_cli"
+          test -s /tmp/nebula_backend_cli.c.runtime.h
+          test -s /tmp/nebula_backend_cli.c.declaracoes.h
+          test -s /tmp/nebula_backend_cli.c.globais.inc
+          test -s /tmp/nebula_backend_cli.c.funcao_0.inc
+          test -s /tmp/nebula_backend_cli.c.principal.inc
           cc -std=c11 -O2 /tmp/nebula_backend_cli.c -o /tmp/nebula_backend_cli -lm
           saida_cli_c="$(/tmp/nebula_backend_cli)"
           grep -Fxq "cli_emit_c_ok" <<<"$saida_cli_c"
