@@ -1,0 +1,8 @@
+funcao principal(): {
+    se ("a" < "b"): {
+        exibir("invalido");
+    };
+
+    variavel fora_u8: u8 = 256;
+    variavel fora_i8: i8 = -129;
+};
