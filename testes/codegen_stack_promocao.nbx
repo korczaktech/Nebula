@@ -6,6 +6,8 @@ funcao criar_lista() -> lista_i32: {
 funcao principal(): {
     variavel valores: lista_i32 = [10, 20, 30];
     exibir(valores[1]);
+    variavel concatenados: lista_i32 = [7, 8] + [9];
+    exibir(concatenados[2]);
     variavel escapada: lista_i32 = criar_lista();
     exibir(escapada[0]);
 };
