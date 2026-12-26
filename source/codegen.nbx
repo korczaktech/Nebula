@@ -147,6 +147,17 @@ funcao codegen_tamanho_tipos_ir(valores: lista_TipoIr) -> u64: {
     retornar total;
 };
 
+funcao codegen_resolver_tipo_ir(tipo_atual: TipoIr) -> TipoIr: {
+    var resultado: TipoIr = tipo_atual;
+    se (tipo_atual.classe == ClasseTipoIr.Nomeado): {
+        resultado.nome = codegen_resolver_nome(tipo_atual.nome);
+    };
+    se (tipo_atual.classe == ClasseTipoIr.Lista e codegen_tamanho_tipos_ir(tipo_atual.elementos) > 0): {
+        resultado.elementos = [codegen_resolver_tipo_ir(tipo_atual.elementos[0])];
+    };
+    retornar resultado;
+};
+
 publico funcao codegen_tipo_ir(tipo_atual: Tipo) -> TipoIr: {
     var resultado: TipoIr = tipo_ir_desconhecido();
 
@@ -475,6 +486,29 @@ funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -
             codegen_baixar_expressao_tipada(expressao.filhos[0], esperado),
             codegen_baixar_expressao_tipada(expressao.filhos[1], esperado)
         ];
+    };
+
+    se (expressao.tipo == TipoExpressao.ConstrutorEstrutura e
+        esperado.classe == ClasseTipoIr.Nomeado): {
+        var campos_tipados: lista_ValorCampoIr = [];
+        para (campo em expressao.campos): {
+            var busca_campo: ResultadoBuscaTipoIr = codegen_simbolos_buscar_campo(
+                codegen_tabela_atual,
+                esperado.nome,
+                campo.nome
+            );
+            se (busca_campo.encontrado): {
+                var tipo_campo: TipoIr = codegen_resolver_tipo_ir(busca_campo.tipo);
+                campos_tipados = campos_tipados + [
+                    ValorCampoIr(
+                        nome = campo.nome,
+                        valor = codegen_baixar_expressao_tipada(campo.valor, tipo_campo)
+                    )
+                ];
+            };
+        };
+        resultado.tipo_valor = esperado;
+        resultado.campos = campos_tipados;
     };
 
     se (expressao.tipo == TipoExpressao.Unaria e
