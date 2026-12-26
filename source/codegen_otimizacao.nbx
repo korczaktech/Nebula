@@ -275,6 +275,24 @@ publico funcao codegen_otimizar_programa(programa: ProgramaIr) -> ProgramaIr: {
 
 
 
+
+funcao codegen_inline_quantidade_tipos(tipos: lista_TipoIr) -> u64: {
+    var total: u64 = 0;
+    para (tipo em tipos): { total = total + 1; };
+    retornar total;
+};
+
+funcao codegen_inline_tipo_compativel(a: TipoIr, b: TipoIr) -> booleano: {
+    se (a.classe != b.classe ou a.sinalizado != b.sinalizado ou a.largura != b.largura ou a.nome != b.nome): { retornar falso; };
+    se (codegen_inline_quantidade_tipos(a.elementos) != codegen_inline_quantidade_tipos(b.elementos)): { retornar falso; };
+    var indice: u64 = 0;
+    enquanto (indice < codegen_inline_quantidade_tipos(a.elementos)): {
+        se (nao codegen_inline_tipo_compativel(a.elementos[indice], b.elementos[indice])): { retornar falso; };
+        indice = indice + 1;
+    };
+    retornar verdadeiro;
+};
+
 funcao codegen_inline_quantidade_instrucoes(instrucoes: lista_InstrucaoIr) -> u64: {
     var total: u64 = 0;
     para (instrucao em instrucoes): { total = total + 1; };
@@ -402,7 +420,7 @@ funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfi
     var indice_argumento: u64 = 0;
     para (argumento em expressao.filhos): {
         se (nao codegen_inline_argumento_puro(argumento)): { retornar expressao; };
-        se (argumento.tipo_valor.classe != alvo.parametros[indice_argumento].tipo.classe ou argumento.tipo_valor.largura != alvo.parametros[indice_argumento].tipo.largura): { retornar expressao; };
+        se (nao codegen_inline_tipo_compativel(argumento.tipo_valor, alvo.parametros[indice_argumento].tipo)): { retornar expressao; };
         indice_argumento = indice_argumento + 1;
     };
     var retorno: ExpressaoIr = alvo.corpo.instrucoes[0].valor;
