@@ -915,6 +915,42 @@ funcao backend_emitir_globais() -> vazio: {
     backend_linha("}");
 };
 
+funcao backend_quantidade_ramos_bloco(bloco: BlocoIr) -> u64: {
+    var total: u64 = 0;
+    para (instrucao em bloco.instrucoes): {
+        se (instrucao.tipo == TipoInstrucaoIr.Se e instrucao.pgo_id > 0): { total = total + 1; };
+        total = total + backend_quantidade_ramos_bloco(instrucao.corpo);
+        total = total + backend_quantidade_ramos_bloco(instrucao.alternativa);
+        total = total + backend_quantidade_ramos_bloco(instrucao.bloco_padrao);
+        para (caso_atual em instrucao.casos): {
+            total = total + backend_quantidade_ramos_bloco(caso_atual.corpo);
+        };
+    };
+    retornar total;
+};
+
+funcao backend_quantidade_ramos_programa() -> u64: {
+    var total: u64 = 0;
+    para (funcao_atual em backend_programa.funcoes): {
+        total = total + backend_quantidade_ramos_bloco(funcao_atual.corpo);
+    };
+    retornar total;
+};
+
+funcao backend_emitir_nomes_ramos_bloco(nome_funcao: texto, bloco: BlocoIr) -> vazio: {
+    para (instrucao em bloco.instrucoes): {
+        se (instrucao.tipo == TipoInstrucaoIr.Se e instrucao.pgo_id > 0): {
+            backend_linha(backend_literal_texto(nome_funcao + "#se" + texto_de_u64(instrucao.pgo_id)) + ",");
+        };
+        backend_emitir_nomes_ramos_bloco(nome_funcao, instrucao.corpo);
+        backend_emitir_nomes_ramos_bloco(nome_funcao, instrucao.alternativa);
+        backend_emitir_nomes_ramos_bloco(nome_funcao, instrucao.bloco_padrao);
+        para (caso_atual em instrucao.casos): {
+            backend_emitir_nomes_ramos_bloco(nome_funcao, caso_atual.corpo);
+        };
+    };
+};
+
 funcao backend_emitir_pgo_runtime() -> vazio: {
     var quantidade: u64 = backend_quantidade_funcoes(backend_programa.funcoes);
     se (quantidade == 0): { quantidade = 1; };
