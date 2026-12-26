@@ -91,6 +91,8 @@ jobs:
           test -s /tmp/nebula_backend_cli.c.globais.inc
           test -s /tmp/nebula_backend_cli.c.funcao_0.inc
           test -s /tmp/nebula_backend_cli.c.principal.inc
+          cat /tmp/nebula_backend_cli.c.funcao_0.inc
+          cat /tmp/nebula_backend_cli.c.principal.inc
           cc -std=c11 -O2 /tmp/nebula_backend_cli.c -o /tmp/nebula_backend_cli -lm
           saida_cli_c="$(/tmp/nebula_backend_cli)"
           printf '%s\\n' "$saida_cli_c"
