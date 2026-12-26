@@ -70,6 +70,7 @@ importar lexer(ResultadoLexico);
 importar lexer(Lexer);
 importar lexer(lexer_novo);
 importar lexer(lexer_tokenizar);
+importar lexer(lexer_limpar_estado);
 importar runtime_texto(comeca_com);
 importar runtime_texto(remover_prefixo);
 importar runtime_texto(caracteres_texto);
@@ -646,14 +647,18 @@ funcao parser_atomo() -> Expressao: {
 };
 
 publico funcao parser_analisar(codigo: texto) -> Programa: {
+    parser_tokens = [];
     var lexer: Lexer = lexer_novo(codigo);
     var resultado_lexico: ResultadoLexico = lexer_tokenizar(lexer);
+    lexer_limpar_estado();
     var intervalo_vazio_local: Intervalo = intervalo_vazio(posicao_nova(1, 1, 0));
     parser_falhou = falso;
     parser_erro_atual = ErroAnalise(mensagem = "", linha = 0, coluna = 0);
     se (nao resultado_lexico.ok): {
         parser_falhou = verdadeiro;
         parser_erro_atual = ErroAnalise(mensagem = resultado_lexico.erro.mensagem, linha = resultado_lexico.erro.linha, coluna = resultado_lexico.erro.coluna);
+        resultado_lexico.tokens = [];
+        parser_tokens = [];
         retornar programa_novo([], intervalo_vazio_local);
     };
     parser_tokens = resultado_lexico.tokens;
@@ -686,7 +691,10 @@ publico funcao parser_analisar(codigo: texto) -> Programa: {
     };
     var token_fim_analise: Token = parser_atual();
     var fim: Posicao = token_fim_analise.intervalo.fim;
-    retornar programa_novo(itens, intervalo_novo(inicio, fim));
+    var programa: Programa = programa_novo(itens, intervalo_novo(inicio, fim));
+    parser_tokens = [];
+    resultado_lexico.tokens = [];
+    retornar programa;
 };
 
 funcao parser_declaracao_variavel(modificadores: Modificadores, inicio: Posicao) -> Variavel: {
