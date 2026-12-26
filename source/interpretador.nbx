@@ -535,7 +535,7 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
             retornar valor_vazio();
         };
         se (expressao.operador_unario == OperadorUnario.Negativo e valor.tipo == TipoValorRuntime.Inteiro): {
-            var negativo: ResultadoInteiro = operar_i128("0", "-", valor.inteiro_texto);
+            var negativo: ResultadoInteiro = operar_i128("0", operador_texto(OperadorBinario.Subtracao), valor.inteiro_texto);
             se (nao negativo.ok): { definir_erro("Overflow em negacao inteira."); retornar valor_vazio(); };
             retornar valor_inteiro(negativo.valor);
         };
