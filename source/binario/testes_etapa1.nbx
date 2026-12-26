@@ -1,0 +1,57 @@
+importar perfil(PerfilExecucao);
+importar perfil(ClasseCalor);
+importar perfil(perfil_vazio);
+importar perfil(perfil_registrar);
+importar perfil(perfil_classificar);
+importar perfil(perfil_serializar);
+importar perfil(perfil_carregar_texto);
+importar perfil(perfil_quantidade);
+importar ownership(RecursoPosse);
+importar ownership(ResultadoPosse);
+importar ownership(EstadoPosse);
+importar ownership(posse_recurso_novo);
+importar ownership(posse_emprestar_mutavel);
+importar ownership(posse_emprestar_imutavel);
+importar ownership(posse_encerrar_emprestimo);
+importar ownership(posse_mover);
+importar ownership(posse_validar_uso);
+importar memoria(FatoEscape);
+importar memoria(memoria_analisar_escape);
+importar layout(EstatisticaCampo);
+importar layout(EstrategiaLayout);
+importar layout(layout_planejar);
+importar vetorizacao(FatoLoopSimd);
+importar vetorizacao(simd_planejar);
+
+publico funcao principal() -> i32: {
+    var perfil: PerfilExecucao = perfil_vazio();
+    perfil = perfil_registrar(perfil, "processar", 100);
+    perfil = perfil_registrar(perfil, "processar", 120);
+    se (perfil.total_execucoes != 2): { retornar 1; };
+    se (perfil_classificar(perfil, "processar", 2, 0) != ClasseCalor.Quente): { retornar 2; };
+    var restaurado: PerfilExecucao = perfil_carregar_texto(perfil_serializar(perfil));
+    se (perfil_quantidade(restaurado) != 1): { retornar 3; };
+
+    var recurso: RecursoPosse = posse_recurso_novo("dados", verdadeiro, 1);
+    var mutavel: ResultadoPosse = posse_emprestar_mutavel(recurso);
+    se (nao mutavel.valido): { retornar 4; };
+    var conflito: ResultadoPosse = posse_emprestar_imutavel(mutavel.recurso);
+    se (conflito.valido): { retornar 5; };
+    var encerrado: ResultadoPosse = posse_encerrar_emprestimo(mutavel.recurso, verdadeiro);
+    se (nao encerrado.valido): { retornar 6; };
+    var movido: ResultadoPosse = posse_mover(encerrado.recurso);
+    se (nao movido.valido ou posse_validar_uso(movido.recurso)): { retornar 7; };
+
+    var fato: FatoEscape = FatoEscape(nome = "temporario", tamanho_conhecido = verdadeiro, tamanho_bytes = 32, retorna_referencia = falso, armazenado_globalmente = falso, passado_a_chamada_desconhecida = falso, usado_apos_escopo = falso, exige_destrutor = falso);
+    se (nao memoria_analisar_escape(fato).pode_promover_stack): { retornar 8; };
+
+    var campos: lista_EstatisticaCampo = [
+        EstatisticaCampo(nome = "x", leituras = 100, escritas = 0, sequencial = verdadeiro),
+        EstatisticaCampo(nome = "y", leituras = 100, escritas = 0, sequencial = verdadeiro)
+    ];
+    se (layout_planejar("Ponto", campos, 100, 8).estrategia != EstrategiaLayout.ConverterSoA): { retornar 9; };
+
+    var loop: FatoLoopSimd = FatoLoopSimd(nome = "soma", iteracoes_estimadas = 1000, operacoes_por_iteracao = 2, dependencias_entre_iteracoes = falso, alias_desconhecido = falso, acesso_contiguo = verdadeiro, largura_simd = 4, ownership_comprovado = verdadeiro);
+    se (nao simd_planejar(loop, 32).vetorizar): { retornar 10; };
+    retornar 0;
+};
