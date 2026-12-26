@@ -6,17 +6,20 @@ importar perfil(perfil_classificar);
 importar perfil(perfil_serializar);
 importar perfil(perfil_carregar_texto);
 importar perfil(perfil_quantidade);
+importar perfil(pgo_planejar_desvirtualizacao);
 importar ownership(RecursoPosse);
 importar ownership(ResultadoPosse);
-importar ownership(EstadoPosse);
 importar ownership(posse_recurso_novo);
 importar ownership(posse_emprestar_mutavel);
 importar ownership(posse_emprestar_imutavel);
 importar ownership(posse_encerrar_emprestimo);
 importar ownership(posse_mover);
+importar ownership(posse_destruir);
 importar ownership(posse_validar_uso);
 importar memoria(FatoEscape);
 importar memoria(memoria_analisar_escape);
+importar memoria(memoria_planejar_drop);
+importar memoria(memoria_planejar_arena);
 importar layout(EstatisticaCampo);
 importar layout(EstrategiaLayout);
 importar layout(layout_planejar);
@@ -31,27 +34,57 @@ publico funcao principal() -> i32: {
     se (perfil_classificar(perfil, "processar", 2, 0) != ClasseCalor.Quente): { retornar 2; };
     var restaurado: PerfilExecucao = perfil_carregar_texto(perfil_serializar(perfil));
     se (perfil_quantidade(restaurado) != 1): { retornar 3; };
+    se (restaurado.total_execucoes != 2): { retornar 4; };
+    se (nao pgo_planejar_desvirtualizacao("chamada", "alvo", 1, falso).permitida): { retornar 5; };
+    se (nao pgo_planejar_desvirtualizacao("chamada", "alvo", 3, verdadeiro).exige_guarda): { retornar 6; };
+    se (pgo_planejar_desvirtualizacao("chamada", "", 0, falso).permitida): { retornar 7; };
 
     var recurso: RecursoPosse = posse_recurso_novo("dados", verdadeiro, 1);
-    var mutavel: ResultadoPosse = posse_emprestar_mutavel(recurso);
-    se (nao mutavel.valido): { retornar 4; };
-    var conflito: ResultadoPosse = posse_emprestar_imutavel(mutavel.recurso);
-    se (conflito.valido): { retornar 5; };
+    var imutavel_a: ResultadoPosse = posse_emprestar_imutavel(recurso);
+    se (nao imutavel_a.valido): { retornar 8; };
+    var imutavel_b: ResultadoPosse = posse_emprestar_imutavel(imutavel_a.recurso);
+    se (nao imutavel_b.valido): { retornar 9; };
+    var mutavel_bloqueado: ResultadoPosse = posse_emprestar_mutavel(imutavel_b.recurso);
+    se (mutavel_bloqueado.valido): { retornar 10; };
+    var encerra_a: ResultadoPosse = posse_encerrar_emprestimo(imutavel_b.recurso, falso);
+    var encerra_b: ResultadoPosse = posse_encerrar_emprestimo(encerra_a.recurso, falso);
+    se (nao encerra_b.valido): { retornar 11; };
+    var mutavel: ResultadoPosse = posse_emprestar_mutavel(encerra_b.recurso);
+    se (nao mutavel.valido): { retornar 12; };
+    var mover_bloqueado: ResultadoPosse = posse_mover(mutavel.recurso);
+    se (mover_bloqueado.valido): { retornar 13; };
     var encerrado: ResultadoPosse = posse_encerrar_emprestimo(mutavel.recurso, verdadeiro);
-    se (nao encerrado.valido): { retornar 6; };
     var movido: ResultadoPosse = posse_mover(encerrado.recurso);
-    se (nao movido.valido ou posse_validar_uso(movido.recurso)): { retornar 7; };
+    se (nao movido.valido ou posse_validar_uso(movido.recurso)): { retornar 14; };
+    se (posse_destruir(movido.recurso).valido): { retornar 15; };
 
     var fato: FatoEscape = FatoEscape(nome = "temporario", tamanho_conhecido = verdadeiro, tamanho_bytes = 32, retorna_referencia = falso, armazenado_globalmente = falso, passado_a_chamada_desconhecida = falso, usado_apos_escopo = falso, exige_destrutor = falso);
-    se (nao memoria_analisar_escape(fato).pode_promover_stack): { retornar 8; };
+    se (nao memoria_analisar_escape(fato).pode_promover_stack): { retornar 16; };
+    fato.retorna_referencia = verdadeiro;
+    se (memoria_analisar_escape(fato).pode_promover_stack): { retornar 17; };
+    fato.retorna_referencia = falso;
+    fato.passado_a_chamada_desconhecida = verdadeiro;
+    se (memoria_analisar_escape(fato).pode_promover_stack): { retornar 18; };
+
+    var arena_fatos: lista_FatoEscape = [
+        FatoEscape(nome = "a", tamanho_conhecido = verdadeiro, tamanho_bytes = 16, retorna_referencia = falso, armazenado_globalmente = falso, passado_a_chamada_desconhecida = falso, usado_apos_escopo = falso, exige_destrutor = verdadeiro),
+        FatoEscape(nome = "b", tamanho_conhecido = verdadeiro, tamanho_bytes = 32, retorna_referencia = falso, armazenado_globalmente = falso, passado_a_chamada_desconhecida = falso, usado_apos_escopo = falso, exige_destrutor = verdadeiro)
+    ];
+    se (nao memoria_planejar_arena(1, arena_fatos, 64).pode_usar_arena): { retornar 19; };
+    var drop: lista_texto = memoria_planejar_drop(["primeiro", "segundo"]).nomes;
+    se (drop[0] != "segundo" ou drop[1] != "primeiro"): { retornar 20; };
 
     var campos: lista_EstatisticaCampo = [
         EstatisticaCampo(nome = "x", leituras = 100, escritas = 0, sequencial = verdadeiro),
         EstatisticaCampo(nome = "y", leituras = 100, escritas = 0, sequencial = verdadeiro)
     ];
-    se (layout_planejar("Ponto", campos, 100, 8).estrategia != EstrategiaLayout.ConverterSoA): { retornar 9; };
+    se (layout_planejar("Ponto", campos, 100, 8).estrategia != EstrategiaLayout.ConverterSoA): { retornar 21; };
+    campos[0].sequencial = falso;
+    se (layout_planejar("Ponto", campos, 100, 8).estrategia != EstrategiaLayout.PreservarAoS): { retornar 22; };
 
     var loop: FatoLoopSimd = FatoLoopSimd(nome = "soma", iteracoes_estimadas = 1000, operacoes_por_iteracao = 2, dependencias_entre_iteracoes = falso, alias_desconhecido = falso, acesso_contiguo = verdadeiro, largura_simd = 4, ownership_comprovado = verdadeiro);
-    se (nao simd_planejar(loop, 32).vetorizar): { retornar 10; };
+    se (nao simd_planejar(loop, 32).vetorizar): { retornar 23; };
+    loop.alias_desconhecido = verdadeiro;
+    se (simd_planejar(loop, 32).vetorizar): { retornar 24; };
     retornar 0;
 };
