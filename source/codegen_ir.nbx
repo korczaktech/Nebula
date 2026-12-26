@@ -121,7 +121,9 @@ publico estrutura FuncaoIr: {
     parametros: lista_ParametroIr,
     retorno: TipoIr,
     corpo: BlocoIr,
-    publica: booleano;
+    publica: booleano,
+    pgo_quente: booleano,
+    pgo_fria: booleano;
 };
 
 publico estrutura ProgramaIr: {
@@ -247,7 +249,9 @@ publico funcao funcao_ir_vazia(intervalo: Intervalo) -> FuncaoIr: {
         parametros = [],
         retorno = tipo_ir_simples(ClasseTipoIr.Vazio),
         corpo = bloco_ir_vazio(),
-        publica = falso
+        publica = falso,
+        pgo_quente = falso,
+        pgo_fria = falso
     );
 };
 
