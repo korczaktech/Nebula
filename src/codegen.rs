@@ -329,6 +329,7 @@ pub mod baixar {
         simbolos: &'a TabelaSimbolos,
         escopos: Vec<HashMap<String, TipoIr>>,
         prefixo: String,
+        retorno_atual: TipoIr,
         erros: Vec<ErroCodegen>,
         profundidade_lacos: usize,
     }
@@ -339,6 +340,7 @@ pub mod baixar {
             simbolos: &simbolos,
             escopos: vec![HashMap::new()],
             prefixo: String::new(),
+            retorno_atual: TipoIr::Vazio,
             erros: Vec::new(),
             profundidade_lacos: 0,
         };
@@ -461,15 +463,19 @@ pub mod baixar {
 
         fn baixar_funcao(&mut self, funcao: &Funcao) -> FuncaoIr {
             let nome = self.nome(&funcao.nome);
+            let retorno_anterior = self.retorno_atual.clone();
+            let retorno = funcao.retorno.as_ref().map(converter_tipo)
+                .map(|tipo| self.resolver_tipo(&tipo)).unwrap_or(TipoIr::Vazio);
+            self.retorno_atual = retorno.clone();
             self.escopos.push(HashMap::new());
             let parametros = funcao.parametros.iter().map(|parametro| {
                 let tipo = self.resolver_tipo(&converter_tipo(&parametro.tipo));
                 self.declarar_local(&parametro.nome, tipo.clone(), parametro.intervalo);
                 ParametroIr { nome: parametro.nome.clone(), tipo }
             }).collect();
-            let retorno = funcao.retorno.as_ref().map(converter_tipo).map(|tipo| self.resolver_tipo(&tipo)).unwrap_or(TipoIr::Vazio);
             let corpo = self.baixar_bloco(&funcao.corpo);
             let _ = self.escopos.pop();
+            self.retorno_atual = retorno_anterior;
             FuncaoIr {
                 nome,
                 parametros,
@@ -509,7 +515,10 @@ pub mod baixar {
                     let valor = self.baixar_expressao_com_tipo(&a.valor, &alvo.tipo);
                     Some(InstrucaoIr::Atribuicao { alvo, valor })
                 },
-                Instrucao::Retorno(r) => Some(InstrucaoIr::Retorno(r.valor.as_ref().map(|v| self.baixar_expressao(v)))),
+                Instrucao::Retorno(r) => {
+                    let esperado = self.retorno_atual.clone();
+                    Some(InstrucaoIr::Retorno(r.valor.as_ref().map(|v| self.baixar_expressao_com_tipo(v, &esperado))))
+                },
                 Instrucao::Exibicao(e) => Some(InstrucaoIr::Exibir(self.baixar_expressao(&e.valor))),
                 Instrucao::EscritaArquivo(e) => Some(InstrucaoIr::EscreverArquivo {
                     caminho: self.baixar_expressao(&e.caminho),
@@ -601,10 +610,18 @@ pub mod baixar {
                     let nome = nome_referencia(chamada)
                         .map(|nome| self.resolver_nome(&nome))
                         .unwrap_or_else(|| "<expressao>".to_string());
-                    ExpressaoIrTipo::Chamada {
-                        nome,
-                        argumentos: argumentos.iter().map(|a| self.baixar_expressao(a)).collect(),
-                    }
+                    let parametros = self.simbolos.funcoes.get(&nome)
+                        .map(|assinatura| assinatura.parametros.clone())
+                        .unwrap_or_default();
+                    let argumentos_ir = argumentos.iter().enumerate().map(|(indice, argumento)| {
+                        if let Some(tipo) = parametros.get(indice) {
+                            let tipo = self.resolver_tipo(tipo);
+                            self.baixar_expressao_com_tipo(argumento, &tipo)
+                        } else {
+                            self.baixar_expressao(argumento)
+                        }
+                    }).collect();
+                    ExpressaoIrTipo::Chamada { nome, argumentos: argumentos_ir }
                 }
                 ExpressaoTipo::AcessoMembro { objeto, membro } => {
                     let mut objeto_ir = self.baixar_expressao(objeto);
@@ -655,6 +672,13 @@ pub mod baixar {
                     for (valor, valor_ir) in valores.iter().zip(valores_ir.iter_mut()) {
                         *valor_ir = self.baixar_expressao_com_tipo(valor, elemento);
                     }
+                    resultado.tipo = esperado.clone();
+                }
+                (
+                    ExpressaoTipo::Chamada { .. },
+                    _,
+                    _,
+                ) => {
                     resultado.tipo = esperado.clone();
                 }
                 (
