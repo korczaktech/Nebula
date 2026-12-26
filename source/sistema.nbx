@@ -1,4 +1,3 @@
-importar runtime_texto(caracteres_texto);
 importar runtime_texto(arquivo_anexar_texto);
 importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(car_para_texto);
