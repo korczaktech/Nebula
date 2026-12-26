@@ -35,14 +35,14 @@ publico funcao compilar_arquivo(caminho: texto) -> ResultadoCompilacao: {
         para (erro_atual em resultado_semantica.erros): {
             mensagem = mensagem + "\n" + erro_atual;
         };
+        semantica_limpar_estado();
+        projeto_limpar_cache();
         retornar ResultadoCompilacao(
             ok = falso,
             mensagem = mensagem,
             programa = carregado.programa,
             arquivos = carregado.arquivos
         );
-        semantica_limpar_estado();
-        projeto_limpar_cache();
     };
 
     semantica_limpar_estado();
