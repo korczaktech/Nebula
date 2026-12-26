@@ -455,7 +455,7 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
             var tipo_elemento: texto = backend_tipo(elemento);
             var quantidade: u64 = backend_quantidade_expressoes(expressao.filhos);
             se (quantidade == 0): {
-                retornar "((NebulaLista){ .dados = NULL, .tamanho = 0, .tamanho_elemento = sizeof(" + tipo_elemento + ") })";
+                retornar "((NebulaLista){ .dados = NULL, .tamanho = 0, .tamanho_elemento = sizeof(" + tipo_elemento + "), .capacidade = 0 })";
             };
             var itens: texto = "";
             var indice: u64 = 0;
@@ -463,6 +463,9 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
                 se (indice > 0): { itens = itens + ", "; };
                 itens = itens + backend_c_expressao(expressao.filhos[indice]);
                 indice = indice + 1;
+            };
+            se (expressao.promovida_stack): {
+                retornar "((NebulaLista){ .dados = (void *)(" + tipo_elemento + "[]){" + itens + "}, .tamanho = " + texto_de_u64(quantidade) + ", .tamanho_elemento = sizeof(" + tipo_elemento + "), .capacidade = " + texto_de_u64(quantidade) + " })";
             };
             retornar "nebula_lista_criar(sizeof(" + tipo_elemento + "), " + texto_de_u64(quantidade) + ", ((const " + tipo_elemento + "[]){" + itens + "}))";
         };
