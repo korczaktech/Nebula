@@ -174,6 +174,7 @@ global variavel interpretador_profundidade: u64 = 0;
 global variavel interpretador_profundidade_chamadas: u64 = 0;
 global variavel interpretador_passos: u64 = 0;
 global variavel interpretador_modulo_atual: texto = "";
+global variavel interpretador_ponto_entrada_chamado: texto = "";
 global variavel interpretador_erro: texto = "";
 global variavel interpretador_fluxo: FluxoRuntime = FluxoRuntime.Normal;
 global variavel interpretador_retorno: ValorRuntime = ValorRuntime(tipo = TipoValorRuntime.Vazio, inteiro_texto = "", decimal = 0.0, booleano_valor = falso, texto_valor = "", itens = []);
@@ -873,6 +874,9 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         indice_atual = indice_atual + 1;
     };
     se (nao encontrou): { definir_erro("Funcao '" + nome + "' nao encontrada."); retornar valor_vazio(); };
+    se (interpretador_profundidade == 0 e (nome == "principal" ou nome == "main")): {
+        interpretador_ponto_entrada_chamado = nome;
+    };
     var selecionada: FuncaoRuntime = interpretador_funcoes[indice_selecionado];
     var quantidade_parametros: u64 = 0;
     para (parametro_atual em selecionada.funcao_ast.parametros): { quantidade_parametros = quantidade_parametros + 1; };
@@ -1262,6 +1266,7 @@ publico funcao interpretador_executar(programa: Programa, argumentos: lista_text
     interpretador_profundidade_chamadas = 0;
     interpretador_passos = 0;
     interpretador_modulo_atual = "";
+    interpretador_ponto_entrada_chamado = "";
     interpretador_erro = "";
     interpretador_fluxo = FluxoRuntime.Normal;
     interpretador_retorno = valor_vazio();
@@ -1275,11 +1280,15 @@ publico funcao interpretador_executar(programa: Programa, argumentos: lista_text
     inicializar_itens(programa.itens, "");
     se (interpretador_erro != ""): { retornar ResultadoExecucao(ok = falso, mensagem = interpretador_erro); };
     se (funcao_principal_existe("principal")): {
-        chamar("principal", []);
+        se (interpretador_ponto_entrada_chamado != "principal"): {
+            chamar("principal", []);
+        };
     };
     senao: {
         se (funcao_principal_existe("main")): {
-            chamar("main", []);
+            se (interpretador_ponto_entrada_chamado != "main"): {
+                chamar("main", []);
+            };
         };
         senao: {
             definir_erro("Ponto de entrada 'principal' ou 'main' nao encontrado.");
