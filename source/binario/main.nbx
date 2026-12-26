@@ -1,4 +1,5 @@
 importar perfil(PerfilExecucao);
+importar perfil(RegistroPerfil);
 importar perfil(ClasseCalor);
 importar perfil(DecisaoInlining);
 importar perfil(FatoChamadaVirtual);
@@ -20,6 +21,8 @@ importar layout(layout_planejar);
 importar vetorizacao(FatoLoopSimd);
 importar vetorizacao(PlanoSimd);
 importar vetorizacao(simd_planejar);
+
+publico estrutura RegistroPerfilEntrada: { nome: texto, execucoes: u64, custo_total: u64, amostras: u64; };
 
 publico estrutura EntradaFuncaoEtapa1: {
     nome: texto,
@@ -75,6 +78,15 @@ funcao binario_planos_desvirtualizacao(fatos: lista_FatoChamadaVirtual) -> lista
         planos = planos + [pgo_planejar_desvirtualizacao(fato.chamada, fato.alvo_observado, fato.quantidade_alvos, fato.guardas_suportadas)];
     };
     retornar planos;
+};
+
+publico funcao binario_etapa1_analisar_basico(entradas: lista_EntradaFuncaoEtapa1, registros: lista_RegistroPerfilEntrada, limiar_quente: u64, limiar_frio: u64, limite_inline_quente: u64, limite_inline_frio: u64) -> ResultadoEtapa1: {
+    var perfil: PerfilExecucao = perfil_vazio();
+    para (entrada em registros): {
+        perfil.registros = perfil.registros + [RegistroPerfil(nome = entrada.nome, execucoes = entrada.execucoes, custo_total = entrada.custo_total, amostras = entrada.amostras)];
+        perfil.total_execucoes = perfil.total_execucoes + entrada.execucoes;
+    };
+    retornar binario_etapa1_analisar(entradas, perfil, [], [], "", [], [], limiar_quente, limiar_frio, limite_inline_quente, limite_inline_frio, 0, 0, []);
 };
 
 publico funcao binario_etapa1_analisar(entradas: lista_EntradaFuncaoEtapa1, perfil: PerfilExecucao, fatos_escape: lista_FatoEscape, campos: lista_EstatisticaCampo, nome_estrutura: texto, recursos: lista_RecursoPosse, loops: lista_FatoLoopSimd, limiar_quente: u64, limiar_frio: u64, limite_inline_quente: u64, limite_inline_frio: u64, limite_campos: u64, minimo_iteracoes_simd: u64, chamadas_virtuais: lista_FatoChamadaVirtual) -> ResultadoEtapa1: {
