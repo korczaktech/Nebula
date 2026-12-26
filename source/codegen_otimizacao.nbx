@@ -758,6 +758,7 @@ funcao codegen_drop_aplicar_funcao(bloco: BlocoIr) -> BlocoIr: {
         };
         se (instrucao.tipo == TipoInstrucaoIr.Retorno): {
             resultado.instrucoes = codegen_drop_anexar_liberacoes(resultado.instrucoes, nomes_vivos, instrucao.intervalo);
+            terminou = verdadeiro;
         }; senao: {
             combinar instrucao.tipo: {
                 caso TipoInstrucaoIr.Se: {
