@@ -53,12 +53,12 @@ importar ast(item_declaracao_novo);
 importar ast(programa_novo);
 importar ast(intervalo_vazio);
 importar ast(posicao_nova);
-importar runtime_texto(runtime_arquivo_existe);
-importar runtime_texto(runtime_diretorio_de);
-importar runtime_texto(runtime_juntar_caminho);
-importar runtime_texto(runtime_caminho_canonico);
-importar runtime_texto(runtime_caminho_dentro_de);
-importar runtime_texto(runtime_contem_texto);
+importar runtime_texto(arquivo_existe);
+importar runtime_texto(diretorio_de);
+importar runtime_texto(juntar_caminho);
+importar runtime_texto(caminho_canonico);
+importar runtime_texto(caminho_dentro_de);
+importar runtime_texto(contem_texto);
 
 publico estrutura Projeto: {
     ok: booleano,
@@ -99,13 +99,13 @@ funcao projeto_modulo_vazio() -> Modulo: {
 };
 
 funcao projeto_candidato_valido(candidato: texto, raiz: texto) -> texto: {
-    se (nao runtime_arquivo_existe(candidato)): { retornar ""; };
-    var canonico: texto = runtime_caminho_canonico(candidato);
+    se (nao arquivo_existe(candidato)): { retornar ""; };
+    var canonico: texto = caminho_canonico(candidato);
     se (canonico == ""): {
         projeto_erro_atual = "Nao foi possivel resolver o caminho do modulo.";
         retornar "";
     };
-    se (nao runtime_caminho_dentro_de(raiz, canonico)): {
+    se (nao caminho_dentro_de(raiz, canonico)): {
         projeto_erro_atual = "O modulo resolvido esta fora da arvore do projeto.";
         retornar "";
     };
@@ -144,40 +144,40 @@ funcao projeto_remover_em_carga(caminho: texto): {
 };
 
 funcao projeto_resolver_caminho(importador: texto, nome: texto) -> texto: {
-    se (nome == "" ou runtime_contem_texto(nome, "..") ou runtime_contem_texto(nome, "/") ou runtime_contem_texto(nome, "\\\\")): {
+    se (nome == "" ou contem_texto(nome, "..") ou contem_texto(nome, "/") ou contem_texto(nome, "\\\\")): {
         projeto_erro_atual = "Nome de modulo invalido: '" + nome + "'.";
         retornar "";
     };
-    var diretorio: texto = runtime_caminho_canonico(runtime_diretorio_de(importador));
+    var diretorio: texto = caminho_canonico(diretorio_de(importador));
     se (diretorio == ""): {
         projeto_erro_atual = "Nao foi possivel resolver o diretorio do importador.";
         retornar "";
     };
-    var candidato: texto = runtime_juntar_caminho(diretorio, nome + ".nbx");
+    var candidato: texto = juntar_caminho(diretorio, nome + ".nbx");
     var valido: texto = projeto_candidato_valido(candidato, diretorio);
     se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-    candidato = runtime_juntar_caminho(runtime_juntar_caminho(diretorio, nome), "main.nbx");
+    candidato = juntar_caminho(juntar_caminho(diretorio, nome), "main.nbx");
     valido = projeto_candidato_valido(candidato, diretorio);
     se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-    candidato = runtime_juntar_caminho(runtime_juntar_caminho(diretorio, nome), "mod.nbx");
+    candidato = juntar_caminho(juntar_caminho(diretorio, nome), "mod.nbx");
     valido = projeto_candidato_valido(candidato, diretorio);
     se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-    candidato = runtime_juntar_caminho(runtime_juntar_caminho(diretorio, nome), nome + ".nbx");
+    candidato = juntar_caminho(juntar_caminho(diretorio, nome), nome + ".nbx");
     valido = projeto_candidato_valido(candidato, diretorio);
     se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
 
-    var diretorio_source: texto = runtime_caminho_canonico(runtime_juntar_caminho(diretorio, "../source"));
+    var diretorio_source: texto = caminho_canonico(juntar_caminho(diretorio, "../source"));
     se (diretorio_source == ""): { retornar ""; };
-    candidato = runtime_juntar_caminho(diretorio_source, nome + ".nbx");
+    candidato = juntar_caminho(diretorio_source, nome + ".nbx");
     valido = projeto_candidato_valido(candidato, diretorio_source);
     se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-    candidato = runtime_juntar_caminho(runtime_juntar_caminho(diretorio_source, nome), "main.nbx");
+    candidato = juntar_caminho(juntar_caminho(diretorio_source, nome), "main.nbx");
     valido = projeto_candidato_valido(candidato, diretorio_source);
     se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-    candidato = runtime_juntar_caminho(runtime_juntar_caminho(diretorio_source, nome), "mod.nbx");
+    candidato = juntar_caminho(juntar_caminho(diretorio_source, nome), "mod.nbx");
     valido = projeto_candidato_valido(candidato, diretorio_source);
     se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-    candidato = runtime_juntar_caminho(runtime_juntar_caminho(diretorio_source, nome), nome + ".nbx");
+    candidato = juntar_caminho(juntar_caminho(diretorio_source, nome), nome + ".nbx");
     retornar projeto_candidato_valido(candidato, diretorio_source);
 };
 
@@ -301,7 +301,7 @@ publico funcao projeto_carregar(caminho: texto) -> Projeto: {
     projeto_total_modulos_em_carga = 0;
 
     var caminho_solicitado: texto = caminho;
-    caminho = runtime_caminho_canonico(caminho);
+    caminho = caminho_canonico(caminho);
     se (caminho == ""): {
         retornar Projeto(
             ok = falso,
@@ -311,7 +311,7 @@ publico funcao projeto_carregar(caminho: texto) -> Projeto: {
             arquivos = []
         );
     };
-    se (nao runtime_arquivo_existe(caminho)): {
+    se (nao arquivo_existe(caminho)): {
         retornar Projeto(
             ok = falso,
             erro = "O caminho de entrada nao e um arquivo regular.",
