@@ -16,9 +16,13 @@ funcao principal(): {
     exibir(somar(7, 8));
     exibir(somar(8, 9));
     variavel ramo: booleano = verdadeiro;
-    se (ramo): {
-        exibir("caminho_quente");
-    }; senao: {
-        exibir("caminho_frio");
+    variavel repeticoes: i32 = 0;
+    enquanto (repeticoes < 20): {
+        se (ramo): {
+            exibir("caminho_quente");
+        }; senao: {
+            exibir("caminho_frio");
+        };
+        repeticoes = repeticoes + 1;
     };
 };
