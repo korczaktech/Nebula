@@ -22,12 +22,12 @@ importar codegen_validacao(ResultadoValidacaoIr);
 importar codegen_validacao(codegen_validar_programa);
 importar sistema(escrever_arquivo);
 importar sistema(ResultadoExecucao);
-importar runtime_texto(runtime_caracteres_texto);
-importar runtime_texto(runtime_car_para_texto);
-importar runtime_texto(runtime_texto_de_d64);
-importar runtime_texto(runtime_tamanho_lista_car);
+importar runtime_texto(caracteres_texto);
+importar runtime_texto(car_para_texto);
+importar runtime_texto(texto_de_d64);
+importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(texto_de_u64);
-importar runtime_texto(runtime_substituir_texto);
+importar runtime_texto(substituir_texto);
 
 publico estrutura ResultadoBackendC: {
     ok: booleano,
@@ -118,9 +118,9 @@ funcao backend_temporario(prefixo: texto) -> texto: {
 
 funcao backend_identificador(nome: texto) -> texto: {
     var resultado: texto = "nb_";
-    var caracteres: lista_car = runtime_caracteres_texto(nome);
+    var caracteres: lista_car = caracteres_texto(nome);
     para (caractere_atual em caracteres): {
-        var parte: texto = runtime_car_para_texto(caractere_atual);
+        var parte: texto = car_para_texto(caractere_atual);
         se (parte == "." ou parte == "-" ou parte == " "): {
             resultado = resultado + "_";
         }; senao: {
@@ -172,8 +172,8 @@ funcao backend_tipo_elemento(tipo: TipoIr) -> TipoIr: {
 
 funcao backend_literal_texto(valor: texto) -> texto: {
     var resultado: texto = "\"";
-    para (caractere_atual em runtime_caracteres_texto(valor)): {
-        var parte: texto = runtime_car_para_texto(caractere_atual);
+    para (caractere_atual em caracteres_texto(valor)): {
+        var parte: texto = car_para_texto(caractere_atual);
         se (parte == "\\"): {
             resultado = resultado + "\\\\";
         }; senao: {
@@ -200,7 +200,7 @@ funcao backend_literal_texto(valor: texto) -> texto: {
 };
 
 funcao backend_literal_caractere(valor: car) -> texto: {
-    var parte: texto = runtime_car_para_texto(valor);
+    var parte: texto = car_para_texto(valor);
     se (parte == "'"): { retornar "((uint32_t)L'\\'')"; };
     se (parte == "\\"): { retornar "((uint32_t)L'\\\\')"; };
     se (parte == "\n"): { retornar "((uint32_t)L'\\n')"; };
@@ -252,7 +252,7 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
         caso TipoExpressaoIr.Constante: {
             combinar expressao.valor_constante.classe: {
                 caso TipoConstanteIr.Inteiro: { retornar expressao.valor_constante.inteiro_texto; };
-                caso TipoConstanteIr.Decimal: { retornar runtime_texto_de_d64(expressao.valor_constante.decimal); };
+                caso TipoConstanteIr.Decimal: { retornar texto_de_d64(expressao.valor_constante.decimal); };
                 caso TipoConstanteIr.Texto: { retornar backend_literal_texto(expressao.valor_constante.texto_valor); };
                 caso TipoConstanteIr.Caractere: { retornar backend_literal_caractere(expressao.valor_constante.caractere_valor); };
                 caso TipoConstanteIr.Booleano: {
@@ -308,7 +308,7 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
         caso TipoExpressaoIr.AcessoCampo: {
             var objeto: ExpressaoIr = expressao.filhos[0];
             se (objeto.tipo == TipoExpressaoIr.Variavel e backend_enum_contem(objeto.nome, expressao.nome)): {
-                retornar backend_identificador(objeto.nome) + "_" + runtime_substituir_texto(backend_identificador(expressao.nome), "nb_", "");
+                retornar backend_identificador(objeto.nome) + "_" + substituir_texto(backend_identificador(expressao.nome), "nb_", "");
             };
             retornar "(" + backend_c_expressao(objeto) + ")." + backend_identificador(expressao.nome);
         };
@@ -438,7 +438,7 @@ funcao backend_emitir_exibicao_tipo(tipo: TipoIr, expressao: texto) -> vazio: {
                     backend_nivel = backend_nivel + 1;
                     var indice_enum: u64 = 0;
                     para (variante_atual em declaracao_atual.variantes): {
-                        var nome_constante: texto = nome_enum + "_" + runtime_substituir_texto(backend_identificador(variante_atual), "nb_", "");
+                        var nome_constante: texto = nome_enum + "_" + substituir_texto(backend_identificador(variante_atual), "nb_", "");
                         backend_linha("case " + nome_constante + ": fputs(" + backend_literal_texto(tipo.nome + "." + variante_atual) + ", stdout); break;");
                         indice_enum = indice_enum + 1;
                     };
@@ -632,7 +632,7 @@ funcao backend_emitir_declaracoes() -> vazio: {
             backend_nivel = backend_nivel + 1;
             var indice: u64 = 0;
             para (variante_atual em declaracao_atual.variantes): {
-                var nome_constante: texto = nome_enum + "_" + runtime_substituir_texto(backend_identificador(variante_atual), "nb_", "");
+                var nome_constante: texto = nome_enum + "_" + substituir_texto(backend_identificador(variante_atual), "nb_", "");
                 backend_linha(nome_constante + " = " + texto_de_u64(indice) + ",");
                 indice = indice + 1;
             };
