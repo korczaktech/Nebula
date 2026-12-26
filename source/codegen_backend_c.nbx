@@ -1026,19 +1026,42 @@ funcao backend_emitir_nomes_chamadas_expressao(expressao: ExpressaoIr) -> vazio:
 
 funcao backend_emitir_nomes_chamadas_bloco(bloco: BlocoIr) -> vazio: {
     para (instrucao em bloco.instrucoes): {
-        backend_emitir_nomes_chamadas_expressao(instrucao.valor);
-        backend_emitir_nomes_chamadas_expressao(instrucao.alvo);
-        backend_emitir_nomes_chamadas_expressao(instrucao.condicao);
-        backend_emitir_nomes_chamadas_expressao(instrucao.iteravel);
-        se (instrucao.tipo == TipoInstrucaoIr.Combinar): {
-            para (caso_atual em instrucao.casos): {
-                backend_emitir_nomes_chamadas_expressao(caso_atual.valor);
-                backend_emitir_nomes_chamadas_bloco(caso_atual.corpo);
+        combinar instrucao.tipo: {
+            caso TipoInstrucaoIr.DeclaracaoLocal: { backend_emitir_nomes_chamadas_expressao(instrucao.valor); };
+            caso TipoInstrucaoIr.Atribuicao: {
+                backend_emitir_nomes_chamadas_expressao(instrucao.alvo);
+                backend_emitir_nomes_chamadas_expressao(instrucao.valor);
             };
-            backend_emitir_nomes_chamadas_bloco(instrucao.bloco_padrao);
-        }; senao: {
-            backend_emitir_nomes_chamadas_bloco(instrucao.corpo);
-            backend_emitir_nomes_chamadas_bloco(instrucao.alternativa);
+            caso TipoInstrucaoIr.Retorno: { se (instrucao.tem_valor): { backend_emitir_nomes_chamadas_expressao(instrucao.valor); }; };
+            caso TipoInstrucaoIr.Exibir: { backend_emitir_nomes_chamadas_expressao(instrucao.valor); };
+            caso TipoInstrucaoIr.Expressao: { backend_emitir_nomes_chamadas_expressao(instrucao.valor); };
+            caso TipoInstrucaoIr.EscreverArquivo: {
+                backend_emitir_nomes_chamadas_expressao(instrucao.alvo);
+                backend_emitir_nomes_chamadas_expressao(instrucao.valor);
+            };
+            caso TipoInstrucaoIr.Se: {
+                backend_emitir_nomes_chamadas_expressao(instrucao.condicao);
+                backend_emitir_nomes_chamadas_bloco(instrucao.corpo);
+                se (instrucao.tem_alternativa): { backend_emitir_nomes_chamadas_bloco(instrucao.alternativa); };
+            };
+            caso TipoInstrucaoIr.Enquanto: {
+                backend_emitir_nomes_chamadas_expressao(instrucao.condicao);
+                backend_emitir_nomes_chamadas_bloco(instrucao.corpo);
+            };
+            caso TipoInstrucaoIr.Para: {
+                backend_emitir_nomes_chamadas_expressao(instrucao.iteravel);
+                backend_emitir_nomes_chamadas_bloco(instrucao.corpo);
+            };
+            caso TipoInstrucaoIr.Combinar: {
+                backend_emitir_nomes_chamadas_expressao(instrucao.valor);
+                para (caso_atual em instrucao.casos): {
+                    backend_emitir_nomes_chamadas_expressao(caso_atual.valor);
+                    backend_emitir_nomes_chamadas_bloco(caso_atual.corpo);
+                };
+                se (instrucao.tem_padrao): { backend_emitir_nomes_chamadas_bloco(instrucao.bloco_padrao); };
+            };
+            caso TipoInstrucaoIr.Bloco: { backend_emitir_nomes_chamadas_bloco(instrucao.corpo); };
+            padrao: {};
         };
     };
 };
