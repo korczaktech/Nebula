@@ -570,11 +570,17 @@ funcao codegen_stack_promover_bloco(bloco: BlocoIr, corpo_funcao: BlocoIr) -> Bl
     var indice: u64 = 0;
     enquanto (indice < codegen_inline_quantidade_instrucoes(resultado.instrucoes)): {
         var instrucao: InstrucaoIr = resultado.instrucoes[indice];
-        se (instrucao.tipo == TipoInstrucaoIr.DeclaracaoLocal e instrucao.valor.tipo == TipoExpressaoIr.Lista): {
-            var referencias: u64 = codegen_stack_contar_referencias_bloco(corpo_funcao, instrucao.nome);
-            var usos_seguros: u64 = codegen_stack_contar_usos_indice_bloco(corpo_funcao, instrucao.nome);
-            se (referencias > 0 e referencias == usos_seguros): {
-                instrucao.valor.promovida_stack = verdadeiro;
+        se (instrucao.tipo == TipoInstrucaoIr.DeclaracaoLocal): {
+            var inicializador_promovivel: booleano = instrucao.valor.tipo == TipoExpressaoIr.Lista;
+            se (instrucao.valor.tipo == TipoExpressaoIr.Binaria e instrucao.valor.tipo_valor.classe == ClasseTipoIr.Lista e instrucao.valor.operador_binario == OperadorBinario.Soma e codegen_tamanho_expressoes_ir(instrucao.valor.filhos) == 2): {
+                inicializador_promovivel = instrucao.valor.filhos[0].tipo == TipoExpressaoIr.Lista e instrucao.valor.filhos[1].tipo == TipoExpressaoIr.Lista;
+            };
+            se (inicializador_promovivel): {
+                var referencias: u64 = codegen_stack_contar_referencias_bloco(corpo_funcao, instrucao.nome);
+                var usos_seguros: u64 = codegen_stack_contar_usos_indice_bloco(corpo_funcao, instrucao.nome);
+                se (referencias > 0 e referencias == usos_seguros): {
+                    instrucao.valor.promovida_stack = verdadeiro;
+                };
             };
         };
         instrucao.corpo = codegen_stack_promover_bloco(instrucao.corpo, corpo_funcao);
