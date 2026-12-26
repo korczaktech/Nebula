@@ -391,6 +391,21 @@ pub mod baixar {
             }
         }
 
+        fn buscar_estrutura(&self, nome: &str) -> Option<&HashMap<String, TipoIr>> {
+            if let Some(definicao) = self.simbolos.estruturas.get(nome) {
+                return Some(definicao);
+            }
+            let nome_curto = nome.rsplit('.').next().unwrap_or(nome);
+            let mut correspondencias = self.simbolos.estruturas.iter()
+                .filter(|(candidato, _)| candidato.rsplit('.').next() == Some(nome_curto));
+            let primeira = correspondencias.next()?;
+            if correspondencias.next().is_none() {
+                Some(primeira.1)
+            } else {
+                None
+            }
+        }
+
         fn baixar_itens(
             &mut self,
             itens: &[Item],
@@ -689,19 +704,8 @@ pub mod baixar {
                     TipoIr::Nomeado(tipo_nome),
                 ) => {
                     let nome_resolvido = self.resolver_nome(nome);
-                    let nome_curto = tipo_nome.rsplit('.').next().unwrap_or(tipo_nome);
-                    let definicao_exata = self.simbolos.estruturas.get(tipo_nome)
-                        .or_else(|| self.simbolos.estruturas.get(&nome_resolvido));
-                    let definicoes_correspondentes = self.simbolos.estruturas.iter()
-                        .filter(|(nome, _)| nome.rsplit('.').next() == Some(nome_curto))
-                        .collect::<Vec<_>>();
-                    let definicao = definicao_exata.or_else(|| {
-                        if definicoes_correspondentes.len() == 1 {
-                            Some(definicoes_correspondentes[0].1)
-                        } else {
-                            None
-                        }
-                    });
+                    let definicao = self.buscar_estrutura(tipo_nome)
+                        .or_else(|| self.buscar_estrutura(&nome_resolvido));
                     if let Some(definicao) = definicao {
                         for (campo, (_, valor_ir)) in campos.iter().zip(campos_ir.iter_mut()) {
                             if let Some(tipo_campo) = definicao.get(&campo.nome) {
@@ -817,10 +821,8 @@ pub mod baixar {
                     match nome_tipo {
                         TipoIr::Nomeado(nome) => {
                             let qualificado = self.resolver_nome(&nome);
-                            self.simbolos
-                                .estruturas
-                                .get(&qualificado)
-                                .or_else(|| self.simbolos.estruturas.get(&nome))
+                            self.buscar_estrutura(&qualificado)
+                                .or_else(|| self.buscar_estrutura(&nome))
                                 .and_then(|campos| campos.get(membro))
                                 .map(|tipo| self.resolver_tipo(tipo))
                                 .unwrap_or(TipoIr::Desconhecido)
