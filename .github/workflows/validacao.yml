@@ -78,10 +78,11 @@ jobs:
           test "$quantidade_chamadas" -eq 2
           timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_stack_promocao.nbx -o /tmp/nebula-stack-promocao.c
           grep -q '(int32_t\[\]){10, 20, 30}' /tmp/nebula-stack-promocao.c
+          grep -q '(int32_t\[\]){7, 8, 9}' /tmp/nebula-stack-promocao.c
           grep -q 'nebula_lista_criar(sizeof(int32_t), 2' /tmp/nebula-stack-promocao.c
           cc -std=c11 -O2 /tmp/nebula-stack-promocao.c -o /tmp/nebula-stack-promocao -lm
           saida_stack="$(timeout 30s /tmp/nebula-stack-promocao)"
-          test "$saida_stack" = "$(printf '20\n4')"
+          test "$saida_stack" = "$(printf '20\n9\n4')"
 
       - name: Testar analises da etapa 1 do gerador binario
         run: |
