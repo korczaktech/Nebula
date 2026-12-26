@@ -1,0 +1,33 @@
+publico sinonimo EstadoPosse: { Disponivel, EmprestadoImutavel, EmprestadoMutavel, Movido, Destruido, };
+publico estrutura RecursoPosse: { nome: texto, estado: EstadoPosse, mutavel: booleano, emprestimos_ativos: u64, emprestimo_mutavel_ativo: booleano, escopo: u64, ultimo_uso: u64; };
+publico estrutura ResultadoPosse: { valido: booleano, recurso: RecursoPosse, erro: texto; };
+publico estrutura ResultadoVerificacaoPosse: { valido: booleano, erros: lista_texto; };
+publico funcao posse_recurso_novo(nome: texto, mutavel: booleano, escopo: u64) -> RecursoPosse: { retornar RecursoPosse(nome = nome, estado = EstadoPosse.Disponivel, mutavel = mutavel, emprestimos_ativos = 0, emprestimo_mutavel_ativo = falso, escopo = escopo, ultimo_uso = 0); };
+publico funcao posse_emprestar_imutavel(r: RecursoPosse) -> ResultadoPosse: {
+ se (r.estado == EstadoPosse.Movido ou r.estado == EstadoPosse.Destruido): { retornar ResultadoPosse(valido = falso, recurso = r, erro = "recurso indisponivel"); };
+ se (r.emprestimo_mutavel_ativo): { retornar ResultadoPosse(valido = falso, recurso = r, erro = "conflito com emprestimo mutavel"); };
+ var x: RecursoPosse = r; x.emprestimos_ativos = x.emprestimos_ativos + 1; x.estado = EstadoPosse.EmprestadoImutavel; retornar ResultadoPosse(valido = verdadeiro, recurso = x, erro = "");
+};
+publico funcao posse_emprestar_mutavel(r: RecursoPosse) -> ResultadoPosse: {
+ se (nao r.mutavel): { retornar ResultadoPosse(valido = falso, recurso = r, erro = "recurso imutavel"); };
+ se (r.estado != EstadoPosse.Disponivel ou r.emprestimos_ativos > 0): { retornar ResultadoPosse(valido = falso, recurso = r, erro = "emprestimo mutavel exige exclusividade"); };
+ var x: RecursoPosse = r; x.emprestimos_ativos = 1; x.emprestimo_mutavel_ativo = verdadeiro; x.estado = EstadoPosse.EmprestadoMutavel; retornar ResultadoPosse(valido = verdadeiro, recurso = x, erro = "");
+};
+publico funcao posse_encerrar_emprestimo(r: RecursoPosse, mutavel: booleano) -> ResultadoPosse: {
+ se (r.emprestimos_ativos == 0): { retornar ResultadoPosse(valido = falso, recurso = r, erro = "nenhum emprestimo ativo"); };
+ var x: RecursoPosse = r;
+ se (mutavel): { se (nao x.emprestimo_mutavel_ativo): { retornar ResultadoPosse(valido = falso, recurso = r, erro = "emprestimo mutavel inexistente"); }; x.emprestimo_mutavel_ativo = falso; x.emprestimos_ativos = 0; }
+ senao: { se (x.emprestimo_mutavel_ativo): { retornar ResultadoPosse(valido = falso, recurso = r, erro = "emprestimo imutavel conflita"); }; x.emprestimos_ativos = x.emprestimos_ativos - 1; };
+ se (x.emprestimos_ativos == 0): { x.estado = EstadoPosse.Disponivel; }; retornar ResultadoPosse(valido = verdadeiro, recurso = x, erro = "");
+};
+publico funcao posse_mover(r: RecursoPosse) -> ResultadoPosse: { se (r.estado != EstadoPosse.Disponivel ou r.emprestimos_ativos > 0): { retornar ResultadoPosse(valido = falso, recurso = r, erro = "movimento durante emprestimo ou consumo"); }; var x: RecursoPosse = r; x.estado = EstadoPosse.Movido; retornar ResultadoPosse(valido = verdadeiro, recurso = x, erro = ""); };
+publico funcao posse_destruir(r: RecursoPosse) -> ResultadoPosse: { se (r.estado == EstadoPosse.Movido ou r.estado == EstadoPosse.Destruido or r.emprestimos_ativos > 0): { retornar ResultadoPosse(valido = falso, recurso = r, erro = "destruicao invalida"); }; var x: RecursoPosse = r; x.estado = EstadoPosse.Destruido; retornar ResultadoPosse(valido = verdadeiro, recurso = x, erro = ""); };
+publico funcao posse_validar_uso(r: RecursoPosse) -> booleano: { retornar r.estado != EstadoPosse.Movido e r.estado != EstadoPosse.Destruido; };
+publico funcao posse_validar_conjunto(recursos: lista_RecursoPosse) -> ResultadoVerificacaoPosse: {
+ var erros: lista_texto = []; para (r em recursos): {
+ se (r.emprestimo_mutavel_ativo e r.emprestimos_ativos != 1): { erros = erros + ["emprestimo mutavel inconsistente: " + r.nome]; };
+ se (r.estado == EstadoPosse.EmprestadoMutavel e nao r.emprestimo_mutavel_ativo): { erros = erros + ["estado mutavel sem exclusividade: " + r.nome]; };
+ se (r.estado == EstadoPosse.EmprestadoImutavel e r.emprestimos_ativos == 0): { erros = erros + ["emprestimo imutavel sem contador: " + r.nome]; };
+ se ((r.estado == EstadoPosse.Movido ou r.estado == EstadoPosse.Destruido) e r.emprestimos_ativos > 0): { erros = erros + ["recurso consumido com emprestimos: " + r.nome]; };
+ }; retornar ResultadoVerificacaoPosse(valido = tamanho_lista(erros) == 0, erros = erros);
+};
