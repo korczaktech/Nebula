@@ -773,6 +773,7 @@ funcao codegen_coletar_itens(itens: lista_Item) -> vazio: {
 funcao codegen_coletar_declaracao(declaracao_atual: Declaracao) -> vazio: {
     combinar declaracao_atual.tipo: {
         caso TipoDeclaracao.Modulo: {
+            exibir("IR_MODULO_INICIO " + declaracao_atual.declaracao_modulo.nome);
             var prefixo_anterior: texto = codegen_prefixo_atual;
             codegen_prefixo_atual = codegen_qualificar_nome(
                 codegen_prefixo_atual,
@@ -780,8 +781,10 @@ funcao codegen_coletar_declaracao(declaracao_atual: Declaracao) -> vazio: {
             );
             codegen_coletar_itens(declaracao_atual.declaracao_modulo.itens);
             codegen_prefixo_atual = prefixo_anterior;
+            exibir("IR_MODULO_FIM " + declaracao_atual.declaracao_modulo.nome);
         };
         caso TipoDeclaracao.Variavel: {
+            exibir("IR_GLOBAL_INICIO " + codegen_qualificar_nome(codegen_prefixo_atual, declaracao_atual.declaracao_variavel.nome));
             codegen_programa_atual.declaracoes = anexar_lista_declaracao_ir(codegen_programa_atual.declaracoes, [
                 DeclaracaoIr(
                     tipo = TipoDeclaracaoIr.VariavelGlobal,
@@ -797,8 +800,10 @@ funcao codegen_coletar_declaracao(declaracao_atual: Declaracao) -> vazio: {
                     publica = declaracao_atual.declaracao_variavel.modificadores.visibilidade == TipoVisibilidade.Publica
                 )
             ]);
+            exibir("IR_GLOBAL_FIM " + codegen_qualificar_nome(codegen_prefixo_atual, declaracao_atual.declaracao_variavel.nome));
         };
         caso TipoDeclaracao.Constante: {
+            exibir("IR_CONSTANTE_INICIO " + codegen_qualificar_nome(codegen_prefixo_atual, declaracao_atual.declaracao_constante.nome));
             codegen_programa_atual.declaracoes = anexar_lista_declaracao_ir(codegen_programa_atual.declaracoes, [
                 DeclaracaoIr(
                     tipo = TipoDeclaracaoIr.VariavelGlobal,
@@ -814,8 +819,10 @@ funcao codegen_coletar_declaracao(declaracao_atual: Declaracao) -> vazio: {
                     publica = declaracao_atual.declaracao_constante.modificadores.visibilidade == TipoVisibilidade.Publica
                 )
             ]);
+            exibir("IR_CONSTANTE_FIM " + codegen_qualificar_nome(codegen_prefixo_atual, declaracao_atual.declaracao_constante.nome));
         };
         caso TipoDeclaracao.Estrutura: {
+            exibir("IR_ESTRUTURA_INICIO " + codegen_qualificar_nome(codegen_prefixo_atual, declaracao_atual.declaracao_estrutura.nome));
             var campos: lista_CampoIr = [];
             para (campo_atual em declaracao_atual.declaracao_estrutura.campos): {
                 campos = anexar_lista_campo_ir(campos, [CampoIr(nome = campo_atual.nome, tipo = codegen_tipo_ir(campo_atual.tipo))]);
@@ -832,8 +839,10 @@ funcao codegen_coletar_declaracao(declaracao_atual: Declaracao) -> vazio: {
                     publica = declaracao_atual.declaracao_estrutura.modificadores.visibilidade == TipoVisibilidade.Publica
                 )
             ]);
+            exibir("IR_ESTRUTURA_FIM " + codegen_qualificar_nome(codegen_prefixo_atual, declaracao_atual.declaracao_estrutura.nome));
         };
         caso TipoDeclaracao.Enumeracao: {
+            exibir("IR_ENUM_INICIO " + codegen_qualificar_nome(codegen_prefixo_atual, declaracao_atual.enumeracao.nome));
             var variantes: lista_texto = [];
             para (variante_atual em declaracao_atual.enumeracao.variantes): {
                 variantes = anexar_lista_texto(variantes, [variante_atual.nome]);
@@ -850,11 +859,14 @@ funcao codegen_coletar_declaracao(declaracao_atual: Declaracao) -> vazio: {
                     publica = declaracao_atual.enumeracao.modificadores.visibilidade == TipoVisibilidade.Publica
                 )
             ]);
+            exibir("IR_ENUM_FIM " + codegen_qualificar_nome(codegen_prefixo_atual, declaracao_atual.enumeracao.nome));
         };
         caso TipoDeclaracao.Funcao: {
+            exibir("IR_FUNCAO_INICIO " + codegen_qualificar_nome(codegen_prefixo_atual, declaracao_atual.declaracao_funcao.nome));
             codegen_programa_atual.funcoes = anexar_lista_funcao_ir(codegen_programa_atual.funcoes, [
                 codegen_baixar_funcao(declaracao_atual.declaracao_funcao)
             ]);
+            exibir("IR_FUNCAO_FIM " + codegen_qualificar_nome(codegen_prefixo_atual, declaracao_atual.declaracao_funcao.nome));
         };
         padrao: {};
     };
