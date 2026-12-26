@@ -63,6 +63,8 @@ jobs:
           saida="$(NEBULA_PGO_FILE=/tmp/nebula-teste.pgo timeout 30s /tmp/nebula-teste)"
           printf '%s\\n' "$saida"
           test "$saida" = "cli_emit_c_ok"
+          grep -n "nebula_pgo" /tmp/nebula-teste.c
+          if test -f /tmp/nebula-teste.pgo; then cat /tmp/nebula-teste.pgo; fi
           grep -q "^NEBULA-PGO-1$" /tmp/nebula-teste.pgo
           grep -q "^principal|1|0|1$" /tmp/nebula-teste.pgo
 
