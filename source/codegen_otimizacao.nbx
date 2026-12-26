@@ -505,9 +505,9 @@ funcao codegen_inline_substituir_variavel(expressao: ExpressaoIr, nome: texto, v
 };
 
 funcao codegen_inline_orcamento(execucoes: u64) -> u64: {
-    se (execucoes >= 512): { retornar 96; };
-    se (execucoes >= 128): { retornar 48; };
-    se (execucoes >= 32): { retornar 24; };
+    se (execucoes >= 512): { retornar 128; };
+    se (execucoes >= 128): { retornar 64; };
+    se (execucoes >= 32): { retornar 40; };
     retornar 12;
 };
 
