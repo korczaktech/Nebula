@@ -659,26 +659,22 @@ pub mod baixar {
                     objeto: Box::new(self.baixar_expressao(objeto)),
                     indice: Box::new(self.baixar_expressao(indice)),
                 },
-                ExpressaoTipo::Lista(valores) => {
-                    let tipo_elemento = match &tipo {
-                        TipoIr::Lista(elemento) if **elemento != TipoIr::Desconhecido => {
-                            Some((**elemento).clone())
-                        }
-                        _ => None,
-                    };
-                    ExpressaoIrTipo::Lista(
-                        valores
-                            .iter()
-                            .map(|valor| {
-                                if let Some(tipo_elemento) = &tipo_elemento {
-                                    self.baixar_expressao_com_tipo(valor, tipo_elemento)
-                                } else {
-                                    self.baixar_expressao(valor)
-                                }
-                            })
-                            .collect(),
-                    )
-                },
+                ExpressaoTipo::Lista(valores) => ExpressaoIrTipo::Lista(
+                    valores
+                        .iter()
+                        .map(|valor| {
+                            if matches!(
+                                &valor.tipo,
+                                ExpressaoTipo::ConstrutorEstrutura { .. } | ExpressaoTipo::Agrupada(_)
+                            ) {
+                                let tipo_valor = self.inferir_tipo(valor);
+                                self.baixar_expressao_com_tipo(valor, &tipo_valor)
+                            } else {
+                                self.baixar_expressao(valor)
+                            }
+                        })
+                        .collect(),
+                ),
                 ExpressaoTipo::ConstrutorEstrutura { nome, campos } => ExpressaoIrTipo::Estrutura {
                     nome: self.resolver_nome(nome),
                     campos: campos.iter().map(|c| (c.nome.clone(), self.baixar_expressao(&c.valor))).collect(),
