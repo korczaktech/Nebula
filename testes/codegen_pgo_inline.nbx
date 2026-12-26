@@ -6,6 +6,11 @@ funcao transformar(a: i32, b: i32) -> i32: {
     retornar (a + b) * (a - b);
 };
 
+funcao transformar_local(a: i32, b: i32) -> i32: {
+    variavel soma: i32 = a + b;
+    retornar soma * (a - b);
+};
+
 funcao fria() -> i32: {
     retornar 0;
 };
@@ -27,6 +32,14 @@ funcao principal(): {
     exibir(transformar(6, 7));
     exibir(transformar(7, 8));
     exibir(transformar(8, 9));
+    exibir(transformar_local(1, 2));
+    exibir(transformar_local(2, 3));
+    exibir(transformar_local(3, 4));
+    exibir(transformar_local(4, 5));
+    exibir(transformar_local(5, 6));
+    exibir(transformar_local(6, 7));
+    exibir(transformar_local(7, 8));
+    exibir(transformar_local(8, 9));
     variavel ramo: booleano = verdadeiro;
     variavel repeticoes: i32 = 0;
     enquanto (repeticoes < 20): {
