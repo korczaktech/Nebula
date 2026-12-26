@@ -785,7 +785,15 @@ funcao codegen_simd_anotar_bloco(bloco: BlocoIr, corpo_funcao: BlocoIr) -> Bloco
         var instrucao: InstrucaoIr = resultado.instrucoes[indice];
         se (instrucao.tipo == TipoInstrucaoIr.Enquanto e codegen_simd_pode_vetorizar(instrucao, corpo_funcao)): {
             instrucao.vetorizar_simd = verdadeiro;
-            instrucao.corpo.instrucoes = [instrucao.corpo.instrucoes[0]];
+            var atribuicao_simd: InstrucaoIr = instrucao.corpo.instrucoes[0];
+            var acesso_saida_simd: ExpressaoIr = atribuicao_simd.alvo;
+            var acesso_entrada_simd: ExpressaoIr = atribuicao_simd.valor.filhos[0];
+            var nome_indice_simd: texto = instrucao.condicao.filhos[0].nome;
+            acesso_saida_simd.simd_ponteiro = "__nebula_simd_saida_" + acesso_saida_simd.filhos[0].nome + "_" + nome_indice_simd;
+            acesso_entrada_simd.simd_ponteiro = "__nebula_simd_entrada_" + acesso_entrada_simd.filhos[0].nome + "_" + nome_indice_simd;
+            atribuicao_simd.alvo = acesso_saida_simd;
+            atribuicao_simd.valor.filhos[0] = acesso_entrada_simd;
+            instrucao.corpo.instrucoes = [atribuicao_simd];
         };
         instrucao.corpo = codegen_simd_anotar_bloco(instrucao.corpo, corpo_funcao);
         instrucao.alternativa = codegen_simd_anotar_bloco(instrucao.alternativa, corpo_funcao);
