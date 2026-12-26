@@ -694,14 +694,15 @@ pub mod baixar {
                 let definicao = self.buscar_estrutura(&nome_tipo).cloned();
                 if let Some(definicao) = definicao {
                     for (campo, (_, valor_ir)) in campos.iter().zip(campos_ir.iter_mut()) {
-                        if matches!(
-                            &campo.valor.tipo,
-                            ExpressaoTipo::Lista(_) | ExpressaoTipo::Agrupada(_)
-                        ) {
-                            if let Some(tipo_campo) = definicao.get(&campo.nome) {
+                        match (&campo.valor.tipo, definicao.get(&campo.nome)) {
+                            (
+                                ExpressaoTipo::Lista(_) | ExpressaoTipo::Agrupada(_),
+                                Some(tipo_campo),
+                            ) => {
                                 let tipo_campo = self.resolver_tipo(tipo_campo);
                                 *valor_ir = self.baixar_expressao_com_tipo(&campo.valor, &tipo_campo);
                             }
+                            _ => {}
                         }
                     }
                 }
