@@ -81,11 +81,6 @@ funcao codegen_binario_numero_valido(valor: texto) -> booleano: {
     retornar verdadeiro;
 };
 
-funcao codegen_binario_somar_seguro(a: u64, b: u64) -> u64: {
-    se (a > 18446744073709551615 - b): { retornar 18446744073709551615; };
-    retornar a + b;
-};
-
 funcao codegen_binario_numero(valor: texto) -> u64: {
     var caracteres: lista_car = caracteres_texto(valor);
     var indice: u64 = 0;
@@ -131,9 +126,9 @@ funcao codegen_binario_analisar_linha(perfil: lista_RegistroPerfilEntrada, linha
         para (registro em resultado): {
             se (registro.nome == novo.nome): {
                 var atualizado: RegistroPerfilEntrada = registro;
-                atualizado.execucoes = codegen_binario_somar_seguro(atualizado.execucoes, novo.execucoes);
-                atualizado.custo_total = codegen_binario_somar_seguro(atualizado.custo_total, novo.custo_total);
-                atualizado.amostras = codegen_binario_somar_seguro(atualizado.amostras, novo.amostras);
+                atualizado.execucoes = atualizado.execucoes + novo.execucoes;
+                atualizado.custo_total = atualizado.custo_total + novo.custo_total;
+                atualizado.amostras = atualizado.amostras + novo.amostras;
                 resultado[posicao] = atualizado;
                 encontrado = verdadeiro;
             };
