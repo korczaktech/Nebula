@@ -122,6 +122,15 @@ global variavel codegen_locais_atual: lista_SimboloIr = [];
 global variavel codegen_prefixo_atual: texto = "";
 global variavel codegen_retorno_atual: TipoIr = TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []);
 
+publico funcao codegen_limpar_estado() -> vazio: {
+    codegen_programa_atual = programa_ir_vazio();
+    codegen_tabela_atual = codegen_tabela_simbolos_vazia();
+    codegen_locais_atual = [];
+    codegen_prefixo_atual = "";
+    codegen_retorno_atual = TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []);
+};
+
+
 funcao codegen_qualificar_nome(prefixo: texto, nome: texto) -> texto: {
     se (prefixo == ""): { retornar nome; };
     retornar prefixo + "." + nome;
