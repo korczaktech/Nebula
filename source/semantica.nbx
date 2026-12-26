@@ -92,6 +92,15 @@ global variavel semantica_profundidade: u64 = 0;
 global variavel semantica_dentro_funcao: booleano = falso;
 global variavel semantica_retorno_atual: Tipo = Tipo(classe = ClasseTipo.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []);
 global variavel semantica_profundidade_lacos: u64 = 0;
+global variavel semantica_modulos_exportacoes_processadas: lista_texto = [];
+global variavel semantica_modulos_analisados: lista_texto = [];
+
+funcao semantica_lista_contem_texto(valores: lista_texto, procurado: texto) -> booleano: {
+    para (valor_atual em valores): {
+        se (valor_atual == procurado): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
 
 funcao semantica_erro(codigo: texto, mensagem: texto, intervalo: Intervalo) -> vazio: {
     semantica_erros = semantica_erros + [
@@ -246,6 +255,10 @@ funcao semantica_criar_simbolo(declaracao: Declaracao) -> SimboloSemantico: {
 };
 
 funcao semantica_coletar_exportacoes(modulo_atual: Modulo) -> vazio: {
+    se (semantica_lista_contem_texto(semantica_modulos_exportacoes_processadas, modulo_atual.nome)): {
+        retornar;
+    };
+    semantica_modulos_exportacoes_processadas = semantica_modulos_exportacoes_processadas + [modulo_atual.nome];
     para (item_modulo em modulo_atual.itens): {
         se (item_modulo.tipo == TipoItem.Declaracao): {
             se (item_modulo.declaracao.tipo == TipoDeclaracao.Modulo): {
@@ -278,7 +291,15 @@ funcao semantica_predeclarar(itens: lista_Item) -> vazio: {
         se (item_atual.tipo == TipoItem.Declaracao e item_atual.declaracao.tipo == TipoDeclaracao.Modulo): {
             var modulo_atual: Modulo = item_atual.declaracao.declaracao_modulo;
             var simbolo_modulo: SimboloSemantico = semantica_criar_simbolo(item_atual.declaracao);
-            semantica_declarar(simbolo_modulo, modulo_atual.intervalo);
+            var modulo_existente: ResultadoBusca = semantica_buscar_no_escopo(simbolo_modulo.nome, semantica_profundidade);
+            se (nao modulo_existente.encontrado): {
+                semantica_declarar(simbolo_modulo, modulo_atual.intervalo);
+            };
+            senao: {
+                se (modulo_existente.simbolo.categoria != CategoriaSimbolo.Modulo): {
+                    semantica_erro("SEM001", "'" + simbolo_modulo.nome + "' ja foi declarado neste escopo.", modulo_atual.intervalo);
+                };
+            };
             semantica_coletar_exportacoes(modulo_atual);
         };
     };
@@ -647,11 +668,15 @@ funcao semantica_analisar_declaracao(declaracao: Declaracao) -> vazio: {
         caso TipoDeclaracao.Enumeracao: {};
         caso TipoDeclaracao.Modulo: {
             var modulo_atual: Modulo = declaracao.declaracao_modulo;
-            var profundidade_anterior: u64 = semantica_profundidade;
-            semantica_profundidade = semantica_profundidade + 1;
-            semantica_predeclarar(modulo_atual.itens);
-            semantica_analisar_itens(modulo_atual.itens);
-            semantica_profundidade = profundidade_anterior;
+            var chave_modulo: texto = modulo_atual.nome + "#" + texto_de_u64(semantica_profundidade);
+            se (nao semantica_lista_contem_texto(semantica_modulos_analisados, chave_modulo)): {
+                semantica_modulos_analisados = semantica_modulos_analisados + [chave_modulo];
+                var profundidade_anterior: u64 = semantica_profundidade;
+                semantica_profundidade = semantica_profundidade + 1;
+                semantica_predeclarar(modulo_atual.itens);
+                semantica_analisar_itens(modulo_atual.itens);
+                semantica_profundidade = profundidade_anterior;
+            };
         };
         caso TipoDeclaracao.Importacao: {};
     };
@@ -786,6 +811,8 @@ publico funcao analisar(programa: Programa) -> ResultadoSemantica: {
     semantica_dentro_funcao = falso;
     semantica_retorno_atual = tipo_simples(ClasseTipo.Vazio);
     semantica_profundidade_lacos = 0;
+    semantica_modulos_exportacoes_processadas = [];
+    semantica_modulos_analisados = [];
     semantica_predeclarar(programa.itens);
     semantica_analisar_itens(programa.itens);
     retornar ResultadoSemantica(valido = semantica_tamanho_textos(semantica_erros) == 0, erros = semantica_erros);
