@@ -55,6 +55,10 @@ jobs:
       - name: Diagnostica chamadas UTF-8 geradas no Stage1
         run: |
           grep -nE 'nebula_texto_caractere_byte|nebula_texto_tamanho_bytes|nebula_tamanho_bytes_car|runtime_texto_caractere_em_byte|runtime_texto_tamanho_bytes_texto' /tmp/nebula-stage1.c | head -n 30
+          grep -n -A14 'nb_lexer_lexer_avancar(' /tmp/nebula-stage1.c | tail -n 18
+          grep -n -A4 'nb_lexer_runtime_texto_tamanho_bytes_texto(' /tmp/nebula-stage1.c | tail -n 6
+          grep -n -A4 'nb_lexer_runtime_texto_caractere_em_byte(' /tmp/nebula-stage1.c | tail -n 6
+          grep -n -A4 'nb_lexer_runtime_texto_tamanho_bytes_car(' /tmp/nebula-stage1.c | tail -n 6
 
       - name: Stage1 testa lexer ASCII
         run: |
