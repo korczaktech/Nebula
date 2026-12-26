@@ -67,6 +67,15 @@ jobs:
           if test -f /tmp/nebula-teste.pgo; then cat /tmp/nebula-teste.pgo; fi
           grep -q "^NEBULA-PGO-1$" /tmp/nebula-teste.pgo
           grep -q "^principal|1|0|1$" /tmp/nebula-teste.pgo
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_inline.nbx -o /tmp/nebula-pgo-inline-base.c
+          cc -std=c11 -O2 /tmp/nebula-pgo-inline-base.c -o /tmp/nebula-pgo-inline-base -lm
+          NEBULA_PGO_FILE=/tmp/nebula-pgo-inline.pgo timeout 30s /tmp/nebula-pgo-inline-base > /tmp/nebula-pgo-inline-saida.txt
+          grep -q "^somar|8|0|8$" /tmp/nebula-pgo-inline.pgo
+          cp /tmp/nebula-pgo-inline.pgo .nebula.pgo
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_inline.nbx -o /tmp/nebula-pgo-inline-otimizado.c
+          rm -f .nebula.pgo
+          quantidade_chamadas="$(grep -o "nb_somar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
+          test "$quantidade_chamadas" -eq 2
 
       - name: Testar analises da etapa 1 do gerador binario
         run: |
