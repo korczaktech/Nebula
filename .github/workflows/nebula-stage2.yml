@@ -50,6 +50,10 @@ jobs:
           test -x /tmp/nebula-stage2
           /tmp/nebula-stage2 --version
 
+      - name: Executar suite rigorosa de CLI e runtime
+        run: |
+          bash testes/validacao_cli.sh /tmp/nebula-stage2
+
       - name: Stage2 recompilado gera e executa outro programa
         run: |
           timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_backend_c_cli.nbx -o /tmp/nebula-teste.c
