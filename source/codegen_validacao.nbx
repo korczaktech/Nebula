@@ -14,6 +14,11 @@ importar codegen_ir(ProgramaIr);
 importar codegen_ir(BlocoIr);
 importar codegen_ir(InstrucaoIr);
 
+funcao lista_anexar_texto(valores: lista_texto, novos: lista_texto) -> lista_texto: {
+    retornar valores + novos;
+};
+
+
 publico estrutura ResultadoValidacaoIr: {
     valido: booleano,
     erros: lista_texto;
@@ -22,7 +27,7 @@ publico estrutura ResultadoValidacaoIr: {
 global variavel codegen_validacao_erros: lista_texto = [];
 
 funcao codegen_validacao_erro(codigo: texto, mensagem: texto) -> vazio: {
-    codegen_validacao_erros = codegen_validacao_erros + [codigo + ": " + mensagem];
+    codegen_validacao_erros = lista_anexar_texto(codegen_validacao_erros, [codigo + ": " + mensagem]);
 };
 
 funcao codegen_tamanho_tipos_ir(valores: lista_TipoIr) -> u64: {
@@ -209,7 +214,7 @@ publico funcao codegen_validar_programa(programa: ProgramaIr) -> ResultadoValida
         se (codegen_nome_repetido(nomes, declaracao_atual.nome)): {
             codegen_validacao_erro("IR012", "Declaracao global duplicada: " + declaracao_atual.nome);
         };
-        nomes = nomes + [declaracao_atual.nome];
+        nomes = lista_anexar_texto(nomes, [declaracao_atual.nome]);
 
         combinar declaracao_atual.tipo: {
             caso TipoDeclaracaoIr.VariavelGlobal: {
@@ -225,7 +230,7 @@ publico funcao codegen_validar_programa(programa: ProgramaIr) -> ResultadoValida
                     se (codegen_nome_repetido(campos_vistos, campo_atual.nome)): {
                         codegen_validacao_erro("IR014", "Campo duplicado: " + campo_atual.nome);
                     };
-                    campos_vistos = campos_vistos + [campo_atual.nome];
+                    campos_vistos = lista_anexar_texto(campos_vistos, [campo_atual.nome]);
                     codegen_validar_tipo(campo_atual.tipo);
                 };
             };
@@ -235,7 +240,7 @@ publico funcao codegen_validar_programa(programa: ProgramaIr) -> ResultadoValida
                     se (codegen_nome_repetido(variantes_vistas, variante_atual)): {
                         codegen_validacao_erro("IR015", "Variante duplicada: " + variante_atual);
                     };
-                    variantes_vistas = variantes_vistas + [variante_atual];
+                    variantes_vistas = lista_anexar_texto(variantes_vistas, [variante_atual]);
                 };
             };
             padrao: {};
@@ -246,14 +251,14 @@ publico funcao codegen_validar_programa(programa: ProgramaIr) -> ResultadoValida
         se (codegen_nome_repetido(nomes, funcao_atual.nome)): {
             codegen_validacao_erro("IR016", "Simbolo global duplicado: " + funcao_atual.nome);
         };
-        nomes = nomes + [funcao_atual.nome];
+        nomes = lista_anexar_texto(nomes, [funcao_atual.nome]);
 
         var parametros_vistos: lista_texto = [];
         para (parametro_atual em funcao_atual.parametros): {
             se (codegen_nome_repetido(parametros_vistos, parametro_atual.nome)): {
                 codegen_validacao_erro("IR017", "Parametro duplicado: " + parametro_atual.nome);
             };
-            parametros_vistos = parametros_vistos + [parametro_atual.nome];
+            parametros_vistos = lista_anexar_texto(parametros_vistos, [parametro_atual.nome]);
             codegen_validar_tipo(parametro_atual.tipo);
         };
         codegen_validar_tipo(funcao_atual.retorno);
