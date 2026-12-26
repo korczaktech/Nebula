@@ -75,7 +75,7 @@ funcao anexar_lista_simbolo_ir(valores: lista_SimboloIr, novos: lista_SimboloIr)
     retornar valores + novos;
 };
 
-funcao lista_truncar_simbolos(valores: lista_SimboloIr, quantidade: u64) -> lista_SimboloIr: {
+funcao codegen_codegen_lista_truncar_simbolos(valores: lista_SimboloIr, quantidade: u64) -> lista_SimboloIr: {
     retornar valores;
 };
 
@@ -134,7 +134,7 @@ funcao codegen_tamanho_simbolos(valores: lista_SimboloIr) -> u64: {
 };
 
 funcao codegen_manter_locais(valores: lista_SimboloIr, quantidade: u64) -> lista_SimboloIr: {
-    retornar lista_truncar_simbolos(valores, quantidade);
+    retornar codegen_codegen_lista_truncar_simbolos(valores, quantidade);
 };
 
 funcao codegen_buscar_local(nome: texto) -> ResultadoBuscaTipoIr: {
@@ -793,7 +793,7 @@ publico funcao codegen_baixar_instrucao(instrucao_atual: Instrucao) -> Instrucao
 publico funcao codegen_baixar_funcao(funcao_atual: Funcao) -> FuncaoIr: {
     var quantidade_locais_anterior: u64 = codegen_tamanho_simbolos(codegen_locais_atual);
     var retorno_anterior: TipoIr = codegen_retorno_atual;
-    codegen_locais_atual = lista_truncar_simbolos(codegen_locais_atual, 0);
+    codegen_locais_atual = codegen_codegen_lista_truncar_simbolos(codegen_locais_atual, 0);
     var parametros: lista_ParametroIr = [];
     para (parametro_atual em funcao_atual.parametros): {
         var tipo_parametro: TipoIr = codegen_tipo_ir(parametro_atual.tipo);
@@ -815,7 +815,7 @@ publico funcao codegen_baixar_funcao(funcao_atual: Funcao) -> FuncaoIr: {
 
     codegen_retorno_atual = retorno;
     var corpo: BlocoIr = codegen_baixar_bloco(funcao_atual.corpo);
-    codegen_locais_atual = lista_truncar_simbolos(codegen_locais_atual, quantidade_locais_anterior);
+    codegen_locais_atual = codegen_codegen_lista_truncar_simbolos(codegen_locais_atual, quantidade_locais_anterior);
     codegen_retorno_atual = retorno_anterior;
     retornar FuncaoIr(
         nome = codegen_qualificar_nome(codegen_prefixo_atual, funcao_atual.nome),
