@@ -5,6 +5,6 @@ publico funcao simd_planejar(f: FatoLoopSimd, minimo_iteracoes: u64) -> PlanoSim
  se (f.alias_desconhecido): { retornar PlanoSimd(loop = f.nome, vetorizar = falso, largura = 0, motivo = "aliasing nao resolvido", exige_fallback_escalar = verdadeiro); };
  se (f.dependencias_entre_iteracoes): { retornar PlanoSimd(loop = f.nome, vetorizar = falso, largura = 0, motivo = "dependencia entre iteracoes", exige_fallback_escalar = verdadeiro); };
  se (nao f.acesso_contiguo): { retornar PlanoSimd(loop = f.nome, vetorizar = falso, largura = 0, motivo = "acesso nao contiguo", exige_fallback_escalar = verdadeiro); };
- se (f.largura_simd < 2 or f.iteracoes_estimadas < minimo_iteracoes): { retornar PlanoSimd(loop = f.nome, vetorizar = falso, largura = 0, motivo = "ganho estimado insuficiente", exige_fallback_escalar = verdadeiro); };
+ se (f.largura_simd < 2 ou f.iteracoes_estimadas < minimo_iteracoes): { retornar PlanoSimd(loop = f.nome, vetorizar = falso, largura = 0, motivo = "ganho estimado insuficiente", exige_fallback_escalar = verdadeiro); };
  retornar PlanoSimd(loop = f.nome, vetorizar = verdadeiro, largura = f.largura_simd, motivo = "ownership comprovado e iteracoes independentes", exige_fallback_escalar = verdadeiro);
 };
