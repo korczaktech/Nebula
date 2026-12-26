@@ -102,10 +102,11 @@ jobs:
           awk -F'|' '$1 == "principal#loop1#iteracoes" { iteracoes += $2; amostras += $4 } END { exit !(iteracoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
           echo "OK perfil loop"
           cp /tmp/nebula-pgo-inline.pgo .nebula.pgo
-          set +e
-          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_inline.nbx -o /tmp/nebula-pgo-inline-otimizado.c > /tmp/nebula-pgo-inline-otimizado.stdout 2> /tmp/nebula-pgo-inline-otimizado.stderr
-          codigo_emitir_otimizado="$?"
-          set -e
+          if timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_inline.nbx -o /tmp/nebula-pgo-inline-otimizado.c > /tmp/nebula-pgo-inline-otimizado.stdout 2> /tmp/nebula-pgo-inline-otimizado.stderr; then
+            codigo_emitir_otimizado=0
+          else
+            codigo_emitir_otimizado="$?"
+          fi
           echo "Emissao otimizada: $codigo_emitir_otimizado"
           cat /tmp/nebula-pgo-inline-otimizado.stdout || true
           cat /tmp/nebula-pgo-inline-otimizado.stderr || true
