@@ -920,7 +920,7 @@ funcao registrar_funcoes(itens: lista_Item, nome_modulo: texto) -> vazio: {
                     interpretador_enumeracoes = interpretador_enumeracoes + [EnumeracaoRuntime(nome = nome_qualificado(nome_modulo, item_atual.declaracao.enumeracao.nome), variantes = nomes_variantes)];
                 };
                 caso TipoDeclaracao.Modulo: {
-                    var nome_interno: texto = nome_qualificado(nome_modulo, item_atual.declaracao.declaracao_modulo.nome);
+                    var nome_interno: texto = item_atual.declaracao.declaracao_modulo.nome;
                     registrar_funcoes(item_atual.declaracao.declaracao_modulo.itens, nome_interno);
                 };
                 padrao: {};
@@ -981,7 +981,7 @@ funcao inicializar_itens(itens: lista_Item, nome_modulo: texto) -> vazio: {
                     declarar_variavel(item_atual.declaracao.declaracao_constante.nome, avaliar(item_atual.declaracao.declaracao_constante.valor), verdadeiro);
                 };
                 caso TipoDeclaracao.Modulo: {
-                    var interno: texto = nome_qualificado(nome_modulo, item_atual.declaracao.declaracao_modulo.nome);
+                    var interno: texto = item_atual.declaracao.declaracao_modulo.nome;
                     inicializar_itens(item_atual.declaracao.declaracao_modulo.itens, interno);
                 };
                 caso TipoDeclaracao.Importacao: {
