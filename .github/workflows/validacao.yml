@@ -177,6 +177,8 @@ jobs:
           saida="$(timeout 300s cargo run -- run testes/projeto_teste.nbx)"
           printf '%s\\n' "$saida"
           grep -Fq "PROJETO_MODULOS_OK" <<<"$saida"
+          grep -Fq "PROJETO_MODULOS_DEDUP_OK" <<<"$saida"
+          ! grep -Fq "PROJETO_MODULOS_DEDUP_FALHOU" <<<"$saida"
           grep -Fq "PROJETO_CICLO_OK" <<<"$saida"
           grep -Fq "PROJETO_AUSENTE_OK" <<<"$saida"
           grep -Fq "PROJETO_FORMATOS_CAMINHO_OK" <<<"$saida"
