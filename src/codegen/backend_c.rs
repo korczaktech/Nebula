@@ -187,7 +187,7 @@ impl<'a> Gerador<'a> {
                 if nome.split('.').any(|parte| parte == "runtime_texto") && nome_curto == "converter_d64" {
                     let tipo = Self::tipo(&expressao.tipo)?;
                     let argumento = valores.first().map(String::as_str).unwrap_or("\"\"");
-                    format!("(({}){{ .ok = nebula_converter_d64_ok({}), .valor = nebula_converter_d64({}), .finito = nebula_converter_d64_finito({}) }})", tipo, argumento, argumento, argumento)
+                    format!("(({}){{ .nb_ok = nebula_converter_d64_ok({}), .nb_valor = nebula_converter_d64({}), .nb_finito = nebula_converter_d64_finito({}) }})", tipo, argumento, argumento, argumento)
                 } else {
                     let nativo = if nome.split('.').any(|parte| parte == "runtime_texto") {
                         match nome_curto {
