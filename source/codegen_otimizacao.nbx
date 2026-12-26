@@ -332,6 +332,13 @@ funcao codegen_inline_parametro_indice(parametros: lista_ParametroIr, nome: text
     retornar codegen_inline_quantidade_parametros(parametros);
 };
 
+funcao codegen_inline_perfil_tem_registro(perfil: lista_RegistroPerfilEntrada, nome: texto) -> booleano: {
+    para (registro em perfil): {
+        se (registro.nome == nome): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
+
 funcao codegen_inline_perfil_execucoes(perfil: lista_RegistroPerfilEntrada, nome: texto) -> u64: {
     para (registro em perfil): {
         se (registro.nome == nome): { retornar registro.execucoes; };
@@ -613,6 +620,9 @@ publico funcao codegen_otimizar_programa_pgo(programa: ProgramaIr, perfil: lista
     var indice: u64 = 0;
     enquanto (indice < codegen_inline_quantidade_funcoes(resultado.funcoes)): {
         var funcao_atual: FuncaoIr = resultado.funcoes[indice];
+        var execucoes_pgo: u64 = codegen_inline_perfil_execucoes(perfil, funcao_atual.nome);
+        funcao_atual.pgo_quente = execucoes_pgo >= 8;
+        funcao_atual.pgo_fria = codegen_inline_perfil_tem_registro(perfil, funcao_atual.nome) e execucoes_pgo <= 1;
         funcao_atual.corpo = codegen_inline_bloco(funcao_atual.corpo, resultado, perfil);
         funcao_atual.corpo = codegen_stack_promover_bloco(funcao_atual.corpo, funcao_atual.corpo);
         resultado.funcoes[indice] = funcao_atual;
