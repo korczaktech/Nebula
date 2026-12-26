@@ -76,23 +76,33 @@ jobs:
           echo "Codigo de saida da validacao Stage1: $codigo"
           if [ "$codigo" -ne 0 ]; then exit "$codigo"; fi
 
-      - name: Stage1 executa regressao da analise semantica
+      - name: Stage1 testa interpretador e regras semanticas
         run: |
           ulimit -v 2097152
           set +e
-          saida="$(timeout 180s /tmp/nebula-stage1 run testes/semantica_teste.nbx 2>&1)"
-          codigo=$?
+          saida_interpretador="$(timeout 90s /tmp/nebula-stage1 run testes/stage1_interpretador.nbx 2>&1)"
+          codigo_interpretador=$?
           set -e
-          printf '%s\\n' "$saida"
-          echo "Codigo da regressao semantica Stage1: $codigo"
-          if [ "$codigo" -ne 0 ]; then exit "$codigo"; fi
-          grep -Fq "SEMANTICA_TIPAGEM_CONTEXTUAL_OK" <<<"$saida"
-          grep -Fq "SEMANTICA_DECIMAL_CONTEXTUAL_OK" <<<"$saida"
-          grep -Fq "SEMANTICA_LISTA_CAMPO_OK" <<<"$saida"
-          grep -Fq "SEMANTICA_TEXTO_ITERAVEL_OK" <<<"$saida"
-          grep -Fq "SEMANTICA_COMPARACAO_INVALIDA_OK" <<<"$saida"
-          grep -Fq "SEMANTICA_LIMITE_INTEIRO_OK" <<<"$saida"
-          ! grep -Fq "FALHOU" <<<"$saida"
+          printf '%s\\n' "$saida_interpretador"
+          if [ "$codigo_interpretador" -ne 0 ]; then exit "$codigo_interpretador"; fi
+          grep -Fq "STAGE1_INTERPRETADOR_OK" <<<"$saida_interpretador"
+          grep -Fxq "42" <<<"$saida_interpretador"
+
+          saida_valida="$(timeout 180s /tmp/nebula-stage1 check testes/semantica_contextual_valida.nbx)"
+          printf '%s\\n' "$saida_valida"
+          grep -Fq "Analise semantica concluida: nenhum erro encontrado" <<<"$saida_valida"
+
+          set +e
+          timeout 180s /tmp/nebula-stage1 check testes/semantica_contextual_invalida.nbx > /tmp/nebula-stage1-semantica-invalida.log 2>&1
+          codigo_invalida=$?
+          set -e
+          cat /tmp/nebula-stage1-semantica-invalida.log
+          if [ "$codigo_invalida" -eq 0 ]; then
+            echo "Stage1 aceitou comparacoes e literais fora dos tipos permitidos."
+            exit 1
+          fi
+          grep -Fq "SEM060" /tmp/nebula-stage1-semantica-invalida.log
+          grep -Fq "SEM092" /tmp/nebula-stage1-semantica-invalida.log
 
       - name: Stage1 recompila o proprio compilador e gera o C do Stage2
         run: |
