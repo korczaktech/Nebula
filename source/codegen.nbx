@@ -687,10 +687,30 @@ publico funcao codegen_baixar_instrucao(instrucao_atual: Instrucao) -> Instrucao
         caso TipoInstrucao.Atribuicao: {
             resultado.tipo = TipoInstrucaoIr.Atribuicao;
             resultado.alvo = codegen_baixar_expressao(instrucao_atual.atribuicao.alvo);
-            resultado.valor = codegen_baixar_expressao_tipada(
-                instrucao_atual.atribuicao.valor,
-                resultado.alvo.tipo_valor
-            );
+            var valor_ast: Expressao = instrucao_atual.atribuicao.valor;
+            var anexacao_propria: booleano = falso;
+            se (valor_ast.tipo == TipoExpressao.Binaria e
+                valor_ast.operador_binario == OperadorBinario.Soma e
+                valor_ast.filhos[0].tipo == TipoExpressao.Identificador e
+                instrucao_atual.atribuicao.alvo.tipo == TipoExpressao.Identificador e
+                valor_ast.filhos[0].nome == instrucao_atual.atribuicao.alvo.nome e
+                resultado.alvo.tipo_valor.classe == ClasseTipoIr.Lista): {
+                anexacao_propria = verdadeiro;
+            };
+            se (anexacao_propria): {
+                var chamada_anexacao: ExpressaoIr = expressao_ir_vazia(valor_ast.intervalo);
+                chamada_anexacao.tipo = TipoExpressaoIr.Chamada;
+                chamada_anexacao.nome = "anexar_lista_runtime";
+                chamada_anexacao.tipo_valor = resultado.alvo.tipo_valor;
+                chamada_anexacao.filhos = [
+                    codegen_baixar_expressao(valor_ast.filhos[0]),
+                    codegen_baixar_expressao(valor_ast.filhos[1])
+                ];
+                resultado.valor = chamada_anexacao;
+            };
+            senao: {
+                resultado.valor = codegen_baixar_expressao_tipada(valor_ast, resultado.alvo.tipo_valor);
+            };
         };
         caso TipoInstrucao.Retorno: {
             resultado.tipo = TipoInstrucaoIr.Retorno;
