@@ -1,5 +1,6 @@
 importar lexer(Lexer);
 importar lexer(ResultadoLexico);
+importar token(Token);
 importar token(TipoToken);
 importar lexer(lexer_novo);
 importar lexer(lexer_tokenizar);
