@@ -74,6 +74,10 @@ global variavel lexer_estado: Lexer = Lexer(
     tokens = []
 );
 
+publico funcao lexer_tokens_anexar(tokens: lista_Token, novos: lista_Token) -> lista_Token: {
+    retornar lexer_tokens_anexar(tokens, novos);
+};
+
 publico funcao formatar_erro_lexico(err: ErroLexico) -> texto: {
     retornar err.mensagem + " na linha " + texto_de_u64(err.linha) + ", coluna " + texto_de_u64(err.coluna);
 };
@@ -173,7 +177,7 @@ funcao lexer_adicionar(
 
     var tok: Token = token_novo_com_intervalo(tipo, valor, intervalo);
     tok.literal = literal;
-    lexer_estado.tokens = lexer_estado.tokens + [tok];
+    lexer_estado.tokens = lexer_tokens_anexar(lexer_estado.tokens, [tok]);
 };
 
 funcao inicio_identificador(c: car) -> booleano: {
@@ -780,7 +784,7 @@ publico funcao lexer_tokenizar(lex: Lexer) -> ResultadoLexico: {
         "",
         intervalo_vazio(posicao_final)
     );
-    lexer_estado.tokens = lexer_estado.tokens + [token_eof];
+    lexer_estado.tokens = lexer_tokens_anexar(lexer_estado.tokens, [token_eof]);
 
     retornar ResultadoLexico(
         ok = verdadeiro,
