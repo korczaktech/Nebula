@@ -515,32 +515,30 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
 };
 
 funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -> ExpressaoIr: {
-    exibir("TIPADA_INICIO");
-    var resultado: ExpressaoIr = codegen_baixar_expressao(expressao);
-    exibir("TIPADA_BASE_OK");
-
     se (expressao.tipo == TipoExpressao.Agrupada): {
-        exibir("TIPADA_AGRUPADA");
         retornar codegen_baixar_expressao_tipada(expressao.filhos[0], esperado);
+    };
+
+    se (expressao.tipo == TipoExpressao.Literal e
+        ((expressao.literal.tipo == TipoLiteral.Inteiro e esperado.classe == ClasseTipoIr.Inteiro) ou
+         (expressao.literal.tipo == TipoLiteral.Decimal e esperado.classe == ClasseTipoIr.Decimal))): {
+        var literal_ir: ExpressaoIr = codegen_baixar_expressao(expressao);
+        literal_ir.tipo_valor = esperado;
+        retornar literal_ir;
     };
 
     se (expressao.tipo == TipoExpressao.Lista e
         esperado.classe == ClasseTipoIr.Lista e
         codegen_tamanho_tipos_ir(esperado.elementos) == 1): {
-        exibir("TIPADA_LISTA");
-        resultado.tipo_valor = esperado;
-        resultado.filhos = [];
+        var lista_ir: ExpressaoIr = expressao_ir_vazia(expressao.intervalo);
+        lista_ir.tipo = TipoExpressaoIr.Lista;
+        lista_ir.tipo_valor = esperado;
         para (filho em expressao.filhos): {
-            resultado.filhos = anexar_lista_expressao_ir(resultado.filhos, [
+            lista_ir.filhos = anexar_lista_expressao_ir(lista_ir.filhos, [
                 codegen_baixar_expressao_tipada(filho, esperado.elementos[0])
             ]);
         };
-    };
-
-    se (expressao.tipo == TipoExpressao.Literal e
-        ((resultado.tipo_valor.classe == ClasseTipoIr.Inteiro e esperado.classe == ClasseTipoIr.Inteiro) ou
-         (resultado.tipo_valor.classe == ClasseTipoIr.Decimal e esperado.classe == ClasseTipoIr.Decimal))): {
-        resultado.tipo_valor = esperado;
+        retornar lista_ir;
     };
 
     se (expressao.tipo == TipoExpressao.Binaria e
@@ -550,53 +548,57 @@ funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -
          expressao.operador_binario == OperadorBinario.Multiplicacao ou
          expressao.operador_binario == OperadorBinario.Divisao ou
          expressao.operador_binario == OperadorBinario.Modulo)): {
-        exibir("TIPADA_BINARIA");
-        resultado.tipo_valor = esperado;
-        resultado.filhos = [
+        var binaria_ir: ExpressaoIr = expressao_ir_vazia(expressao.intervalo);
+        binaria_ir.tipo = TipoExpressaoIr.Binaria;
+        binaria_ir.tipo_valor = esperado;
+        binaria_ir.operador_binario = expressao.operador_binario;
+        binaria_ir.filhos = [
             codegen_baixar_expressao_tipada(expressao.filhos[0], esperado),
             codegen_baixar_expressao_tipada(expressao.filhos[1], esperado)
         ];
-    };
-
-    se (expressao.tipo == TipoExpressao.ConstrutorEstrutura): {
-        exibir("TIPADA_ESTRUTURA");
-        var tipo_estrutura: TipoIr = resultado.tipo_valor;
-        se (esperado.classe == ClasseTipoIr.Nomeado): {
-            tipo_estrutura = esperado;
-        };
-        var campos_tipados: lista_ValorCampoIr = [];
-        para (campo em expressao.campos): {
-            var valor_campo: ExpressaoIr = codegen_baixar_expressao(campo.valor);
-            se (campo.valor.tipo == TipoExpressao.Lista e
-                codegen_tamanho_expressoes(campo.valor.filhos) == 0): {
-                var busca_campo: ResultadoBuscaTipoIr = codegen_simbolos_buscar_campo(
-                    codegen_tabela_atual,
-                    tipo_estrutura.nome,
-                    campo.nome
-                );
-                se (busca_campo.encontrado): {
-                    var tipo_campo: TipoIr = codegen_resolver_tipo_ir(busca_campo.tipo);
-                    valor_campo = codegen_baixar_expressao_tipada(campo.valor, tipo_campo);
-                };
-            };
-            campos_tipados = anexar_lista_valor_campo_ir(campos_tipados, [
-                ValorCampoIr(nome = campo.nome, valor = valor_campo)
-            ]);
-        };
-        resultado.tipo_valor = tipo_estrutura;
-        resultado.campos = campos_tipados;
+        retornar binaria_ir;
     };
 
     se (expressao.tipo == TipoExpressao.Unaria e
         (esperado.classe == ClasseTipoIr.Inteiro ou esperado.classe == ClasseTipoIr.Decimal) e
         (expressao.operador_unario == OperadorUnario.Positivo ou
          expressao.operador_unario == OperadorUnario.Negativo)): {
-        exibir("TIPADA_UNARIA");
-        resultado.tipo_valor = esperado;
-        resultado.filhos = [codegen_baixar_expressao_tipada(expressao.filhos[0], esperado)];
+        var unaria_ir: ExpressaoIr = expressao_ir_vazia(expressao.intervalo);
+        unaria_ir.tipo = TipoExpressaoIr.Unaria;
+        unaria_ir.tipo_valor = esperado;
+        unaria_ir.operador_unario = expressao.operador_unario;
+        unaria_ir.filhos = [codegen_baixar_expressao_tipada(expressao.filhos[0], esperado)];
+        retornar unaria_ir;
     };
 
-    retornar resultado;
+    se (expressao.tipo == TipoExpressao.ConstrutorEstrutura): {
+        var tipo_estrutura: TipoIr = codegen_tipo_expressao_ir(expressao);
+        se (esperado.classe == ClasseTipoIr.Nomeado): {
+            tipo_estrutura = esperado;
+        };
+        var estrutura_ir: ExpressaoIr = expressao_ir_vazia(expressao.intervalo);
+        estrutura_ir.tipo = TipoExpressaoIr.Estrutura;
+        estrutura_ir.tipo_valor = tipo_estrutura;
+        estrutura_ir.nome = codegen_resolver_nome(expressao.nome);
+        para (campo em expressao.campos): {
+            var valor_campo: ExpressaoIr = codegen_baixar_expressao(campo.valor);
+            var busca_campo: ResultadoBuscaTipoIr = codegen_simbolos_buscar_campo(
+                codegen_tabela_atual,
+                tipo_estrutura.nome,
+                campo.nome
+            );
+            se (busca_campo.encontrado): {
+                var tipo_campo: TipoIr = codegen_resolver_tipo_ir(busca_campo.tipo);
+                valor_campo = codegen_baixar_expressao_tipada(campo.valor, tipo_campo);
+            };
+            estrutura_ir.campos = anexar_lista_valor_campo_ir(estrutura_ir.campos, [
+                ValorCampoIr(nome = campo.nome, valor = valor_campo)
+            ]);
+        };
+        retornar estrutura_ir;
+    };
+
+    retornar codegen_baixar_expressao(expressao);
 };
 
 publico funcao codegen_baixar_bloco(bloco: Bloco) -> BlocoIr: {
