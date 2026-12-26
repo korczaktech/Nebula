@@ -480,6 +480,13 @@ funcao codegen_inline_orcamento(execucoes: u64) -> u64: {
     retornar 12;
 };
 
+funcao codegen_inline_limite_instrucoes(execucoes: u64) -> u64: {
+    se (execucoes >= 512): { retornar 32; };
+    se (execucoes >= 128): { retornar 16; };
+    se (execucoes >= 32): { retornar 8; };
+    retornar 5;
+};
+
 funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfil: lista_RegistroPerfilEntrada) -> ExpressaoIr: {
     se (expressao.tipo != TipoExpressaoIr.Chamada): { retornar expressao; };
     var execucoes: u64 = codegen_inline_perfil_execucoes(perfil, expressao.nome);
@@ -491,7 +498,7 @@ funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfi
     se (alvo.nome == ""): { retornar expressao; };
     se (nao codegen_inline_tipo_compativel(alvo.retorno, expressao.tipo_valor)): { retornar expressao; };
     var total_instrucoes: u64 = codegen_inline_quantidade_instrucoes(alvo.corpo.instrucoes);
-    se (total_instrucoes == 0 ou total_instrucoes > 5): { retornar expressao; };
+    se (total_instrucoes == 0 ou total_instrucoes > codegen_inline_limite_instrucoes(execucoes)): { retornar expressao; };
     var indice_retorno: u64 = total_instrucoes - 1;
     var instrucao_retorno: InstrucaoIr = alvo.corpo.instrucoes[indice_retorno];
     se (instrucao_retorno.tipo != TipoInstrucaoIr.Retorno ou nao instrucao_retorno.tem_valor): { retornar expressao; };
@@ -504,6 +511,7 @@ funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfi
     };
     var nomes_locais: lista_texto = [];
     var valores_locais: lista_ExpressaoIr = [];
+    var custo_expansao: u64 = 0;
     var indice_instrucao: u64 = 0;
     enquanto (indice_instrucao < indice_retorno): {
         var declaracao_local: InstrucaoIr = alvo.corpo.instrucoes[indice_instrucao];
@@ -518,6 +526,7 @@ funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfi
             valor_local = codegen_inline_substituir_variavel(valor_local, nomes_locais[indice_local_anterior], valores_locais[indice_local_anterior]);
             indice_local_anterior = indice_local_anterior + 1;
         };
+        custo_expansao = custo_expansao + codegen_inline_custo(valor_local) + 2;
         nomes_locais = nomes_locais + [declaracao_local.nome];
         valores_locais = valores_locais + [valor_local];
         indice_instrucao = indice_instrucao + 1;
@@ -530,7 +539,8 @@ funcao codegen_inline_tentar(expressao: ExpressaoIr, programa: ProgramaIr, perfi
         substituida = codegen_inline_substituir_variavel(substituida, nome_local, valores_locais[indice_local]);
         indice_local = indice_local + 1;
     };
-    se (codegen_inline_custo(substituida) > codegen_inline_orcamento(execucoes)): { retornar expressao; };
+    custo_expansao = custo_expansao + codegen_inline_custo(substituida);
+    se (custo_expansao > codegen_inline_orcamento(execucoes)): { retornar expressao; };
     substituida.intervalo = expressao.intervalo;
     retornar substituida;
 };
