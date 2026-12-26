@@ -55,8 +55,13 @@ jobs:
       - name: Stage1 testa lexer UTF-8
         run: |
           ulimit -v 2097152
+          set +e
           /usr/bin/time -v timeout 30s /tmp/nebula-stage1 tokens testes/lexer_teste.nbx > /tmp/nebula-stage1-lexer.log 2>&1
-          tail -n 12 /tmp/nebula-stage1-lexer.log
+          codigo=$?
+          set -e
+          wc -c /tmp/nebula-stage1-lexer.log
+          tail -n 30 /tmp/nebula-stage1-lexer.log
+          exit "$codigo"
 
       - name: Stage1 valida modulo isolado
         run: |
