@@ -405,46 +405,73 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
 
 publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
     var resultado: ExpressaoIr = expressao_ir_vazia(expressao.intervalo);
-    resultado.tipo_valor = codegen_tipo_expressao_ir(expressao);
 
     combinar expressao.tipo: {
         caso TipoExpressao.Literal: {
             resultado.tipo = TipoExpressaoIr.Constante;
+            resultado.tipo_valor = codegen_tipo_literal_ir(expressao.literal);
             resultado.valor_constante = codegen_constante_ir(expressao.literal);
         };
         caso TipoExpressao.Identificador: {
             resultado.tipo = TipoExpressaoIr.Variavel;
             resultado.nome = codegen_resolver_nome(expressao.nome);
+            var local: ResultadoBuscaTipoIr = codegen_buscar_local(expressao.nome);
+            se (local.encontrado): {
+                resultado.tipo_valor = local.tipo;
+            };
+            senao: {
+                var global: ResultadoBuscaTipoIr = codegen_simbolos_buscar_global(codegen_tabela_atual, resultado.nome);
+                se (global.encontrado): {
+                    resultado.tipo_valor = codegen_resolver_tipo_ir(global.tipo);
+                };
+            };
         };
         caso TipoExpressao.Unaria: {
             resultado.tipo = TipoExpressaoIr.Unaria;
             resultado.operador_unario = expressao.operador_unario;
-            resultado.filhos = [codegen_baixar_expressao(expressao.filhos[0])];
+            var operando_ir: ExpressaoIr = codegen_baixar_expressao(expressao.filhos[0]);
+            resultado.filhos = [operando_ir];
+            se (expressao.operador_unario == OperadorUnario.Nao): {
+                resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []);
+            };
+            senao: {
+                resultado.tipo_valor = operando_ir.tipo_valor;
+            };
         };
         caso TipoExpressao.Binaria: {
             resultado.tipo = TipoExpressaoIr.Binaria;
             resultado.operador_binario = expressao.operador_binario;
-            resultado.filhos = [
-                codegen_baixar_expressao(expressao.filhos[0]),
-                codegen_baixar_expressao(expressao.filhos[1])
-            ];
+            var esquerda_ir: ExpressaoIr = codegen_baixar_expressao(expressao.filhos[0]);
+            var direita_ir: ExpressaoIr = codegen_baixar_expressao(expressao.filhos[1]);
+            resultado.filhos = [esquerda_ir, direita_ir];
+            combinar expressao.operador_binario: {
+                caso OperadorBinario.Igual: { resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+                caso OperadorBinario.Diferente: { resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+                caso OperadorBinario.Menor: { resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+                caso OperadorBinario.Maior: { resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+                caso OperadorBinario.MenorOuIgual: { resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+                caso OperadorBinario.MaiorOuIgual: { resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+                caso OperadorBinario.E: { resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+                caso OperadorBinario.Ou: { resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+                padrao: { resultado.tipo_valor = esquerda_ir.tipo_valor; };
+            };
         };
         caso TipoExpressao.Chamada: {
             resultado.tipo = TipoExpressaoIr.Chamada;
             resultado.nome = codegen_resolver_nome(codegen_nome_referencia(expressao.filhos[0]));
-            var assinatura_chamada: ResultadoBuscaFuncaoIr = codegen_simbolos_buscar_funcao(
-                codegen_tabela_atual,
-                resultado.nome
-            );
+            var assinatura_chamada: ResultadoBuscaFuncaoIr = codegen_simbolos_buscar_funcao(codegen_tabela_atual, resultado.nome);
+            se (assinatura_chamada.encontrado): {
+                resultado.tipo_valor = codegen_resolver_tipo_ir(assinatura_chamada.assinatura.retorno);
+            };
             var indice: u64 = 1;
             enquanto (indice < codegen_tamanho_expressoes(expressao.filhos)): {
                 var argumento: Expressao = expressao.filhos[indice];
                 var argumento_ir: ExpressaoIr = expressao_ir_vazia(argumento.intervalo);
-                se (assinatura_chamada.encontrado e
-                    indice <= codegen_tamanho_tipos_ir(assinatura_chamada.assinatura.parametros)): {
+                se (assinatura_chamada.encontrado e indice <= codegen_tamanho_tipos_ir(assinatura_chamada.assinatura.parametros)): {
                     var tipo_parametro: TipoIr = codegen_resolver_tipo_ir(assinatura_chamada.assinatura.parametros[indice - 1]);
                     argumento_ir = codegen_baixar_expressao_tipada(argumento, tipo_parametro);
-                }; senao: {
+                };
+                senao: {
                     argumento_ir = codegen_baixar_expressao(argumento);
                 };
                 resultado.filhos = anexar_lista_expressao_ir(resultado.filhos, [argumento_ir]);
@@ -456,42 +483,48 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
             resultado.nome = expressao.nome;
             var objeto_ast: Expressao = expressao.filhos[0];
             var objeto_ir: ExpressaoIr = codegen_baixar_expressao(objeto_ast);
-            se (objeto_ast.tipo == TipoExpressao.Identificador e
-                codegen_enum_contem_variante(objeto_ast.nome, expressao.nome)): {
-                objeto_ir.tipo_valor = TipoIr(
-                    classe = ClasseTipoIr.Nomeado,
-                    sinalizado = falso,
-                    largura = 0,
-                    nome = codegen_resolver_nome(objeto_ast.nome),
-                    elementos = []
-                );
+            se (objeto_ast.tipo == TipoExpressao.Identificador e codegen_enum_contem_variante(objeto_ast.nome, expressao.nome)): {
+                objeto_ir.tipo_valor = TipoIr(classe = ClasseTipoIr.Nomeado, sinalizado = falso, largura = 0, nome = codegen_resolver_nome(objeto_ast.nome), elementos = []);
+                resultado.tipo_valor = objeto_ir.tipo_valor;
+            };
+            senao: {
+                se (objeto_ir.tipo_valor.classe == ClasseTipoIr.Nomeado): {
+                    var campo: ResultadoBuscaTipoIr = codegen_simbolos_buscar_campo(codegen_tabela_atual, objeto_ir.tipo_valor.nome, expressao.nome);
+                    se (campo.encontrado): {
+                        resultado.tipo_valor = codegen_resolver_tipo_ir(campo.tipo);
+                    };
+                };
             };
             resultado.filhos = [objeto_ir];
         };
         caso TipoExpressao.AcessoIndice: {
             resultado.tipo = TipoExpressaoIr.AcessoIndice;
-            resultado.filhos = [
-                codegen_baixar_expressao(expressao.filhos[0]),
-                codegen_baixar_expressao(expressao.filhos[1])
-            ];
+            var objeto_lista_ir: ExpressaoIr = codegen_baixar_expressao(expressao.filhos[0]);
+            var indice_ir: ExpressaoIr = codegen_baixar_expressao(expressao.filhos[1]);
+            resultado.filhos = [objeto_lista_ir, indice_ir];
+            se (objeto_lista_ir.tipo_valor.classe == ClasseTipoIr.Lista e codegen_tamanho_tipos_ir(objeto_lista_ir.tipo_valor.elementos) > 0): {
+                resultado.tipo_valor = objeto_lista_ir.tipo_valor.elementos[0];
+            };
+            se (objeto_lista_ir.tipo_valor.classe == ClasseTipoIr.Texto): {
+                resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Caractere, sinalizado = falso, largura = 0, nome = "", elementos = []);
+            };
         };
         caso TipoExpressao.Lista: {
             resultado.tipo = TipoExpressaoIr.Lista;
+            var elementos_lista: lista_TipoIr = [];
             para (filho em expressao.filhos): {
-                se (filho.tipo == TipoExpressao.ConstrutorEstrutura ou
-                    filho.tipo == TipoExpressao.Agrupada): {
-                    var tipo_filho: TipoIr = codegen_tipo_expressao_ir(filho);
-                    resultado.filhos = anexar_lista_expressao_ir(resultado.filhos, [
-                        codegen_baixar_expressao_tipada(filho, tipo_filho)
-                    ]);
-                }; senao: {
-                    resultado.filhos = anexar_lista_expressao_ir(resultado.filhos, [codegen_baixar_expressao(filho)]);
+                var filho_ir: ExpressaoIr = codegen_baixar_expressao(filho);
+                resultado.filhos = anexar_lista_expressao_ir(resultado.filhos, [filho_ir]);
+                se (elementos_lista == []): {
+                    elementos_lista = [filho_ir.tipo_valor];
                 };
             };
+            resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Lista, sinalizado = falso, largura = 0, nome = "", elementos = elementos_lista);
         };
         caso TipoExpressao.ConstrutorEstrutura: {
             resultado.tipo = TipoExpressaoIr.Estrutura;
             resultado.nome = codegen_resolver_nome(expressao.nome);
+            resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Nomeado, sinalizado = falso, largura = 0, nome = resultado.nome, elementos = []);
             para (campo em expressao.campos): {
                 resultado.campos = anexar_lista_valor_campo_ir(resultado.campos, [
                     ValorCampoIr(nome = campo.nome, valor = codegen_baixar_expressao(campo.valor))
@@ -500,10 +533,12 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
         };
         caso TipoExpressao.LeituraArquivo: {
             resultado.tipo = TipoExpressaoIr.LerArquivo;
+            resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Texto, sinalizado = falso, largura = 0, nome = "", elementos = []);
             resultado.filhos = [codegen_baixar_expressao(expressao.filhos[0])];
         };
         caso TipoExpressao.ArgumentosCli: {
             resultado.tipo = TipoExpressaoIr.ArgumentosCli;
+            resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Lista, sinalizado = falso, largura = 0, nome = "", elementos = [TipoIr(classe = ClasseTipoIr.Texto, sinalizado = falso, largura = 0, nome = "", elementos = [])]);
         };
         caso TipoExpressao.Agrupada: {
             retornar codegen_baixar_expressao(expressao.filhos[0]);
