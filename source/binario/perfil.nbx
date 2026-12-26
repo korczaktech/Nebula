@@ -1,9 +1,3 @@
-importar sistema(escrever_arquivo);
-importar sistema(ler_arquivo);
-importar sistema(texto_de_u64);
-importar runtime_texto(caracteres_texto);
-importar runtime_texto(tamanho_lista_car);
-importar runtime_texto(car_para_texto);
 publico sinonimo ClasseCalor: { Desconhecido, Frio, Morno, Quente, };
 publico estrutura RegistroPerfil: { nome: texto, execucoes: u64, custo_total: u64, amostras: u64; };
 publico estrutura PerfilExecucao: { registros: lista_RegistroPerfil, total_execucoes: u64; };
@@ -28,48 +22,18 @@ publico funcao perfil_classificar(p: PerfilExecucao, nome: texto, quente: u64, f
  var i: u64 = perfil_buscar(p, nome); se (i == perfil_quantidade(p)): { retornar ClasseCalor.Desconhecido; }; var x: RegistroPerfil = p.registros[i]; se (x.execucoes >= quente): { retornar ClasseCalor.Quente; }; se (x.execucoes <= frio): { retornar ClasseCalor.Frio; }; retornar ClasseCalor.Morno;
 };
 publico funcao perfil_custo_medio(p: PerfilExecucao, nome: texto) -> u64: { var i: u64 = perfil_buscar(p, nome); se (i == perfil_quantidade(p)): { retornar 0; }; var x: RegistroPerfil = p.registros[i]; se (x.amostras == 0): { retornar 0; }; retornar x.custo_total / x.amostras; };
-publico funcao perfil_serializar(p: PerfilExecucao) -> texto: { var s: texto = "NEBULA-PGO-1\n"; para (x em p.registros): { s = s + x.nome + "|" + texto_de_u64(x.execucoes) + "|" + texto_de_u64(x.custo_total) + "|" + texto_de_u64(x.amostras) + "\n"; }; retornar s; };
-publico funcao perfil_salvar(p: PerfilExecucao, caminho: texto) -> booleano: { retornar escrever_arquivo(caminho, perfil_serializar(p)).ok; };
-funcao perfil_digito(valor: car) -> u64: {
+funcao perfil_digito_texto(valor: u64) -> texto: {
  combinar valor: {
- caso '0': { retornar 0; }; caso '1': { retornar 1; }; caso '2': { retornar 2; }; caso '3': { retornar 3; }; caso '4': { retornar 4; };
- caso '5': { retornar 5; }; caso '6': { retornar 6; }; caso '7': { retornar 7; }; caso '8': { retornar 8; }; caso '9': { retornar 9; };
- padrao: { retornar 0; };
+ caso 0: { retornar "0"; }; caso 1: { retornar "1"; }; caso 2: { retornar "2"; }; caso 3: { retornar "3"; }; caso 4: { retornar "4"; };
+ caso 5: { retornar "5"; }; caso 6: { retornar "6"; }; caso 7: { retornar "7"; }; caso 8: { retornar "8"; }; caso 9: { retornar "9"; };
+ padrao: { retornar ""; };
  };
 };
-funcao perfil_numero(valor: texto) -> u64: {
- var caracteres: lista_car = caracteres_texto(valor); var i: u64 = 0; var numero: u64 = 0;
- enquanto (i < tamanho_lista_car(caracteres)): { numero = numero * 10 + perfil_digito(caracteres[i]); i = i + 1; };
- retornar numero;
+funcao perfil_texto_u64(valor: u64) -> texto: {
+ se (valor < 10): { retornar perfil_digito_texto(valor); };
+ retornar perfil_texto_u64(valor / 10) + perfil_digito_texto(valor % 10);
 };
-funcao perfil_quantidade_partes(partes: lista_texto) -> u64: { var n: u64 = 0; para (x em partes): { n = n + 1; }; retornar n; };
-funcao perfil_analisar_linha(perfil: PerfilExecucao, linha: texto) -> PerfilExecucao: {
- var partes: lista_texto = []; var atual: texto = ""; var caracteres: lista_car = caracteres_texto(linha); var i: u64 = 0;
- enquanto (i < tamanho_lista_car(caracteres)): {
- se (caracteres[i] == '|'): { partes = partes + [atual]; atual = ""; }
- senao: { atual = atual + car_para_texto(caracteres[i]); };
- i = i + 1;
- };
- partes = partes + [atual];
- se (perfil_quantidade_partes(partes) == 4 and partes[0] != "NEBULA-PGO-1"): {
- var x: RegistroPerfil = RegistroPerfil(nome = partes[0], execucoes = perfil_numero(partes[1]), custo_total = perfil_numero(partes[2]), amostras = perfil_numero(partes[3]));
- var r: PerfilExecucao = perfil; var indice: u64 = perfil_buscar(r, x.nome);
- se (indice == perfil_quantidade(r)): { r.registros = r.registros + [x]; } senao: { r.registros[indice] = x; };
- r.total_execucoes = r.total_execucoes + x.execucoes; retornar r;
- };
- retornar perfil;
-};
-publico funcao perfil_carregar_texto(conteudo: texto) -> PerfilExecucao: {
- var resultado: PerfilExecucao = perfil_vazio(); var linha: texto = ""; var caracteres: lista_car = caracteres_texto(conteudo); var i: u64 = 0;
- enquanto (i < tamanho_lista_car(caracteres)): {
- se (caracteres[i] == '\n'): { resultado = perfil_analisar_linha(resultado, linha); linha = ""; }
- senao: { linha = linha + car_para_texto(caracteres[i]); };
- i = i + 1;
- };
- se (linha != ""): { resultado = perfil_analisar_linha(resultado, linha); };
- retornar resultado;
-};
-publico funcao perfil_carregar(caminho: texto) -> PerfilExecucao: { retornar perfil_carregar_texto(ler_arquivo(caminho)); };
+publico funcao perfil_serializar(p: PerfilExecucao) -> texto: { var s: texto = "NEBULA-PGO-1\n"; para (x em p.registros): { s = s + x.nome + "|" + perfil_texto_u64(x.execucoes) + "|" + perfil_texto_u64(x.custo_total) + "|" + perfil_texto_u64(x.amostras) + "\n"; }; retornar s; };
 publico funcao pgo_decidir_inlining(nome: texto, calor: ClasseCalor, custo: u64, limite_quente: u64, limite_frio: u64) -> DecisaoInlining: {
  se (calor == ClasseCalor.Quente e custo <= limite_quente): { retornar DecisaoInlining(funcao = nome, permitida = verdadeiro, motivo = "funcao quente e pequena", calor = calor, custo_estimado = custo); };
  se (calor == ClasseCalor.Frio e custo > limite_frio): { retornar DecisaoInlining(funcao = nome, permitida = falso, motivo = "funcao fria e grande", calor = calor, custo_estimado = custo); };
