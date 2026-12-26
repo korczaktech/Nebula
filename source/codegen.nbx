@@ -581,15 +581,18 @@ funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -
         estrutura_ir.tipo_valor = tipo_estrutura;
         estrutura_ir.nome = codegen_resolver_nome(expressao.nome);
         para (campo em expressao.campos): {
-            var valor_campo: ExpressaoIr = codegen_baixar_expressao(campo.valor);
             var busca_campo: ResultadoBuscaTipoIr = codegen_simbolos_buscar_campo(
                 codegen_tabela_atual,
                 tipo_estrutura.nome,
                 campo.nome
             );
+            var valor_campo: ExpressaoIr = expressao_ir_vazia(campo.valor.intervalo);
             se (busca_campo.encontrado): {
                 var tipo_campo: TipoIr = codegen_resolver_tipo_ir(busca_campo.tipo);
                 valor_campo = codegen_baixar_expressao_tipada(campo.valor, tipo_campo);
+            };
+            senao: {
+                valor_campo = codegen_baixar_expressao(campo.valor);
             };
             estrutura_ir.campos = anexar_lista_valor_campo_ir(estrutura_ir.campos, [
                 ValorCampoIr(nome = campo.nome, valor = valor_campo)
