@@ -185,7 +185,7 @@ jobs:
       - name: Testar Fase 2 Etapa 3 — hardware e baixo nivel
         run: |
           timeout 180s /tmp/nebula-stage2 check testes/etapa3_hardware.nbx
-          for arquivo in testes/etapa3_assembly_fora_bloco.nbx testes/etapa3_interrupcao_invalida.nbx testes/etapa3_interrupcao_retorno_invalido.nbx testes/etapa3_volatil_invalido.nbx; do
+          for arquivo in testes/etapa3_assembly_fora_bloco.nbx testes/etapa3_interrupcao_invalida.nbx testes/etapa3_interrupcao_retorno_invalido.nbx testes/etapa3_volatil_invalido.nbx testes/etapa3_chamada_interrupcao_invalida.nbx; do
             if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
               echo "O compilador aceitou um caso invalido da Etapa 3: $arquivo"
               exit 1
@@ -198,6 +198,10 @@ jobs:
           cc -std=c11 -O2 /tmp/nebula-etapa3.c -o /tmp/nebula-etapa3 -lm
           saida_etapa3="$(timeout 30s /tmp/nebula-etapa3)"
           test "$saida_etapa3" = "1"
+          if timeout 30s /tmp/nebula-stage2 run testes/etapa3_hardware.nbx; then
+            echo "O interpretador executou recursos de hardware nativo."
+            exit 1
+          fi
 
       - name: Testar memoria e ponteiros no backend C11
         run: |
