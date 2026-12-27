@@ -1,0 +1,12 @@
+funcao principal() -> i32: {
+    variavel falha: resultado<i32, texto> = Erro("falha na atribuicao");
+    variavel valor: i32 = 7;
+    tentar: {
+        valor = propagar(falha);
+    };
+    capturar (erro): {
+        exibir(valor);
+        exibir(erro);
+    };
+    retornar 0;
+};
