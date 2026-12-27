@@ -449,6 +449,16 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
         caso TipoExpressao.ConstrutorEstrutura: {
             retornar TipoIr(classe = ClasseTipoIr.Nomeado, sinalizado = falso, largura = 0, nome = codegen_resolver_nome(expressao.nome), elementos = []);
         };
+        caso TipoExpressao.Novo: {
+            resultado.tipo = TipoExpressaoIr.Estrutura;
+            resultado.nome = codegen_resolver_nome(expressao.nome);
+            resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Nomeado, sinalizado = falso, largura = 0, nome = resultado.nome, elementos = []);
+            para (campo_novo em expressao.campos): {
+                resultado.campos = anexar_lista_valor_campo_ir(resultado.campos, [
+                    ValorCampoIr(nome = campo_novo.nome, valor = codegen_baixar_expressao(campo_novo.valor))
+                ]);
+            };
+        };
         caso TipoExpressao.LeituraArquivo: {
             retornar TipoIr(classe = ClasseTipoIr.Texto, sinalizado = falso, largura = 0, nome = "", elementos = []);
         };
@@ -522,29 +532,38 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
         };
         caso TipoExpressao.Chamada: {
             resultado.tipo = TipoExpressaoIr.Chamada;
-            resultado.nome = codegen_resolver_nome(codegen_nome_referencia(expressao.filhos[0]));
-            var assinatura_chamada: ResultadoBuscaFuncaoIr = codegen_simbolos_buscar_funcao(codegen_tabela_atual, resultado.nome);
+            var chamada_ast: Expressao = expressao.filhos[0];
+            var eh_chamada_metodo: booleano = chamada_ast.tipo == TipoExpressao.AcessoMembro;
+            var assinatura_chamada: ResultadoBuscaFuncaoIr = ResultadoBuscaFuncaoIr(encontrado = falso, assinatura = assinatura_funcao_ir_vazia());
+            var indice_argumento_ast: u64 = 1;
+            se (eh_chamada_metodo): {
+                var receptor_ast: Expressao = chamada_ast.filhos[0];
+                var receptor_ir: ExpressaoIr = codegen_baixar_expressao(receptor_ast);
+                resultado.nome = codegen_resolver_nome(receptor_ir.tipo_valor.nome + "__" + chamada_ast.nome);
+                resultado.filhos = [receptor_ir];
+                assinatura_chamada = codegen_simbolos_buscar_funcao(codegen_tabela_atual, resultado.nome);
+            };
+            senao: {
+                resultado.nome = codegen_resolver_nome(codegen_nome_referencia(chamada_ast));
+                assinatura_chamada = codegen_simbolos_buscar_funcao(codegen_tabela_atual, resultado.nome);
+            };
             se (assinatura_chamada.encontrado): {
-                se (assinatura_chamada.assinatura.generica e assinatura_chamada.assinatura.retorno.classe == ClasseTipoIr.Nomeado e codegen_tamanho_expressoes(expressao.filhos) > 1): {
-                    resultado.tipo_valor = codegen_tipo_expressao_ir(expressao.filhos[1]);
-                };
-                senao: {
-                    resultado.tipo_valor = codegen_resolver_tipo_ir(assinatura_chamada.assinatura.retorno);
-                };
+                resultado.tipo_valor = codegen_resolver_tipo_ir(assinatura_chamada.assinatura.retorno);
             };
             senao: {
                 resultado.tipo_valor = codegen_tipo_expressao_ir(expressao);
             };
-            var indice: u64 = 1;
-            enquanto (indice < codegen_tamanho_expressoes(expressao.filhos)): {
-                var argumento: Expressao = expressao.filhos[indice];
+            enquanto (indice_argumento_ast < codegen_tamanho_expressoes(expressao.filhos)): {
+                var argumento: Expressao = expressao.filhos[indice_argumento_ast];
                 var argumento_ir: ExpressaoIr = expressao_ir_vazia(argumento.intervalo);
+                var indice_parametro: u64 = indice_argumento_ast - 1;
+                se (eh_chamada_metodo): { indice_parametro = indice_argumento_ast; };
                 se (assinatura_chamada.encontrado e assinatura_chamada.assinatura.generica): {
                     argumento_ir = codegen_baixar_expressao(argumento);
                 };
                 senao: {
-                    se (assinatura_chamada.encontrado e indice <= codegen_tamanho_tipos_ir(assinatura_chamada.assinatura.parametros)): {
-                        var tipo_parametro: TipoIr = codegen_resolver_tipo_ir(assinatura_chamada.assinatura.parametros[indice - 1]);
+                    se (assinatura_chamada.encontrado e indice_parametro < codegen_tamanho_tipos_ir(assinatura_chamada.assinatura.parametros)): {
+                        var tipo_parametro: TipoIr = codegen_resolver_tipo_ir(assinatura_chamada.assinatura.parametros[indice_parametro]);
                         argumento_ir = codegen_baixar_expressao_tipada(argumento, tipo_parametro);
                     };
                     senao: {
@@ -552,7 +571,7 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
                     };
                 };
                 resultado.filhos = anexar_lista_expressao_ir(resultado.filhos, [argumento_ir]);
-                indice = indice + 1;
+                indice_argumento_ast = indice_argumento_ast + 1;
             };
         };
         caso TipoExpressao.AcessoMembro: {
@@ -1006,6 +1025,13 @@ funcao codegen_coletar_declaracao(declaracao_atual: Declaracao) -> vazio: {
                     publica = declaracao_atual.declaracao_estrutura.modificadores.visibilidade == TipoVisibilidade.Publica
                 )
             ]);
+            para (metodo_classe_codegen em declaracao_atual.declaracao_estrutura.metodos): {
+                var metodo_codegen: Funcao = metodo_classe_codegen;
+                metodo_codegen.nome = declaracao_atual.declaracao_estrutura.nome + "__" + metodo_classe_codegen.nome;
+                codegen_programa_atual.funcoes = anexar_lista_funcao_ir(codegen_programa_atual.funcoes, [
+                    codegen_baixar_funcao(metodo_codegen)
+                ]);
+            };
         };
         caso TipoDeclaracao.Uniao: {
             var campos_uniao: lista_CampoIr = [];
