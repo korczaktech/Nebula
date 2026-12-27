@@ -1,0 +1,10 @@
+estrutura Ponto: {
+    x: i32,
+    y: i32;
+};
+funcao principal() -> i32: {
+    variavel ponto: Ponto = Ponto(x = 3, y = 4);
+    variavel copia: Ponto = clonar(ponto);
+    exibir(copia.x);
+    retornar 0;
+};
