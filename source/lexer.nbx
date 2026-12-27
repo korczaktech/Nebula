@@ -363,10 +363,14 @@ funcao lexer_comentario_bloco(lex: Lexer) -> ResultadoInterno: {
 
     enquanto (lexer_atual_existe(lex)): {
         var c: car = lexer_atual(lex);
-        se (c == '*' e lexer_proximo_existe(lex) e lexer_proximo(lex) == '/'): {
-            lexer_avancar(lex);
-            lexer_avancar(lex);
-            retornar ok_interno();
+        se (c == '*'): {
+            se (lexer_proximo_existe(lex)): {
+                se (lexer_proximo(lex) == '/'): {
+                    lexer_avancar(lex);
+                    lexer_avancar(lex);
+                    retornar ok_interno();
+                };
+            };
         };
         lexer_avancar(lex);
     };
