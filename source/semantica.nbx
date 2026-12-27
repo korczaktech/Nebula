@@ -1197,6 +1197,18 @@ funcao semantica_analisar_funcao(funcao_atual: Funcao) -> vazio: {
     se (funcao_atual.sem_runtime e funcao_atual.nome != "principal"): {
         semantica_erro("SEM127", "O modificador sem_runtime so pode ser aplicado a principal.", funcao_atual.intervalo);
     };
+    se (funcao_atual.sem_runtime): {
+        var retorno_sem_runtime_valido: booleano = funcao_atual.retorno.classe == ClasseTipo.Vazio ou (funcao_atual.retorno.classe == ClasseTipo.Inteiro e funcao_atual.retorno.sinalizado e funcao_atual.retorno.largura == 32);
+        se (semantica_tamanho_instrucoes(funcao_atual.corpo.instrucoes) == 0): {
+            semantica_erro("SEM134", "principal sem_runtime deve possuir corpo.", funcao_atual.intervalo);
+        };
+        se (semantica_tamanho_textos(funcao_atual.parametros_genericos) > 0 ou funcao_atual.parametros != []): {
+            semantica_erro("SEM135", "principal sem_runtime nao pode ser generica nem receber parametros.", funcao_atual.intervalo);
+        };
+        se (nao retorno_sem_runtime_valido): {
+            semantica_erro("SEM136", "principal sem_runtime deve retornar vazio ou i32.", funcao_atual.intervalo);
+        };
+    };
     se (funcao_atual.eh_interrupcao): {
         se (funcao_atual.tem_retorno ou funcao_atual.retorno.classe != ClasseTipo.Vazio): {
             semantica_erro("SEM117", "Uma funcao de interrupcao deve retornar vazio.", funcao_atual.intervalo);
