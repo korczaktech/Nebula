@@ -363,6 +363,26 @@ funcao parser_tipo_elemento_lista(nome: texto) -> Tipo: {
 
 funcao parser_tipo() -> Tipo: {
     var token: Token = parser_atual();
+    se (token.valor == "resultado" e token.tipo == TipoToken.Identificador): {
+        parser_avancar();
+        parser_esperar("<");
+        var tipo_sucesso: Tipo = parser_tipo();
+        parser_esperar(",");
+        var tipo_erro: Tipo = parser_tipo();
+        parser_esperar(">");
+        var tipo_resultado: Tipo = tipo_nomeado("resultado");
+        tipo_resultado.elementos = [tipo_sucesso, tipo_erro];
+        retornar tipo_resultado;
+    };
+    se (token.valor == "opcional" e token.tipo == TipoToken.Identificador): {
+        parser_avancar();
+        parser_esperar("<");
+        var tipo_opcional: Tipo = parser_tipo();
+        parser_esperar(">");
+        var tipo_resultado_opcional: Tipo = tipo_nomeado("opcional");
+        tipo_resultado_opcional.elementos = [tipo_opcional];
+        retornar tipo_resultado_opcional;
+    };
     se (token.valor == "volatil" e token.tipo == TipoToken.PalavraReservada): {
         parser_avancar();
         parser_esperar("<");
