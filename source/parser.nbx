@@ -363,6 +363,8 @@ funcao parser_tipo() -> Tipo: {
         caso "inteiro_u32": { retornar tipo_inteiro(falso, 32); };
         caso "u64": { retornar tipo_inteiro(falso, 64); };
         caso "inteiro_u64": { retornar tipo_inteiro(falso, 64); };
+        caso "bit": { retornar tipo_inteiro(falso, 8); };
+        caso "byte": { retornar tipo_inteiro(falso, 8); };
         caso "d32": { retornar tipo_decimal(32); };
         caso "d64": { retornar tipo_decimal(64); };
         caso "booleano": { retornar tipo_simples(ClasseTipo.Booleano); };
@@ -942,9 +944,8 @@ funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
     var inicio: Posicao = token_inicio_declaracao.intervalo.inicio;
     var modificadores: Modificadores = parser_modificadores(nivel_modulo);
     var declaracao: Declaracao = declaracao_vazia(intervalo_vazio(inicio));
-    se (parser_falhou): {
-        retornar declaracao;
-    };
+    se (parser_falhou): { retornar declaracao; };
+
     se (parser_eh("variavel") ou parser_eh("var")): {
         se (nao nivel_modulo e modificadores.armazenamento == TipoArmazenamento.Global): {
             parser_definir_erro("'global' nao e permitido em declaracoes locais.");
@@ -969,33 +970,35 @@ funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
                 };
                 senao: {
                     se (parser_eh("uniao")): {
-                    declaracao.tipo = TipoDeclaracao.Uniao;
-                    declaracao.declaracao_uniao = parser_uniao(modificadores, inicio);
-                };
-                senao: {
-                    se (parser_eh("apelido_tipo")): {
-                        declaracao.tipo = TipoDeclaracao.ApelidoTipo;
-                        declaracao.apelido_tipo = parser_apelido_tipo(modificadores, inicio);
+                        declaracao.tipo = TipoDeclaracao.Uniao;
+                        declaracao.declaracao_uniao = parser_uniao(modificadores, inicio);
                     };
                     senao: {
-                        se (parser_eh("sinonimo") ou parser_eh("sin")): {
-                        declaracao.tipo = TipoDeclaracao.Enumeracao;
-                        declaracao.enumeracao = parser_enumeracao(modificadores, inicio);
-                    };
-                    senao: {
-                        se (parser_eh("funcao")): {
-                            declaracao.tipo = TipoDeclaracao.Funcao;
-                            declaracao.declaracao_funcao = parser_funcao(modificadores, inicio);
+                        se (parser_eh("apelido_tipo")): {
+                            declaracao.tipo = TipoDeclaracao.ApelidoTipo;
+                            declaracao.apelido_tipo = parser_apelido_tipo(modificadores, inicio);
                         };
                         senao: {
-                            parser_definir_erro("Esperada uma declaracao valida apos os modificadores.");
-                        };
+                            se (parser_eh("sinonimo") ou parser_eh("sin")): {
+                                declaracao.tipo = TipoDeclaracao.Enumeracao;
+                                declaracao.enumeracao = parser_enumeracao(modificadores, inicio);
+                            };
+                            senao: {
+                                se (parser_eh("funcao")): {
+                                    declaracao.tipo = TipoDeclaracao.Funcao;
+                                    declaracao.declaracao_funcao = parser_funcao(modificadores, inicio);
+                                };
+                                senao: {
+                                    parser_definir_erro("Esperada uma declaracao valida apos os modificadores.");
+                                };
+                            };
                         };
                     };
                 };
             };
         };
     };
+
     declaracao.intervalo = parser_intervalo_desde(inicio);
     retornar declaracao;
 };
