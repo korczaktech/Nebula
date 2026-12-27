@@ -1,0 +1,9 @@
+uniao ValorCompartilhado: {
+    inteiro: i32,
+    decimal: d32;
+};
+
+funcao principal(): {
+    variavel valor: ValorCompartilhado = ValorCompartilhado(inteiro = 7, decimal = 2.5);
+    exibir(valor.inteiro);
+};
