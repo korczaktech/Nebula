@@ -1,0 +1,20 @@
+funcao retornar_cedo() -> i32: {
+    tentar: {
+        retornar 5;
+    };
+    capturar (erro): {
+        retornar 9;
+    };
+    retornar 0;
+};
+funcao principal() -> i32: {
+    variavel valor: i32 = retornar_cedo();
+    tentar: {
+        lancar "handler liberado";
+    };
+    capturar (erro): {
+        exibir(erro);
+    };
+    exibir(valor);
+    retornar 0;
+};
