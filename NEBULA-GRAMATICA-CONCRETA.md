@@ -108,7 +108,8 @@ O prefixo `lista_` é reservado à sintaxe de tipos de lista e não pode iniciar
 
 ```ebnf
 TIPO = TIPO_INTEIRO | TIPO_DECIMAL | "booleano" | "caractere" | "car" |
-       "texto" | "vazio" | "nulo" | TOKEN_TIPO_LISTA | IDENTIFICADOR ;
+       "texto" | "vazio" | "nulo" | TOKEN_TIPO_LISTA |
+       TIPO_RESULTADO | TIPO_OPCIONAL | IDENTIFICADOR ;
 
 TIPO_INTEIRO = "i8" | "i16" | "i32" | "i64" |
                "u8" | "u16" | "u32" | "u64" |
