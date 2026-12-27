@@ -16,7 +16,6 @@ importar ast(TipoLiteral);
 importar ast(ValorCampo);
 importar ast(Intervalo);
 importar runtime_texto(texto_de_u64);
-importar sistema(tamanho_lista);
 
 global variavel ownership_movidos: lista_texto = [];
 global variavel ownership_emprestados: lista_texto = [];
@@ -144,7 +143,11 @@ funcao ownership_buscar_tipo(nome: texto) -> Tipo: {
 funcao ownership_tipo_contem_ponteiro(tipo: Tipo, itens: lista_Item, visitados: lista_texto) -> booleano: {
     se (tipo.classe == ClasseTipo.Ponteiro): { retornar verdadeiro; };
     se (tipo.classe == ClasseTipo.Lista): {
-        se (tamanho_lista(tipo.elementos) > 0): {
+        var possui_elemento_tipo: booleano = falso;
+        para (elemento_lista_tipo em tipo.elementos): {
+            possui_elemento_tipo = verdadeiro;
+        };
+        se (possui_elemento_tipo): {
             retornar ownership_tipo_contem_ponteiro(tipo.elementos[0], itens, visitados);
         };
         retornar falso;
