@@ -32,6 +32,10 @@ jobs:
         run: |
           test -x build/nebula-stage2
           build/nebula-stage2 --version
+          echo "VALIDANDO_PARSER"
+          timeout 300s build/nebula-stage2 check source/parser.nbx
+          echo "VALIDANDO_SEMANTICA"
+          timeout 300s build/nebula-stage2 check source/semantica.nbx
           echo "VALIDANDO_MAIN"
           timeout 300s build/nebula-stage2 check source/main.nbx
           echo "VALIDANDO_INTERPRETADOR"
