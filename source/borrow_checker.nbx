@@ -9,6 +9,7 @@ importar ast(Instrucao);
 importar ast(TipoInstrucao);
 importar ast(Expressao);
 importar ast(TipoExpressao);
+importar ast(OperadorUnario);
 importar ast(TipoLiteral);
 importar ast(ValorCampo);
 importar ast(Intervalo);
