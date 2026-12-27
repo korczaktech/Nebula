@@ -55,6 +55,8 @@ publico sinonimo TipoInstrucaoIr: {
     Bloco,
     Expressao,
     LiberarLista,
+    TentarCapturar,
+    Lancar,
 };
 
 publico sinonimo TipoConstanteIr: {
@@ -172,7 +174,8 @@ publico estrutura InstrucaoIr: {
     pgo_id: u64,
     pgo_tendencia: i32,
     vetorizar_simd: booleano,
-    baixo_nivel: booleano;
+    baixo_nivel: booleano,
+    nome_captura: texto;
 };
 
 publico funcao tipo_ir_desconhecido() -> TipoIr: {
@@ -249,7 +252,8 @@ publico funcao instrucao_ir_vazia(intervalo: Intervalo) -> InstrucaoIr: {
         pgo_id = 0,
         pgo_tendencia = 0,
         vetorizar_simd = falso,
-        baixo_nivel = falso
+        baixo_nivel = falso,
+        nome_captura = ""
     );
 };
 
