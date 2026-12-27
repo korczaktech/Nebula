@@ -436,7 +436,9 @@ funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
                 var destino_atribuicao: texto = "";
                 se (alvo_atribuicao.tipo == TipoExpressao.Identificador): {
                     destino_atribuicao = alvo_atribuicao.nome;
-                    ownership_remover_referencia(destino_atribuicao);
+                    se (instrucao_atual.atribuicao.valor.tipo != TipoExpressao.Identificador ou instrucao_atual.atribuicao.valor.nome != destino_atribuicao): {
+                        ownership_remover_referencia(destino_atribuicao);
+                    };
                 };
                 se (alvo_atribuicao.tipo != TipoExpressao.Identificador e ownership_expressao_contem_referencia(instrucao_atual.atribuicao.valor)): {
                     ownership_erro("OWN025", "Uma referencia emprestada nao pode ser armazenada em um campo ou indice sem lifetime verificavel.", instrucao_atual.intervalo);
@@ -476,6 +478,10 @@ funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
                     };
                     ownership_validar_expressao(valor_retorno, "");
                 };
+                para (recurso_na_saida em ownership_alocados): {
+                    ownership_erro("OWN030", "O recurso '" + recurso_na_saida + "' nao foi destruido nem transferido antes do retorno.", instrucao_atual.intervalo);
+                };
+                ownership_alocados = [];
             };
             caso TipoInstrucao.Exibicao: {
                 ownership_validar_expressao(instrucao_atual.exibicao.valor, "");
@@ -488,53 +494,73 @@ funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
                 ownership_validar_expressao(instrucao_atual.condicional.condicao, "");
                 var movidos_antes: lista_texto = ownership_movidos;
                 var emprestados_antes: lista_texto = ownership_emprestados;
+                var alocados_antes_condicional: lista_texto = ownership_alocados;
                 ownership_validar_bloco(instrucao_atual.condicional.corpo);
                 var movidos_entao: lista_texto = ownership_movidos;
                 var emprestados_entao: lista_texto = ownership_emprestados;
+                var alocados_entao: lista_texto = ownership_alocados;
                 ownership_movidos = movidos_antes;
                 ownership_emprestados = emprestados_antes;
+                ownership_alocados = alocados_antes_condicional;
+                var alocados_senao: lista_texto = alocados_antes_condicional;
                 se (instrucao_atual.condicional.tem_alternativa): {
                     ownership_validar_bloco(instrucao_atual.condicional.alternativa);
+                    alocados_senao = ownership_alocados;
                 };
                 ownership_movidos = ownership_unir(movidos_entao, ownership_movidos);
                 ownership_emprestados = ownership_unir(emprestados_entao, ownership_emprestados);
+                ownership_alocados = ownership_unir(alocados_entao, alocados_senao);
             };
             caso TipoInstrucao.Enquanto: {
                 ownership_validar_expressao(instrucao_atual.instrucao_enquanto.condicao, "");
                 var movidos_antes_laco: lista_texto = ownership_movidos;
                 var emprestados_antes_laco: lista_texto = ownership_emprestados;
+                var alocados_antes_laco: lista_texto = ownership_alocados;
                 ownership_validar_bloco(instrucao_atual.instrucao_enquanto.corpo);
                 ownership_movidos = ownership_unir(movidos_antes_laco, ownership_movidos);
                 ownership_emprestados = ownership_unir(emprestados_antes_laco, ownership_emprestados);
+                ownership_alocados = ownership_unir(alocados_antes_laco, ownership_alocados);
             };
             caso TipoInstrucao.Para: {
                 ownership_validar_expressao(instrucao_atual.instrucao_para.iteravel, "");
                 var movidos_antes_para: lista_texto = ownership_movidos;
                 var emprestados_antes_para: lista_texto = ownership_emprestados;
+                var alocados_antes_para: lista_texto = ownership_alocados;
                 ownership_validar_bloco(instrucao_atual.instrucao_para.corpo);
                 ownership_movidos = ownership_unir(movidos_antes_para, ownership_movidos);
                 ownership_emprestados = ownership_unir(emprestados_antes_para, ownership_emprestados);
+                ownership_alocados = ownership_unir(alocados_antes_para, ownership_alocados);
             };
             caso TipoInstrucao.Combinar: {
                 ownership_validar_expressao(instrucao_atual.instrucao_combinar.valor, "");
                 var movidos_antes_combinar: lista_texto = ownership_movidos;
                 var emprestados_antes_combinar: lista_texto = ownership_emprestados;
+                var alocados_antes_combinar: lista_texto = ownership_alocados;
+                var alocados_combinados: lista_texto = [];
                 para (caso_atual em instrucao_atual.instrucao_combinar.casos): {
                     ownership_movidos = movidos_antes_combinar;
                     ownership_emprestados = emprestados_antes_combinar;
+                    ownership_alocados = alocados_antes_combinar;
                     ownership_validar_bloco(caso_atual.corpo);
                     movidos_antes_combinar = ownership_unir(movidos_antes_combinar, ownership_movidos);
                     emprestados_antes_combinar = ownership_unir(emprestados_antes_combinar, ownership_emprestados);
+                    alocados_combinados = ownership_unir(alocados_combinados, ownership_alocados);
                 };
                 se (instrucao_atual.instrucao_combinar.tem_padrao): {
                     ownership_movidos = movidos_antes_combinar;
                     ownership_emprestados = emprestados_antes_combinar;
+                    ownership_alocados = alocados_antes_combinar;
                     ownership_validar_bloco(instrucao_atual.instrucao_combinar.bloco_padrao);
                     movidos_antes_combinar = ownership_unir(movidos_antes_combinar, ownership_movidos);
                     emprestados_antes_combinar = ownership_unir(emprestados_antes_combinar, ownership_emprestados);
+                    alocados_combinados = ownership_unir(alocados_combinados, ownership_alocados);
+                };
+                senao: {
+                    alocados_combinados = ownership_unir(alocados_combinados, alocados_antes_combinar);
                 };
                 ownership_movidos = movidos_antes_combinar;
                 ownership_emprestados = emprestados_antes_combinar;
+                ownership_alocados = alocados_combinados;
             };
             caso TipoInstrucao.Bloco: {
                 ownership_validar_bloco(instrucao_atual.bloco);
