@@ -1270,7 +1270,7 @@ O backend C11 oferece semântica nativa para as operações de memória. O inter
 #### Limites ainda abertos
 
 - Lifetimes são lexicais e conservadores; ainda não há análise de último uso.
-- Não há contratos interprocedurais de lifetime para parâmetros ponteiro; referências emprestadas não podem ser passadas a chamadas sem contrato verificável.
+- Parâmetros de função declarados como `ponteiro<T>` recebem posse: a chamada deve transferir um proprietário com `mover`, e a função deve destruir o recurso ou transferi-lo novamente no retorno. Referências emprestadas não podem ser passadas a chamadas sem contrato verificável.
 - A destruição é explícita; não há inserção automática de destrutores.
 - Ponteiros brutos continuam fora das garantias completas de aliasing do Borrow Checker.
 - A clonagem profunda de agregados com recursos internos depende da resolução completa de seus tipos pelo parser e pela análise semântica.
