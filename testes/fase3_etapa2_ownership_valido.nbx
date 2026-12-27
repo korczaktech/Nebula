@@ -3,5 +3,6 @@ funcao principal() -> i32: {
     variavel movido: i32 = mover(original);
     variavel copia: i32 = clonar(movido);
     variavel referencia: ponteiro<i32> = emprestar(copia);
-    retornar copia;
+    exibir(copia);
+    retornar 0;
 };
