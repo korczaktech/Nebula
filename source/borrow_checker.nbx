@@ -18,6 +18,8 @@ global variavel ownership_movidos: lista_texto = [];
 global variavel ownership_emprestados: lista_texto = [];
 global variavel ownership_alocados: lista_texto = [];
 global variavel ownership_nulos: lista_texto = [];
+global variavel ownership_referencias: lista_texto = [];
+global variavel ownership_donos: lista_texto = [];
 global variavel ownership_erros: lista_texto = [];
 
 funcao ownership_contem(valores: lista_texto, procurado: texto) -> booleano: {
@@ -84,6 +86,10 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
                 retornar;
             };
             var nome_origem_mover: texto = expressao.filhos[1].nome;
+            se (ownership_contem(ownership_referencias, nome_origem_mover)): {
+                ownership_erro("OWN022", "Uma referencia emprestada nao pode ser movida como proprietaria.", expressao.intervalo);
+                retornar;
+            };
             se (ownership_contem(ownership_movidos, nome_origem_mover)): {
                 ownership_erro("OWN001", "Nao e possivel mover novamente '" + nome_origem_mover + "'.", expressao.intervalo);
             };
@@ -116,6 +122,10 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
                 ownership_erro("OWN001", "Nao e possivel emprestar '" + nome_origem_emprestimo + "' depois de mover ou destruir seu valor.", expressao.intervalo);
             };
             ownership_emprestados = ownership_adicionar_unico(ownership_emprestados, nome_origem_emprestimo);
+            se (destino != ""): {
+                ownership_referencias = ownership_referencias + [destino];
+                ownership_donos = ownership_donos + [nome_origem_emprestimo];
+            };
             retornar;
         };
 
@@ -179,6 +189,12 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
     };
 
     se (expressao.tipo == TipoExpressao.Chamada): {
+        se (expressao.filhos[0].tipo == TipoExpressao.AcessoMembro): {
+            var receptor_metodo: Expressao = expressao.filhos[0].filhos[0];
+            se (receptor_metodo.tipo == TipoExpressao.Identificador e ownership_contem(ownership_emprestados, receptor_metodo.nome)): {
+                ownership_erro("OWN023", "Metodos com receptor mutavel nao podem ser chamados enquanto a instancia estiver emprestada.", expressao.intervalo);
+            };
+        };
         var indice_argumento: u64 = 1;
         para (filho_argumento em expressao.filhos): {
             se (indice_argumento > 1): { ownership_validar_expressao(filho_argumento, ""); };
@@ -197,6 +213,8 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
 
 funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
     var emprestados_antes_bloco: lista_texto = ownership_emprestados;
+    var referencias_antes_bloco: lista_texto = ownership_referencias;
+    var donos_antes_bloco: lista_texto = ownership_donos;
     para (instrucao_atual em bloco.instrucoes): {
         combinar instrucao_atual.tipo: {
             caso TipoInstrucao.Declaracao: {
@@ -211,12 +229,24 @@ funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
             };
             caso TipoInstrucao.Atribuicao: {
                 ownership_validar_expressao(instrucao_atual.atribuicao.valor, instrucao_atual.atribuicao.nome);
-                se (instrucao_atual.atribuicao.alvo.tipo == TipoExpressao.Identificador): {
-                    var nome_destino: texto = instrucao_atual.atribuicao.alvo.nome;
+                var alvo_atribuicao: Expressao = instrucao_atual.atribuicao.alvo;
+                se (alvo_atribuicao.tipo == TipoExpressao.Identificador): {
+                    var nome_destino: texto = alvo_atribuicao.nome;
                     se (ownership_contem(ownership_emprestados, nome_destino)): {
                         ownership_erro("OWN009", "Nao e permitido modificar '" + nome_destino + "' enquanto estiver emprestado.", instrucao_atual.intervalo);
                     };
                     ownership_movidos = ownership_remover(ownership_movidos, nome_destino);
+                };
+                se (alvo_atribuicao.tipo == TipoExpressao.Unaria e alvo_atribuicao.operador_unario == OperadorUnario.Desreferenciar e alvo_atribuicao.filhos[0].tipo == TipoExpressao.Identificador): {
+                    se (ownership_contem(ownership_referencias, alvo_atribuicao.filhos[0].nome)): {
+                        ownership_erro("OWN021", "Nao e permitido modificar atraves de um emprestimo imutavel.", instrucao_atual.intervalo);
+                    };
+                };
+                se (alvo_atribuicao.tipo == TipoExpressao.AcessoMembro ou alvo_atribuicao.tipo == TipoExpressao.AcessoIndice): {
+                    var receptor_atribuicao: Expressao = alvo_atribuicao.filhos[0];
+                    se (receptor_atribuicao.tipo == TipoExpressao.Identificador e ownership_contem(ownership_emprestados, receptor_atribuicao.nome)): {
+                        ownership_erro("OWN009", "Nao e permitido modificar campos ou indices de '" + receptor_atribuicao.nome + "' enquanto estiver emprestado.", instrucao_atual.intervalo);
+                    };
                 };
             };
             caso TipoInstrucao.Retorno: {
@@ -293,6 +323,8 @@ funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
         };
     };
     ownership_emprestados = emprestados_antes_bloco;
+    ownership_referencias = referencias_antes_bloco;
+    ownership_donos = donos_antes_bloco;
 };
 
 funcao ownership_validar_funcao(funcao_atual: Funcao) -> vazio: {
@@ -300,6 +332,8 @@ funcao ownership_validar_funcao(funcao_atual: Funcao) -> vazio: {
     ownership_emprestados = [];
     ownership_alocados = [];
     ownership_nulos = [];
+    ownership_referencias = [];
+    ownership_donos = [];
     para (parametro_atual em funcao_atual.parametros): {
         ownership_movidos = ownership_remover(ownership_movidos, parametro_atual.nome);
     };
@@ -332,6 +366,8 @@ publico funcao ownership_analisar(programa: Programa) -> lista_texto: {
     ownership_emprestados = [];
     ownership_alocados = [];
     ownership_nulos = [];
+    ownership_referencias = [];
+    ownership_donos = [];
     ownership_erros = [];
     ownership_analisar_itens(programa.itens);
     retornar ownership_erros;
