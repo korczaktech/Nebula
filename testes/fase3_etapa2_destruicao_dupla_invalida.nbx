@@ -1,0 +1,6 @@
+funcao principal() -> i32: {
+    variavel recurso: i32 = 10;
+    destrutor(recurso);
+    destrutor(recurso);
+    retornar 0;
+};
