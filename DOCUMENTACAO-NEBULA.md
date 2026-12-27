@@ -1281,17 +1281,45 @@ O backend C11 implementa as operações nativas de memória. `mover`, `clonar`, 
 
 Essas restrições são regras explícitas de segurança da implementação atual, não etapas pendentes da Fase 3 Etapa 2.
  
-### 19.8 Recursos futuros de alto nível
+### 19.8 Tratamento estruturado de erros
+
+O compilador implementa tratamento de erros no interpretador e no backend C11.
+
+- 'tentar' executa um bloco protegido.
+- 'capturar (erro)' declara uma variável local do tipo texto e executa o bloco de recuperação quando ocorre um erro.
+- 'lancar mensagem' interrompe o bloco protegido e encaminha uma mensagem textual ao capturador mais próximo.
+- 'resultado<T, E>' representa sucesso ou erro. 'Ok(valor)' cria sucesso e 'Erro(valor)' cria erro. Os membros são .ok, .valor e .erro.
+- 'opcional<T>' representa presença ou ausência. 'Algum(valor)' cria um valor presente e 'Nada()' cria ausência. Os membros são .presente e .valor.
+- 'propagar(resultado)' devolve o payload de Ok ou encaminha o texto de Erro como erro ao capturador mais próximo. Nesta versão, o argumento deve ser um identificador e o tipo de erro deve ser texto.
+
+Exemplo:
+
+```nebula
+funcao principal() -> i32: {
+    variavel resposta: resultado<i32, texto> = Erro("servico indisponivel");
+    tentar: {
+        variavel valor: i32 = propagar(resposta);
+        exibir(valor);
+    };
+    capturar (erro): {
+        exibir(erro);
+    };
+    retornar 0;
+};
+```
+
+O backend C11 usa uma pilha de handlers aninháveis. Erros não capturados encerram a execução nativa; no interpretador, são devolvidos como falha de execução. O compilador verifica tipos dos payloads, aridade dos construtores e escopo da variável de captura.
+
+### 19.9 Recursos futuros de alto nível
 
 Ainda estão previstos:
 
-- tratamento estruturado de erros e tipos resultado/opcional;
 - async/await, tarefas, canais, mutexes e atomics;
 - integração com NML e NSL, eventos e estado reativo.
 
 Esses recursos só devem ser anunciados como disponíveis quando houver implementação, validação e testes correspondentes.
 
-### 19.8 Princípios de evolução
+### 19.10 Princípios de evolução
 
 1. Legibilidade e previsibilidade.
 2. Mensagens de erro claras.
@@ -1317,6 +1345,7 @@ O repositório contém testes de módulos e uma suíte de validação da CLI/run
 - emissão C11;
 - emissão e validação de recursos de hardware x86_64: blocos baixos, tipos voláteis, assembly inline e handlers de interrupção;
 - validação de classes, construtores, métodos mutáveis, contratos de interfaces e equivalência entre interpretador e backend C11;
+- lançamento, captura, propagação, tipos resultado<T, E> e opcional<T>, incluindo validação de payloads e equivalência entre interpretador e backend C11;
 - inferência e execução de funções genéricas;
 - emissão e compilação freestanding sem runtime convencional, incluindo verificação de símbolos indefinidos;
 - execução do C gerado;
