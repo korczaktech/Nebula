@@ -256,6 +256,7 @@ funcao eh_palavra_reservada(valor: texto) -> booleano: {
         caso "escrita": { retornar verdadeiro; };
         caso "argumentos_cli": { retornar verdadeiro; };
         caso "lista": { retornar verdadeiro; };
+        caso "ponteiro": { retornar verdadeiro; };
         caso "texto": { retornar verdadeiro; };
         caso "caractere": { retornar verdadeiro; };
         caso "car": { retornar verdadeiro; };
@@ -760,7 +761,7 @@ publico funcao lexer_tokenizar(lex: Lexer) -> ResultadoLexico: {
 
         var c_teste: texto = car_para_texto(c) + "x";
         se (c_teste == "=x" ou c_teste == "!x" ou c_teste == "<x" ou c_teste == ">x"
-            ou c_teste == "+x" ou c_teste == "-x" ou c_teste == "*x" ou c_teste == "/x" ou c_teste == "%x"): {
+            ou c_teste == "+x" ou c_teste == "-x" ou c_teste == "*x" ou c_teste == "/x" ou c_teste == "%x" ou c_teste == "&x"): {
             var res_operador: ResultadoInterno = lexer_operador_ou_seta(lex);
             se (nao res_operador.ok): {
                 retornar ResultadoLexico(ok = falso, tokens = [], erro = res_operador.erro);
