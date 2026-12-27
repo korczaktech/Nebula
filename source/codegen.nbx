@@ -492,6 +492,9 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
             se (assinatura_chamada.encontrado): {
                 resultado.tipo_valor = codegen_resolver_tipo_ir(assinatura_chamada.assinatura.retorno);
             };
+            senao: {
+                resultado.tipo_valor = codegen_tipo_expressao_ir(expressao);
+            };
             var indice: u64 = 1;
             enquanto (indice < codegen_tamanho_expressoes(expressao.filhos)): {
                 var argumento: Expressao = expressao.filhos[indice];
