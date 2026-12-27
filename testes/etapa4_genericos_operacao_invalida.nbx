@@ -1,0 +1,7 @@
+funcao somar<T>(a: T, b: T) -> T: {
+    retornar a + b;
+};
+
+funcao principal(): {
+    variavel invalido: booleano = somar(verdadeiro, falso);
+};
