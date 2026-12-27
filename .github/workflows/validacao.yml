@@ -206,14 +206,14 @@ jobs:
       - name: Testar Fase 2 Etapa 4 — generics e sem runtime
         run: |
           timeout 180s /tmp/nebula-stage2 check testes/etapa4_genericos.nbx
-          for arquivo in testes/etapa4_genericos_invalidos.nbx testes/etapa4_genericos_tipos_incompativeis.nbx testes/etapa4_sem_runtime_io_invalido.nbx testes/etapa4_sem_runtime_alocacao_invalida.nbx; do
+          for arquivo in testes/etapa4_genericos_invalidos.nbx testes/etapa4_genericos_tipos_incompativeis.nbx testes/etapa4_genericos_operacao_invalida.nbx testes/etapa4_sem_runtime_io_invalido.nbx testes/etapa4_sem_runtime_alocacao_invalida.nbx; do
             if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
               echo "O compilador aceitou um caso invalido da Etapa 4: $arquivo"
               exit 1
             fi
           done
           saida_genericos_interpretada="$(timeout 30s /tmp/nebula-stage2 run testes/etapa4_genericos.nbx)"
-          test "$saida_genericos_interpretada" = "$(printf '42\n1000000000001\n7')"
+          test "$saida_genericos_interpretada" = "$(printf '42\n1000000000001\n7\n42\nverdadeiro')"
           timeout 300s /tmp/nebula-stage2 emit-c testes/etapa4_genericos.nbx -o /tmp/nebula-etapa4-genericos.c
           grep -q '#define nb_identidade(nb_valor)' /tmp/nebula-etapa4-genericos.c
           grep -q '#define nb_primeiro(nb_valor, nb_ignorado)' /tmp/nebula-etapa4-genericos.c
