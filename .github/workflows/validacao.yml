@@ -379,6 +379,10 @@ jobs:
           cc -std=c11 -O2 /tmp/nebula-propagacao-funcoes.c -o /tmp/nebula-propagacao-funcoes -lm
           saida_propagacao_funcoes_nativa="$(timeout 30s /tmp/nebula-propagacao-funcoes)"
           test "$saida_propagacao_funcoes_nativa" = "$saida_propagacao_funcoes"
+          if timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_erro_nao_capturado_runtime_invalido.nbx; then
+            echo "O interpretador aceitou erro nao capturado"
+            exit 1
+          fi
           timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_erro_nao_capturado_runtime_invalido.nbx -o /tmp/nebula-erro-nao-capturado.c
           cc -std=c11 -O2 /tmp/nebula-erro-nao-capturado.c -o /tmp/nebula-erro-nao-capturado -lm
           if timeout 30s /tmp/nebula-erro-nao-capturado; then
@@ -466,7 +470,7 @@ jobs:
           echo "INTERPRETADO_RESULTADO_OPCIONAL=$saida_resultado_opcional"
           echo "NATIVO_RESULTADO_OPCIONAL=$saida_resultado_opcional_nativa"
           test "$saida_resultado_opcional_nativa" = "$saida_resultado_opcional"
-          for arquivo in testes/fase3_etapa3_resultado_payload_invalido.nbx testes/fase3_etapa3_opcional_payload_invalido.nbx testes/fase3_etapa3_resultado_arity_invalida.nbx testes/fase3_etapa3_propagar_tipo_invalido.nbx testes/fase3_etapa3_converter_erro_tipo_invalido.nbx testes/fase3_etapa3_erro_nao_capturado_runtime_invalido.nbx; do
+          for arquivo in testes/fase3_etapa3_resultado_payload_invalido.nbx testes/fase3_etapa3_opcional_payload_invalido.nbx testes/fase3_etapa3_resultado_arity_invalida.nbx testes/fase3_etapa3_propagar_tipo_invalido.nbx testes/fase3_etapa3_converter_erro_tipo_invalido.nbx; do
             if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
               echo "O compilador aceitou um payload invalido de resultado/opcional: $arquivo"
               exit 1
