@@ -497,7 +497,15 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
             se (indice_argumento_chamada > 0): {
                 var indice_parametro_chamada: u64 = indice_argumento_chamada - 1;
                 se (ownership_funcao_parametro_ponteiro(nome_funcao_chamada, indice_parametro_chamada, ownership_itens_programa)): {
-                    se (argumento_chamada.tipo != TipoExpressao.Chamada ou argumento_chamada.filhos[0].tipo != TipoExpressao.Identificador ou argumento_chamada.filhos[0].nome != "mover" ou argumento_chamada.filhos[1].tipo != TipoExpressao.Identificador ou nao ownership_contem(ownership_alocados, argumento_chamada.filhos[1].nome)): {
+                    var transferencia_ponteiro_valida: booleano = falso;
+                    se (argumento_chamada.tipo == TipoExpressao.Chamada): {
+                        se (argumento_chamada.filhos[0].tipo == TipoExpressao.Identificador e argumento_chamada.filhos[0].nome == "mover"): {
+                            se (argumento_chamada.filhos[1].tipo == TipoExpressao.Identificador e ownership_contem(ownership_alocados, argumento_chamada.filhos[1].nome)): {
+                                transferencia_ponteiro_valida = verdadeiro;
+                            };
+                        };
+                    };
+                    se (nao transferencia_ponteiro_valida): {
                         ownership_erro("OWN035", "Parametros ponteiro recebem posse; transfira um recurso proprio usando 'mover'.", argumento_chamada.intervalo);
                     };
                 };
