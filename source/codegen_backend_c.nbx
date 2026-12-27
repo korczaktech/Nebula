@@ -452,6 +452,15 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
                 indice = indice + 1;
             };
             var nome_runtime: texto = backend_nome_curto(expressao.nome);
+            se (nome_runtime == "mover" ou nome_runtime == "clonar"): {
+                retornar backend_c_expressao(expressao.filhos[0]);
+            };
+            se (nome_runtime == "emprestar"): {
+                retornar "(&(" + backend_c_expressao(expressao.filhos[0]) + "))";
+            };
+            se (nome_runtime == "destrutor"): {
+                retornar "(free((void *)(" + backend_c_expressao(expressao.filhos[0]) + ")), (void)0)";
+            };
             se (nome_runtime == "assembly"): {
                 retornar "__asm__ __volatile__(" + backend_c_expressao(expressao.filhos[0]) + " ::: \"memory\")";
             };
