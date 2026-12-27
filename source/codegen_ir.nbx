@@ -133,7 +133,7 @@ publico estrutura FuncaoIr: {
     publica: booleano,
     pgo_quente: booleano,
     pgo_fria: booleano,
-    interrupcao: booleano;
+    eh_interrupcao: booleano;
 };
 
 publico estrutura ProgramaIr: {
@@ -273,7 +273,7 @@ publico funcao funcao_ir_vazia(intervalo: Intervalo) -> FuncaoIr: {
         publica = falso,
         pgo_quente = falso,
         pgo_fria = falso,
-        interrupcao = falso
+        eh_interrupcao = falso
     );
 };
 
