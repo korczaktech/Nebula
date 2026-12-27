@@ -525,7 +525,12 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
             resultado.nome = codegen_resolver_nome(codegen_nome_referencia(expressao.filhos[0]));
             var assinatura_chamada: ResultadoBuscaFuncaoIr = codegen_simbolos_buscar_funcao(codegen_tabela_atual, resultado.nome);
             se (assinatura_chamada.encontrado): {
-                resultado.tipo_valor = codegen_resolver_tipo_ir(assinatura_chamada.assinatura.retorno);
+                se (assinatura_chamada.assinatura.generica e codegen_tamanho_expressoes(expressao.filhos) > 1): {
+                    resultado.tipo_valor = codegen_tipo_expressao_ir(expressao.filhos[1]);
+                };
+                senao: {
+                    resultado.tipo_valor = codegen_resolver_tipo_ir(assinatura_chamada.assinatura.retorno);
+                };
             };
             senao: {
                 resultado.tipo_valor = codegen_tipo_expressao_ir(expressao);
@@ -534,12 +539,17 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
             enquanto (indice < codegen_tamanho_expressoes(expressao.filhos)): {
                 var argumento: Expressao = expressao.filhos[indice];
                 var argumento_ir: ExpressaoIr = expressao_ir_vazia(argumento.intervalo);
-                se (assinatura_chamada.encontrado e indice <= codegen_tamanho_tipos_ir(assinatura_chamada.assinatura.parametros)): {
-                    var tipo_parametro: TipoIr = codegen_resolver_tipo_ir(assinatura_chamada.assinatura.parametros[indice - 1]);
-                    argumento_ir = codegen_baixar_expressao_tipada(argumento, tipo_parametro);
+                se (assinatura_chamada.encontrado e assinatura_chamada.assinatura.generica): {
+                    argumento_ir = codegen_baixar_expressao(argumento);
                 };
                 senao: {
-                    argumento_ir = codegen_baixar_expressao(argumento);
+                    se (assinatura_chamada.encontrado e indice <= codegen_tamanho_tipos_ir(assinatura_chamada.assinatura.parametros)): {
+                        var tipo_parametro: TipoIr = codegen_resolver_tipo_ir(assinatura_chamada.assinatura.parametros[indice - 1]);
+                        argumento_ir = codegen_baixar_expressao_tipada(argumento, tipo_parametro);
+                    };
+                    senao: {
+                        argumento_ir = codegen_baixar_expressao(argumento);
+                    };
                 };
                 resultado.filhos = anexar_lista_expressao_ir(resultado.filhos, [argumento_ir]);
                 indice = indice + 1;
