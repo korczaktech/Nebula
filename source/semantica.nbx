@@ -1107,7 +1107,7 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             };
             retornar tipo_clonado;
         };
-        se (nome_chamada == "emprestar"): {
+        se (nome_chamada == "emprestar" ou nome_chamada == "emprestar_mutavel"): {
             se (semantica_tamanho_expressoes(expressao.filhos) != 2): {
                 semantica_erro("OWN004", "'emprestar' exige exatamente um argumento.", expressao.intervalo);
                 retornar tipo_simples(ClasseTipo.Vazio);
