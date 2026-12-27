@@ -476,9 +476,9 @@ funcao semantica_declarar(simbolo: SimboloSemantico, intervalo: Intervalo) -> va
         semantica_erro("SEM001", "'" + simbolo.nome + "' ja foi declarado neste escopo.", intervalo);
     };
     senao: {
-        var novo: SimboloSemantico = simbolo;
-        novo.profundidade = semantica_profundidade;
-        semantica_simbolos = semantica_simbolos_anexar(semantica_simbolos, [novo]);
+        var simbolo_novo: SimboloSemantico = simbolo;
+        simbolo_novo.profundidade = semantica_profundidade;
+        semantica_simbolos = semantica_simbolos_anexar(semantica_simbolos, [simbolo_novo]);
     };
 };
 
@@ -1221,10 +1221,10 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             retornar tipo_simples(ClasseTipo.Vazio);
         };
         se (expressao.tipo == TipoExpressao.Novo e nao busca_estrutura.simbolo.eh_classe): {
-            semantica_erro("SEM145", "'novo' so pode construir uma classe.", expressao.intervalo);
+            semantica_erro("SEM145", "'simbolo_novo' so pode construir uma classe.", expressao.intervalo);
         };
         se (expressao.tipo == TipoExpressao.ConstrutorEstrutura e busca_estrutura.simbolo.eh_classe): {
-            semantica_erro("SEM146", "Classes devem ser construidas com 'novo'.", expressao.intervalo);
+            semantica_erro("SEM146", "Classes devem ser construidas com 'simbolo_novo'.", expressao.intervalo);
         };
         var nomes_campos_construtor: lista_texto = [];
         para (valor_campo em expressao.campos): {
