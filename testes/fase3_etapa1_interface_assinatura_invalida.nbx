@@ -1,0 +1,16 @@
+interface Medivel: {
+    funcao medir() -> i32;
+};
+
+classe Caixa: {
+    valor: i32;
+    funcao medir(escala: i32) -> i32: {
+        retornar proprio.valor * escala;
+    };
+};
+
+implementar Medivel para Caixa;
+
+funcao principal() -> i32: {
+    retornar 0;
+};
