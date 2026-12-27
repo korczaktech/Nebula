@@ -1,0 +1,10 @@
+sem_runtime funcao principal() -> i32: {
+    variavel registrador: volatil<u32> = 0;
+    variavel endereco: ponteiro<volatil<u32>> = &registrador;
+    *endereco = 9;
+    variavel valor: u32 = *endereco;
+    se ((valor & 15) != 9): {
+        retornar 1;
+    };
+    retornar 0;
+};
