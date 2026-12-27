@@ -1051,8 +1051,8 @@ A Etapa 1 adiciona suporte nativo a ponteiros tipados e operações explícitas 
 - Tipo de ponteiro: `ponteiro<T>`.
 - Obter endereço: operador unário `&`, aplicado a uma expressão atribuível.
 - Desreferenciar: operador unário `*`, para leitura e escrita através de um ponteiro tipado.
-- `alocar(quantidade)`: aloca uma quantidade de bytes e retorna `ponteiro<u8>`.
-- `realocar(ponteiro, quantidade)`: redimensiona a região e preserva o tipo do ponteiro; a quantidade representa elementos do tipo apontado.
+- `alocar(quantidade)`: aloca uma quantidade de bytes e retorna `ponteiro<u8>`; falha de alocação retorna ponteiro nulo.
+- `realocar(ponteiro, quantidade)`: redimensiona a região e preserva o tipo do ponteiro; a quantidade representa elementos do tipo apontado. Em caso de falha, retorna ponteiro nulo e mantém a região original válida.
 - `liberar(ponteiro)`: libera uma região alocada dinamicamente.
 - `tamanho_de(expressao)`: gera a operação `sizeof` para o tipo da expressão.
 - `alinhar(ponteiro, alinhamento)`: calcula um endereço alinhado; o alinhamento deve ser potência de dois. Valor inválido ou ponteiro nulo resulta em ponteiro nulo.
