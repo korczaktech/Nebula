@@ -924,7 +924,7 @@ funcao semantica_tipo_alvo(alvo: Expressao) -> Tipo: {
         };
         retornar busca.simbolo.tipo;
     };
-    se (alvo.tipo == TipoExpressao.AcessoIndice ou alvo.tipo == TipoExpressao.AcessoMembro or (alvo.tipo == TipoExpressao.Unaria e alvo.operador_unario == OperadorUnario.Desreferenciar)): {
+    se (alvo.tipo == TipoExpressao.AcessoIndice ou alvo.tipo == TipoExpressao.AcessoMembro ou (alvo.tipo == TipoExpressao.Unaria e alvo.operador_unario == OperadorUnario.Desreferenciar)): {
         retornar semantica_tipo_expressao(alvo);
     };
     semantica_erro("SEM073", "Alvo de atribuicao invalido.", alvo.intervalo);
