@@ -1,0 +1,6 @@
+funcao principal() -> i32: {
+    variavel original: i32 = 10;
+    variavel movido: i32 = mover(original);
+    exibir(original);
+    retornar movido;
+};
