@@ -13,7 +13,7 @@ funcao principal(): {
     exibir(tamanho_de(valor));
     liberar(memoria);
 
-    variavel vazio: ponteiro<u8> = nulo;
-    se (vazio == nulo): { exibir(0); };
-    liberar(vazio);
+    variavel ponteiro_nulo: ponteiro<u8> = nulo;
+    se (ponteiro_nulo == nulo): { exibir(0); };
+    liberar(ponteiro_nulo);
 };
