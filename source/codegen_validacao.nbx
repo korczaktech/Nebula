@@ -176,6 +176,16 @@ funcao codegen_validar_bloco(bloco: BlocoIr, profundidade_lacos: u64, retorno_es
                 codegen_validar_expressao(instrucao_atual.alvo);
                 codegen_validar_expressao(instrucao_atual.valor);
             };
+            caso TipoInstrucaoIr.Lancar: {
+                codegen_validar_expressao(instrucao_atual.valor);
+                se (instrucao_atual.valor.tipo_valor.classe != ClasseTipoIr.Texto e instrucao_atual.valor.tipo_valor.classe != ClasseTipoIr.Desconhecido): {
+                    codegen_validacao_erro("IR031", "lancar exige uma mensagem textual.");
+                };
+            };
+            caso TipoInstrucaoIr.TentarCapturar: {
+                codegen_validar_bloco(instrucao_atual.corpo, profundidade_lacos, retorno_esperado);
+                codegen_validar_bloco(instrucao_atual.alternativa, profundidade_lacos, retorno_esperado);
+            };
             caso TipoInstrucaoIr.Se: {
                 codegen_validar_expressao(instrucao_atual.condicao);
                 se (instrucao_atual.condicao.tipo_valor.classe != ClasseTipoIr.Booleano e
