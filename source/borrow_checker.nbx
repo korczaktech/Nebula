@@ -367,6 +367,14 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
                 retornar;
             };
             var nome_origem_mover: texto = expressao.filhos[1].nome;
+            se (destino == nome_origem_mover e destino != ""): {
+                ownership_erro("OWN032", "Uma variavel nao pode ser movida para si mesma.", expressao.intervalo);
+                retornar;
+            };
+            se (destino != "" e ownership_contem(ownership_alocados, destino)): {
+                ownership_erro("OWN031", "O destino '" + destino + "' ja possui um recurso ativo.", expressao.intervalo);
+                retornar;
+            };
             se (ownership_contem(ownership_referencias, nome_origem_mover)): {
                 se (destino == ""): {
                     ownership_erro("OWN022", "Uma referencia emprestada nao pode escapar pelo retorno ou por uma chamada sem destino local.", expressao.intervalo);
@@ -375,6 +383,7 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
                 var dono_referencia_movida: texto = ownership_dono_referencia(nome_origem_mover);
                 var referencia_movida_mutavel: booleano = ownership_contem(ownership_referencias_mutaveis, nome_origem_mover);
                 ownership_remover_referencia(nome_origem_mover);
+                ownership_remover_referencia_bruta(destino);
                 ownership_registrar_referencia(destino, dono_referencia_movida, referencia_movida_mutavel);
                 ownership_movidos = ownership_adicionar_unico(ownership_movidos, nome_origem_mover);
                 retornar;
@@ -386,16 +395,9 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
                 };
                 var dono_referencia_bruta_movida: texto = ownership_dono_referencia_bruta(nome_origem_mover);
                 ownership_remover_referencia_bruta(nome_origem_mover);
+                ownership_remover_referencia(destino);
                 ownership_registrar_referencia_bruta(destino, dono_referencia_bruta_movida);
                 ownership_movidos = ownership_adicionar_unico(ownership_movidos, nome_origem_mover);
-                retornar;
-            };
-            se (destino == nome_origem_mover e destino != ""): {
-                ownership_erro("OWN032", "Uma variavel nao pode ser movida para si mesma.", expressao.intervalo);
-                retornar;
-            };
-            se (destino != "" e destino != nome_origem_mover e ownership_contem(ownership_alocados, destino)): {
-                ownership_erro("OWN031", "O destino '" + destino + "' ja possui um recurso ativo.", expressao.intervalo);
                 retornar;
             };
             se (ownership_contem(ownership_movidos, nome_origem_mover)): {
@@ -641,7 +643,14 @@ funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
                 var destino_atribuicao: texto = "";
                 se (alvo_atribuicao.tipo == TipoExpressao.Identificador): {
                     destino_atribuicao = alvo_atribuicao.nome;
-                    se (instrucao_atual.atribuicao.valor.tipo != TipoExpressao.Identificador ou instrucao_atual.atribuicao.valor.nome != destino_atribuicao): {
+                    var auto_mover_destino: booleano = falso;
+                    se (instrucao_atual.atribuicao.valor.tipo == TipoExpressao.Chamada e instrucao_atual.atribuicao.valor.filhos[0].tipo == TipoExpressao.Identificador e instrucao_atual.atribuicao.valor.filhos[0].nome == "mover"): {
+                        se (instrucao_atual.atribuicao.valor.filhos[1].tipo == TipoExpressao.Identificador e instrucao_atual.atribuicao.valor.filhos[1].nome == destino_atribuicao): {
+                            auto_mover_destino = verdadeiro;
+                            ownership_erro("OWN032", "Uma variavel nao pode ser movida para si mesma.", instrucao_atual.intervalo);
+                        };
+                    };
+                    se (nao auto_mover_destino e (instrucao_atual.atribuicao.valor.tipo != TipoExpressao.Identificador ou instrucao_atual.atribuicao.valor.nome != destino_atribuicao)): {
                         ownership_remover_referencia(destino_atribuicao);
                         ownership_remover_referencia_bruta(destino_atribuicao);
                     };
