@@ -510,6 +510,7 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
             se (nome_runtime == "backend_saida_anexar"): { retornar "nebula_texto_anexar(" + argumentos + ")"; };
             var chamada: texto = backend_identificador(expressao.nome) + "(" + argumentos + ")";
             se (expressao.pgo_id > 0): {
+                se (backend_sem_runtime): { retornar chamada; };
                 retornar "(nebula_pgo_chamadas[" + texto_de_u64(expressao.pgo_id - 1) + "]++, " + chamada + ")";
             };
             retornar chamada;
@@ -833,14 +834,18 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
             backend_linha("if (" + condicao_ramo + ") {");
             backend_nivel = backend_nivel + 1;
             se (instrucao.pgo_id > 0): {
-                backend_linha("nebula_pgo_ramos_verdadeiros[" + texto_de_u64(indice_ramo) + "]++;");
+                se (nao backend_sem_runtime): {
+                    backend_linha("nebula_pgo_ramos_verdadeiros[" + texto_de_u64(indice_ramo) + "]++;");
+                };
             };
             backend_emitir_bloco(instrucao.corpo);
             backend_nivel = backend_nivel - 1;
             backend_linha("} else {");
             backend_nivel = backend_nivel + 1;
             se (instrucao.pgo_id > 0): {
-                backend_linha("nebula_pgo_ramos_falsos[" + texto_de_u64(indice_ramo) + "]++;");
+                se (nao backend_sem_runtime): {
+                    backend_linha("nebula_pgo_ramos_falsos[" + texto_de_u64(indice_ramo) + "]++;");
+                };
             };
             se (instrucao.tem_alternativa): {
                 backend_emitir_bloco(instrucao.alternativa);
@@ -865,13 +870,19 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
                 backend_linha("for (; " + backend_c_expressao(instrucao.condicao) + "; ++" + indice_simd + ")");
                 backend_emitir_bloco(instrucao.corpo);
                 se (instrucao.pgo_tendencia == 2 e instrucao.pgo_id > 0): {
-                    backend_linha("nebula_pgo_loops_iteracoes[" + texto_de_u64(backend_pgo_loop_base + instrucao.pgo_id - 1) + "] += (uint64_t)(" + backend_c_expressao(instrucao.condicao.filhos[1]) + ");");
+                    se (nao backend_sem_runtime): {
+                        backend_linha("nebula_pgo_loops_iteracoes[" + texto_de_u64(backend_pgo_loop_base + instrucao.pgo_id - 1) + "] += (uint64_t)(" + backend_c_expressao(instrucao.condicao.filhos[1]) + ");");
+                    };
                 };
             }; senao: {
                 backend_linha("while (" + backend_c_expressao(instrucao.condicao) + ") {");
                 backend_nivel = backend_nivel + 1;
                 se (instrucao.pgo_tendencia == 2 e instrucao.pgo_id > 0): {
+                    se (nao backend_sem_runtime): {
+                        se (nao backend_sem_runtime): {
                     backend_linha("nebula_pgo_loops_iteracoes[" + texto_de_u64(backend_pgo_loop_base + instrucao.pgo_id - 1) + "]++;");
+                };
+                    };
                 };
                 backend_emitir_bloco(instrucao.corpo);
                 backend_nivel = backend_nivel - 1;
