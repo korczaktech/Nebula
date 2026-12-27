@@ -1,0 +1,8 @@
+funcao principal() -> i32: {
+    variavel valor: i32 = 10;
+    variavel ponteiro: ponteiro<i32> = &valor;
+    *ponteiro = 20;
+    variavel alinhado: ponteiro<i32> = alinhar(ponteiro, 8);
+    exibir(*ponteiro);
+    retornar 0;
+};
