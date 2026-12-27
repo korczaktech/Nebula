@@ -240,7 +240,10 @@ funcao semantica_literal_inteiro_cabe(valor: texto, tipo: Tipo, negativo: boolea
         };
     };
     var normalizado: texto = substituir_texto(valor, "_", "");
-    retornar comparar_i128(normalizado, ">=", "0") e comparar_i128(normalizado, "<=", limite);
+    se (comparar_i128(normalizado, ">=", "0")): {
+        retornar comparar_i128(normalizado, "<=", limite);
+    };
+    retornar falso;
 };
 
 funcao semantica_literal_decimal_cabe(valor: d64, tipo: Tipo) -> booleano: {
