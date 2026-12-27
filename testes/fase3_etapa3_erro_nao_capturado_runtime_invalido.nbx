@@ -1,0 +1,4 @@
+funcao principal() -> i32: {
+    lancar "erro nao capturado";
+    retornar 0;
+};
