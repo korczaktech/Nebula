@@ -209,7 +209,7 @@ funcao comando_emitir_c(argumentos: lista_texto) -> ResultadoExecucao: {
 
     var caminho: texto = argumentos[1];
     var destino: texto = caminho + ".c";
-    se (total == 4 e argumentos[2] == "-o"): {
+    se ((total == 4) e (argumentos[2] == "-o")): {
         destino = argumentos[3];
     }; senao: {
         se (total != 2): {
