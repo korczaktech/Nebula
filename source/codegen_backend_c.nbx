@@ -451,7 +451,7 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
             };
             var nome_runtime: texto = backend_nome_curto(expressao.nome);
             se (nome_runtime == "assembly"): {
-                retornar "(__asm__ __volatile__(" + backend_c_expressao(expressao.filhos[0]) + " ::: \"memory\"), (void)0)";
+                retornar "__asm__ __volatile__(" + backend_c_expressao(expressao.filhos[0]) + " ::: \"memory\")";
             };
             se (nome_runtime == "alocar"): {
                 var tipo_alocado: TipoIr = backend_tipo_elemento(expressao.tipo_valor);
