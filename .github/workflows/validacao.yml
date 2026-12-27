@@ -177,16 +177,16 @@ jobs:
           grep -q 'nebula_bit_deslocar_direita' /tmp/nebula-etapa2.c
           cc -std=c11 -O2 /tmp/nebula-etapa2.c -o /tmp/nebula-etapa2 -lm
           saida_nativa="$(timeout 30s /tmp/nebula-etapa2)"
-          saida_esperada="$(printf '8\\n14\\n6\\n48\\n3\\n-13\\n1\\n255\\n7\\n42')"
-          printf 'SAIDA_NATIVA=[%s]\\n' "$saida_nativa"
-          printf 'SAIDA_ESPERADA=[%s]\\n' "$saida_esperada"
+          saida_esperada="$(printf '8\n14\n6\n48\n3\n-13\n1\n255\n7\n42')"
+          printf 'SAIDA_NATIVA=[%s]\n' "$saida_nativa"
+          printf 'SAIDA_ESPERADA=[%s]\n' "$saida_esperada"
           test "$saida_nativa" = "$saida_esperada"
           set +e
           saida_interpretada="$(timeout 30s /tmp/nebula-stage2 run testes/etapa2_bitwise_uniao_alias.nbx 2>&1)"
           codigo_interpretada=$?
           set -e
           printf 'CODIGO_INTERPRETADA=[%s]\\n' "$codigo_interpretada"
-          printf 'SAIDA_INTERPRETADA=[%s]\\n' "$saida_interpretada"
+          printf 'SAIDA_INTERPRETADA=[%s]\n' "$saida_interpretada"
           test "$codigo_interpretada" -eq 0
           test "$saida_interpretada" = "$saida_esperada"
 
