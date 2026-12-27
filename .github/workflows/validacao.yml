@@ -305,6 +305,10 @@ jobs:
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_transferencia_escopo_valida.nbx
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_retorno_posse_valido.nbx
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_transferencia_funcao_valida.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_devolver_posse_funcao_valido.nbx
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa2_devolver_posse_funcao_valido.nbx -o /tmp/nebula-devolver-posse.c
+          cc -std=c11 -O2 /tmp/nebula-devolver-posse.c -o /tmp/nebula-devolver-posse -lm
+          timeout 30s /tmp/nebula-devolver-posse
           timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa2_transferencia_funcao_valida.nbx -o /tmp/nebula-transferencia-funcao.c
           cc -std=c11 -O2 /tmp/nebula-transferencia-funcao.c -o /tmp/nebula-transferencia-funcao -lm
           timeout 30s /tmp/nebula-transferencia-funcao
