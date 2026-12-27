@@ -572,7 +572,7 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
 
 funcao backend_programa_sem_runtime(programa: ProgramaIr) -> booleano: {
     para (funcao_atual em programa.funcoes): {
-        se (funcao_atual.nome == "principal" e funcao_atual.sem_runtime): { retornar verdadeiro; };
+        se (funcao_atual.nome == "principal" e funcao_atual.modo_freestanding): { retornar verdadeiro; };
     };
     retornar falso;
 };
