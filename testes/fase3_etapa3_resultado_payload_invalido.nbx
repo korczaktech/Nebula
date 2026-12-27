@@ -1,0 +1,4 @@
+funcao principal() -> i32: {
+    variavel falha: resultado<i32, texto> = Ok("texto");
+    retornar 0;
+};
