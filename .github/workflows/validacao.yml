@@ -55,6 +55,9 @@ jobs:
         run: |
           timeout 300s build/nebula-stage2 emit-c source/main.nbx -o /tmp/nebula-stage2.c
           cc -std=c11 -O2 /tmp/nebula-stage2.c -o /tmp/nebula-stage2 -lm
+          timeout 300s /tmp/nebula-stage2 emit-c source/main.nbx -o /tmp/nebula-stage2-self.c
+          cc -std=c11 -O2 /tmp/nebula-stage2-self.c -o /tmp/nebula-stage2-self -lm
+          mv /tmp/nebula-stage2-self /tmp/nebula-stage2
           timeout 300s /tmp/nebula-stage2 check source/binario/main.nbx
           timeout 300s /tmp/nebula-stage2 check source/binario/testes_etapa1.nbx
           timeout 300s /tmp/nebula-stage2 check source/codegen_binario.nbx
