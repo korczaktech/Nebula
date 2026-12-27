@@ -653,6 +653,25 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
             };
             senao: {
                 var tipo_objeto_membro: TipoIr = objeto_ir.tipo_valor;
+                se (tipo_objeto_membro.nome == "NebulaResultado"): {
+                    se (expressao.nome == "ok"): {
+                        resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []);
+                    };
+                    se (expressao.nome == "valor" e codegen_tamanho_tipos_ir(tipo_objeto_membro.elementos) > 0): {
+                        resultado.tipo_valor = tipo_objeto_membro.elementos[0];
+                    };
+                    se (expressao.nome == "erro" e codegen_tamanho_tipos_ir(tipo_objeto_membro.elementos) > 1): {
+                        resultado.tipo_valor = tipo_objeto_membro.elementos[1];
+                    };
+                };
+                se (tipo_objeto_membro.nome == "NebulaOpcional"): {
+                    se (expressao.nome == "presente"): {
+                        resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []);
+                    };
+                    se (expressao.nome == "valor" e codegen_tamanho_tipos_ir(tipo_objeto_membro.elementos) > 0): {
+                        resultado.tipo_valor = tipo_objeto_membro.elementos[0];
+                    };
+                };
                 se (tipo_objeto_membro.classe == ClasseTipoIr.Ponteiro e codegen_tamanho_tipos_ir(tipo_objeto_membro.elementos) > 0): {
                     tipo_objeto_membro = tipo_objeto_membro.elementos[0];
                 };
