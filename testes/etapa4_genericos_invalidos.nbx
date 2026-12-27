@@ -1,0 +1,7 @@
+funcao soma<T>(a: T, b: T) -> T: {
+    retornar a + b;
+};
+
+funcao principal(): {
+    variavel invalido: i32 = soma(1, 2);
+};
