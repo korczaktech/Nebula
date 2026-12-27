@@ -85,7 +85,7 @@ O Lexer deve reconhecer primeiro os delimitadores de comentário (`//`, `/*`) e 
 
 O Lexer deve reservar as seguintes palavras-chave (não podem ser usadas como `IDENTIFICADOR`):
 
-- **Declarações e visibilidade:** `variavel`, `var`, `constante`, `const`, `global`, `publico`, `pub`, `privado`, `priv`, `modulo`, `importar`, `estrutura`, `sinonimo`, `sin`, `funcao`
+- **Declarações e visibilidade:** `variavel`, `var`, `constante`, `const`, `global`, `publico`, `pub`, `privado`, `priv`, `modulo`, `importar`, `estrutura`, `classe`, `interface`, `implementar`, `novo`, `proprio`, `sinonimo`, `sin`, `funcao`
 - **Tipos primitivos:** `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, `inteiro_i8`, `inteiro_i16`, `inteiro_i32`, `inteiro_i64`, `inteiro_u8`, `inteiro_u16`, `inteiro_u32`, `inteiro_u64`, `d32`, `d64`, `booleano`, `caractere`, `car`, `texto`, `vazio`, `nulo`
 - **Controle de fluxo e retorno:** `se`, `senao`, `enquanto`, `para`, `em`, `parar`, `pare`, `continuar`, `continue`, `continua`, `prossiga`, `combinar`, `caso`, `padrao`, `retornar`, `retorne`, `volte`, `voltar`
 - **Operadores lógicos e literais:** `e`, `ou`, `nao`, `verdadeiro`, `falso`
@@ -227,6 +227,16 @@ DECLARACAO_ESTRUTURA = [VISIBILIDADE], "estrutura", IDENTIFICADOR, ":", "{",
                        CAMPO, { ",", CAMPO }, ";", "}", ";" ;
 CAMPO                = IDENTIFICADOR, ":", TIPO ;
 
+DECLARACAO_CLASSE = [VISIBILIDADE], "classe", IDENTIFICADOR, ":", "{",
+                     { CAMPO | METODO_CLASSE }, "}", ";" ;
+METODO_CLASSE = "funcao", IDENTIFICADOR, "(", [LISTA_PARAMETROS], ")",
+                [ "->", TIPO ], ":", BLOCO, ";" ;
+DECLARACAO_INTERFACE = [VISIBILIDADE], "interface", IDENTIFICADOR, ":", "{",
+                        { ASSINATURA_INTERFACE }, "}", ";" ;
+ASSINATURA_INTERFACE = "funcao", IDENTIFICADOR, "(", [LISTA_PARAMETROS], ")",
+                        [ "->", TIPO ], ";" ;
+DECLARACAO_IMPLEMENTACAO = "implementar", IDENTIFICADOR, "para", IDENTIFICADOR, ";" ;
+
 DECLARACAO_ENUM      = DECLARACAO_ENUM_SINONIMO | DECLARACAO_ENUM_SIN ;
 DECLARACAO_ENUM_SINONIMO = [VISIBILIDADE], "sinonimo", IDENTIFICADOR, ":",
                            "{", IDENTIFICADOR, { ",", IDENTIFICADOR }, ",", "}", ";" ;
@@ -283,6 +293,61 @@ funcao somar(a: i32, b: inteiro_i32) -> i32: {
 ```
 
 Se `-> TIPO` for omitido na assinatura, o retorno da função é inferido como `vazio`.
+
+### 4.6 Classes, métodos e interfaces — Fase 3 Etapa 1
+
+A classe declara campos e métodos no mesmo corpo. Campos usam vírgula ou ponto e vírgula como separadores; um ponto e vírgula deve encerrar o campo antes de iniciar um método. Métodos são funções com um parâmetro implícito chamado `proprio`, que representa uma referência mutável à instância.
+
+```nebula
+classe Pessoa: {
+    nome: texto;
+    idade: i32;
+
+    funcao aniversario(): {
+        proprio.idade = proprio.idade + 1;
+    };
+
+    funcao apresentar() -> texto: {
+        retornar proprio.nome;
+    };
+};
+```
+
+A criação de uma instância de classe usa `novo` e exige que todos os campos sejam inicializados exatamente uma vez:
+
+```nebula
+variavel pessoa: Pessoa = novo Pessoa(nome = "Ana", idade = 25);
+pessoa.aniversario();
+```
+
+Interfaces declaram assinaturas sem corpos. A declaração `implementar Interface para Classe;` exige que a classe possua todos os métodos requeridos, com os mesmos tipos de parâmetros e retorno:
+
+```nebula
+interface Identificavel: {
+    funcao id() -> i32;
+};
+
+classe Usuario: {
+    codigo: i32;
+    funcao id() -> i32: {
+        retornar proprio.codigo;
+    };
+};
+
+implementar Identificavel para Usuario;
+```
+
+Regras semânticas:
+
+- `proprio` só existe dentro de métodos de classe e é implicitamente recebido por referência mutável.
+- Métodos são chamados pelo membro da instância (`objeto.metodo(...)`).
+- `novo` só constrói classes; estruturas continuam usando o construtor `Tipo(campo = valor)`.
+- Cada classe deve ter nomes únicos de campos e métodos.
+- Cada campo de classe deve ser informado exatamente uma vez no construtor.
+- Uma classe que declara `implementar` deve cumprir todas as assinaturas da interface.
+- O despacho de métodos é estático, resolvido pelo tipo concreto do receptor. Ainda não há valores de interface de primeira classe, objetos de trait, herança ou tabelas virtuais.
+- Métodos genéricos ainda não são suportados.
+- No interpretador, `proprio` é simulado com atualização do objeto receptor após a chamada. No backend C11, a instância é passada por ponteiro.
 
 ## 5. Blocos e instruções
 
@@ -389,6 +454,8 @@ EXPRESSAO = EXPRESSAO_OU ;
 
 EXPRESSAO_ATOMO = LITERAL
                 | CONSTRUTOR_ESTRUTURA
+                | CONSTRUTOR_CLASSE
+                | "proprio"
                 | IDENTIFICADOR
                 | LISTA_LITERAL
                 | EXPRESSAO_LEITURA
@@ -396,6 +463,7 @@ EXPRESSAO_ATOMO = LITERAL
                 | "(", EXPRESSAO, ")" ;
 
 CONSTRUTOR_ESTRUTURA = IDENTIFICADOR, "(", LISTA_CAMPO_VALOR, ")" ;
+CONSTRUTOR_CLASSE = "novo", IDENTIFICADOR, "(", LISTA_CAMPO_VALOR, ")" ;
 LISTA_CAMPO_VALOR    = CAMPO_VALOR, { ",", CAMPO_VALOR }, [","] ;
 CAMPO_VALOR          = IDENTIFICADOR, "=", EXPRESSAO ;
 
@@ -478,7 +546,8 @@ var args: lista_texto = argumentos_cli();
 ```ebnf
 PROGRAMA   = { IMPORTACAO | DECLARACAO_MODULO | DECLARACAO | INSTRUCAO } ;
 DECLARACAO = DECLARACAO_VARIAVEL | DECLARACAO_CONSTANTE |
-             DECLARACAO_ESTRUTURA | DECLARACAO_ENUM | DECLARACAO_FUNCAO ;
+             DECLARACAO_ESTRUTURA | DECLARACAO_CLASSE | DECLARACAO_INTERFACE |
+             DECLARACAO_IMPLEMENTACAO | DECLARACAO_ENUM | DECLARACAO_FUNCAO ;
 ```
 
 O compilador deve processar o arquivo em etapas:
