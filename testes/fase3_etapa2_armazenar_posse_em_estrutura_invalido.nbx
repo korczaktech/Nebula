@@ -1,0 +1,8 @@
+estrutura Caixa: {
+    dado: ponteiro<u8>;
+};
+funcao principal() -> i32: {
+    variavel recurso: ponteiro<u8> = alocar(8);
+    variavel caixa: Caixa = Caixa(dado = mover(recurso));
+    retornar 0;
+};
