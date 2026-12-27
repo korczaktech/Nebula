@@ -365,6 +365,20 @@ jobs:
 
       - name: Testar Fase 3 Etapa 3 — tratamento de erros
         run: |
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_retorno_com_propagar_capturado_valido.nbx
+          saida_retorno_propagar="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_retorno_com_propagar_capturado_valido.nbx)"
+          test "$saida_retorno_propagar" = "9"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_retorno_com_propagar_capturado_valido.nbx -o /tmp/nebula-retorno-propagar.c
+          cc -std=c11 -O2 /tmp/nebula-retorno-propagar.c -o /tmp/nebula-retorno-propagar -lm
+          saida_retorno_propagar_nativa="$(timeout 30s /tmp/nebula-retorno-propagar)"
+          test "$saida_retorno_propagar_nativa" = "$saida_retorno_propagar"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_atribuicao_com_propagar_preserva_valor_valido.nbx
+          saida_atribuicao_propagar="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_atribuicao_com_propagar_preserva_valor_valido.nbx)"
+          test "$saida_atribuicao_propagar" = "$(printf '7\nfalha na atribuicao')"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_atribuicao_com_propagar_preserva_valor_valido.nbx -o /tmp/nebula-atribuicao-propagar.c
+          cc -std=c11 -O2 /tmp/nebula-atribuicao-propagar.c -o /tmp/nebula-atribuicao-propagar -lm
+          saida_atribuicao_propagar_nativa="$(timeout 30s /tmp/nebula-atribuicao-propagar)"
+          test "$saida_atribuicao_propagar_nativa" = "$saida_atribuicao_propagar"
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_preserva_locais_apos_lancar_valido.nbx
           saida_locais_erro="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_preserva_locais_apos_lancar_valido.nbx)"
           test "$saida_locais_erro" = "$(printf '7\nfalha depois da alteracao')"
@@ -383,6 +397,7 @@ jobs:
             echo "O interpretador aceitou erro nao capturado"
             exit 1
           fi
+          test ! -s /tmp/nebula-resultado-variante.out
           timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_erro_nao_capturado_runtime_invalido.nbx -o /tmp/nebula-erro-nao-capturado.c
           cc -std=c11 -O2 /tmp/nebula-erro-nao-capturado.c -o /tmp/nebula-erro-nao-capturado -lm
           if timeout 30s /tmp/nebula-erro-nao-capturado; then
@@ -450,13 +465,14 @@ jobs:
           done
           timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_opcional_sem_valor_runtime_invalido.nbx -o /tmp/nebula-opcional-vazio.c
           cc -std=c11 -O2 /tmp/nebula-opcional-vazio.c -o /tmp/nebula-opcional-vazio -lm
-          if timeout 30s /tmp/nebula-opcional-vazio; then
+          if timeout 30s /tmp/nebula-opcional-vazio >/tmp/nebula-opcional-vazio.out 2>/dev/null; then
             echo "O backend C aceitou acesso a opcional sem valor"
             exit 1
           fi
           timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_resultado_variante_incorreta_runtime_invalido.nbx -o /tmp/nebula-resultado-variante.c
           cc -std=c11 -O2 /tmp/nebula-resultado-variante.c -o /tmp/nebula-resultado-variante -lm
-          if timeout 30s /tmp/nebula-resultado-variante; then
+          test ! -s /tmp/nebula-opcional-vazio.out
+          if timeout 30s /tmp/nebula-resultado-variante >/tmp/nebula-resultado-variante.out 2>/dev/null; then
             echo "O backend C aceitou acesso a payload da variante errada"
             exit 1
           fi
