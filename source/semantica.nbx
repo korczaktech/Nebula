@@ -58,6 +58,8 @@ sinonimo CategoriaSimbolo: {
     Variavel,
     Funcao,
     Estrutura,
+    Uniao,
+    ApelidoTipo,
     Enumeracao,
     Modulo,
 };
@@ -385,12 +387,12 @@ funcao semantica_buscar(nome: texto) -> ResultadoBusca: {
 };
 funcao semantica_buscar_tipo_nomeado(nome: texto) -> ResultadoBusca: {
     var resultado: ResultadoBusca = semantica_buscar(nome);
-    se (resultado.encontrado e (resultado.simbolo.categoria == CategoriaSimbolo.Estrutura ou resultado.simbolo.categoria == CategoriaSimbolo.Enumeracao)): {
+    se (resultado.encontrado and (resultado.simbolo.categoria == CategoriaSimbolo.Estrutura ou resultado.simbolo.categoria == CategoriaSimbolo.Uniao ou resultado.simbolo.categoria == CategoriaSimbolo.Enumeracao ou resultado.simbolo.categoria == CategoriaSimbolo.ApelidoTipo)): {
         retornar resultado;
     };
     para (exportacao_atual em semantica_exportacoes): {
         se (exportacao_atual.recurso == nome e
-            (exportacao_atual.simbolo.categoria == CategoriaSimbolo.Estrutura ou exportacao_atual.simbolo.categoria == CategoriaSimbolo.Enumeracao)): {
+            (exportacao_atual.simbolo.categoria == CategoriaSimbolo.Estrutura ou exportacao_atual.simbolo.categoria == CategoriaSimbolo.Uniao ou exportacao_atual.simbolo.categoria == CategoriaSimbolo.Enumeracao ou exportacao_atual.simbolo.categoria == CategoriaSimbolo.ApelidoTipo)): {
             resultado.encontrado = verdadeiro;
             resultado.simbolo = exportacao_atual.simbolo;
             retornar resultado;
@@ -470,6 +472,18 @@ funcao semantica_criar_simbolo(declaracao: Declaracao) -> SimboloSemantico: {
             simbolo.categoria = CategoriaSimbolo.Estrutura;
             simbolo.campos = declaracao.declaracao_estrutura.campos;
             simbolo.visibilidade = declaracao.declaracao_estrutura.modificadores.visibilidade;
+        };
+        caso TipoDeclaracao.Uniao: {
+            simbolo.nome = declaracao.declaracao_uniao.nome;
+            simbolo.categoria = CategoriaSimbolo.Uniao;
+            simbolo.campos = declaracao.declaracao_uniao.campos;
+            simbolo.visibilidade = declaracao.declaracao_uniao.modificadores.visibilidade;
+        };
+        caso TipoDeclaracao.ApelidoTipo: {
+            simbolo.nome = declaracao.apelido_tipo.nome;
+            simbolo.categoria = CategoriaSimbolo.ApelidoTipo;
+            simbolo.tipo = declaracao.apelido_tipo.tipo;
+            simbolo.visibilidade = declaracao.apelido_tipo.modificadores.visibilidade;
         };
         caso TipoDeclaracao.Enumeracao: {
             simbolo.nome = declaracao.enumeracao.nome;
@@ -568,7 +582,7 @@ funcao semantica_validar_tipo(tipo: Tipo, intervalo: Intervalo, permite_vazio: b
     se (tipo.classe == ClasseTipo.Nomeado): {
         var busca: ResultadoBusca = semantica_buscar_tipo_nomeado(tipo.nome);
         se (nao busca.encontrado): {
-            semantica_erro("SEM033", "Tipo '" + tipo.nome + "' nao foi declarado como estrutura ou enumeracao.", intervalo);
+            semantica_erro("SEM033", "Tipo '" + tipo.nome + "' nao foi declarado como estrutura, uniao, enumeracao ou apelido de tipo.", intervalo);
         };
     };
 };
@@ -713,7 +727,7 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
         var objeto_membro: Tipo = semantica_tipo_expressao(expressao_objeto);
         se (objeto_membro.classe == ClasseTipo.Nomeado): {
             var busca_estrutura: ResultadoBusca = semantica_buscar_estrutura(objeto_membro.nome);
-            se (busca_estrutura.encontrado e busca_estrutura.simbolo.categoria == CategoriaSimbolo.Estrutura): {
+            se (busca_estrutura.encontrado e (busca_estrutura.simbolo.categoria == CategoriaSimbolo.Estrutura ou busca_estrutura.simbolo.categoria == CategoriaSimbolo.Uniao)): {
                 para (campo_atual em busca_estrutura.simbolo.campos): {
                     se (campo_atual.nome == expressao.nome): {
                         retornar campo_atual.tipo;
@@ -1013,6 +1027,17 @@ funcao semantica_analisar_declaracao(declaracao: Declaracao) -> vazio: {
             para (campo_atual em declaracao.declaracao_estrutura.campos): {
                 semantica_validar_tipo(campo_atual.tipo, campo_atual.intervalo, falso);
             };
+        };
+        caso TipoDeclaracao.Uniao: {
+            para (campo_uniao em declaracao.declaracao_uniao.campos): {
+                semantica_validar_tipo(campo_uniao.tipo, campo_uniao.intervalo, falso);
+            };
+        };
+        caso TipoDeclaracao.ApelidoTipo: {
+            se (declaracao.apelido_tipo.tipo.classe == ClasseTipo.Nomeado e declaracao.apelido_tipo.tipo.nome == declaracao.apelido_tipo.nome): {
+                semantica_erro("SEM106", "Um apelido de tipo nao pode referenciar a si proprio.", declaracao.apelido_tipo.intervalo);
+            };
+            semantica_validar_tipo(declaracao.apelido_tipo.tipo, declaracao.apelido_tipo.intervalo, falso);
         };
         caso TipoDeclaracao.Enumeracao: {};
         caso TipoDeclaracao.Modulo: {
