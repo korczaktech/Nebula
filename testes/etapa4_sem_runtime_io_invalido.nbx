@@ -1,0 +1,4 @@
+sem_runtime funcao principal() -> i32: {
+    exibir(1);
+    retornar 0;
+};
