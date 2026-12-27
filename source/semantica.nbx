@@ -387,7 +387,7 @@ funcao semantica_buscar(nome: texto) -> ResultadoBusca: {
 };
 funcao semantica_buscar_tipo_nomeado(nome: texto) -> ResultadoBusca: {
     var resultado: ResultadoBusca = semantica_buscar(nome);
-    se (resultado.encontrado and (resultado.simbolo.categoria == CategoriaSimbolo.Estrutura ou resultado.simbolo.categoria == CategoriaSimbolo.Uniao ou resultado.simbolo.categoria == CategoriaSimbolo.Enumeracao ou resultado.simbolo.categoria == CategoriaSimbolo.ApelidoTipo)): {
+    se (resultado.encontrado e (resultado.simbolo.categoria == CategoriaSimbolo.Estrutura ou resultado.simbolo.categoria == CategoriaSimbolo.Uniao ou resultado.simbolo.categoria == CategoriaSimbolo.Enumeracao ou resultado.simbolo.categoria == CategoriaSimbolo.ApelidoTipo)): {
         retornar resultado;
     };
     para (exportacao_atual em semantica_exportacoes): {
@@ -404,7 +404,7 @@ funcao semantica_buscar_tipo_nomeado(nome: texto) -> ResultadoBusca: {
 
 funcao semantica_buscar_estrutura(nome: texto) -> ResultadoBusca: {
     var resultado: ResultadoBusca = semantica_buscar(nome);
-    se (resultado.encontrado e resultado.simbolo.categoria == CategoriaSimbolo.Estrutura): {
+    se (resultado.encontrado e (resultado.simbolo.categoria == CategoriaSimbolo.Estrutura ou resultado.simbolo.categoria == CategoriaSimbolo.Uniao)): {
         retornar resultado;
     };
     para (exportacao_atual em semantica_exportacoes): {
