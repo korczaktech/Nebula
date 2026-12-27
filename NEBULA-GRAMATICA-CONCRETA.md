@@ -85,12 +85,14 @@ O Lexer deve reconhecer primeiro os delimitadores de comentário (`//`, `/*`) e 
 
 O Lexer deve reservar as seguintes palavras-chave (não podem ser usadas como `IDENTIFICADOR`):
 
-- **Declarações e visibilidade:** `variavel`, `var`, `constante`, `const`, `global`, `publico`, `pub`, `privado`, `priv`, `modulo`, `importar`, `estrutura`, `classe`, `interface`, `implementar`, `novo`, `proprio`, `sinonimo`, `sin`, `funcao`
+- **Declarações e visibilidade:** `variavel`, `var`, `constante`, `const`, `global`, `publico`, `pub`, `privado`, `priv`, `modulo`, `importar`, `estrutura`, `interface`, `implementar`, `novo`, `proprio`, `sinonimo`, `sin`, `funcao`
 - **Tipos primitivos:** `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, `inteiro_i8`, `inteiro_i16`, `inteiro_i32`, `inteiro_i64`, `inteiro_u8`, `inteiro_u16`, `inteiro_u32`, `inteiro_u64`, `d32`, `d64`, `booleano`, `caractere`, `car`, `texto`, `vazio`, `nulo`
 - **Controle de fluxo e retorno:** `se`, `senao`, `enquanto`, `para`, `em`, `parar`, `pare`, `continuar`, `continue`, `continua`, `prossiga`, `combinar`, `caso`, `padrao`, `retornar`, `retorne`, `volte`, `voltar`
 - **Operadores lógicos e literais:** `e`, `ou`, `nao`, `verdadeiro`, `falso`
 - **Entrada e saída nativas:** `exibir`, `mostrar`, `escrever`, `emitir`, `saida`, `leitura`, `escrita`, `argumentos_cli`
 - **Tipos de coleção:** `lista` (palavra reservada exata; tipos concretos usam o prefixo `lista_`).
+
+A palavra `classe` é contextual: o Lexer a mantém como identificador para preservar o uso histórico do nome de campo `classe`, e o Parser a reconhece como introdutor de declaração quando aparece no início de um item. Assim, `classe Nome: { ... };` declara uma classe, enquanto `valor.classe` continua sendo acesso ao campo.
 
 ### 2.6 Reconhecimento lexical de tipos de lista (`lista_`)
 
