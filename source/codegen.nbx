@@ -130,6 +130,12 @@ funcao codegen_lista_texto_contem(valores: lista_texto, procurado: texto) -> boo
     };
     retornar falso;
 };
+
+funcao codegen_tamanho_textos(valores: lista_texto) -> u64: {
+    var total: u64 = 0;
+    para (valor_atual em valores): { total = total + 1; };
+    retornar total;
+};
 global variavel codegen_retorno_atual: TipoIr = TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []);
 
 publico funcao codegen_limpar_estado() -> vazio: {
@@ -915,7 +921,7 @@ publico funcao codegen_baixar_funcao(funcao_atual: Funcao) -> FuncaoIr: {
         pgo_quente = falso,
         pgo_fria = falso,
         eh_interrupcao = funcao_atual.eh_interrupcao,
-        eh_generica = funcao_atual.parametros_genericos != [],
+        eh_generica = codegen_tamanho_textos(funcao_atual.parametros_genericos) > 0,
         sem_runtime = funcao_atual.sem_runtime
     );
 };
