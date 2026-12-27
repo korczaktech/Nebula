@@ -1,0 +1,7 @@
+funcao primeiro<T>(a: T, b: T) -> T: {
+    retornar a;
+};
+
+funcao principal(): {
+    variavel invalido: i32 = primeiro(1, verdadeiro);
+};
