@@ -1,0 +1,7 @@
+funcao identidade<T>(valor: T) -> T: {
+    retornar valor;
+};
+
+sem_runtime funcao principal() -> i32: {
+    retornar identidade(0);
+};
