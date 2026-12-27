@@ -475,8 +475,13 @@ funcao parser_unaria() -> Expressao: {
                     operador = OperadorUnario.Desreferenciar;
                 };
                 senao: {
-                    se (valor_teste != "+x"): {
-                        possui_operador = falso;
+                    se (valor_teste == "~x"): {
+                        operador = OperadorUnario.BitNao;
+                    };
+                    senao: {
+                        se (valor_teste != "+x"): {
+                            possui_operador = falso;
+                        };
                     };
                 };
             };
