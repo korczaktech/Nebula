@@ -67,7 +67,8 @@ esperar_run_erro() {
 "$compilador" --version >/dev/null || falhar "opcao --version"
 passar "CLI --version"
 
-"$compilador" version >/dev/null || falhar "comando version"\npassar "CLI version"
+"$compilador" version >/dev/null || falhar "comando version"
+passar "CLI version"
 
 esperar_check_ok "sintaxe_basica" 'funcao main(): { exibir("valido"); };'
 esperar_check_ok "funcoes_e_tipos" 'funcao somar(a: i32, b: i32) -> i32: { retornar a + b; }; funcao main(): { variavel total: i32 = somar(2, 3); exibir(total); };'
