@@ -568,7 +568,7 @@ A ordem textual das declarações não deve impedir a referência a uma função
 - Uma variável ou constante tem o tipo declarado após `:`.
 - O valor inicial deve ser compatível com o tipo declarado.
 - `verdadeiro` e `falso` são valores booleanos.
-- `nulo` representa ausência de valor e não é automaticamente compatível com qualquer tipo; regras de opcionais pertencem à fase posterior.
+- `nulo` representa ausência de valor e não é automaticamente compatível com qualquer tipo; opcional<T> usa os construtores Algum(valor) e Nada().
 - `retornar` (e seus sinônimos) encerra a execução da função atual e seu valor deve corresponder ao tipo declarado após `->`.
 - Uma função declarada com retorno `vazio` (ou sem `->`) não retorna valor.
 - `parar` e `continuar` (e seus sinônimos) exigem um laço envolvente.
@@ -599,3 +599,50 @@ Uma implementação está em conformidade com esta gramática quando:
 - não transforma silenciosamente uma forma inválida em outra construção.
 
 Esta gramática é a base normativa do Parser para os recursos documentados da Fase 1 e da Fase 3 Etapa 1. Se uma regra do caderno de sintaxe for posteriormente alterada por Raphael, esta gramática e os testes do Parser devem ser atualizados para refletir a decisão.
+
+
+## 12. Tratamento de erros e tipos resultado/opcional
+
+```ebnf
+TIPO_RESULTADO = "resultado", "<", TIPO, ",", TIPO, ">" ;
+TIPO_OPCIONAL  = "opcional", "<", TIPO, ">" ;
+
+INSTRUCAO_TENTAR = "tentar", ":", BLOCO, ";",
+                   "capturar", "(", IDENTIFICADOR, ")", ":", BLOCO, ";" ;
+
+INSTRUCAO_LANCAR = "lancar", EXPRESSAO, ";" ;
+
+CONSTRUTOR_RESULTADO = ("Ok" | "Erro"), "(", EXPRESSAO, ")" ;
+CONSTRUTOR_OPCIONAL  = "Algum", "(", EXPRESSAO, ")" | "Nada", "(", ")" ;
+PROPAGACAO_RESULTADO = "propagar", "(", IDENTIFICADOR, ")" ;
+```
+
+Exemplo:
+
+```nebula
+funcao principal() -> i32: {
+    variavel resposta: resultado<i32, texto> = Ok(42);
+    variavel nome: opcional<texto> = Nada();
+
+    tentar: {
+        variavel valor: i32 = propagar(resposta);
+        exibir(valor);
+        lancar "erro controlado";
+    };
+    capturar (erro): {
+        exibir(erro);
+    };
+    retornar 0;
+};
+```
+
+Regras semânticas:
+
+- lancar exige uma expressão do tipo texto.
+- capturar só declara a variável indicada dentro do seu próprio bloco; ela não existe após o fechamento do bloco.
+- resultado<T, E> exige exatamente dois tipos; opcional<T> exige um.
+- Ok e Erro recebem exatamente um payload, validado contra T ou E.
+- Algum recebe exatamente um payload compatível com T; Nada não recebe argumentos.
+- propagar exige um identificador do tipo resultado<T, texto>. O sucesso fornece T; a variante Erro encaminha sua mensagem ao capturador mais próximo.
+- Sem um capturador ativo, um erro não capturado encerra a execução nativa ou retorna falha no interpretador.
+
