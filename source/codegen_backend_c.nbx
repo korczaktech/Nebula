@@ -520,6 +520,9 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
             se (objeto.tipo == TipoExpressaoIr.Variavel e backend_enum_contem(objeto.nome, expressao.nome)): {
                 retornar backend_identificador(objeto.nome) + "_" + substituir_texto(backend_identificador(expressao.nome), "nb_", "");
             };
+            se (objeto.tipo_valor.classe == ClasseTipoIr.Ponteiro): {
+                retornar "(" + backend_c_expressao(objeto) + ")->" + backend_identificador(expressao.nome);
+            };
             retornar "(" + backend_c_expressao(objeto) + ")." + backend_identificador(expressao.nome);
         };
         caso TipoExpressaoIr.AcessoIndice: {
