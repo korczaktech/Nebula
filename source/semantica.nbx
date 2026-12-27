@@ -825,7 +825,7 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
         se (nome_chamada == "alocar"): {
             se (semantica_tamanho_expressoes(expressao.filhos) != 2): { semantica_erro("SEM096", "alocar exige exatamente uma quantidade de elementos.", expressao.intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
             var quantidade_alocar: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
-            se (quantidade_alocar.classe != ClasseTipo.Inteiro ou quantidade_alocar.sinalizado): { semantica_erro("SEM097", "A quantidade de alocar deve ser um inteiro sem sinal.", expressao.filhos[1].intervalo); };
+            se (quantidade_alocar.classe != ClasseTipo.Inteiro ou (quantidade_alocar.sinalizado e expressao.filhos[1].tipo != TipoExpressao.Literal)): { semantica_erro("SEM097", "A quantidade de alocar deve ser um inteiro sem sinal.", expressao.filhos[1].intervalo); };
             retornar tipo_ponteiro(tipo_inteiro(falso, 8));
         };
         se (nome_chamada == "realocar"): {
