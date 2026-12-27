@@ -1185,6 +1185,20 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             tipo_opcional_vazio.elementos = [tipo_simples(ClasseTipo.Vazio)];
             retornar tipo_opcional_vazio;
         };
+        se (nome_chamada == "converter_erro"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 2 ou expressao.filhos[1].tipo != TipoExpressao.Identificador): {
+                semantica_erro("ERR012", "'converter_erro' exige um identificador de resultado.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+            var tipo_resultado_converter: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            se (tipo_resultado_converter.classe != ClasseTipo.Nomeado ou tipo_resultado_converter.nome != "resultado" ou semantica_tamanho_tipos(tipo_resultado_converter.elementos) != 2): {
+                semantica_erro("ERR013", "'converter_erro' exige um valor resultado<T, E>.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+            var tipo_resultado_convertido: Tipo = tipo_nomeado("resultado");
+            tipo_resultado_convertido.elementos = [tipo_resultado_converter.elementos[0], tipo_simples(ClasseTipo.Texto)];
+            retornar tipo_resultado_convertido;
+        };
         se (nome_chamada == "propagar"): {
             se (semantica_tamanho_expressoes(expressao.filhos) != 2 ou expressao.filhos[1].tipo != TipoExpressao.Identificador): {
                 semantica_erro("ERR009", "'propagar' exige um identificador de resultado para evitar avaliar a expressao mais de uma vez.", expressao.intervalo);
