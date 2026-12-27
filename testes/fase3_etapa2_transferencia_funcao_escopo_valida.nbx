@@ -1,0 +1,10 @@
+funcao liberar_recurso(recurso: ponteiro<u8>): {
+    destrutor(recurso);
+};
+funcao principal() -> i32: {
+    {
+        variavel recurso: ponteiro<u8> = alocar(8);
+        liberar_recurso(mover(recurso));
+    };
+    retornar 0;
+};
