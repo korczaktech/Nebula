@@ -434,11 +434,11 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
             var nome_runtime: texto = backend_nome_curto(expressao.nome);
             se (nome_runtime == "alocar"): {
                 var tipo_alocado: TipoIr = backend_tipo_elemento(expressao.tipo_valor);
-                retornar "((" + backend_tipo(expressao.tipo_valor) + ")malloc(sizeof(" + backend_tipo(tipo_alocado) + ") * (size_t)(" + backend_c_expressao(expressao.filhos[0]) + ")))";
+                retornar "((" + backend_tipo(expressao.tipo_valor) + ")nebula_memoria_alocar((uint64_t)(" + backend_c_expressao(expressao.filhos[0]) + "), sizeof(" + backend_tipo(tipo_alocado) + ")))";
             };
             se (nome_runtime == "realocar"): {
                 var tipo_realocado: TipoIr = backend_tipo_elemento(expressao.tipo_valor);
-                retornar "((" + backend_tipo(expressao.tipo_valor) + ")realloc(" + backend_c_expressao(expressao.filhos[0]) + ", sizeof(" + backend_tipo(tipo_realocado) + ") * (size_t)(" + backend_c_expressao(expressao.filhos[1]) + ")))";
+                retornar "((" + backend_tipo(expressao.tipo_valor) + ")nebula_memoria_realocar((void *)" + backend_c_expressao(expressao.filhos[0]) + ", (uint64_t)(" + backend_c_expressao(expressao.filhos[1]) + "), sizeof(" + backend_tipo(tipo_realocado) + ")))";
             };
             se (nome_runtime == "liberar"): { retornar "(free(" + backend_c_expressao(expressao.filhos[0]) + "), (void)0)"; };
             se (nome_runtime == "tamanho_de"): { retornar "sizeof(" + backend_c_expressao(expressao.filhos[0]) + ")"; };
@@ -576,6 +576,8 @@ funcao backend_emitir_runtime() -> vazio: {
         "#define NEBULA_IVDEP\n" +
         "#endif\n\n" +
         "typedef struct { void *dados; size_t tamanho; size_t tamanho_elemento; size_t capacidade; } NebulaLista;\n" +
+        "static void *nebula_memoria_alocar(uint64_t n, size_t e) { if (n > (uint64_t)SIZE_MAX || (e && n > (uint64_t)SIZE_MAX / e)) return NULL; return malloc((size_t)n * e); }\n" +
+        "static void *nebula_memoria_realocar(void *p, uint64_t n, size_t e) { if (n > (uint64_t)SIZE_MAX || (e && n > (uint64_t)SIZE_MAX / e)) return NULL; return realloc(p, (size_t)n * e); }\n" +
         "static void *nebula_ponteiro_alinhar(void *p, size_t a) { if (!p || !a || (a & (a - 1)) != 0) return NULL; uintptr_t v = (uintptr_t)p; if (v > UINTPTR_MAX - (a - 1)) return NULL; return (void *)((v + a - 1) & ~((uintptr_t)a - 1)); }\n" +
         "static int nebula_argc;\n" +
         "static char **nebula_argv;\n" +
