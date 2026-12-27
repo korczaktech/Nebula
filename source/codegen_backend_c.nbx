@@ -56,6 +56,7 @@ global variavel backend_pgo_inicio_nome: texto = "";
 global variavel backend_pgo_ramo_base: u64 = 0;
 global variavel backend_pgo_loop_base: u64 = 0;
 global variavel backend_sem_runtime: booleano = falso;
+global variavel backend_tem_erros: booleano = falso;
 
 funcao backend_limpar_estado() -> vazio: {
     backend_programa = programa_ir_vazio();
@@ -71,6 +72,7 @@ funcao backend_limpar_estado() -> vazio: {
     backend_pgo_ramo_base = 0;
     backend_pgo_loop_base = 0;
     backend_sem_runtime = falso;
+    backend_tem_erros = falso;
 };
 
 funcao backend_resultado_erro(mensagem: texto) -> ResultadoBackendC: {
@@ -990,7 +992,7 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
             backend_linha("}");
         };
         caso TipoInstrucaoIr.Enquanto: {
-            se (instrucao.vetorizar_simd): {
+            se (instrucao.vetorizar_simd e nao backend_tem_erros): {
                 var atribuicao_simd: InstrucaoIr = instrucao.corpo.instrucoes[0];
                 var acesso_saida_simd: ExpressaoIr = atribuicao_simd.alvo;
                 var acesso_entrada_simd: ExpressaoIr = atribuicao_simd.valor.filhos[0];
@@ -1012,7 +1014,7 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
                 };
             }; senao: {
                 var condicao_while_c: texto = backend_c_expressao(instrucao.condicao);
-                se (nao backend_sem_runtime): { condicao_while_c = "(" + condicao_while_c + " && !nebula_mensagem_erro)"; };
+                se (backend_tem_erros): { condicao_while_c = "(" + condicao_while_c + " && !nebula_mensagem_erro)"; };
                 backend_linha("while (" + condicao_while_c + ") {");
                 backend_nivel = backend_nivel + 1;
                 se (instrucao.pgo_tendencia == 2 e instrucao.pgo_id > 0): {
@@ -1037,14 +1039,14 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
             se (instrucao.iteravel.tipo_valor.classe == ClasseTipoIr.Texto): {
                 backend_linha("char *" + nome_lista + " = " + expressao + ";");
                 var condicao_para_texto: texto = indice + " < nebula_texto_tamanho(" + nome_lista + ")";
-                se (nao backend_sem_runtime): { condicao_para_texto = condicao_para_texto + " && !nebula_mensagem_erro"; };
+                se (backend_tem_erros): { condicao_para_texto = condicao_para_texto + " && !nebula_mensagem_erro"; };
                 backend_linha("for (size_t " + indice + " = 0; " + condicao_para_texto + "; ++" + indice + ") {");
                 backend_nivel = backend_nivel + 1;
                 backend_linha(tipo + " " + backend_identificador(instrucao.nome) + " = nebula_texto_indice(" + nome_lista + ", " + indice + ");");
             }; senao: {
                 backend_linha("NebulaLista " + nome_lista + " = " + expressao + ";");
                 var condicao_para_lista: texto = indice + " < " + nome_lista + ".tamanho";
-                se (nao backend_sem_runtime): { condicao_para_lista = condicao_para_lista + " && !nebula_mensagem_erro"; };
+                se (backend_tem_erros): { condicao_para_lista = condicao_para_lista + " && !nebula_mensagem_erro"; };
                 backend_linha("for (size_t " + indice + " = 0; " + condicao_para_lista + "; ++" + indice + ") {");
                 backend_nivel = backend_nivel + 1;
                 backend_linha(tipo + " " + backend_identificador(instrucao.nome) + " = ((" + tipo + " *)" + nome_lista + ".dados)[" + indice + "];");
@@ -1538,7 +1540,7 @@ funcao backend_emitir_funcoes() -> vazio: {
                 senao: { backend_emitir_instrucao(instrucao_atual); };
             };
         };
-        se (nao backend_sem_runtime e nao funcao_atual.eh_interrupcao): {
+        se (backend_tem_erros e nao backend_sem_runtime e nao funcao_atual.eh_interrupcao): {
             se (funcao_atual.retorno.classe == ClasseTipoIr.Vazio): {
                 backend_linha("if (nebula_mensagem_erro) return;");
             };
@@ -1557,6 +1559,50 @@ funcao backend_emitir_funcoes() -> vazio: {
         indice_funcao = indice_funcao + 1;
         };
     };
+};
+
+funcao backend_tipo_tem_erro(tipo: TipoIr) -> booleano: {
+    se (tipo.nome == "NebulaResultado" ou tipo.nome == "NebulaOpcional"): { retornar verdadeiro; };
+    para (elemento_tipo em tipo.elementos): {
+        se (backend_tipo_tem_erro(elemento_tipo)): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
+
+funcao backend_expressao_tem_erro(expressao: ExpressaoIr) -> booleano: {
+    se (backend_tipo_tem_erro(expressao.tipo_valor)): { retornar verdadeiro; };
+    se (expressao.nome == "Ok" ou expressao.nome == "Erro" ou expressao.nome == "Algum" ou expressao.nome == "Nada" ou expressao.nome == "propagar" ou expressao.nome == "converter_erro"): { retornar verdadeiro; };
+    para (filho_expressao em expressao.filhos): {
+        se (backend_expressao_tem_erro(filho_expressao)): { retornar verdadeiro; };
+    };
+    para (campo_expressao em expressao.campos): {
+        se (backend_expressao_tem_erro(campo_expressao.valor)): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
+
+funcao backend_bloco_tem_erro(bloco: BlocoIr) -> booleano: {
+    para (instrucao_erro em bloco.instrucoes): {
+        se (instrucao_erro.tipo == TipoInstrucaoIr.Lancar ou instrucao_erro.tipo == TipoInstrucaoIr.TentarCapturar): { retornar verdadeiro; };
+        se (backend_tipo_tem_erro(instrucao_erro.tipo_valor)): { retornar verdadeiro; };
+        se (backend_expressao_tem_erro(instrucao_erro.valor) ou backend_expressao_tem_erro(instrucao_erro.alvo) ou backend_expressao_tem_erro(instrucao_erro.condicao) ou backend_expressao_tem_erro(instrucao_erro.iteravel)): { retornar verdadeiro; };
+        se (backend_bloco_tem_erro(instrucao_erro.corpo) ou backend_bloco_tem_erro(instrucao_erro.alternativa) ou backend_bloco_tem_erro(instrucao_erro.bloco_padrao)): { retornar verdadeiro; };
+        para (caso_erro em instrucao_erro.casos): {
+            se (backend_expressao_tem_erro(caso_erro.valor) ou backend_bloco_tem_erro(caso_erro.corpo)): { retornar verdadeiro; };
+        };
+    };
+    retornar falso;
+};
+
+funcao backend_programa_tem_erro(programa: ProgramaIr) -> booleano: {
+    para (funcao_erro em programa.funcoes): {
+        se (backend_tipo_tem_erro(funcao_erro.retorno)): { retornar verdadeiro; };
+        para (parametro_erro em funcao_erro.parametros): {
+            se (backend_tipo_tem_erro(parametro_erro.tipo)): { retornar verdadeiro; };
+        };
+        se (backend_bloco_tem_erro(funcao_erro.corpo)): { retornar verdadeiro; };
+    };
+    retornar falso;
 };
 
 publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
@@ -1588,6 +1634,7 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
         retornar backend_resultado_erro("A funcao principal deve retornar vazio, booleano ou inteiro.");
     };
     backend_sem_runtime = backend_programa_sem_runtime(programa);
+    backend_tem_erros = backend_programa_tem_erro(programa);
     se (backend_sem_runtime): {
         backend_emitir_cabecalho_sem_runtime();
         backend_emitir_declaracoes();
