@@ -1,0 +1,10 @@
+funcao principal() -> i32: {
+    tentar: {
+        lancar "falha";
+    };
+    capturar (erro): {
+        exibir(erro);
+    };
+    exibir(erro);
+    retornar 0;
+};
