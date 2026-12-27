@@ -294,10 +294,14 @@ jobs:
           saida_ownership="$(timeout 30s /tmp/nebula-ownership)"
           test "$saida_ownership" = "10"
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_destrutor_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_transferencia_recurso_valida.nbx
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa2_transferencia_recurso_valida.nbx -o /tmp/nebula-transferencia-recurso.c
+          cc -std=c11 -O2 /tmp/nebula-transferencia-recurso.c -o /tmp/nebula-transferencia-recurso -lm
+          timeout 30s /tmp/nebula-transferencia-recurso
           timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa2_destrutor_valido.nbx -o /tmp/nebula-destrutor.c
           cc -std=c11 -O2 /tmp/nebula-destrutor.c -o /tmp/nebula-destrutor -lm
           timeout 30s /tmp/nebula-destrutor
-          for arquivo in testes/fase3_etapa2_uso_apos_mover_invalido.nbx testes/fase3_etapa2_mover_emprestado_invalido.nbx testes/fase3_etapa2_mutacao_emprestado_invalida.nbx testes/fase3_etapa2_destruicao_dupla_invalida.nbx testes/fase3_etapa2_uso_apos_destrutor_invalido.nbx; do
+          for arquivo in testes/fase3_etapa2_uso_apos_mover_invalido.nbx testes/fase3_etapa2_mover_emprestado_invalido.nbx testes/fase3_etapa2_mutacao_emprestado_invalida.nbx testes/fase3_etapa2_destruicao_dupla_invalida.nbx testes/fase3_etapa2_uso_apos_destrutor_invalido.nbx testes/fase3_etapa2_destrutor_nao_proprietario_invalido.nbx; do
             if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
               echo "O Borrow Checker aceitou um programa com erro de ownership: $arquivo"
               exit 1
