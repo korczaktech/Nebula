@@ -1,0 +1,7 @@
+estrutura Caixa: {
+    dado: ponteiro<u8>;
+};
+funcao principal() -> i32: {
+    variavel caixa: Caixa = Caixa(dado = nulo);
+    retornar 0;
+};
