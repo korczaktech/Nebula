@@ -303,10 +303,12 @@ publico funcao codegen_validar_programa(programa: ProgramaIr) -> ResultadoValida
                 codegen_validacao_erro("IR017", "Parametro duplicado: " + parametro_atual.nome);
             };
             parametros_vistos = anexar_lista_texto(parametros_vistos, [parametro_atual.nome]);
-            codegen_validar_tipo(parametro_atual.tipo);
+            se (nao funcao_atual.eh_generica): { codegen_validar_tipo(parametro_atual.tipo); };
         };
-        codegen_validar_tipo(funcao_atual.retorno);
-        codegen_validar_bloco(funcao_atual.corpo, 0, funcao_atual.retorno);
+        se (nao funcao_atual.eh_generica): {
+            codegen_validar_tipo(funcao_atual.retorno);
+            codegen_validar_bloco(funcao_atual.corpo, 0, funcao_atual.retorno);
+        };
     };
 
     retornar ResultadoValidacaoIr(
