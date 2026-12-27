@@ -244,14 +244,24 @@ publico funcao codegen_validar_programa(programa: ProgramaIr) -> ResultadoValida
                     codegen_validacao_erro("IR013", "Inicializador global possui tipo incompativel: " + declaracao_atual.nome);
                 };
             };
-            caso TipoDeclaracaoIr.Estrutura ou TipoDeclaracaoIr.Uniao: {
-                var campos_vistos: lista_texto = [];
+            caso TipoDeclaracaoIr.Estrutura: {
+                var campos_vistos_estrutura: lista_texto = [];
                 para (campo_atual em declaracao_atual.campos): {
-                    se (codegen_nome_repetido(campos_vistos, campo_atual.nome)): {
+                    se (codegen_nome_repetido(campos_vistos_estrutura, campo_atual.nome)): {
                         codegen_validacao_erro("IR014", "Campo duplicado: " + campo_atual.nome);
                     };
-                    campos_vistos = anexar_lista_texto(campos_vistos, [campo_atual.nome]);
+                    campos_vistos_estrutura = anexar_lista_texto(campos_vistos_estrutura, [campo_atual.nome]);
                     codegen_validar_tipo(campo_atual.tipo);
+                };
+            };
+            caso TipoDeclaracaoIr.Uniao: {
+                var campos_vistos_uniao: lista_texto = [];
+                para (campo_uniao_atual em declaracao_atual.campos): {
+                    se (codegen_nome_repetido(campos_vistos_uniao, campo_uniao_atual.nome)): {
+                        codegen_validacao_erro("IR014", "Campo duplicado: " + campo_uniao_atual.nome);
+                    };
+                    campos_vistos_uniao = anexar_lista_texto(campos_vistos_uniao, [campo_uniao_atual.nome]);
+                    codegen_validar_tipo(campo_uniao_atual.tipo);
                 };
             };
             caso TipoDeclaracaoIr.ApelidoTipo: {
