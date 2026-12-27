@@ -431,7 +431,9 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
                 retornar "((" + backend_tipo(expressao.tipo_valor) + ")nebula_bit_deslocar_esquerda((uint64_t)(" + a + "), (uint64_t)(" + b + "), " + texto_de_u64(expressao.tipo_valor.largura) + "))";
             };
             se (operador == OperadorBinario.DeslocarDireita): {
-                retornar "((" + backend_tipo(expressao.tipo_valor) + ")nebula_bit_deslocar_direita((uint64_t)(" + a + "), (uint64_t)(" + b + "), " + texto_de_u64(expressao.tipo_valor.largura) + ", " + (expressao.tipo_valor.sinalizado ? "true" : "false") + "))";
+                var deslocamento_sinalizado: texto = "false";
+                se (expressao.tipo_valor.sinalizado): { deslocamento_sinalizado = "true"; };
+                retornar "((" + backend_tipo(expressao.tipo_valor) + ")nebula_bit_deslocar_direita((uint64_t)(" + a + "), (uint64_t)(" + b + "), " + texto_de_u64(expressao.tipo_valor.largura) + ", " + deslocamento_sinalizado + "))";
             };
             retornar "((" + a + ") " + backend_operador_binario(operador) + " (" + b + "))";
         };
