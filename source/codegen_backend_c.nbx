@@ -927,7 +927,9 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
             };
         };
         caso TipoInstrucaoIr.Lancar: {
-            backend_linha("nebula_lancar(" + backend_c_expressao(instrucao.valor) + ");");
+            var mensagem_lancar_c: texto = backend_temporario("mensagem_erro");
+            backend_linha("const char *" + mensagem_lancar_c + " = " + backend_c_expressao(instrucao.valor) + ";");
+            backend_linha("if (!nebula_mensagem_erro) nebula_lancar(" + mensagem_lancar_c + ");");
         };
         caso TipoInstrucaoIr.TentarCapturar: {
             backend_linha("{");
