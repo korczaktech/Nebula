@@ -1399,7 +1399,7 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
                 interpretador_profundidade = interpretador_profundidade + 1;
                 var profundidade_captura: u64 = interpretador_profundidade;
                 declarar_variavel(instrucao_atual.tratamento_erro.nome_variavel, valor_texto(mensagem_capturada), verdadeiro);
-                executar_bloco(instrucao_atual.tratamento_erro.capturar);
+                executar_bloco(instrucao_atual.tratamento_erro.corpo_capturar);
                 remover_variaveis_profundidade(profundidade_captura);
                 interpretador_profundidade = interpretador_profundidade - 1;
             };
