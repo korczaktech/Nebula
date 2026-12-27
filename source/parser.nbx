@@ -21,6 +21,8 @@ importar ast(Modulo);
 importar ast(Variavel);
 importar ast(Constante);
 importar ast(Estrutura);
+importar ast(Interface);
+importar ast(Implementacao);
 importar ast(Uniao);
 importar ast(ApelidoTipo);
 importar ast(Campo);
@@ -106,6 +108,10 @@ funcao anexar_lista_variante_enumeracao(valores: lista_VarianteEnumeracao, novos
 };
 
 funcao anexar_lista_parametro(valores: lista_Parametro, novos: lista_Parametro) -> lista_Parametro: {
+    retornar valores + novos;
+};
+
+funcao anexar_lista_funcao(valores: lista_Funcao, novos: lista_Funcao) -> lista_Funcao: {
     retornar valores + novos;
 };
 
@@ -688,6 +694,18 @@ funcao parser_atomo() -> Expressao: {
             };
             retornar expressao_literal(Literal(tipo = TipoLiteral.Nulo, inteiro_texto = "", decimal = 0.0, texto_valor = "", caractere_valor = ' ', booleano_valor = falso), token.intervalo);
         };
+        se (token.valor == "proprio"): {
+            parser_avancar();
+            retornar expressao_identificador("proprio", token.intervalo);
+        };
+        se (token.valor == "novo"): {
+            parser_avancar();
+            var nome_classe: Token = parser_esperar_identificador();
+            var objeto_novo: Expressao = parser_construtor(nome_classe);
+            objeto_novo.tipo = TipoExpressao.Novo;
+            objeto_novo.intervalo = intervalo_novo(token.intervalo.inicio, objeto_novo.intervalo.fim);
+            retornar objeto_novo;
+        };
         se (token.valor == "argumentos_cli"): {
             parser_avancar();
             parser_esperar("(");
@@ -860,6 +878,86 @@ funcao parser_estrutura(modificadores: Modificadores, inicio: Posicao) -> Estrut
     retornar Estrutura(nome = nome, campos = campos, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
 };
 
+funcao parser_classe(modificadores: Modificadores, inicio: Posicao) -> Estrutura: {
+    parser_esperar("classe");
+    var nome: texto = parser_identificador_esperado();
+    parser_esperar(":");
+    parser_esperar("{");
+    var campos: lista_Campo = [];
+    var metodos: lista_Funcao = [];
+    enquanto (nao parser_eh("}") e nao parser_fim() e nao parser_falhou): {
+        se (parser_eh("funcao")): {
+            var metodo: Funcao = parser_funcao(modificadores_padrao(), parser_atual().intervalo.inicio, falso, falso);
+            metodo.nome = nome + "__" + metodo.nome;
+            se (parser_lista_texto_contem([], metodo.nome)): {};
+            var parametros: lista_Parametro = [Parametro(nome = "proprio", tipo = tipo_nomeado(nome), intervalo = metodo.intervalo)];
+            para (parametro_metodo em metodo.parametros): {
+                parametros = anexar_lista_parametro(parametros, [parametro_metodo]);
+            };
+            metodo.parametros = parametros;
+            metodos = anexar_lista_funcao(metodos, [metodo]);
+        };
+        senao: {
+            var inicio_campo: Posicao = parser_atual().intervalo.inicio;
+            var nome_campo: texto = parser_identificador_esperado();
+            parser_esperar(":");
+            var tipo_campo: Tipo = parser_tipo();
+            campos = anexar_lista_campo(campos, [Campo(nome = nome_campo, tipo = tipo_campo, intervalo = parser_intervalo_desde(inicio_campo))]);
+            se (parser_conferir(",")): {};
+            senao: {
+                se (parser_eh(";")): { parser_avancar(); };
+                senao: { parser_definir_erro("Esperada ',' entre campos ou ';' antes de um metodo ou do fechamento da classe."); };
+            };
+        };
+    };
+    parser_esperar("}");
+    parser_esperar(";");
+    retornar Estrutura(nome = nome, campos = campos, metodos = metodos, eh_classe = verdadeiro, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
+};
+
+funcao parser_interface(modificadores: Modificadores, inicio: Posicao) -> Interface: {
+    parser_esperar("interface");
+    var nome: texto = parser_identificador_esperado();
+    parser_esperar(":");
+    parser_esperar("{");
+    var metodos: lista_Funcao = [];
+    enquanto (nao parser_eh("}") e nao parser_fim() e nao parser_falhou): {
+        parser_esperar("funcao");
+        var inicio_metodo: Posicao = parser_anterior().intervalo.inicio;
+        var nome_metodo: texto = parser_identificador_esperado();
+        parser_esperar("(");
+        var parametros: lista_Parametro = [];
+        se (nao parser_eh(")")): {
+            enquanto (verdadeiro): {
+                var inicio_parametro: Posicao = parser_atual().intervalo.inicio;
+                var nome_parametro: texto = parser_identificador_esperado();
+                parser_esperar(":");
+                var tipo_parametro: Tipo = parser_tipo();
+                parametros = anexar_lista_parametro(parametros, [Parametro(nome = nome_parametro, tipo = tipo_parametro, intervalo = parser_intervalo_desde(inicio_parametro))]);
+                se (nao parser_conferir(",")): { parar; };
+            };
+        };
+        parser_esperar(")");
+        var retorno: Tipo = tipo_simples(ClasseTipo.Vazio);
+        var tem_retorno: booleano = parser_conferir("->");
+        se (tem_retorno): { retorno = parser_tipo(); };
+        parser_esperar(";");
+        metodos = anexar_lista_funcao(metodos, [Funcao(nome = nome_metodo, parametros = parametros, retorno = retorno, tem_retorno = tem_retorno, corpo = bloco_novo([], parser_intervalo_desde(inicio_metodo)), modificadores = modificadores_padrao(), eh_interrupcao = falso, parametros_genericos = [], modo_sem_runtime = falso, intervalo = parser_intervalo_desde(inicio_metodo))]);
+    };
+    parser_esperar("}");
+    parser_esperar(";");
+    retornar Interface(nome = nome, metodos = metodos, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
+};
+
+funcao parser_implementacao(inicio: Posicao) -> Implementacao: {
+    parser_esperar("implementar");
+    var nome_interface: texto = parser_identificador_esperado();
+    parser_esperar("para");
+    var nome_classe: texto = parser_identificador_esperado();
+    parser_esperar(";");
+    retornar Implementacao(nome_interface = nome_interface, nome_classe = nome_classe, intervalo = parser_intervalo_desde(inicio));
+};
+
 funcao parser_uniao(modificadores: Modificadores, inicio: Posicao) -> Uniao: {
     parser_esperar("uniao");
     var nome: texto = parser_identificador_esperado();
@@ -1001,11 +1099,29 @@ funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
                 declaracao.declaracao_modulo = parser_modulo(modificadores, inicio);
             };
             senao: {
-                se (parser_eh("estrutura")): {
+                se (parser_eh("estrutura") ou parser_eh("classe")): {
                     declaracao.tipo = TipoDeclaracao.Estrutura;
-                    declaracao.declaracao_estrutura = parser_estrutura(modificadores, inicio);
+                    se (parser_eh("classe")): {
+                        declaracao.declaracao_estrutura = parser_classe(modificadores, inicio);
+                    };
+                    senao: {
+                        var estrutura_atual: Estrutura = parser_estrutura(modificadores, inicio);
+                        estrutura_atual.metodos = [];
+                        estrutura_atual.eh_classe = falso;
+                        declaracao.declaracao_estrutura = estrutura_atual;
+                    };
                 };
                 senao: {
+                    se (parser_eh("interface")): {
+                        declaracao.tipo = TipoDeclaracao.Interface;
+                        declaracao.declaracao_interface = parser_interface(modificadores, inicio);
+                    };
+                    senao: {
+                        se (parser_eh("implementar")): {
+                            declaracao.tipo = TipoDeclaracao.Implementacao;
+                            declaracao.declaracao_implementacao = parser_implementacao(inicio);
+                        };
+                        senao: {
                     se (parser_eh("uniao")): {
                         declaracao.tipo = TipoDeclaracao.Uniao;
                         declaracao.declaracao_uniao = parser_uniao(modificadores, inicio);
@@ -1034,6 +1150,7 @@ funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
                 };
             };
         };
+    };
     };
 
     declaracao.intervalo = parser_intervalo_desde(inicio);
