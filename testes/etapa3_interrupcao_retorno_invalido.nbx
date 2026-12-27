@@ -1,0 +1,6 @@
+interrupcao funcao manipulador_invalido(quadro: ponteiro<vazio>) -> i32: {
+    retornar 1;
+};
+
+funcao principal(): {
+};
