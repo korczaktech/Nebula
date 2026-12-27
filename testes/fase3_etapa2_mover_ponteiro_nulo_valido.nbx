@@ -1,0 +1,6 @@
+funcao principal() -> i32: {
+    variavel origem: ponteiro<u8> = nulo;
+    variavel destino: ponteiro<u8> = mover(origem);
+    destrutor(destino);
+    retornar 0;
+};
