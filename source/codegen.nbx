@@ -215,6 +215,13 @@ funcao codegen_tamanho_tipos_ir(valores: lista_TipoIr) -> u64: {
 
 funcao codegen_resolver_tipo_ir(tipo_atual: TipoIr) -> TipoIr: {
     var resultado: TipoIr = tipo_atual;
+    se (tipo_atual.nome == "NebulaResultado" ou tipo_atual.nome == "NebulaOpcional"): {
+        resultado.elementos = [];
+        para (elemento_wrapper em tipo_atual.elementos): {
+            resultado.elementos = anexar_lista_tipo_ir(resultado.elementos, [codegen_resolver_tipo_ir(elemento_wrapper)]);
+        };
+        retornar resultado;
+    };
     se (tipo_atual.classe == ClasseTipoIr.Nomeado): {
         resultado.nome = codegen_resolver_nome(tipo_atual.nome);
     };
@@ -270,7 +277,21 @@ publico funcao codegen_tipo_ir(tipo_atual: Tipo) -> TipoIr: {
             };
         };
         caso ClasseTipo.Nomeado: {
-            se (codegen_lista_texto_contem(codegen_genericos_atuais, tipo_atual.nome)): {
+            se (tipo_atual.nome == "resultado"): {
+                resultado.classe = ClasseTipoIr.Nomeado;
+                resultado.nome = "NebulaResultado";
+                para (tipo_generico_resultado em tipo_atual.elementos): {
+                    resultado.elementos = anexar_lista_tipo_ir(resultado.elementos, [codegen_tipo_ir(tipo_generico_resultado)]);
+                };
+            };
+            se (tipo_atual.nome == "opcional"): {
+                resultado.classe = ClasseTipoIr.Nomeado;
+                resultado.nome = "NebulaOpcional";
+                para (tipo_generico_opcional em tipo_atual.elementos): {
+                    resultado.elementos = anexar_lista_tipo_ir(resultado.elementos, [codegen_tipo_ir(tipo_generico_opcional)]);
+                };
+            };
+            se (tipo_atual.nome != "resultado" e tipo_atual.nome != "opcional" e codegen_lista_texto_contem(codegen_genericos_atuais, tipo_atual.nome)): {
                 resultado = tipo_ir_desconhecido();
             };
             senao: {
@@ -374,6 +395,21 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
                 var receptor_tipo: TipoIr = codegen_tipo_expressao_ir(chamada_tipo_ast.filhos[0]);
                 nome_chamada = receptor_tipo.nome + "__" + chamada_tipo_ast.nome;
             };
+            se (nome_chamada == "Ok" ou nome_chamada == "Erro"): {
+                var tipo_resultado_ir: TipoIr = TipoIr(classe = ClasseTipoIr.Nomeado, sinalizado = falso, largura = 0, nome = "NebulaResultado", elementos = []);
+                se (codegen_tamanho_expressoes(expressao.filhos) > 1): {
+                    var payload_resultado_ir: TipoIr = codegen_tipo_expressao_ir(expressao.filhos[1]);
+                    tipo_resultado_ir.elementos = [payload_resultado_ir, payload_resultado_ir];
+                };
+                retornar tipo_resultado_ir;
+            };
+            se (nome_chamada == "Algum" ou nome_chamada == "Nada"): {
+                var tipo_opcional_ir: TipoIr = TipoIr(classe = ClasseTipoIr.Nomeado, sinalizado = falso, largura = 0, nome = "NebulaOpcional", elementos = []);
+                se (nome_chamada == "Algum" e codegen_tamanho_expressoes(expressao.filhos) > 1): {
+                    tipo_opcional_ir.elementos = [codegen_tipo_expressao_ir(expressao.filhos[1])];
+                };
+                retornar tipo_opcional_ir;
+            };
             se (nome_chamada == "assembly"): { retornar TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []); };
             se (nome_chamada == "alocar"): { retornar TipoIr(classe = ClasseTipoIr.Ponteiro, sinalizado = falso, largura = 0, nome = "", elementos = [TipoIr(classe = ClasseTipoIr.Inteiro, sinalizado = falso, largura = 8, nome = "", elementos = [])]); };
             se (nome_chamada == "realocar" ou nome_chamada == "alinhar"): { retornar codegen_tipo_expressao_ir(expressao.filhos[1]); };
@@ -399,6 +435,15 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
                 );
             };
             var tipo_objeto: TipoIr = codegen_tipo_expressao_ir(objeto_ast);
+            se (tipo_objeto.nome == "NebulaResultado"): {
+                se (expressao.nome == "ok"): { retornar TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+                se (expressao.nome == "valor" e codegen_tamanho_tipos_ir(tipo_objeto.elementos) > 0): { retornar tipo_objeto.elementos[0]; };
+                se (expressao.nome == "erro" e codegen_tamanho_tipos_ir(tipo_objeto.elementos) > 1): { retornar tipo_objeto.elementos[1]; };
+            };
+            se (tipo_objeto.nome == "NebulaOpcional"): {
+                se (expressao.nome == "presente"): { retornar TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+                se (expressao.nome == "valor" e codegen_tamanho_tipos_ir(tipo_objeto.elementos) > 0): { retornar tipo_objeto.elementos[0]; };
+            };
             se (tipo_objeto.classe == ClasseTipoIr.Ponteiro e codegen_tamanho_tipos_ir(tipo_objeto.elementos) > 0): {
                 tipo_objeto = tipo_objeto.elementos[0];
             };
@@ -681,6 +726,13 @@ funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -
         var alocacao_tipificada: ExpressaoIr = codegen_baixar_expressao(expressao);
         alocacao_tipificada.tipo_valor = esperado;
         retornar alocacao_tipificada;
+    };
+    se (expressao.tipo == TipoExpressao.Chamada e expressao.filhos[0].tipo == TipoExpressao.Identificador e
+        (expressao.filhos[0].nome == "Ok" ou expressao.filhos[0].nome == "Erro" ou expressao.filhos[0].nome == "Algum" ou expressao.filhos[0].nome == "Nada") e
+        esperado.classe == ClasseTipoIr.Nomeado): {
+        var construtor_wrapper_tipado: ExpressaoIr = codegen_baixar_expressao(expressao);
+        construtor_wrapper_tipado.tipo_valor = esperado;
+        retornar construtor_wrapper_tipado;
     };
     se (expressao.tipo == TipoExpressao.Agrupada): {
         retornar codegen_baixar_expressao_tipada(expressao.filhos[0], esperado);
