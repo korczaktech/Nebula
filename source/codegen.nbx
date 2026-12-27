@@ -888,7 +888,7 @@ publico funcao codegen_baixar_funcao(funcao_atual: Funcao) -> FuncaoIr: {
         publica = funcao_atual.modificadores.visibilidade == TipoVisibilidade.Publica,
         pgo_quente = falso,
         pgo_fria = falso,
-        interrupcao = funcao_atual.interrupcao
+        eh_interrupcao = funcao_atual.eh_interrupcao
     );
 };
 
