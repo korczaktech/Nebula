@@ -1,5 +1,5 @@
 funcao principal() -> i32: {
-    variavel recurso: i32 = 10;
+    variavel recurso: ponteiro<u8> = alocar(8);
     destrutor(recurso);
     destrutor(recurso);
     retornar 0;
