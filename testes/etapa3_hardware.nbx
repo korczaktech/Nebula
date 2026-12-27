@@ -1,0 +1,14 @@
+interrupcao funcao manipulador(quadro: ponteiro<vazio>): {
+    bloco_baixo_nivel: {
+        assembly("nop");
+    };
+};
+
+funcao principal(): {
+    variavel registrador: volatil<u32> = 7;
+    bloco_baixo_nivel: {
+        assembly("nop");
+        registrador = registrador + 1;
+    };
+    exibir(1);
+};
