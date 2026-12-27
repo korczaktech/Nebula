@@ -14,6 +14,7 @@ publico sinonimo ClasseTipoIr: {
     Nomeado,
     Desconhecido,
     Ponteiro,
+    Volatil,
 };
 
 publico sinonimo TipoExpressaoIr: {
@@ -131,7 +132,8 @@ publico estrutura FuncaoIr: {
     corpo: BlocoIr,
     publica: booleano,
     pgo_quente: booleano,
-    pgo_fria: booleano;
+    pgo_fria: booleano,
+    interrupcao: booleano;
 };
 
 publico estrutura ProgramaIr: {
@@ -167,7 +169,8 @@ publico estrutura InstrucaoIr: {
     intervalo: Intervalo,
     pgo_id: u64,
     pgo_tendencia: i32,
-    vetorizar_simd: booleano;
+    vetorizar_simd: booleano,
+    baixo_nivel: booleano;
 };
 
 publico funcao tipo_ir_desconhecido() -> TipoIr: {
@@ -243,7 +246,8 @@ publico funcao instrucao_ir_vazia(intervalo: Intervalo) -> InstrucaoIr: {
         intervalo = intervalo,
         pgo_id = 0,
         pgo_tendencia = 0,
-        vetorizar_simd = falso
+        vetorizar_simd = falso,
+        baixo_nivel = falso
     );
 };
 
@@ -268,7 +272,8 @@ publico funcao funcao_ir_vazia(intervalo: Intervalo) -> FuncaoIr: {
         corpo = bloco_ir_vazio(),
         publica = falso,
         pgo_quente = falso,
-        pgo_fria = falso
+        pgo_fria = falso,
+        interrupcao = falso
     );
 };
 
