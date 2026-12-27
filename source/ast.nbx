@@ -80,6 +80,8 @@ publico sinonimo TipoInstrucao: {
     Continuar,
     Bloco,
     Expressao,
+    TentarCapturar,
+    Lancar,
 };
 
 publico sinonimo TipoExpressao: {
@@ -299,7 +301,15 @@ publico estrutura Instrucao: {
     intervalo: Intervalo,
     expressao: Expressao,
     bloco: Bloco,
-    baixo_nivel: booleano;
+    baixo_nivel: booleano,
+    tratamento_erro: TratamentoErro;
+};
+
+publico estrutura TratamentoErro: {
+    nome_variavel: texto,
+    corpo: Bloco,
+    capturar: Bloco,
+    intervalo: Intervalo;
 };
 
 publico estrutura Atribuicao: {
@@ -538,7 +548,8 @@ publico funcao instrucao_vazia(intervalo: Intervalo) -> Instrucao: {
         intervalo = intervalo,
         expressao = expressao_vazia,
         bloco = bloco_vazio,
-        baixo_nivel = falso
+        baixo_nivel = falso,
+        tratamento_erro = TratamentoErro(nome_variavel = "", corpo = bloco_vazio, capturar = bloco_vazio, intervalo = intervalo)
     );
 };
 
