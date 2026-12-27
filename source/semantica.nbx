@@ -574,6 +574,7 @@ funcao semantica_validar_tipo(tipo: Tipo, intervalo: Intervalo, permite_vazio: b
 };
 
 funcao semantica_expressao_compativel(esperado: Tipo, expressao: Expressao) -> booleano: {
+    se (esperado.classe == ClasseTipo.Ponteiro e expressao.tipo == TipoExpressao.Literal e expressao.literal.tipo == TipoLiteral.Nulo): { retornar verdadeiro; };
     se (expressao.tipo == TipoExpressao.Agrupada): {
         retornar semantica_expressao_compativel(esperado, expressao.filhos[0]);
     };
@@ -766,7 +767,8 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             retornar tipo_simples(ClasseTipo.Booleano);
         };
         se (expressao.operador_binario == OperadorBinario.Igual ou expressao.operador_binario == OperadorBinario.Diferente): {
-            se (nao semantica_tipo_igual(esquerda, direita) ou nao semantica_tipo_comparavel(esquerda)): {
+            var ponteiro_nulo_compativel: booleano = (esquerda.classe == ClasseTipo.Ponteiro e direita.classe == ClasseTipo.Nulo) ou (esquerda.classe == ClasseTipo.Nulo e direita.classe == ClasseTipo.Ponteiro);
+            se ((nao semantica_tipo_igual(esquerda, direita) e nao ponteiro_nulo_compativel) ou (nao semantica_tipo_comparavel(esquerda) e nao ponteiro_nulo_compativel)): {
                 semantica_erro(
                     "SEM060",
                     "Comparacao de igualdade invalida entre '" + semantica_descrever_tipo(esquerda) +
