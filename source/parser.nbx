@@ -51,6 +51,7 @@ importar ast(tipo_decimal);
 importar ast(tipo_simples);
 importar ast(tipo_lista);
 importar ast(tipo_nomeado);
+importar ast(tipo_ponteiro);
 importar ast(programa_novo);
 importar ast(bloco_novo);
 importar ast(expressao_nova);
@@ -319,6 +320,13 @@ funcao parser_tipo_elemento_lista(nome: texto) -> Tipo: {
 
 funcao parser_tipo() -> Tipo: {
     var token: Token = parser_atual();
+    se (token.valor == "ponteiro" e token.tipo == TipoToken.PalavraReservada): {
+        parser_avancar();
+        parser_esperar("<");
+        var elemento_ponteiro: Tipo = parser_tipo();
+        parser_esperar(">");
+        retornar tipo_ponteiro(elemento_ponteiro);
+    };
     se (token.tipo == TipoToken.TipoLista): {
         parser_avancar();
         se (nao comeca_com(token.valor, "lista_")): {
@@ -443,8 +451,18 @@ funcao parser_unaria() -> Expressao: {
             operador = OperadorUnario.Negativo;
         };
         senao: {
-            se (valor_teste != "+x"): {
-                possui_operador = falso;
+            se (valor_teste == "&x"): {
+                operador = OperadorUnario.Endereco;
+            };
+            senao: {
+                se (valor_teste == "*x"): {
+                    operador = OperadorUnario.Desreferenciar;
+                };
+                senao: {
+                    se (valor_teste != "+x"): {
+                        possui_operador = falso;
+                    };
+                };
             };
         };
     };
