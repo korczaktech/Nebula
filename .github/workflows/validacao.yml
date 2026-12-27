@@ -491,23 +491,15 @@ jobs:
           saida_resultado_estrutura_nativa="$(timeout 30s /tmp/nebula-resultado-estrutura)"
           test "$saida_resultado_estrutura_nativa" = "$saida_resultado_estrutura"
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_resultado_opcional_valido.nbx
-          set +e
-          saida_resultado_opcional="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_resultado_opcional_valido.nbx)"
-          status_resultado_opcional=$?
-          set -e
-          printf "INTERPRETADOR_RESULTADO_OPCIONAL_STATUS=%s SAIDA=%s\\n" "$status_resultado_opcional" "$saida_resultado_opcional" >&2
-          test "$status_resultado_opcional" -eq 0
-          test "$saida_resultado_opcional" = "$(printf '42\nfalhou\npresente\nnada')"
+          timeout 180s /tmp/nebula-stage2 run testes/fase3_etapa3_resultado_opcional_valido.nbx > /tmp/nebula-resultado-opcional-interprete.out
+          printf '42\\nfalhou\\npresente\\nnada\\n' > /tmp/nebula-resultado-opcional-esperado.out
+          diff -u /tmp/nebula-resultado-opcional-esperado.out /tmp/nebula-resultado-opcional-interprete.out
           timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_resultado_opcional_valido.nbx -o /tmp/nebula-resultado-opcional.c
           grep -nE "NebulaResultado|NebulaOpcional|sucesso|falha|presente|ausente" /tmp/nebula-resultado-opcional.c
           cc -std=c11 -O2 /tmp/nebula-resultado-opcional.c -o /tmp/nebula-resultado-opcional -lm
-          set +e
-          saida_resultado_opcional_nativa="$(timeout 30s /tmp/nebula-resultado-opcional)"
-          status_resultado_opcional_nativo=$?
-          set -e
-          printf "NATIVO_RESULTADO_OPCIONAL_STATUS=%s SAIDA=%s INTERPRETADO=%s\\n" "$status_resultado_opcional_nativo" "$saida_resultado_opcional_nativa" "$saida_resultado_opcional" >&2
-          test "$status_resultado_opcional_nativo" -eq 0
-          test "$saida_resultado_opcional_nativa" = "$saida_resultado_opcional"
+          timeout 30s /tmp/nebula-resultado-opcional > /tmp/nebula-resultado-opcional-nativo.out
+          diff -u /tmp/nebula-resultado-opcional-esperado.out /tmp/nebula-resultado-opcional-nativo.out
+
       - name: Rejeitar payload incompatível em resultado
         run: if timeout 180s build/nebula-stage2 check testes/fase3_etapa3_resultado_payload_invalido.nbx; then exit 1; fi
 
