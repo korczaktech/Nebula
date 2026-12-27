@@ -21,6 +21,8 @@ importar ast(Modulo);
 importar ast(Variavel);
 importar ast(Constante);
 importar ast(Estrutura);
+importar ast(Uniao);
+importar ast(ApelidoTipo);
 importar ast(Campo);
 importar ast(Enumeracao);
 importar ast(VarianteEnumeracao);
@@ -245,7 +247,7 @@ funcao parser_inicia_declaracao() -> booleano: {
     retornar token.tipo == TipoToken.PalavraReservada e (
         token.valor == "variavel" ou token.valor == "var" ou
         token.valor == "constante" ou token.valor == "const" ou
-        token.valor == "modulo" ou token.valor == "estrutura" ou
+        token.valor == "modulo" ou token.valor == "estrutura" ou token.valor == "uniao" ou token.valor == "apelido_tipo" ou
         token.valor == "sinonimo" ou token.valor == "sin" ou
         token.valor == "funcao"
     );
@@ -308,6 +310,10 @@ funcao parser_tipo_elemento_lista(nome: texto) -> Tipo: {
         caso "inteiro_u32": { retornar tipo_inteiro(falso, 32); };
         caso "u64": { retornar tipo_inteiro(falso, 64); };
         caso "inteiro_u64": { retornar tipo_inteiro(falso, 64); };
+        caso "bit": { retornar tipo_inteiro(falso, 8); };
+        caso "byte": { retornar tipo_inteiro(falso, 8); };
+        caso "bit": { retornar tipo_inteiro(falso, 8); };
+        caso "byte": { retornar tipo_inteiro(falso, 8); };
         caso "d32": { retornar tipo_decimal(32); };
         caso "d64": { retornar tipo_decimal(64); };
         caso "texto": { retornar tipo_simples(ClasseTipo.Texto); };
@@ -380,17 +386,22 @@ funcao parser_precedencia() -> u64: {
     combinar token.valor + "x": {
         caso "oux": { retornar 1; };
         caso "ex": { retornar 2; };
-        caso "==x": { retornar 3; };
-        caso "!=x": { retornar 3; };
-        caso "<x": { retornar 4; };
-        caso ">x": { retornar 4; };
-        caso "<=x": { retornar 4; };
-        caso ">=x": { retornar 4; };
-        caso "+x": { retornar 5; };
-        caso "-x": { retornar 5; };
-        caso "*x": { retornar 6; };
-        caso "/x": { retornar 6; };
-        caso "%x": { retornar 6; };
+        caso "|x": { retornar 3; };
+        caso "^x": { retornar 4; };
+        caso "&x": { retornar 5; };
+        caso "==x": { retornar 6; };
+        caso "!=x": { retornar 6; };
+        caso "<x": { retornar 7; };
+        caso ">x": { retornar 7; };
+        caso "<=x": { retornar 7; };
+        caso ">=x": { retornar 7; };
+        caso "<<x": { retornar 8; };
+        caso ">>x": { retornar 8; };
+        caso "+x": { retornar 9; };
+        caso "-x": { retornar 9; };
+        caso "*x": { retornar 10; };
+        caso "/x": { retornar 10; };
+        caso "%x": { retornar 10; };
         padrao: { retornar 0; };
     };
 };
@@ -411,6 +422,11 @@ funcao parser_operador_binario() -> OperadorBinario: {
         caso "*x": { retornar OperadorBinario.Multiplicacao; };
         caso "/x": { retornar OperadorBinario.Divisao; };
         caso "%x": { retornar OperadorBinario.Modulo; };
+        caso "<<x": { retornar OperadorBinario.DeslocarEsquerda; };
+        caso ">>x": { retornar OperadorBinario.DeslocarDireita; };
+        caso "&x": { retornar OperadorBinario.BitE; };
+        caso "|x": { retornar OperadorBinario.BitOu; };
+        caso "^x": { retornar OperadorBinario.BitXor; };
         padrao: { retornar OperadorBinario.Soma; };
     };
 };
@@ -813,6 +829,42 @@ funcao parser_estrutura(modificadores: Modificadores, inicio: Posicao) -> Estrut
     retornar Estrutura(nome = nome, campos = campos, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
 };
 
+funcao parser_uniao(modificadores: Modificadores, inicio: Posicao) -> Uniao: {
+    parser_esperar("uniao");
+    var nome: texto = parser_identificador_esperado();
+    parser_esperar(":");
+    parser_esperar("{");
+    var campos: lista_Campo = [];
+    se (parser_eh("}")): { parser_definir_erro("Uniao deve declarar ao menos um campo."); };
+    enquanto (nao parser_eh("}") e nao parser_fim() e nao parser_falhou): {
+        var inicio_campo: Posicao = parser_atual().intervalo.inicio;
+        var nome_campo: texto = parser_identificador_esperado();
+        parser_esperar(":");
+        var tipo_campo: Tipo = parser_tipo();
+        campos = anexar_lista_campo(campos, [Campo(nome = nome_campo, tipo = tipo_campo, intervalo = parser_intervalo_desde(inicio_campo))]);
+        se (parser_conferir(",")): {
+            se (parser_eh(";")): { parser_definir_erro("O ultimo campo da uniao nao pode ter virgula antes de ';'."); };
+        };
+        senao: {
+            se (nao parser_eh(";")): { parser_definir_erro("Esperada ',' entre campos ou ';' antes do fechamento da uniao."); };
+            parar;
+        };
+    };
+    parser_esperar(";");
+    parser_esperar("}");
+    parser_esperar(";");
+    retornar Uniao(nome = nome, campos = campos, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
+};
+
+funcao parser_apelido_tipo(modificadores: Modificadores, inicio: Posicao) -> ApelidoTipo: {
+    parser_esperar("apelido_tipo");
+    var nome: texto = parser_identificador_esperado();
+    parser_esperar("=");
+    var tipo_alvo: Tipo = parser_tipo();
+    parser_esperar(";");
+    retornar ApelidoTipo(nome = nome, tipo = tipo_alvo, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
+};
+
 funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enumeracao: {
     var eh_sinonimo: booleano = parser_conferir("sinonimo");
     se (nao eh_sinonimo): {
@@ -911,7 +963,17 @@ funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
                     declaracao.declaracao_estrutura = parser_estrutura(modificadores, inicio);
                 };
                 senao: {
-                    se (parser_eh("sinonimo") ou parser_eh("sin")): {
+                    se (parser_eh("uniao")): {
+                    declaracao.tipo = TipoDeclaracao.Uniao;
+                    declaracao.declaracao_uniao = parser_uniao(modificadores, inicio);
+                };
+                senao: {
+                    se (parser_eh("apelido_tipo")): {
+                        declaracao.tipo = TipoDeclaracao.ApelidoTipo;
+                        declaracao.apelido_tipo = parser_apelido_tipo(modificadores, inicio);
+                    };
+                    senao: {
+                        se (parser_eh("sinonimo") ou parser_eh("sin")): {
                         declaracao.tipo = TipoDeclaracao.Enumeracao;
                         declaracao.enumeracao = parser_enumeracao(modificadores, inicio);
                     };
@@ -922,6 +984,7 @@ funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
                         };
                         senao: {
                             parser_definir_erro("Esperada uma declaracao valida apos os modificadores.");
+                        };
                         };
                     };
                 };
