@@ -807,6 +807,43 @@ funcao semantica_validar_generico_instanciado(simbolo: SimboloSemantico, nomes: 
     semantica_parametros_genericos = genericos_anteriores;
 };
 
+funcao semantica_tipo_chamada_metodo(expressao: Expressao) -> Tipo: {
+    var chamada: Expressao = expressao.filhos[0];
+    var receptor: Expressao = chamada.filhos[0];
+    var tipo_receptor: Tipo = semantica_tipo_expressao(receptor);
+    se (tipo_receptor.classe != ClasseTipo.Nomeado): {
+        semantica_erro("SEM140", "Metodo exige um receptor de classe.", expressao.intervalo);
+        retornar tipo_simples(ClasseTipo.Vazio);
+    };
+    var busca_classe: ResultadoBusca = semantica_buscar_estrutura(tipo_receptor.nome);
+    se (nao busca_classe.encontrado ou nao busca_classe.simbolo.eh_classe): {
+        semantica_erro("SEM141", "O tipo '" + tipo_receptor.nome + "' nao declara metodos de classe.", expressao.intervalo);
+        retornar tipo_simples(ClasseTipo.Vazio);
+    };
+    para (metodo_atual em busca_classe.simbolo.metodos): {
+        var nome_metodo: texto = metodo_atual.nome;
+        se (nome_metodo == chamada.nome): {
+            var total_argumentos: u64 = semantica_tamanho_expressoes(expressao.filhos) - 1;
+            var total_parametros: u64 = semantica_tamanho_parametros(metodo_atual.parametros) - 1;
+            se (total_argumentos != total_parametros): {
+                semantica_erro("SEM142", "Quantidade de argumentos incompativel no metodo '" + chamada.nome + "'.", expressao.intervalo);
+            };
+            var indice: u64 = 0;
+            enquanto (indice < total_argumentos e indice < total_parametros): {
+                var tipo_argumento: Tipo = semantica_tipo_expressao(expressao.filhos[indice + 1]);
+                var tipo_parametro: Tipo = metodo_atual.parametros[indice + 1].tipo;
+                se (nao semantica_tipo_igual(tipo_parametro, tipo_argumento)): {
+                    semantica_erro("SEM143", "Argumento incompativel no metodo '" + chamada.nome + "'.", expressao.filhos[indice + 1].intervalo);
+                };
+                indice = indice + 1;
+            };
+            retornar metodo_atual.retorno;
+        };
+    };
+    semantica_erro("SEM144", "Metodo '" + chamada.nome + "' nao existe na classe '" + tipo_receptor.nome + "'.", expressao.intervalo);
+    retornar tipo_simples(ClasseTipo.Vazio);
+};
+
 funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
     se (expressao.tipo == TipoExpressao.Literal): {
         combinar expressao.literal.tipo: {
@@ -1033,6 +1070,9 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
     se (expressao.tipo == TipoExpressao.Chamada): {
         var nome_chamada: texto = "";
         var chamada: Expressao = expressao.filhos[0];
+        se (chamada.tipo == TipoExpressao.AcessoMembro): {
+            retornar semantica_tipo_chamada_metodo(expressao);
+        };
         se (chamada.tipo == TipoExpressao.Identificador): {
             nome_chamada = chamada.nome;
         };
@@ -1171,11 +1211,17 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
         };
         retornar busca_funcao.simbolo.retorno;
     };
-    se (expressao.tipo == TipoExpressao.ConstrutorEstrutura): {
+    se (expressao.tipo == TipoExpressao.ConstrutorEstrutura ou expressao.tipo == TipoExpressao.Novo): {
         var busca_estrutura: ResultadoBusca = semantica_buscar(expressao.nome);
         se (nao busca_estrutura.encontrado ou (busca_estrutura.simbolo.categoria != CategoriaSimbolo.Estrutura e busca_estrutura.simbolo.categoria != CategoriaSimbolo.Uniao)): {
-            semantica_erro("SEM067", "Estrutura ou uniao '" + expressao.nome + "' nao declarada.", expressao.intervalo);
+            semantica_erro("SEM067", "Tipo '" + expressao.nome + "' nao declarado como estrutura ou classe.", expressao.intervalo);
             retornar tipo_simples(ClasseTipo.Vazio);
+        };
+        se (expressao.tipo == TipoExpressao.Novo e nao busca_estrutura.simbolo.eh_classe): {
+            semantica_erro("SEM145", "'novo' so pode construir uma classe.", expressao.intervalo);
+        };
+        se (expressao.tipo == TipoExpressao.ConstrutorEstrutura e busca_estrutura.simbolo.eh_classe): {
+            semantica_erro("SEM146", "Classes devem ser construidas com 'novo'.", expressao.intervalo);
         };
         para (valor_campo em expressao.campos): {
             var encontrou_campo: booleano = falso;
