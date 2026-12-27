@@ -36,6 +36,14 @@ jobs:
           timeout 300s build/nebula-stage2 check source/parser.nbx
           echo "VALIDANDO_SEMANTICA"
           timeout 300s build/nebula-stage2 check source/semantica.nbx
+          echo "VALIDANDO_CODEGEN_IR"
+          timeout 300s build/nebula-stage2 check source/codegen_ir.nbx
+          echo "VALIDANDO_CODEGEN_SIMBOLOS"
+          timeout 300s build/nebula-stage2 check source/codegen_simbolos.nbx
+          echo "VALIDANDO_CODEGEN_VALIDACAO"
+          timeout 300s build/nebula-stage2 check source/codegen_validacao.nbx
+          echo "VALIDANDO_CODEGEN"
+          timeout 300s build/nebula-stage2 check source/codegen.nbx
           echo "VALIDANDO_MAIN"
           timeout 300s build/nebula-stage2 check source/main.nbx
           echo "VALIDANDO_INTERPRETADOR"
