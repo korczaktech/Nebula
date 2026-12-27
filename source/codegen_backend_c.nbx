@@ -431,7 +431,7 @@ funcao backend_c_extrair_wrapper(objeto: ExpressaoIr, campo: texto, tipo: TipoIr
         retornar "((" + backend_tipo(tipo) + ")" + base + "caractere)";
     };
     se (tipo.classe == ClasseTipoIr.Texto): {
-        retornar "((" + backend_tipo(tipo) + ")" + base + "texto)";
+        retornar "(((" + backend_c_expressao(objeto) + ").valor.tipo == 7) ? (char *)(" + backend_c_expressao(objeto) + ").valor.dado.texto_copiado : (char *)(" + backend_c_expressao(objeto) + ").valor.dado.texto)";
     };
     retornar "((" + backend_tipo(tipo) + ")" + base + "ponteiro)";
 };
@@ -517,10 +517,15 @@ funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
                 indice = indice + 1;
             };
             var nome_runtime: texto = backend_nome_curto(expressao.nome);
+            se (nome_runtime == "converter_erro"): {
+                var origem_converter: texto = backend_c_expressao(expressao.filhos[0]);
+                retornar "((" + origem_converter + ").ok ? " + origem_converter + " : ((NebulaResultado){ .ok = false, .valor = nebula_valor_converter_texto((" + origem_converter + ").valor) }))";
+            };
             se (nome_runtime == "propagar"): {
                 var origem_resultado: texto = backend_c_expressao(expressao.filhos[0]);
                 var valor_propagar: texto = backend_c_extrair_wrapper(expressao.filhos[0], "valor", expressao.tipo_valor);
-                retornar "((" + origem_resultado + ").ok ? " + valor_propagar + " : (nebula_lancar((const char *)(" + origem_resultado + ").valor.dado.texto), (" + backend_tipo(expressao.tipo_valor) + ")0))";
+                var mensagem_propagar: texto = "(((" + origem_resultado + ").valor.tipo == 7) ? (const char *)(" + origem_resultado + ").valor.dado.texto_copiado : (const char *)(" + origem_resultado + ").valor.dado.texto)";
+                retornar "((" + origem_resultado + ").ok ? " + valor_propagar + " : (nebula_lancar(" + mensagem_propagar + "), (" + backend_tipo(expressao.tipo_valor) + ")0))";
             };
             se (nome_runtime == "Ok" ou nome_runtime == "Erro"): {
                 var estado_ok: texto = "true";
@@ -762,9 +767,10 @@ funcao backend_emitir_runtime() -> vazio: {
         "#define NEBULA_INTERRUPT\n" +
         "#endif\n\n" +
         "typedef struct { void *dados; size_t tamanho; size_t tamanho_elemento; size_t capacidade; } NebulaLista;\n" +
-        "typedef struct { uint8_t tipo; union { int64_t inteiro; double decimal; bool booleano; uint32_t caractere; const char *texto; void *ponteiro; } dado; } NebulaValor;\n" +
+        "typedef struct { uint8_t tipo; union { int64_t inteiro; double decimal; bool booleano; uint32_t caractere; const char *texto; char texto_copiado[256]; void *ponteiro; } dado; } NebulaValor;\n" +
         "typedef struct { bool ok; NebulaValor valor; } NebulaResultado;\n" +
         "typedef struct { bool presente; NebulaValor valor; } NebulaOpcional;\n" +
+        "static NebulaValor nebula_valor_converter_texto(NebulaValor valor) { NebulaValor resultado = {0}; resultado.tipo = 7; switch (valor.tipo) { case 1: snprintf(resultado.dado.texto_copiado, sizeof(resultado.dado.texto_copiado), \"%\" PRId64, valor.dado.inteiro); break; case 2: snprintf(resultado.dado.texto_copiado, sizeof(resultado.dado.texto_copiado), \"%g\", valor.dado.decimal); break; case 3: snprintf(resultado.dado.texto_copiado, sizeof(resultado.dado.texto_copiado), \"%s\", valor.dado.booleano ? \"verdadeiro\" : \"falso\"); break; case 4: snprintf(resultado.dado.texto_copiado, sizeof(resultado.dado.texto_copiado), \"%u\", valor.dado.caractere); break; case 5: snprintf(resultado.dado.texto_copiado, sizeof(resultado.dado.texto_copiado), \"%s\", valor.dado.texto ? valor.dado.texto : \"\"); break; case 6: snprintf(resultado.dado.texto_copiado, sizeof(resultado.dado.texto_copiado), \"%p\", valor.dado.ponteiro); break; default: snprintf(resultado.dado.texto_copiado, sizeof(resultado.dado.texto_copiado), \"erro\"); break; } return resultado; }\n" +
         "static uint64_t nebula_bit_deslocar_esquerda(uint64_t valor, uint64_t quantidade, uint64_t largura) { if (!largura || largura > 64 || quantidade >= largura) return 0; uint64_t mascara = largura == 64 ? UINT64_MAX : (UINT64_MAX >> (64 - largura)); return (valor << quantidade) & mascara; }\n" +
         "static uint64_t nebula_bit_deslocar_direita(uint64_t valor, uint64_t quantidade, uint64_t largura, bool assinado) { if (!largura || largura > 64 || quantidade >= largura) return 0; uint64_t mascara = largura == 64 ? UINT64_MAX : (UINT64_MAX >> (64 - largura)); valor &= mascara; uint64_t resultado = valor >> quantidade; if (assinado && (valor & (UINT64_C(1) << (largura - 1)))) resultado |= mascara ^ (mascara >> quantidade); return resultado; }\n" +
         "static void *nebula_memoria_alocar(uint64_t n, size_t e) { if (n > (uint64_t)SIZE_MAX || (e && n > (uint64_t)SIZE_MAX / e)) return NULL; return malloc((size_t)n * e); }\n" +
