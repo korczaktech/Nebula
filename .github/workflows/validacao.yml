@@ -180,6 +180,7 @@ jobs:
           saida_esperada="$(printf '8\\n14\\n6\\n48\\n3\\n-13\\n1\\n255\\n7\\n42')"
           test "$saida_nativa" = "$saida_esperada"
           saida_interpretada="$(timeout 30s /tmp/nebula-stage2 run testes/etapa2_bitwise_uniao_alias.nbx)"
+          printf 'SAIDA_INTERPRETADA=[%s]\\n' "$saida_interpretada"
           test "$saida_interpretada" = "$saida_esperada"
 
       - name: Testar memoria e ponteiros no backend C11
