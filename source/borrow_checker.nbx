@@ -2,7 +2,6 @@ importar ast(Programa);
 importar ast(Item);
 importar ast(TipoItem);
 importar ast(Declaracao);
-importar ast(TipoDeclaracao);
 importar ast(Funcao);
 importar ast(Bloco);
 importar ast(Instrucao);
