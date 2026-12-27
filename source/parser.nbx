@@ -183,7 +183,8 @@ funcao parser_eh(valor: texto) -> booleano: {
         token.tipo == TipoToken.PalavraReservada ou
         token.tipo == TipoToken.Operador ou
         token.tipo == TipoToken.Delimitador ou
-        token.tipo == TipoToken.Pontuacao
+        token.tipo == TipoToken.Pontuacao ou
+        (token.tipo == TipoToken.Identificador e valor == "classe")
     );
 };
 
