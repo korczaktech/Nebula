@@ -34,7 +34,7 @@ publico funcao principal() -> i32: {
                 pgo_fria = falso,
                 eh_interrupcao = falso,
                 eh_generica = falso,
-                sem_runtime = falso
+                modo_freestanding = falso
             )
         ]
     );
