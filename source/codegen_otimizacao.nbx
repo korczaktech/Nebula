@@ -546,6 +546,8 @@ funcao codegen_inline_bloco_sem_chamada(bloco: BlocoIr, programa: ProgramaIr) ->
             caso TipoInstrucaoIr.Exibir: { se (nao codegen_inline_expressao_sem_chamada(instrucao.valor, programa)): { retornar falso; }; };
             caso TipoInstrucaoIr.Expressao: { se (nao codegen_inline_expressao_sem_chamada(instrucao.valor, programa)): { retornar falso; }; };
             caso TipoInstrucaoIr.EscreverArquivo: { se (nao codegen_inline_expressao_sem_chamada(instrucao.alvo, programa) ou nao codegen_inline_expressao_sem_chamada(instrucao.valor, programa)): { retornar falso; }; };
+            caso TipoInstrucaoIr.Lancar: { retornar falso; };
+            caso TipoInstrucaoIr.TentarCapturar: { retornar falso; };
             caso TipoInstrucaoIr.Se: {
                 se (nao codegen_inline_expressao_sem_chamada(instrucao.condicao, programa) ou nao codegen_inline_bloco_sem_chamada(instrucao.corpo, programa)): { retornar falso; };
                 se (instrucao.tem_alternativa e nao codegen_inline_bloco_sem_chamada(instrucao.alternativa, programa)): { retornar falso; };
