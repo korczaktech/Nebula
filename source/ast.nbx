@@ -158,7 +158,7 @@ publico estrutura Declaracao: {
     declaracao_constante: Constante,
     declaracao_estrutura: Estrutura,
     declaracao_uniao: Uniao,
-    apelido_tipo: ApelidoTipo,
+    declaracao_apelido: ApelidoTipo,
     enumeracao: Enumeracao,
     declaracao_funcao: Funcao,
     intervalo: Intervalo;
@@ -483,7 +483,7 @@ publico funcao declaracao_vazia(intervalo: Intervalo) -> Declaracao: {
         declaracao_constante = Constante(nome = "", tipo = tipo_vazio, valor = expressao_vazia, modificadores = modificadores_padrao(), intervalo = intervalo),
         declaracao_estrutura = Estrutura(nome = "", campos = [], modificadores = modificadores_padrao(), intervalo = intervalo),
         declaracao_uniao = Uniao(nome = "", campos = [], modificadores = modificadores_padrao(), intervalo = intervalo),
-        apelido_tipo = ApelidoTipo(nome = "", tipo = tipo_vazio, modificadores = modificadores_padrao(), intervalo = intervalo),
+        declaracao_apelido = ApelidoTipo(nome = "", tipo = tipo_vazio, modificadores = modificadores_padrao(), intervalo = intervalo),
         enumeracao = Enumeracao(nome = "", variantes = [], modificadores = modificadores_padrao(), intervalo = intervalo),
         declaracao_funcao = Funcao(nome = "", parametros = [], retorno = tipo_vazio, tem_retorno = falso, corpo = bloco_vazio, modificadores = modificadores_padrao(), intervalo = intervalo),
         intervalo = intervalo
