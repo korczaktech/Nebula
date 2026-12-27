@@ -19,6 +19,8 @@ importar ast(Modulo);
 importar ast(Variavel);
 importar ast(Constante);
 importar ast(Estrutura);
+importar ast(Interface);
+importar ast(Implementacao);
 importar ast(Campo);
 importar ast(Enumeracao);
 importar ast(VarianteEnumeracao);
@@ -58,6 +60,7 @@ sinonimo CategoriaSimbolo: {
     Variavel,
     Funcao,
     Estrutura,
+    Interface,
     Uniao,
     ApelidoTipo,
     Enumeracao,
@@ -77,6 +80,8 @@ estrutura SimboloSemantico: {
     eh_interrupcao: booleano,
     parametros_genericos: lista_texto,
     externa: booleano,
+    eh_classe: booleano,
+    metodos: lista_Funcao,
     campos: lista_Campo,
     variantes: lista_VarianteEnumeracao,
     visibilidade: TipoVisibilidade,
@@ -148,6 +153,8 @@ funcao semantica_simbolo_vazio() -> SimboloSemantico: {
         eh_interrupcao = falso,
         parametros_genericos = [],
         externa = falso,
+        eh_classe = falso,
+        metodos = [],
         campos = [],
         variantes = [],
         visibilidade = TipoVisibilidade.Privada,
@@ -431,12 +438,12 @@ funcao semantica_buscar(nome: texto) -> ResultadoBusca: {
 };
 funcao semantica_buscar_tipo_nomeado(nome: texto) -> ResultadoBusca: {
     var resultado: ResultadoBusca = semantica_buscar(nome);
-    se (resultado.encontrado e (resultado.simbolo.categoria == CategoriaSimbolo.Estrutura ou resultado.simbolo.categoria == CategoriaSimbolo.Uniao ou resultado.simbolo.categoria == CategoriaSimbolo.Enumeracao ou resultado.simbolo.categoria == CategoriaSimbolo.ApelidoTipo)): {
+    se (resultado.encontrado e (resultado.simbolo.categoria == CategoriaSimbolo.Estrutura ou resultado.simbolo.categoria == CategoriaSimbolo.Uniao ou resultado.simbolo.categoria == CategoriaSimbolo.Enumeracao ou resultado.simbolo.categoria == CategoriaSimbolo.ApelidoTipo ou resultado.simbolo.categoria == CategoriaSimbolo.Interface)): {
         retornar resultado;
     };
     para (exportacao_atual em semantica_exportacoes): {
         se (exportacao_atual.recurso == nome e
-            (exportacao_atual.simbolo.categoria == CategoriaSimbolo.Estrutura ou exportacao_atual.simbolo.categoria == CategoriaSimbolo.Uniao ou exportacao_atual.simbolo.categoria == CategoriaSimbolo.Enumeracao ou exportacao_atual.simbolo.categoria == CategoriaSimbolo.ApelidoTipo)): {
+            (exportacao_atual.simbolo.categoria == CategoriaSimbolo.Estrutura ou exportacao_atual.simbolo.categoria == CategoriaSimbolo.Uniao ou exportacao_atual.simbolo.categoria == CategoriaSimbolo.Enumeracao ou exportacao_atual.simbolo.categoria == CategoriaSimbolo.ApelidoTipo ou exportacao_atual.simbolo.categoria == CategoriaSimbolo.Interface)): {
             resultado.encontrado = verdadeiro;
             resultado.simbolo = exportacao_atual.simbolo;
             retornar resultado;
@@ -519,7 +526,15 @@ funcao semantica_criar_simbolo(declaracao: Declaracao) -> SimboloSemantico: {
             simbolo.nome = declaracao.declaracao_estrutura.nome;
             simbolo.categoria = CategoriaSimbolo.Estrutura;
             simbolo.campos = declaracao.declaracao_estrutura.campos;
+            simbolo.eh_classe = declaracao.declaracao_estrutura.eh_classe;
+            simbolo.metodos = declaracao.declaracao_estrutura.metodos;
             simbolo.visibilidade = declaracao.declaracao_estrutura.modificadores.visibilidade;
+        };
+        caso TipoDeclaracao.Interface: {
+            simbolo.nome = declaracao.declaracao_interface.nome;
+            simbolo.categoria = CategoriaSimbolo.Interface;
+            simbolo.metodos = declaracao.declaracao_interface.metodos;
+            simbolo.visibilidade = declaracao.declaracao_interface.modificadores.visibilidade;
         };
         caso TipoDeclaracao.Uniao: {
             simbolo.nome = declaracao.declaracao_uniao.nome;
