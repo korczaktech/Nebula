@@ -1,0 +1,6 @@
+funcao principal(): {
+    variavel valor: i32 = 10;
+    exibir(*valor);
+    variavel ptr: ponteiro<i32> = &10;
+    liberar(1);
+};
