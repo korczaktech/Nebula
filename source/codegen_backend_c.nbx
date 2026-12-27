@@ -426,7 +426,8 @@ funcao backend_c_extrair_wrapper(objeto: ExpressaoIr, campo: texto, tipo: TipoIr
         retornar "(((" + backend_c_expressao(objeto) + ").valor.tipo == 7) ? (char *)(" + backend_c_expressao(objeto) + ").valor.dado.texto_copiado : (char *)(" + backend_c_expressao(objeto) + ").valor.dado.texto)";
     };
     se (tipo.classe == ClasseTipoIr.Lista ou tipo.classe == ClasseTipoIr.Nomeado): {
-        retornar "(*((" + backend_tipo(tipo) + " *)(" + backend_c_expressao(objeto) + ").valor.dado.bytes))";
+        var tipo_agregado_extrair: texto = backend_tipo(tipo);
+        retornar "(*((" + tipo_agregado_extrair + " *)memcpy(&(" + tipo_agregado_extrair + "){0}, (" + backend_c_expressao(objeto) + ").valor.dado.bytes, sizeof(" + tipo_agregado_extrair + "))))";
     };
     retornar "((" + backend_tipo(tipo) + ")" + base + "ponteiro)";
 };
