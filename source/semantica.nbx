@@ -1472,7 +1472,7 @@ publico funcao semantica_limpar_estado() -> vazio: {
 funcao semantica_tem_sem_runtime(itens: lista_Item) -> booleano: {
     para (item_atual em itens): {
         se (item_atual.tipo == TipoItem.Declaracao): {
-            se (item_atual.declaracao.tipo == TipoDeclaracao.Funcao e item_atual.declaracao.declaracao_funcao.sem_runtime): { retornar verdadeiro; };
+            se (item_atual.declaracao.tipo == TipoDeclaracao.Funcao e item_atual.declaracao.declaracao_funcao.modo_sem_runtime): { retornar verdadeiro; };
             se (item_atual.declaracao.tipo == TipoDeclaracao.Modulo e semantica_tem_sem_runtime(item_atual.declaracao.declaracao_modulo.itens)): { retornar verdadeiro; };
         };
     };
