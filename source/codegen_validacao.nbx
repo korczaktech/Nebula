@@ -60,6 +60,7 @@ funcao codegen_tipos_compativeis(a: TipoIr, b: TipoIr) -> booleano: {
     se (a.classe == ClasseTipoIr.Desconhecido ou b.classe == ClasseTipoIr.Desconhecido): {
         retornar verdadeiro;
     };
+    se ((a.classe == ClasseTipoIr.Ponteiro e b.classe == ClasseTipoIr.Nulo) ou (a.classe == ClasseTipoIr.Nulo e b.classe == ClasseTipoIr.Ponteiro)): { retornar verdadeiro; };
     se (a.classe != b.classe): { retornar falso; };
     se (a.classe == ClasseTipoIr.Inteiro): {
         retornar a.sinalizado == b.sinalizado e a.largura == b.largura;
