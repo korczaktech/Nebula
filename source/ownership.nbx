@@ -15,6 +15,7 @@ importar runtime_texto(texto_de_u64);
 
 global variavel ownership_movidos: lista_texto = [];
 global variavel ownership_emprestados: lista_texto = [];
+global variavel ownership_alocados: lista_texto = [];
 global variavel ownership_erros: lista_texto = [];
 
 funcao ownership_contem(valores: lista_texto, procurado: texto) -> booleano: {
@@ -82,6 +83,12 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
                 ownership_erro("OWN003", "Nao e possivel mover '" + nome_origem_mover + "' enquanto houver emprestimo ativo.", expressao.intervalo);
             };
             ownership_movidos = ownership_adicionar_unico(ownership_movidos, nome_origem_mover);
+            se (ownership_contem(ownership_alocados, nome_origem_mover)): {
+                ownership_alocados = ownership_remover(ownership_alocados, nome_origem_mover);
+                se (destino != ""): {
+                    ownership_alocados = ownership_adicionar_unico(ownership_alocados, destino);
+                };
+            };
             retornar;
         };
 
@@ -107,9 +114,36 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
             retornar;
         };
 
-        se (nome_chamada == "destrutor"): {
+        se (nome_chamada == "alocar"): {
+            se (destino != ""): {
+                ownership_alocados = ownership_adicionar_unico(ownership_alocados, destino);
+            };
+            retornar;
+        };
+
+        se (nome_chamada == "realocar"): {
+            se (quantidade_argumentos != 2 ou expressao.filhos[1].tipo != TipoExpressao.Identificador): {
+                ownership_erro("OWN014", "'realocar' exige um ponteiro proprio e uma nova quantidade.", expressao.intervalo);
+                retornar;
+            };
+            var nome_ponteiro_realocar: texto = expressao.filhos[1].nome;
+            se (nao ownership_contem(ownership_alocados, nome_ponteiro_realocar)): {
+                ownership_erro("OWN015", "'realocar' exige um ponteiro cuja posse pertence a esta funcao.", expressao.intervalo);
+            };
+            se (ownership_contem(ownership_emprestados, nome_ponteiro_realocar)): {
+                ownership_erro("OWN003", "Nao e possivel realocar '" + nome_ponteiro_realocar + "' enquanto houver emprestimo ativo.", expressao.intervalo);
+            };
+            ownership_movidos = ownership_adicionar_unico(ownership_movidos, nome_ponteiro_realocar);
+            ownership_alocados = ownership_remover(ownership_alocados, nome_ponteiro_realocar);
+            se (destino != ""): {
+                ownership_alocados = ownership_adicionar_unico(ownership_alocados, destino);
+            };
+            retornar;
+        };
+
+        se (nome_chamada == "destrutor" ou nome_chamada == "liberar"): {
             se (quantidade_argumentos != 1 ou expressao.filhos[1].tipo != TipoExpressao.Identificador): {
-                ownership_erro("OWN006", "'destrutor' exige exatamente uma variavel identificada diretamente.", expressao.intervalo);
+                ownership_erro("OWN006", "'" + nome_chamada + "' exige exatamente uma variavel identificada diretamente.", expressao.intervalo);
                 retornar;
             };
             var nome_recurso: texto = expressao.filhos[1].nome;
@@ -119,7 +153,11 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
             se (ownership_contem(ownership_emprestados, nome_recurso)): {
                 ownership_erro("OWN008", "Nao e possivel destruir '" + nome_recurso + "' enquanto houver emprestimo ativo.", expressao.intervalo);
             };
+            se (nao ownership_contem(ownership_alocados, nome_recurso)): {
+                ownership_erro("OWN011", "'" + nome_chamada + "' so pode consumir um ponteiro cuja posse foi obtida por 'alocar' ou 'realocar'.", expressao.intervalo);
+            };
             ownership_movidos = ownership_adicionar_unico(ownership_movidos, nome_recurso);
+            ownership_alocados = ownership_remover(ownership_alocados, nome_recurso);
             retornar;
         };
     };
@@ -272,6 +310,7 @@ funcao ownership_analisar_itens(itens: lista_Item) -> vazio: {
 publico funcao ownership_analisar(programa: Programa) -> lista_texto: {
     ownership_movidos = [];
     ownership_emprestados = [];
+    ownership_alocados = [];
     ownership_erros = [];
     ownership_analisar_itens(programa.itens);
     retornar ownership_erros;
