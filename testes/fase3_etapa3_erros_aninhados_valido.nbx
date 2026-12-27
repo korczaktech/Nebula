@@ -1,0 +1,14 @@
+funcao principal() -> i32: {
+    tentar: {
+        tentar: {
+            lancar "erro interno";
+        };
+        capturar (erro_interno): {
+            lancar erro_interno;
+        };
+    };
+    capturar (erro_externo): {
+        exibir(erro_externo);
+    };
+    retornar 0;
+};
