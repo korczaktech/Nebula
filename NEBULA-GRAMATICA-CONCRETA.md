@@ -646,6 +646,6 @@ Regras semânticas:
 - Ok e Erro recebem exatamente um payload, validado contra T ou E.
 - Algum recebe exatamente um payload compatível com T; Nada não recebe argumentos.
 - propagar exige um identificador do tipo resultado<T, texto>. O sucesso fornece T; a variante Erro encaminha sua mensagem ao capturador mais próximo.
-- converter_erro exige um identificador do tipo resultado<T, E> e produz resultado<T, texto>, preservando Ok e convertendo o payload de Erro para texto.
+- converter_erro exige um identificador do tipo resultado<T, E> e produz resultado<T, texto>, preservando Ok e convertendo o payload de Erro para texto. E deve ser inteiro, decimal, booleano ou texto.
 - Sem um capturador ativo, um erro não capturado encerra a execução nativa ou retorna falha no interpretador.
 
