@@ -1,0 +1,8 @@
+funcao criar_recurso() -> ponteiro<u8>: {
+    retornar alocar(8);
+};
+funcao principal() -> i32: {
+    variavel recurso: ponteiro<u8> = criar_recurso();
+    destrutor(recurso);
+    retornar 0;
+};
