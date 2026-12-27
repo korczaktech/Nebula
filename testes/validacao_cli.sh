@@ -104,7 +104,7 @@ esperar_check_erro "erro_semantico_negativo_sem_sinal" 'funcao main(): { variave
 esperar_check_erro "erro_semantico_retorno_global" 'retornar; funcao main(): {};'
 esperar_check_erro "erro_semantico_enquanto" 'funcao main(): { enquanto (1): {}; };'
 esperar_check_erro "erro_semantico_para_nao_iteravel" 'funcao main(): { para (item em 42): { exibir(item); }; };'
-esperar_check_ok "ponteiros_e_memoria" 'funcao main(): { variavel valor: i32 = 10; variavel ptr: ponteiro<i32> = &valor; *ptr = 20; exibir(*ptr); variavel memoria: ponteiro<i32> = alocar(1); *memoria = 30; memoria = realocar(memoria, 2); exibir(*memoria); variavel alinhado: ponteiro<i32> = alinhar(ptr, 8); exibir(tamanho_de(valor)); liberar(memoria); };'
+esperar_check_ok "ponteiros_e_memoria" 'funcao main(): { variavel valor: i32 = 10; variavel ptr: ponteiro<i32> = &valor; *ptr = 20; exibir(*ptr); variavel memoria: ponteiro<u8> = alocar(1); *memoria = 30; memoria = realocar(memoria, 2); exibir(*memoria); variavel alinhado: ponteiro<i32> = alinhar(ptr, 8); exibir(tamanho_de(valor)); liberar(memoria); };'
 esperar_check_erro "ponteiro_desreferencia_nao_ponteiro" 'funcao main(): { variavel valor: i32 = 10; exibir(*valor); };'
 esperar_check_erro "ponteiro_endereco_literal" 'funcao main(): { variavel ptr: ponteiro<i32> = &10; };'
 esperar_check_erro "memoria_liberar_nao_ponteiro" 'funcao main(): { liberar(10); };'
