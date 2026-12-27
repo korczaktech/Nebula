@@ -153,6 +153,14 @@ jobs:
           cc -std=c11 -O2 /tmp/nebula-ponteiros.c -o /tmp/nebula-ponteiros -lm
           saida_memoria="$(timeout 30s /tmp/nebula-ponteiros)"
           test "$saida_memoria" = "$(printf '20\n30\n4')"
+          if timeout 180s /tmp/nebula-stage2 check testes/ponteiros_memoria_invalidos.nbx; then
+            echo "O compilador aceitou operacoes invalidas de ponteiro."
+            exit 1
+          fi
+          if timeout 180s /tmp/nebula-stage2 run testes/ponteiros_memoria.nbx; then
+            echo "O interpretador executou memoria nativa sem suporte."
+            exit 1
+          fi
 
       - name: Testar analises da etapa 1 do gerador binario
         run: |
