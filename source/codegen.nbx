@@ -922,7 +922,7 @@ publico funcao codegen_baixar_funcao(funcao_atual: Funcao) -> FuncaoIr: {
         pgo_fria = falso,
         eh_interrupcao = funcao_atual.eh_interrupcao,
         eh_generica = codegen_tamanho_textos(funcao_atual.parametros_genericos) > 0,
-        sem_runtime = funcao_atual.sem_runtime
+        modo_freestanding = funcao_atual.modo_sem_runtime
     );
 };
 
