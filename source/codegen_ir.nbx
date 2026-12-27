@@ -34,6 +34,8 @@ publico sinonimo TipoExpressaoIr: {
 publico sinonimo TipoDeclaracaoIr: {
     VariavelGlobal,
     Estrutura,
+    Uniao,
+    ApelidoTipo,
     Enumeracao,
 };
 
