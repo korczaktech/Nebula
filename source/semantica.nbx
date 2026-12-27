@@ -119,6 +119,7 @@ global variavel semantica_dentro_funcao: booleano = falso;
 global variavel semantica_retorno_atual: Tipo = Tipo(classe = ClasseTipo.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []);
 global variavel semantica_profundidade_lacos: u64 = 0;
 global variavel semantica_em_baixo_nivel: booleano = falso;
+global variavel semantica_em_instrucao_assembly: booleano = falso;
 
 funcao semantica_erro(codigo: texto, mensagem: texto, intervalo: Intervalo) -> vazio: {
     semantica_erros = anexar_lista_texto(semantica_erros, [
@@ -692,6 +693,12 @@ funcao semantica_eh_lvalue(expressao: Expressao) -> booleano: {
     retornar falso;
 };
 
+funcao semantica_chamada_assembly(expressao: Expressao) -> booleano: {
+    se (expressao.tipo != TipoExpressao.Chamada ou semantica_tamanho_expressoes(expressao.filhos) == 0): { retornar falso; };
+    var alvo: Expressao = expressao.filhos[0];
+    retornar alvo.tipo == TipoExpressao.Identificador e alvo.nome == "assembly";
+};
+
 funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
     se (expressao.tipo == TipoExpressao.Literal): {
         combinar expressao.literal.tipo: {
@@ -926,6 +933,9 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
         se (nome_chamada == "assembly"): {
             se (nao semantica_em_baixo_nivel): {
                 semantica_erro("SEM115", "assembly so pode ser usado dentro de bloco_baixo_nivel.", expressao.intervalo);
+            };
+            se (nao semantica_em_instrucao_assembly): {
+                semantica_erro("SEM121", "assembly deve ser uma instrucao isolada, sem valor de retorno.", expressao.intervalo);
             };
             se (semantica_tamanho_expressoes(expressao.filhos) != 2 ou expressao.filhos[1].tipo != TipoExpressao.Literal ou expressao.filhos[1].literal.tipo != TipoLiteral.Texto): {
                 semantica_erro("SEM116", "assembly exige exatamente um literal de texto com instrucoes para o backend x86_64.", expressao.intervalo);
@@ -1284,7 +1294,10 @@ funcao semantica_analisar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             semantica_em_baixo_nivel = baixo_nivel_anterior;
         };
         caso TipoInstrucao.Expressao: {
+            var assembly_anterior: booleano = semantica_em_instrucao_assembly;
+            semantica_em_instrucao_assembly = semantica_chamada_assembly(instrucao_atual.expressao);
             semantica_tipo_expressao(instrucao_atual.expressao);
+            semantica_em_instrucao_assembly = assembly_anterior;
         };
     };
 };
@@ -1317,6 +1330,7 @@ publico funcao semantica_limpar_estado() -> vazio: {
     semantica_retorno_atual = tipo_simples(ClasseTipo.Vazio);
     semantica_profundidade_lacos = 0;
     semantica_em_baixo_nivel = falso;
+    semantica_em_instrucao_assembly = falso;
 };
 
 publico funcao analisar(programa: Programa) -> ResultadoSemantica: {
@@ -1328,6 +1342,7 @@ publico funcao analisar(programa: Programa) -> ResultadoSemantica: {
     semantica_retorno_atual = tipo_simples(ClasseTipo.Vazio);
     semantica_profundidade_lacos = 0;
     semantica_em_baixo_nivel = falso;
+    semantica_em_instrucao_assembly = falso;
     semantica_predeclarar(programa.itens);
     semantica_analisar_itens(programa.itens);
     retornar ResultadoSemantica(valido = semantica_tamanho_textos(semantica_erros) == 0, erros = semantica_erros);
