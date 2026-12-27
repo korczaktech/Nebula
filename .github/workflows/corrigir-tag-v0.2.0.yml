@@ -32,18 +32,23 @@ jobs:
       - name: Instalar compilador C e ferramentas
         run: |
           sudo apt-get update
-          sudo apt-get install --yes build-essential
+          sudo apt-get install --yes build-essential binutils
 
       - name: Validar codigo-fonte com Stage2
         run: timeout 300s build/nebula-stage2 check source/main.nbx
 
-      - name: Gerar executavel Nebula
+      - name: Gerar executavel Nebula para x86-64 baseline
         run: |
           test -x build/nebula-stage2
           build/nebula-stage2 emit-c source/main.nbx -o /tmp/nebula.c
           test -s /tmp/nebula.c
-          cc -std=c11 -O2 /tmp/nebula.c -o /tmp/nebula -lm
+          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/nebula.c -o /tmp/nebula -lm
           chmod 0755 /tmp/nebula
+          readelf -n /tmp/nebula | tee /tmp/nebula-notes.txt
+          if grep -Eq 'x86-64-v[2-4]' /tmp/nebula-notes.txt; then
+            echo "O binario exige um nivel ISA superior ao x86-64-baseline."
+            exit 1
+          fi
           versao_esperada="${TAG#v}"
           versao_obtida="$(/tmp/nebula version)"
           test "$versao_obtida" = "Nebula Compiler $versao_esperada"
