@@ -947,11 +947,14 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
         };
         caso TipoInstrucaoIr.Atribuicao: {
             se (backend_tem_erros): {
+                var temporario_destino_atribuicao: texto = backend_temporario("destino_atribuicao");
                 var temporario_atribuicao: texto = backend_temporario("atribuicao");
-                backend_linha(backend_tipo(instrucao.alvo.tipo_valor) + " " + temporario_atribuicao + " = " + backend_c_expressao(instrucao.valor) + ";");
+                var tipo_atribuicao_c: texto = backend_tipo(instrucao.alvo.tipo_valor);
+                backend_linha(tipo_atribuicao_c + " *" + temporario_destino_atribuicao + " = &(" + backend_c_expressao(instrucao.alvo) + ");");
                 backend_linha("if (!nebula_mensagem_erro) {");
                 backend_nivel = backend_nivel + 1;
-                backend_linha(backend_c_expressao(instrucao.alvo) + " = " + temporario_atribuicao + ";");
+                backend_linha(tipo_atribuicao_c + " " + temporario_atribuicao + " = " + backend_c_expressao(instrucao.valor) + ";");
+                backend_linha("if (!nebula_mensagem_erro) *" + temporario_destino_atribuicao + " = " + temporario_atribuicao + ";");
                 backend_nivel = backend_nivel - 1;
                 backend_linha("}");
             };
