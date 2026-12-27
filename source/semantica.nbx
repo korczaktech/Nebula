@@ -832,7 +832,7 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             var tipo_ponteiro_realocar: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
             var quantidade_realocar: Tipo = semantica_tipo_expressao(expressao.filhos[2]);
             se (tipo_ponteiro_realocar.classe != ClasseTipo.Ponteiro): { semantica_erro("SEM099", "realocar exige um ponteiro tipado.", expressao.filhos[1].intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
-            se (quantidade_realocar.classe != ClasseTipo.Inteiro ou quantidade_realocar.sinalizado): { semantica_erro("SEM097", "A quantidade de realocar deve ser um inteiro sem sinal.", expressao.filhos[2].intervalo); };
+            se (quantidade_realocar.classe != ClasseTipo.Inteiro ou (quantidade_realocar.sinalizado e expressao.filhos[2].tipo != TipoExpressao.Literal)): { semantica_erro("SEM097", "A quantidade de realocar deve ser um inteiro sem sinal.", expressao.filhos[2].intervalo); };
             retornar tipo_ponteiro_realocar;
         };
         se (nome_chamada == "liberar"): {
@@ -851,7 +851,7 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             var tipo_ponteiro_alinhar: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
             var alinhamento: Tipo = semantica_tipo_expressao(expressao.filhos[2]);
             se (tipo_ponteiro_alinhar.classe != ClasseTipo.Ponteiro): { semantica_erro("SEM104", "alinhar exige um ponteiro.", expressao.filhos[1].intervalo); };
-            se (alinhamento.classe != ClasseTipo.Inteiro ou alinhamento.sinalizado): { semantica_erro("SEM105", "O alinhamento deve ser um inteiro sem sinal.", expressao.filhos[2].intervalo); };
+            se (alinhamento.classe != ClasseTipo.Inteiro ou (alinhamento.sinalizado e expressao.filhos[2].tipo != TipoExpressao.Literal)): { semantica_erro("SEM105", "O alinhamento deve ser um inteiro sem sinal.", expressao.filhos[2].intervalo); };
             retornar tipo_ponteiro_alinhar;
         };
         var busca_funcao: ResultadoBusca = semantica_buscar(nome_chamada);
