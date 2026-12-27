@@ -649,4 +649,5 @@ Regras semânticas:
 - converter_erro exige um identificador do tipo resultado<T, E> e produz resultado<T, texto>, preservando Ok e convertendo o payload de Erro para texto. E deve ser inteiro, decimal, booleano ou texto.
 - Sem um capturador ativo, um erro não capturado encerra a execução nativa ou retorna falha no interpretador.
 - O tratamento de erros, resultado e opcional requer runtime habilitado; não pode ser usado em código sem_runtime.
+- No backend C11, payloads agregados de resultado/opcional têm limite inline de 256 bytes; exceder o limite gera erro de runtime.
 
