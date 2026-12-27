@@ -914,7 +914,7 @@ funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enume
     retornar Enumeracao(nome = nome, variantes = variantes, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
 };
 
-funcao parser_funcao(modificadores: Modificadores, inicio: Posicao, eh_interrupcao: booleano) -> Funcao: {
+funcao parser_funcao(modificadores: Modificadores, inicio: Posicao, eh_eh_interrupcao: booleano) -> Funcao: {
     parser_esperar("funcao");
     var nome: texto = parser_identificador_esperado();
     parser_esperar("(");
@@ -941,13 +941,13 @@ funcao parser_funcao(modificadores: Modificadores, inicio: Posicao, eh_interrupc
     parser_esperar(":");
     var corpo: Bloco = parser_bloco();
     parser_esperar(";");
-    retornar Funcao(nome = nome, parametros = parametros, retorno = retorno, tem_retorno = tem_retorno, corpo = corpo, modificadores = modificadores, interrupcao = eh_interrupcao, intervalo = parser_intervalo_desde(inicio));
+    retornar Funcao(nome = nome, parametros = parametros, retorno = retorno, tem_retorno = tem_retorno, corpo = corpo, modificadores = modificadores, eh_interrupcao = eh_interrupcao, intervalo = parser_intervalo_desde(inicio));
 };
 
 funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
     var token_inicio_declaracao: Token = parser_atual();
     var inicio: Posicao = token_inicio_declaracao.intervalo.inicio;
-    var eh_interrupcao: booleano = parser_conferir("interrupcao");
+    var eh_eh_interrupcao: booleano = parser_conferir("interrupcao");
     var modificadores: Modificadores = parser_modificadores(nivel_modulo);
     var declaracao: Declaracao = declaracao_vazia(intervalo_vazio(inicio));
     se (parser_falhou): { retornar declaracao; };
