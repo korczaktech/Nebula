@@ -17,6 +17,7 @@ importar ast(TipoLiteral);
 importar ast(ValorCampo);
 importar ast(Intervalo);
 importar runtime_texto(texto_de_u64);
+importar sistema(tamanho_lista);
 
 global variavel ownership_movidos: lista_texto = [];
 global variavel ownership_emprestados: lista_texto = [];
@@ -204,6 +205,23 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
         se (expressao.literal.tipo == TipoLiteral.Nulo e destino != ""): {
             ownership_nulos = ownership_adicionar_unico(ownership_nulos, destino);
         };
+        retornar;
+    };
+    se (expressao.tipo == TipoExpressao.Unaria e expressao.operador_unario == OperadorUnario.Endereco): {
+        se (expressao.filhos[0].tipo != TipoExpressao.Identificador ou destino == ""): {
+            ownership_erro("OWN004", "O endereco de uma variavel precisa ser armazenado em uma referencia local.", expressao.intervalo);
+            retornar;
+        };
+        var nome_dono_endereco: texto = expressao.filhos[0].nome;
+        se (ownership_contem(ownership_movidos, nome_dono_endereco)): {
+            ownership_erro("OWN001", "Nao e possivel emprestar o endereco de um valor movido.", expressao.intervalo);
+            retornar;
+        };
+        se (ownership_contem(ownership_emprestados_mutaveis, nome_dono_endereco)): {
+            ownership_erro("OWN027", "Nao e permitido criar um emprestimo compartilhado durante um emprestimo mutavel.", expressao.intervalo);
+            retornar;
+        };
+        ownership_registrar_referencia(destino, nome_dono_endereco, falso);
         retornar;
     };
     se (expressao.tipo == TipoExpressao.Identificador): {
@@ -395,6 +413,8 @@ funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
     var variaveis_antes_bloco: lista_texto = ownership_variaveis;
     var tipos_antes_bloco: lista_Tipo = ownership_tipos;
     var alocados_antes_bloco: lista_texto = ownership_alocados;
+    var movidos_antes_bloco: lista_texto = ownership_movidos;
+    var nulos_antes_bloco: lista_texto = ownership_nulos;
     para (instrucao_atual em bloco.instrucoes): {
         combinar instrucao_atual.tipo: {
             caso TipoInstrucao.Declaracao: {
@@ -529,6 +549,20 @@ funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
             ownership_alocados = ownership_remover(ownership_alocados, recurso_local);
         };
     };
+    var movidos_apos_bloco: lista_texto = [];
+    para (nome_movido_bloco em ownership_movidos): {
+        se (ownership_contem(variaveis_antes_bloco, nome_movido_bloco) ou ownership_contem(movidos_antes_bloco, nome_movido_bloco)): {
+            movidos_apos_bloco = ownership_adicionar_unico(movidos_apos_bloco, nome_movido_bloco);
+        };
+    };
+    ownership_movidos = movidos_apos_bloco;
+    var nulos_apos_bloco: lista_texto = [];
+    para (nome_nulo_bloco em ownership_nulos): {
+        se (ownership_contem(variaveis_antes_bloco, nome_nulo_bloco) ou ownership_contem(nulos_antes_bloco, nome_nulo_bloco)): {
+            nulos_apos_bloco = ownership_adicionar_unico(nulos_apos_bloco, nome_nulo_bloco);
+        };
+    };
+    ownership_nulos = nulos_apos_bloco;
     ownership_emprestados = emprestados_antes_bloco;
     ownership_emprestados_mutaveis = emprestados_mutaveis_antes_bloco;
     ownership_referencias = referencias_antes_bloco;
