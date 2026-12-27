@@ -982,7 +982,7 @@ funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
                     senao: {
                         se (parser_eh("apelido_tipo")): {
                             declaracao.tipo = TipoDeclaracao.ApelidoTipo;
-                            declaracao.apelido_tipo = parser_apelido_tipo(modificadores, inicio);
+                            declaracao.declaracao_apelido = parser_apelido_tipo(modificadores, inicio);
                         };
                         senao: {
                             se (parser_eh("sinonimo") ou parser_eh("sin")): {
