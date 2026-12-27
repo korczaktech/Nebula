@@ -502,8 +502,10 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
                     var transferencia_ponteiro_valida: booleano = falso;
                     se (argumento_chamada.tipo == TipoExpressao.Chamada): {
                         se (argumento_chamada.filhos[0].tipo == TipoExpressao.Identificador e argumento_chamada.filhos[0].nome == "mover"): {
-                            se (argumento_chamada.filhos[1].tipo == TipoExpressao.Identificador e ownership_contem(ownership_alocados, argumento_chamada.filhos[1].nome) ou ownership_contem(ownership_nulos, argumento_chamada.filhos[1].nome)): {
-                                transferencia_ponteiro_valida = verdadeiro;
+                            se (argumento_chamada.filhos[1].tipo == TipoExpressao.Identificador): {
+                                se (ownership_contem(ownership_alocados, argumento_chamada.filhos[1].nome) ou ownership_contem(ownership_nulos, argumento_chamada.filhos[1].nome)): {
+                                    transferencia_ponteiro_valida = verdadeiro;
+                                };
                             };
                         };
                     };
