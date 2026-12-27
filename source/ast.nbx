@@ -240,7 +240,7 @@ publico estrutura Funcao: {
     tem_retorno: booleano,
     corpo: Bloco,
     modificadores: Modificadores,
-    interrupcao: booleano,
+    eh_interrupcao: booleano,
     intervalo: Intervalo;
 };
 
@@ -492,7 +492,7 @@ publico funcao declaracao_vazia(intervalo: Intervalo) -> Declaracao: {
         declaracao_uniao = Uniao(nome = "", campos = [], modificadores = modificadores_padrao(), intervalo = intervalo),
         declaracao_apelido = ApelidoTipo(nome = "", tipo = tipo_vazio, modificadores = modificadores_padrao(), intervalo = intervalo),
         enumeracao = Enumeracao(nome = "", variantes = [], modificadores = modificadores_padrao(), intervalo = intervalo),
-        declaracao_funcao = Funcao(nome = "", parametros = [], retorno = tipo_vazio, tem_retorno = falso, corpo = bloco_vazio, modificadores = modificadores_padrao(), interrupcao = falso, intervalo = intervalo),
+        declaracao_funcao = Funcao(nome = "", parametros = [], retorno = tipo_vazio, tem_retorno = falso, corpo = bloco_vazio, modificadores = modificadores_padrao(), eh_interrupcao = falso, intervalo = intervalo),
         intervalo = intervalo
     );
 };
