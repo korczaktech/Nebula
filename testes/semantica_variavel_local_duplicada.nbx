@@ -1,0 +1,4 @@
+funcao principal(): {
+    variavel contador: i32 = 0;
+    variavel contador: i32 = 1;
+};

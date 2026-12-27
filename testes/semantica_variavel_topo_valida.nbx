@@ -1,0 +1,9 @@
+global variavel contador: i32 = 0;
+
+funcao ler_contador() -> i32: {
+    retornar contador;
+};
+
+funcao principal() -> i32: {
+    retornar ler_contador();
+};
