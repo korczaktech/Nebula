@@ -227,6 +227,7 @@ funcao eh_palavra_reservada(valor: texto) -> booleano: {
         caso "byte": { retornar verdadeiro; };
         caso "volatil": { retornar verdadeiro; };
         caso "interrupcao": { retornar verdadeiro; };
+        caso "sem_runtime": { retornar verdadeiro; };
         caso "bloco_baixo_nivel": { retornar verdadeiro; };
         caso "sinonimo": { retornar verdadeiro; };
         caso "sin": { retornar verdadeiro; };
