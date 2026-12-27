@@ -629,6 +629,8 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
         retornar;
     };
     se (expressao.tipo == TipoExpressao.Chamada): {
+        var transferencia_externa_chamada: booleano = ownership_em_transferencia_propriedade;
+        ownership_em_transferencia_propriedade = falso;
         var nome_funcao_chamada: texto = "";
         se (expressao.filhos[0].tipo == TipoExpressao.Identificador ou expressao.filhos[0].tipo == TipoExpressao.AcessoMembro): {
             nome_funcao_chamada = expressao.filhos[0].nome;
@@ -721,6 +723,7 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
                 };
             };
         };
+        ownership_em_transferencia_propriedade = transferencia_externa_chamada;
         se (nome_funcao_chamada == "alinhar" e destino != "" e expressao.filhos[1].tipo == TipoExpressao.Identificador): {
             var nome_base_alinhamento: texto = expressao.filhos[1].nome;
             se (ownership_contem(ownership_referencias, nome_base_alinhamento)): {
