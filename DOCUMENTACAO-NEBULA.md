@@ -1291,6 +1291,7 @@ O compilador implementa tratamento de erros no interpretador e no backend C11.
 - 'resultado<T, E>' representa sucesso ou erro. 'Ok(valor)' cria sucesso e 'Erro(valor)' cria erro. Os membros são .ok, .valor e .erro.
 - 'opcional<T>' representa presença ou ausência. 'Algum(valor)' cria um valor presente e 'Nada()' cria ausência. Os membros são .presente e .valor.
 - 'propagar(resultado)' devolve o payload de Ok ou encaminha o texto de Erro como erro ao capturador mais próximo. Nesta versão, o argumento deve ser um identificador e o tipo de erro deve ser texto.
+- 'converter_erro(resultado)' preserva a variante Ok e converte o payload da variante Erro para texto, produzindo resultado<T, texto>. O argumento deve ser um identificador; depois da conversão, o valor pode ser passado a 'propagar'.
 
 Exemplo:
 
@@ -1345,7 +1346,7 @@ O repositório contém testes de módulos e uma suíte de validação da CLI/run
 - emissão C11;
 - emissão e validação de recursos de hardware x86_64: blocos baixos, tipos voláteis, assembly inline e handlers de interrupção;
 - validação de classes, construtores, métodos mutáveis, contratos de interfaces e equivalência entre interpretador e backend C11;
-- lançamento, captura, propagação, tipos resultado<T, E> e opcional<T>, incluindo validação de payloads e equivalência entre interpretador e backend C11;
+- lançamento, captura, propagação, conversão de payloads de erro, tipos resultado<T, E> e opcional<T>, incluindo validação de payloads e equivalência entre interpretador e backend C11;
 - inferência e execução de funções genéricas;
 - emissão e compilação freestanding sem runtime convencional, incluindo verificação de símbolos indefinidos;
 - execução do C gerado;
