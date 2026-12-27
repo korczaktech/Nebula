@@ -761,6 +761,17 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
             retornar resultado_metodo;
         };
         var nome: texto = nome_expressao_chamada(chamada);
+        se (nome == "mover" ou nome == "clonar"): {
+            se (tamanho_valores(expressao.filhos) != 2): {
+                definir_erro("'" + nome + "' exige exatamente um argumento.");
+                retornar valor_vazio();
+            };
+            retornar avaliar(expressao.filhos[1]);
+        };
+        se (nome == "emprestar" ou nome == "destrutor"): {
+            definir_erro("'" + nome + "' exige semantica de memoria nativa; use 'nebula emit-c'.");
+            retornar valor_vazio();
+        };
         se (nome == "assembly"): {
             definir_erro("assembly inline exige compilacao nativa; use 'nebula emit-c'.");
             retornar valor_vazio();
