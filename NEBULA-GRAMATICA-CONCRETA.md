@@ -1,8 +1,8 @@
-# Nebula — Gramática Concreta da Fase 1
+# Nebula — Gramática Concreta
 
 **Linguagem:** Nebula (`.nbx`)  
-**Status:** Gramática normativa para implementação do compilador (V0)  
-**Base normativa:** `NEBULA-SINTAXE-FASE-1-RASCUNHO.md`
+**Status:** Gramática normativa da Fase 1 e dos recursos de orientação a objetos da Fase 3 Etapa 1  
+**Base normativa:** `NEBULA-SINTAXE-FASE-1-RASCUNHO.md` e decisões de implementação da Fase 3 Etapa 1
 
 Este documento transforma as decisões registradas no caderno de sintaxe em regras formais que o Lexer e o Parser podem reconhecer sem ambiguidades. As formas alternativas registradas por Raphael são tratadas como formas válidas da mesma construção.
 
@@ -598,4 +598,4 @@ Uma implementação está em conformidade com esta gramática quando:
 - rejeita sintaxe malformada com diagnóstico de linha e coluna;
 - não transforma silenciosamente uma forma inválida em outra construção.
 
-Esta gramática é a base normativa do Parser da Fase 1 (V0). Se uma regra do caderno de sintaxe for posteriormente alterada por Raphael, esta gramática e os testes do Parser devem ser atualizados para refletir a decisão.
+Esta gramática é a base normativa do Parser para os recursos documentados da Fase 1 e da Fase 3 Etapa 1. Se uma regra do caderno de sintaxe for posteriormente alterada por Raphael, esta gramática e os testes do Parser devem ser atualizados para refletir a decisão.
