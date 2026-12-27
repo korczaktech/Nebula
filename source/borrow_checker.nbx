@@ -586,6 +586,21 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
         };
     };
 
+    se (expressao.tipo == TipoExpressao.Lista): {
+        para (elemento_lista_ownership em expressao.filhos): {
+            se (ownership_expressao_contem_referencia(elemento_lista_ownership)): {
+                ownership_erro("OWN025", "Uma referencia emprestada nao pode escapar para uma lista sem lifetime verificavel.", elemento_lista_ownership.intervalo);
+            };
+            senao: {
+                ownership_validar_copia_ponteiro("", elemento_lista_ownership);
+                se (ownership_expressao_transfere_ponteiro(elemento_lista_ownership)): {
+                    ownership_erro("OWN034", "A posse de um ponteiro nao pode ser escondida em uma lista sem rastreamento de propriedade.", elemento_lista_ownership.intervalo);
+                };
+                ownership_validar_expressao(elemento_lista_ownership, "");
+            };
+        };
+        retornar;
+    };
     se (expressao.tipo == TipoExpressao.ConstrutorEstrutura ou expressao.tipo == TipoExpressao.Novo): {
         para (campo_construtor_ownership em expressao.campos): {
             se (ownership_expressao_contem_referencia(campo_construtor_ownership.valor)): {
