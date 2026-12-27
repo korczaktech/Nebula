@@ -135,10 +135,7 @@ criar_fonte "memoria_ponteiros_nativo" 'funcao principal(): { variavel valor: i3
 timeout 30s "$compilador" emit-c "$temporario/memoria_ponteiros_nativo.nbx" -o "$temporario/memoria_ponteiros_nativo.c" >/dev/null 2>&1 || falhar "emit-c falhou em memoria_ponteiros_nativo"
 cc -std=c11 -O2 "$temporario/memoria_ponteiros_nativo.c" -o "$temporario/memoria_ponteiros_nativo" -lm || falhar "C gerado para memoria_ponteiros_nativo nao compilou"
 saida_memoria="$(timeout 30s "$temporario/memoria_ponteiros_nativo")"
-[[ "$saida_memoria" == 
-
-printf 'TOTAL_TESTES_OK=%s\n' "$total"
-20\n30\n4' ]] || falhar "saida incorreta em memoria_ponteiros_nativo: [$saida_memoria]"
+[[ "$saida_memoria" == "$(printf '20\n30\n4')" ]] || falhar "saida incorreta em memoria_ponteiros_nativo: [$saida_memoria]"
 passar "backend C executa ponteiros, alocacao, realocacao, liberacao, tamanho e alinhamento"
 
 printf 'TOTAL_TESTES_OK=%s\n' "$total"
