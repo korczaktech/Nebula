@@ -218,7 +218,7 @@ funcao codegen_resolver_tipo_ir(tipo_atual: TipoIr) -> TipoIr: {
     se (tipo_atual.nome == "NebulaResultado" ou tipo_atual.nome == "NebulaOpcional"): {
         resultado.elementos = [];
         para (elemento_wrapper em tipo_atual.elementos): {
-            resultado.elementos = anexar_lista_tipo_ir(resultado.elementos, [codegen_resolver_tipo_ir(elemento_wrapper)]);
+            resultado.elementos = resultado.elementos + [codegen_resolver_tipo_ir(elemento_wrapper)];
         };
         retornar resultado;
     };
@@ -281,29 +281,33 @@ publico funcao codegen_tipo_ir(tipo_atual: Tipo) -> TipoIr: {
                 resultado.classe = ClasseTipoIr.Nomeado;
                 resultado.nome = "NebulaResultado";
                 para (tipo_generico_resultado em tipo_atual.elementos): {
-                    resultado.elementos = anexar_lista_tipo_ir(resultado.elementos, [codegen_tipo_ir(tipo_generico_resultado)]);
+                    resultado.elementos = resultado.elementos + [codegen_tipo_ir(tipo_generico_resultado)];
                 };
             };
-            se (tipo_atual.nome == "opcional"): {
-                resultado.classe = ClasseTipoIr.Nomeado;
-                resultado.nome = "NebulaOpcional";
-                para (tipo_generico_opcional em tipo_atual.elementos): {
-                    resultado.elementos = anexar_lista_tipo_ir(resultado.elementos, [codegen_tipo_ir(tipo_generico_opcional)]);
+            senao: {
+                se (tipo_atual.nome == "opcional"): {
+                    resultado.classe = ClasseTipoIr.Nomeado;
+                    resultado.nome = "NebulaOpcional";
+                    para (tipo_generico_opcional em tipo_atual.elementos): {
+                        resultado.elementos = resultado.elementos + [codegen_tipo_ir(tipo_generico_opcional)];
+                    };
                 };
-            };
-            se (tipo_atual.nome != "resultado" e tipo_atual.nome != "opcional" e codegen_lista_texto_contem(codegen_genericos_atuais, tipo_atual.nome)): {
-                resultado = tipo_ir_desconhecido();
-            };
-            senao: {
-            var nome_tipo: texto = codegen_resolver_nome(tipo_atual.nome);
-            var alias_tipo: ResultadoBuscaTipoIr = codegen_simbolos_buscar_global(codegen_tabela_atual, nome_tipo);
-            se (alias_tipo.encontrado): {
-                resultado = codegen_resolver_tipo_ir(alias_tipo.tipo);
-            };
-            senao: {
-                resultado.classe = ClasseTipoIr.Nomeado;
-                resultado.nome = nome_tipo;
-            };
+                senao: {
+                    se (codegen_lista_texto_contem(codegen_genericos_atuais, tipo_atual.nome)): {
+                        resultado = tipo_ir_desconhecido();
+                    };
+                    senao: {
+                        var nome_tipo: texto = codegen_resolver_nome(tipo_atual.nome);
+                        var alias_tipo: ResultadoBuscaTipoIr = codegen_simbolos_buscar_global(codegen_tabela_atual, nome_tipo);
+                        se (alias_tipo.encontrado): {
+                            resultado = codegen_resolver_tipo_ir(alias_tipo.tipo);
+                        };
+                        senao: {
+                            resultado.classe = ClasseTipoIr.Nomeado;
+                            resultado.nome = nome_tipo;
+                        };
+                    };
+                };
             };
         };
         padrao: { resultado.classe = ClasseTipoIr.Desconhecido; };
