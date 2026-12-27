@@ -29,7 +29,9 @@ jobs:
           test -s /tmp/nebula.c
           cc -std=c11 -O2 /tmp/nebula.c -o /tmp/nebula -lm
           chmod 0755 /tmp/nebula
-          /tmp/nebula version
+          versao_esperada="${GITHUB_REF_NAME#v}"
+          versao_obtida="$(/tmp/nebula version)"
+          test "$versao_obtida" = "Nebula Compiler $versao_esperada"
           /tmp/nebula check source/main.nbx
 
       - name: Executar testes de CLI e runtime
@@ -40,7 +42,7 @@ jobs:
           mkdir -p dist/nebula
           cp /tmp/nebula dist/nebula/nebula
           cp scripts/install.sh scripts/uninstall.sh dist/nebula/
-          tar -C dist -czf dist/nebula-linux-x86_64.tar.gz nebula
+          tar -C dist -czf nebula-linux-x86_64.tar.gz nebula
           cd dist
           sha256sum nebula-linux-x86_64.tar.gz > SHA256SUMS
 
