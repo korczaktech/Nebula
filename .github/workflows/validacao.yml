@@ -365,6 +365,26 @@ jobs:
 
       - name: Testar Fase 3 Etapa 3 — tratamento de erros
         run: |
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_preserva_locais_apos_lancar_valido.nbx
+          saida_locais_erro="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_preserva_locais_apos_lancar_valido.nbx)"
+          test "$saida_locais_erro" = "$(printf '7\nfalha depois da alteracao')"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_preserva_locais_apos_lancar_valido.nbx -o /tmp/nebula-locais-erro.c
+          cc -std=c11 -O2 /tmp/nebula-locais-erro.c -o /tmp/nebula-locais-erro -lm
+          saida_locais_erro_nativa="$(timeout 30s /tmp/nebula-locais-erro)"
+          test "$saida_locais_erro_nativa" = "$saida_locais_erro"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_propagacao_entre_funcoes_valido.nbx
+          saida_propagacao_funcoes="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_propagacao_entre_funcoes_valido.nbx)"
+          test "$saida_propagacao_funcoes" = "erro vindo da funcao"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_propagacao_entre_funcoes_valido.nbx -o /tmp/nebula-propagacao-funcoes.c
+          cc -std=c11 -O2 /tmp/nebula-propagacao-funcoes.c -o /tmp/nebula-propagacao-funcoes -lm
+          saida_propagacao_funcoes_nativa="$(timeout 30s /tmp/nebula-propagacao-funcoes)"
+          test "$saida_propagacao_funcoes_nativa" = "$saida_propagacao_funcoes"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_erro_nao_capturado_runtime_invalido.nbx -o /tmp/nebula-erro-nao-capturado.c
+          cc -std=c11 -O2 /tmp/nebula-erro-nao-capturado.c -o /tmp/nebula-erro-nao-capturado -lm
+          if timeout 30s /tmp/nebula-erro-nao-capturado; then
+            echo "O backend C aceitou erro nao capturado"
+            exit 1
+          fi
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_tentar_capturar_valido.nbx
           saida_erro_interpretada="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_tentar_capturar_valido.nbx)"
           test "$saida_erro_interpretada" = "42"
@@ -446,7 +466,7 @@ jobs:
           echo "INTERPRETADO_RESULTADO_OPCIONAL=$saida_resultado_opcional"
           echo "NATIVO_RESULTADO_OPCIONAL=$saida_resultado_opcional_nativa"
           test "$saida_resultado_opcional_nativa" = "$saida_resultado_opcional"
-          for arquivo in testes/fase3_etapa3_resultado_payload_invalido.nbx testes/fase3_etapa3_opcional_payload_invalido.nbx testes/fase3_etapa3_resultado_arity_invalida.nbx testes/fase3_etapa3_propagar_tipo_invalido.nbx testes/fase3_etapa3_converter_erro_tipo_invalido.nbx; do
+          for arquivo in testes/fase3_etapa3_resultado_payload_invalido.nbx testes/fase3_etapa3_opcional_payload_invalido.nbx testes/fase3_etapa3_resultado_arity_invalida.nbx testes/fase3_etapa3_propagar_tipo_invalido.nbx testes/fase3_etapa3_converter_erro_tipo_invalido.nbx testes/fase3_etapa3_erro_nao_capturado_runtime_invalido.nbx; do
             if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
               echo "O compilador aceitou um payload invalido de resultado/opcional: $arquivo"
               exit 1
