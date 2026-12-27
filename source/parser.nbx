@@ -1177,7 +1177,8 @@ funcao parser_continuar() -> Instrucao: {
 funcao parser_alvo_atribuicao_valido(expressao: Expressao) -> booleano: {
     retornar expressao.tipo == TipoExpressao.Identificador ou
         expressao.tipo == TipoExpressao.AcessoMembro ou
-        expressao.tipo == TipoExpressao.AcessoIndice;
+        expressao.tipo == TipoExpressao.AcessoIndice ou
+        (expressao.tipo == TipoExpressao.Unaria e expressao.operador_unario == OperadorUnario.Desreferenciar);
 };
 
 funcao parser_expressao_chamada_ou_construtor(expressao: Expressao) -> booleano: {
