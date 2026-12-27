@@ -212,6 +212,33 @@ funcao ownership_funcao_parametro_ponteiro(nome: texto, indice_parametro: u64, i
     retornar falso;
 };
 
+funcao ownership_funcao_parametro_ponteiro_nome(nome_funcao: texto, nome_parametro: texto, itens: lista_Item) -> booleano: {
+    para (item_funcao em itens): {
+        se (item_funcao.tipo == TipoItem.Declaracao): {
+            se (item_funcao.declaracao.tipo == TipoDeclaracao.Funcao e item_funcao.declaracao.declaracao_funcao.nome == nome_funcao): {
+                para (parametro_nome em item_funcao.declaracao.declaracao_funcao.parametros): {
+                    se (parametro_nome.nome == nome_parametro): { retornar parametro_nome.tipo.classe == ClasseTipo.Ponteiro; };
+                };
+                retornar falso;
+            };
+            se (item_funcao.declaracao.tipo == TipoDeclaracao.Estrutura): {
+                para (metodo_nome em item_funcao.declaracao.declaracao_estrutura.metodos): {
+                    se (metodo_nome.nome == nome_funcao): {
+                        para (parametro_metodo_nome em metodo_nome.parametros): {
+                            se (parametro_metodo_nome.nome == nome_parametro): { retornar parametro_metodo_nome.tipo.classe == ClasseTipo.Ponteiro; };
+                        };
+                        retornar falso;
+                    };
+                };
+            };
+            se (item_funcao.declaracao.tipo == TipoDeclaracao.Modulo): {
+                se (ownership_funcao_parametro_ponteiro_nome(nome_funcao, nome_parametro, item_funcao.declaracao.declaracao_modulo.itens)): { retornar verdadeiro; };
+            };
+        };
+    };
+    retornar falso;
+};
+
 funcao ownership_funcao_retorna_ponteiro(nome: texto, itens: lista_Item) -> booleano: {
     para (item_funcao em itens): {
         se (item_funcao.tipo == TipoItem.Declaracao): {
@@ -533,6 +560,12 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
                 var indice_parametro_chamada: u64 = indice_argumento_chamada - 1;
                 se (ownership_funcao_parametro_ponteiro(nome_funcao_chamada, indice_parametro_chamada, ownership_itens_programa)): {
                     var transferencia_ponteiro_valida: booleano = falso;
+                    se (argumento_chamada.tipo == TipoExpressao.Literal e argumento_chamada.literal.tipo == TipoLiteral.Nulo): {
+                        transferencia_ponteiro_valida = verdadeiro;
+                    };
+                    se (argumento_chamada.tipo == TipoExpressao.Identificador e ownership_contem(ownership_nulos, argumento_chamada.nome)): {
+                        transferencia_ponteiro_valida = verdadeiro;
+                    };
                     se (argumento_chamada.tipo == TipoExpressao.Chamada): {
                         se (argumento_chamada.filhos[0].tipo == TipoExpressao.Identificador e argumento_chamada.filhos[0].nome == "mover"): {
                             se (argumento_chamada.filhos[1].tipo == TipoExpressao.Identificador): {
@@ -566,18 +599,42 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
             indice_argumento = indice_argumento + 1;
         };
         para (campo_argumento em expressao.campos): {
-            se (ownership_expressao_contem_referencia(campo_argumento.valor)): {
-                ownership_erro("OWN025", "Uma referencia nao pode ser armazenada em campo de estrutura ou passada por argumento nomeado sem contrato de lifetime.", campo_argumento.intervalo);
-            };
-            senao: {
-                ownership_validar_copia_ponteiro("", campo_argumento.valor);
-                se (campo_argumento.valor.tipo == TipoExpressao.Chamada e campo_argumento.valor.filhos[0].tipo == TipoExpressao.Identificador): {
-                    var nome_chamada_campo: texto = campo_argumento.valor.filhos[0].nome;
-                    se (nome_chamada_campo == "mover" ou nome_chamada_campo == "alocar" ou nome_chamada_campo == "realocar" ou ownership_funcao_retorna_ponteiro(nome_chamada_campo, ownership_itens_programa)): {
-                        ownership_erro("OWN034", "A posse de um ponteiro nao pode ser escondida em campo ou argumento nomeado sem rastreamento de propriedade.", campo_argumento.intervalo);
+            se (ownership_funcao_parametro_ponteiro_nome(nome_funcao_chamada, campo_argumento.nome, ownership_itens_programa)): {
+                var transferencia_nomeada_valida: booleano = falso;
+                se (campo_argumento.valor.tipo == TipoExpressao.Literal e campo_argumento.valor.literal.tipo == TipoLiteral.Nulo): {
+                    transferencia_nomeada_valida = verdadeiro;
+                };
+                se (campo_argumento.valor.tipo == TipoExpressao.Identificador e ownership_contem(ownership_nulos, campo_argumento.valor.nome)): {
+                    transferencia_nomeada_valida = verdadeiro;
+                };
+                se (campo_argumento.valor.tipo == TipoExpressao.Chamada): {
+                    se (campo_argumento.valor.filhos[0].tipo == TipoExpressao.Identificador e campo_argumento.valor.filhos[0].nome == "mover"): {
+                        se (campo_argumento.valor.filhos[1].tipo == TipoExpressao.Identificador): {
+                            se (ownership_contem(ownership_alocados, campo_argumento.valor.filhos[1].nome) ou ownership_contem(ownership_nulos, campo_argumento.valor.filhos[1].nome)): {
+                                transferencia_nomeada_valida = verdadeiro;
+                            };
+                        };
                     };
                 };
+                se (nao transferencia_nomeada_valida): {
+                    ownership_erro("OWN035", "Parametro ponteiro nomeado exige transferencia explicita com 'mover' ou um ponteiro nulo.", campo_argumento.intervalo);
+                };
                 ownership_validar_expressao(campo_argumento.valor, "");
+            };
+            senao: {
+                se (ownership_expressao_contem_referencia(campo_argumento.valor)): {
+                    ownership_erro("OWN025", "Uma referencia nao pode ser armazenada em campo de estrutura ou passada por argumento nomeado sem contrato de lifetime.", campo_argumento.intervalo);
+                };
+                senao: {
+                    ownership_validar_copia_ponteiro("", campo_argumento.valor);
+                    se (campo_argumento.valor.tipo == TipoExpressao.Chamada e campo_argumento.valor.filhos[0].tipo == TipoExpressao.Identificador): {
+                        var nome_chamada_campo: texto = campo_argumento.valor.filhos[0].nome;
+                        se (nome_chamada_campo == "mover" ou nome_chamada_campo == "alocar" ou nome_chamada_campo == "realocar" ou ownership_funcao_retorna_ponteiro(nome_chamada_campo, ownership_itens_programa)): {
+                            ownership_erro("OWN034", "A posse de um ponteiro nao pode ser escondida em campo ou argumento nomeado sem rastreamento de propriedade.", campo_argumento.intervalo);
+                        };
+                    };
+                    ownership_validar_expressao(campo_argumento.valor, "");
+                };
             };
         };
         se (nome_funcao_chamada == "alinhar" e destino != "" e expressao.filhos[1].tipo == TipoExpressao.Identificador): {
