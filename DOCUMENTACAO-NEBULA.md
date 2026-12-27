@@ -1059,19 +1059,46 @@ A Etapa 1 adiciona suporte nativo a ponteiros tipados e operações explícitas 
 
 **Limites e segurança:** esses recursos são suportados pelo backend C11. O interpretador não simula endereços nativos e retorna erro explícito para essas operações; use `nebula emit-c` para gerar e executar o programa nativo. Não há ainda Borrow Checker, verificação de limites ou rastreamento de propriedade. O programa deve passar a `realocar` e `liberar` somente ponteiros válidos de memória dinâmica, nunca endereços de variáveis locais. `alinhar` não aloca memória nem aumenta a região disponível.
 
-### 19.3 Recursos futuros de baixo nível
+### 19.3 Fase 2 — Etapa 2: operações binárias e tipos avançados
 
-Continuam planejados, mas ainda não devem ser tratados como funcionalidades disponíveis:
+A Etapa 2 implementa operações de bits e representação de dados compatível com baixo nível.
 
-- operações bitwise;
-- blocos inseguros;
-- qualificadores voláteis;
-- assembly inline;
-- interrupções;
-- modo freestanding;
-- uniões, aliases de tipo e genéricos.
+**Tipos binários**
 
-### 19.4 Recursos futuros de alto nível
+- \`bit\`: tipo inteiro sem sinal com representação atual de 8 bits.
+- \`byte\`: tipo inteiro sem sinal de 8 bits (\`u8\`).
+
+**Operadores**
+
+- Deslocamento: \`<<\` e \`>>\`.
+- AND bit a bit: \`&\`.
+- OR bit a bit: \`|\`.
+- XOR bit a bit: \`^\`.
+- NOT bit a bit: \`~\`.
+
+Os operadores bitwise exigem operandos inteiros compatíveis. Deslocamentos constantes negativos ou iguais/superiores à largura do operando são rejeitados pela análise semântica. O backend C11 gera deslocamentos com controle explícito de largura; deslocamentos à direita preservam a extensão de sinal para tipos assinados.
+
+**Tipos compostos**
+
+- \`uniao\`: declara uma região de memória compartilhada por campos alternativos. O construtor aceita exatamente um campo ativo, por exemplo \`Valor(inteiro = 7)\`.
+- \`apelido_tipo\`: cria um nome alternativo e transparente para outro tipo, por exemplo \`apelido_tipo Contador = u32;\`.
+
+A Etapa 2 está integrada ao Lexer, Parser, AST, análise semântica, IR, interpretador e backend C11. A suíte automatizada cobre operações positivas, rejeição de operandos bitwise não inteiros, deslocamentos inválidos, construtores de união com múltiplos campos e aliases autorreferentes.
+
+**Limites atuais:** \`bit\` usa a representação \`u8\`; não há armazenamento físico compactado de um bit. \`uniao\` não implementa rastreamento de propriedade ou segurança de acesso ao campo ativo. Esses mecanismos pertencem a etapas posteriores.
+
+### 19.4 Recursos futuros de baixo nível
+
+Continuam planejados:
+
+- blocos inseguros (\`bloco_baixo_nivel\`);
+- qualificadores voláteis (\`volatil\`);
+- assembly inline (\`assembly\`);
+- interrupções (\`interrupcao\`);
+- execução sem runtime (\`sem_runtime\`);
+- tipos genéricos (\`generico<T>\`).
+
+### 19.5 Recursos futuros de alto nível
 
 Também estão previstos:
 
@@ -1085,7 +1112,7 @@ Também estão previstos:
 
 Esses recursos só devem ser anunciados como disponíveis quando houver implementação, validação e testes correspondentes.
 
-### 19.5 Princípios de evolução
+### 19.6 Princípios de evolução
 
 1. Legibilidade e previsibilidade.
 2. Mensagens de erro claras.
