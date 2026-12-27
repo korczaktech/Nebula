@@ -1,0 +1,5 @@
+funcao principal() -> i32: {
+    variavel ponteiro_nulo: ponteiro<u8> = nulo;
+    liberar(ponteiro_nulo);
+    retornar 0;
+};
