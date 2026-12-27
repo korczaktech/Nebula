@@ -772,7 +772,7 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
             };
             retornar avaliar(expressao.filhos[1]);
         };
-        se (nome == "emprestar" ou nome == "destrutor"): {
+        se (nome == "emprestar" ou nome == "emprestar_mutavel" ou nome == "destrutor"): {
             definir_erro("'" + nome + "' exige semantica de memoria nativa; use 'nebula emit-c'.");
             retornar valor_vazio();
         };
