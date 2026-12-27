@@ -109,6 +109,13 @@ funcao anexar_lista_parametro(valores: lista_Parametro, novos: lista_Parametro) 
     retornar valores + novos;
 };
 
+funcao parser_lista_texto_contem(valores: lista_texto, procurado: texto) -> booleano: {
+    para (valor_atual em valores): {
+        se (valor_atual == procurado): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
+
 funcao anexar_lista_instrucao(valores: lista_Instrucao, novos: lista_Instrucao) -> lista_Instrucao: {
     retornar valores + novos;
 };
@@ -923,7 +930,7 @@ funcao parser_funcao(modificadores: Modificadores, inicio: Posicao, eh_interrupc
         enquanto (verdadeiro): {
             var parametro_generico: texto = parser_identificador_esperado();
             se (parametro_generico == "") { parser_definir_erro("Parametro generico vazio."); };
-            se (parser_texto_contem(parametros_genericos, parametro_generico)) { parser_definir_erro("Parametro generico duplicado: '" + parametro_generico + "'."); };
+            se (parser_lista_texto_contem(parametros_genericos, parametro_generico)) { parser_definir_erro("Parametro generico duplicado: '" + parametro_generico + "'."); };
             parametros_genericos = parametros_genericos + [parametro_generico];
             se (nao parser_conferir(",")): { parar; };
         };
