@@ -12,4 +12,8 @@ funcao principal(): {
     variavel alinhado: ponteiro<i32> = alinhar(ptr, 8);
     exibir(tamanho_de(valor));
     liberar(memoria);
+
+    variavel vazio: ponteiro<u8> = nulo;
+    se (vazio == nulo): { exibir(0); };
+    liberar(vazio);
 };
