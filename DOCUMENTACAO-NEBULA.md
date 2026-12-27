@@ -1232,11 +1232,27 @@ O despacho de métodos é estático, resolvido pelo tipo concreto da instância.
 
 A suíte verifica classes com campos, construtores completos, leitura e escrita de campos, chamadas de métodos, mutação por `proprio`, implementação correta e incorreta de interfaces, assinatura incompatível, método inexistente, uso inválido de `novo`, rejeição de interfaces como valores e equivalência entre interpretador e backend C11.
 
-### 19.7 Recursos futuros de alto nível
+### 19.7 Fase 3 — Etapa 2: gerenciamento de posse (Ownership)
+
+**Estado: implementação inicial integrada; ainda não concluída.** A etapa corresponde a 25% da Fase 3 e exige análise de movimentação, empréstimos, clonagem, destruição e ciclos de vida antes da geração de código.
+
+A análise semântica agora reconhece os intrínsecos:
+
+- `mover(valor)`: transfere a posse e invalida o identificador de origem;
+- `emprestar(valor)`: cria uma referência tipada como `ponteiro<T>`;
+- `clonar(valor)`: produz um valor independente sem consumir a origem;
+- `destrutor(valor)`: encerra explicitamente a posse do recurso.
+
+O primeiro Borrow Checker integrado detecta uso após movimentação ou destruição, movimentação durante empréstimo ativo, modificação do proprietário enquanto emprestado e destruição repetida. A análise acompanha os blocos condicionais, laços e caminhos de `combinar`.
+
+**Limitações ainda abertas:** empréstimos são conservadores e permanecem ativos até o fim da função; ainda não há distinção entre empréstimo compartilhado e mutável, inferência precisa de regiões/lifetimes, aliases completos, destruição automática ao sair do escopo, execução interpretada e lowering específico no backend C11. Portanto, esta etapa não deve ser marcada como 100% até esses itens e os testes correspondentes serem concluídos.
+
+A CI inclui testes positivos e negativos para as regras iniciais de ownership.
+
+### 19.8 Recursos futuros de alto nível
 
 Ainda estão previstos:
 
-- ownership com mover, emprestar, clonar e destrutor;
 - tratamento estruturado de erros e tipos resultado/opcional;
 - async/await, tarefas, canais, mutexes e atomics;
 - integração com NML e NSL, eventos e estado reativo.
