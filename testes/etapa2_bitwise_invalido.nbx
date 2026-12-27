@@ -1,0 +1,5 @@
+funcao principal(): {
+    variavel primeiro: d32 = 1.0;
+    variavel segundo: d32 = 2.0;
+    exibir(primeiro & segundo);
+};
