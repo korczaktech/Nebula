@@ -13,9 +13,7 @@ permissions:
 jobs:
   corrigir-e-publicar:
     name: Corrigir tag e publicar binarios
-    runs-on: ubuntu-latest
-    container:
-      image: ubuntu:22.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 30
     env:
       TAG: v0.2.0
@@ -29,8 +27,8 @@ jobs:
 
       - name: Instalar compilador C e ferramentas
         run: |
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install --yes build-essential binutils
+          sudo apt-get update
+          sudo apt-get install --yes build-essential binutils
 
       - name: Validar codigo-fonte com Stage2
         run: timeout 300s build/nebula-stage2 check source/main.nbx
