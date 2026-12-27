@@ -311,7 +311,12 @@ funcao ownership_erro(codigo: texto, mensagem: texto, intervalo: Intervalo) -> v
 funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazio: {
     se (expressao.tipo == TipoExpressao.Literal): {
         se (expressao.literal.tipo == TipoLiteral.Nulo e destino != ""): {
-            ownership_nulos = ownership_adicionar_unico(ownership_nulos, destino);
+            se (ownership_contem(ownership_alocados, destino)): {
+                ownership_erro("OWN031", "A variavel '" + destino + "' ainda possui um recurso ativo; destrua-o antes de atribuir nulo.", expressao.intervalo);
+            };
+            senao: {
+                ownership_nulos = ownership_adicionar_unico(ownership_nulos, destino);
+            };
         };
         retornar;
     };
@@ -403,12 +408,14 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
             se (ownership_contem(ownership_alocados, nome_origem_mover)): {
                 ownership_alocados = ownership_remover(ownership_alocados, nome_origem_mover);
                 se (destino != ""): {
+                    ownership_nulos = ownership_remover(ownership_nulos, destino);
                     ownership_alocados = ownership_adicionar_unico(ownership_alocados, destino);
                 };
             };
             se (ownership_contem(ownership_nulos, nome_origem_mover)): {
                 ownership_nulos = ownership_remover(ownership_nulos, nome_origem_mover);
                 se (destino != ""): {
+                    ownership_alocados = ownership_remover(ownership_alocados, destino);
                     ownership_nulos = ownership_adicionar_unico(ownership_nulos, destino);
                 };
             };
@@ -485,6 +492,7 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
             ownership_alocados = ownership_remover(ownership_alocados, nome_ponteiro_realocar);
             ownership_nulos = ownership_remover(ownership_nulos, nome_ponteiro_realocar);
             se (destino != ""): {
+                ownership_nulos = ownership_remover(ownership_nulos, destino);
                 ownership_alocados = ownership_adicionar_unico(ownership_alocados, destino);
             };
             retornar;
