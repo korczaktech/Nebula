@@ -8,7 +8,8 @@ funcao primeiro<T, U>(valor: T, ignorado: U) -> T: {
 
 funcao principal(): {
     variavel inteiro: i32 = identidade(41);
-    variavel longo: i64 = identidade(1000000000000);
+    variavel origem_longo: i64 = 1000000000000;
+    variavel longo: i64 = identidade(origem_longo);
     variavel escolhido: i32 = primeiro(7, verdadeiro);
     exibir(inteiro + 1);
     exibir(longo + 1);
