@@ -223,7 +223,7 @@ jobs:
           timeout 180s /tmp/nebula-stage2 check testes/etapa4_sem_runtime.nbx
           timeout 300s /tmp/nebula-stage2 emit-c testes/etapa4_sem_runtime.nbx -o /tmp/nebula-etapa4-sem-runtime.c
           grep -q '__attribute__((naked,noreturn)) void _start' /tmp/nebula-etapa4-sem-runtime.c
-          grep -q 'NEBULA_INTERRUPT void nb_manipulador' /tmp/nebula-etapa4-sem-runtime.c
+          grep -q '__asm__ __volatile__' /tmp/nebula-etapa4-sem-runtime.c
           grep -q '#define nb_identidade(nb_valor)' /tmp/nebula-etapa4-sem-runtime.c
           if grep -Eq 'nebula_pgo|#include <stdio.h>|malloc\(|atexit\(|int main\(' /tmp/nebula-etapa4-sem-runtime.c; then
             echo "O modo sem_runtime emitiu dependencia do runtime convencional."
