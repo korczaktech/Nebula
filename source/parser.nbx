@@ -274,6 +274,9 @@ funcao parser_inicia_declaracao() -> booleano: {
         caso "const": { retornar verdadeiro; };
         caso "modulo": { retornar verdadeiro; };
         caso "estrutura": { retornar verdadeiro; };
+        caso "classe": { retornar verdadeiro; };
+        caso "interface": { retornar verdadeiro; };
+        caso "implementar": { retornar verdadeiro; };
         caso "uniao": { retornar verdadeiro; };
         caso "apelido_tipo": { retornar verdadeiro; };
         caso "sinonimo": { retornar verdadeiro; };
