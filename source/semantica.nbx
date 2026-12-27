@@ -818,6 +818,45 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             semantica_erro("SEM063", "Alvo de chamada invalido.", expressao.intervalo);
             retornar tipo_simples(ClasseTipo.Vazio);
         };
+        se (nome_chamada == "alocar"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 2): { semantica_erro("SEM096", "alocar exige exatamente uma quantidade de bytes.", expressao.intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
+            var quantidade_alocar: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            se (quantidade_alocar.classe != ClasseTipo.Inteiro ou (quantidade_alocar.sinalizado e expressao.filhos[1].tipo != TipoExpressao.Literal)): {
+                semantica_erro("SEM097", "A quantidade de alocar deve ser um inteiro sem sinal ou um literal positivo.", expressao.filhos[1].intervalo);
+            };
+            retornar tipo_ponteiro(tipo_inteiro(falso, 8));
+        };
+        se (nome_chamada == "realocar"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 3): { semantica_erro("SEM098", "realocar exige ponteiro e quantidade.", expressao.intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
+            var tipo_ponteiro_realocar: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            var quantidade_realocar: Tipo = semantica_tipo_expressao(expressao.filhos[2]);
+            se (tipo_ponteiro_realocar.classe != ClasseTipo.Ponteiro): { semantica_erro("SEM099", "realocar exige um ponteiro tipado.", expressao.filhos[1].intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
+            se (quantidade_realocar.classe != ClasseTipo.Inteiro ou (quantidade_realocar.sinalizado e expressao.filhos[2].tipo != TipoExpressao.Literal)): {
+                semantica_erro("SEM097", "A quantidade de realocar deve ser um inteiro sem sinal ou um literal positivo.", expressao.filhos[2].intervalo);
+            };
+            retornar tipo_ponteiro_realocar;
+        };
+        se (nome_chamada == "liberar"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 2): { semantica_erro("SEM100", "liberar exige exatamente um ponteiro.", expressao.intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
+            var tipo_ponteiro_liberar: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            se (tipo_ponteiro_liberar.classe != ClasseTipo.Ponteiro): { semantica_erro("SEM101", "liberar exige um ponteiro.", expressao.filhos[1].intervalo); };
+            retornar tipo_simples(ClasseTipo.Vazio);
+        };
+        se (nome_chamada == "tamanho_de"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 2): { semantica_erro("SEM102", "tamanho_de exige exatamente um argumento.", expressao.intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
+            semantica_tipo_expressao(expressao.filhos[1]);
+            retornar tipo_inteiro(falso, 64);
+        };
+        se (nome_chamada == "alinhar"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 3): { semantica_erro("SEM103", "alinhar exige ponteiro e alinhamento.", expressao.intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
+            var tipo_ponteiro_alinhar: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            var alinhamento: Tipo = semantica_tipo_expressao(expressao.filhos[2]);
+            se (tipo_ponteiro_alinhar.classe != ClasseTipo.Ponteiro): { semantica_erro("SEM104", "alinhar exige um ponteiro.", expressao.filhos[1].intervalo); };
+            se (alinhamento.classe != ClasseTipo.Inteiro ou (alinhamento.sinalizado e expressao.filhos[2].tipo != TipoExpressao.Literal)): {
+                semantica_erro("SEM105", "O alinhamento deve ser um inteiro sem sinal ou um literal positivo.", expressao.filhos[2].intervalo);
+            };
+            retornar tipo_ponteiro_alinhar;
+        };
         var busca_funcao: ResultadoBusca = semantica_buscar(nome_chamada);
         se (nao busca_funcao.encontrado ou busca_funcao.simbolo.categoria != CategoriaSimbolo.Funcao): {
             semantica_erro("SEM064", "Funcao '" + nome_chamada + "' nao declarada.", expressao.intervalo);
