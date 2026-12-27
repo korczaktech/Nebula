@@ -331,7 +331,14 @@ funcao ownership_expressao_transfere_ponteiro(expressao: Expressao) -> booleano:
     };
     se (expressao.tipo == TipoExpressao.Chamada e expressao.filhos[0].tipo == TipoExpressao.Identificador): {
         var nome_chamada_recurso: texto = expressao.filhos[0].nome;
-        retornar nome_chamada_recurso == "mover" ou nome_chamada_recurso == "alocar" ou nome_chamada_recurso == "realocar" ou ownership_funcao_retorna_ponteiro(nome_chamada_recurso, ownership_itens_programa);
+        se (nome_chamada_recurso == "mover"): {
+            se (expressao.filhos[1].tipo == TipoExpressao.Identificador): {
+                var nome_origem_recurso: texto = expressao.filhos[1].nome;
+                retornar ownership_contem(ownership_alocados, nome_origem_recurso) ou ownership_contem(ownership_nulos, nome_origem_recurso) ou ownership_tipo_contem_ponteiro(ownership_buscar_tipo(nome_origem_recurso), ownership_itens_programa, []);
+            };
+            retornar falso;
+        };
+        retornar nome_chamada_recurso == "alocar" ou nome_chamada_recurso == "realocar" ou ownership_funcao_retorna_ponteiro(nome_chamada_recurso, ownership_itens_programa);
     };
     retornar falso;
 };
