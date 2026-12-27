@@ -30,6 +30,8 @@ publico sinonimo TipoDeclaracao: {
     Variavel,
     Constante,
     Estrutura,
+    Interface,
+    Implementacao,
     Uniao,
     ApelidoTipo,
     Enumeracao,
@@ -90,6 +92,7 @@ publico sinonimo TipoExpressao: {
     AcessoIndice,
     Lista,
     ConstrutorEstrutura,
+    Novo,
     LeituraArquivo,
     ArgumentosCli,
     Agrupada,
@@ -158,6 +161,8 @@ publico estrutura Declaracao: {
     declaracao_variavel: Variavel,
     declaracao_constante: Constante,
     declaracao_estrutura: Estrutura,
+    declaracao_interface: Interface,
+    declaracao_implementacao: Implementacao,
     declaracao_uniao: Uniao,
     declaracao_apelido: ApelidoTipo,
     enumeracao: Enumeracao,
@@ -197,7 +202,22 @@ publico estrutura Constante: {
 publico estrutura Estrutura: {
     nome: texto,
     campos: lista_Campo,
+    metodos: lista_Funcao,
+    eh_classe: booleano,
     modificadores: Modificadores,
+    intervalo: Intervalo;
+};
+
+publico estrutura Interface: {
+    nome: texto,
+    metodos: lista_Funcao,
+    modificadores: Modificadores,
+    intervalo: Intervalo;
+};
+
+publico estrutura Implementacao: {
+    nome_interface: texto,
+    nome_classe: texto,
     intervalo: Intervalo;
 };
 
@@ -490,7 +510,9 @@ publico funcao declaracao_vazia(intervalo: Intervalo) -> Declaracao: {
         declaracao_modulo = Modulo(nome = "", modificadores = modificadores_padrao(), itens = [], intervalo = intervalo),
         declaracao_variavel = Variavel(nome = "", tipo = tipo_vazio, inicializador = expressao_vazia, modificadores = modificadores_padrao(), intervalo = intervalo),
         declaracao_constante = Constante(nome = "", tipo = tipo_vazio, valor = expressao_vazia, modificadores = modificadores_padrao(), intervalo = intervalo),
-        declaracao_estrutura = Estrutura(nome = "", campos = [], modificadores = modificadores_padrao(), intervalo = intervalo),
+        declaracao_estrutura = Estrutura(nome = "", campos = [], metodos = [], eh_classe = falso, modificadores = modificadores_padrao(), intervalo = intervalo),
+        declaracao_interface = Interface(nome = "", metodos = [], modificadores = modificadores_padrao(), intervalo = intervalo),
+        declaracao_implementacao = Implementacao(nome_interface = "", nome_classe = "", intervalo = intervalo),
         declaracao_uniao = Uniao(nome = "", campos = [], modificadores = modificadores_padrao(), intervalo = intervalo),
         declaracao_apelido = ApelidoTipo(nome = "", tipo = tipo_vazio, modificadores = modificadores_padrao(), intervalo = intervalo),
         enumeracao = Enumeracao(nome = "", variantes = [], modificadores = modificadores_padrao(), intervalo = intervalo),
