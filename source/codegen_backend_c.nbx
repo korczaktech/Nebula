@@ -1635,6 +1635,9 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
     };
     backend_sem_runtime = backend_programa_sem_runtime(programa);
     backend_tem_erros = backend_programa_tem_erro(programa);
+    se (backend_sem_runtime e backend_tem_erros): {
+        retornar backend_resultado_erro("Tratamento de erros e tipos resultado/opcional exigem runtime habilitado.");
+    };
     se (backend_sem_runtime): {
         backend_emitir_cabecalho_sem_runtime();
         backend_emitir_declaracoes();
