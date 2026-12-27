@@ -1,0 +1,14 @@
+funcao principal() -> i32: {
+    variavel sucesso: resultado<i32, texto> = Ok(13);
+    variavel valor: i32 = propagar(sucesso);
+    exibir(valor);
+    variavel falha: resultado<i32, texto> = Erro("falha propagada");
+    tentar: {
+        variavel valor_falha: i32 = propagar(falha);
+        exibir(valor_falha);
+    };
+    capturar (erro): {
+        exibir(erro);
+    };
+    retornar 0;
+};
