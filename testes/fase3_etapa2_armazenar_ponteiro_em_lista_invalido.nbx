@@ -1,0 +1,7 @@
+apelido_tipo PonteiroByte = ponteiro<u8>;
+funcao principal() -> i32: {
+    variavel recurso: ponteiro<u8> = alocar(8);
+    variavel recursos: lista_PonteiroByte = [recurso];
+    destrutor(recurso);
+    retornar 0;
+};
