@@ -1,0 +1,71 @@
+name: Corrigir tag e publicar release v0.2.0
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/corrigir-tag-v0.2.0.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  corrigir-e-publicar:
+    name: Corrigir tag e publicar binarios
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAG: v0.2.0
+      TARGET_SHA: 3b3aec6e4ed83311ca54378151a261ba9fcb7f60
+    steps:
+      - name: Baixar commit corrigido
+        uses: actions/checkout@v4
+        with:
+          ref: 3b3aec6e4ed83311ca54378151a261ba9fcb7f60
+          fetch-depth: 0
+
+      - name: Corrigir tag remota
+        run: |
+          git push --force origin "${TARGET_SHA}:refs/tags/${TAG}"
+
+      - name: Instalar compilador C e ferramentas
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential
+
+      - name: Validar codigo-fonte com Stage2
+        run: timeout 300s build/nebula-stage2 check source/main.nbx
+
+      - name: Gerar executavel Nebula
+        run: |
+          test -x build/nebula-stage2
+          build/nebula-stage2 emit-c source/main.nbx -o /tmp/nebula.c
+          test -s /tmp/nebula.c
+          cc -std=c11 -O2 /tmp/nebula.c -o /tmp/nebula -lm
+          chmod 0755 /tmp/nebula
+          versao_esperada="${TAG#v}"
+          versao_obtida="$(/tmp/nebula version)"
+          test "$versao_obtida" = "Nebula Compiler $versao_esperada"
+
+      - name: Executar testes de CLI e runtime
+        run: bash testes/validacao_cli.sh /tmp/nebula
+
+      - name: Montar pacote
+        run: |
+          mkdir -p dist/nebula
+          cp /tmp/nebula dist/nebula/nebula
+          cp scripts/install.sh scripts/uninstall.sh dist/nebula/
+          cd dist
+          tar -czf nebula-linux-x86_64.tar.gz nebula
+          sha256sum nebula-linux-x86_64.tar.gz > SHA256SUMS
+
+      - name: Publicar assets na release existente
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.2.0
+          target_commitish: 3b3aec6e4ed83311ca54378151a261ba9fcb7f60
+          generate_release_notes: true
+          files: |
+            dist/nebula-linux-x86_64.tar.gz
+            dist/SHA256SUMS
