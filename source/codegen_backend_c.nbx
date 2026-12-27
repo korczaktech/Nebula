@@ -427,6 +427,12 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
                 se (operador == OperadorBinario.Igual): { retornar "(strcmp(" + a + ", " + b + ") == 0)"; };
                 se (operador == OperadorBinario.Diferente): { retornar "(strcmp(" + a + ", " + b + ") != 0)"; };
             };
+            se (operador == OperadorBinario.DeslocarEsquerda): {
+                retornar "((" + backend_tipo(expressao.tipo_valor) + ")nebula_bit_deslocar_esquerda((uint64_t)(" + a + "), (uint64_t)(" + b + "), " + texto_de_u64(expressao.tipo_valor.largura) + "))";
+            };
+            se (operador == OperadorBinario.DeslocarDireita): {
+                retornar "((" + backend_tipo(expressao.tipo_valor) + ")nebula_bit_deslocar_direita((uint64_t)(" + a + "), (uint64_t)(" + b + "), " + texto_de_u64(expressao.tipo_valor.largura) + "))";
+            };
             retornar "((" + a + ") " + backend_operador_binario(operador) + " (" + b + "))";
         };
         caso TipoExpressaoIr.Chamada: {
@@ -582,6 +588,8 @@ funcao backend_emitir_runtime() -> vazio: {
         "#define NEBULA_IVDEP\n" +
         "#endif\n\n" +
         "typedef struct { void *dados; size_t tamanho; size_t tamanho_elemento; size_t capacidade; } NebulaLista;\n" +
+        "static uint64_t nebula_bit_deslocar_esquerda(uint64_t valor, uint64_t quantidade, uint64_t largura) { if (!largura || largura > 64 || quantidade >= largura) return 0; uint64_t mascara = largura == 64 ? UINT64_MAX : (UINT64_MAX >> (64 - largura)); return (valor << quantidade) & mascara; }\n" +
+        "static uint64_t nebula_bit_deslocar_direita(uint64_t valor, uint64_t quantidade, uint64_t largura) { if (!largura || largura > 64 || quantidade >= largura) return 0; return valor >> quantidade; }\n" +
         "static void *nebula_memoria_alocar(uint64_t n, size_t e) { if (n > (uint64_t)SIZE_MAX || (e && n > (uint64_t)SIZE_MAX / e)) return NULL; return malloc((size_t)n * e); }\n" +
         "static void *nebula_memoria_realocar(void *p, uint64_t n, size_t e) { if (n > (uint64_t)SIZE_MAX || (e && n > (uint64_t)SIZE_MAX / e)) return NULL; return realloc(p, (size_t)n * e); }\n" +
         "static void *nebula_ponteiro_alinhar(void *p, size_t a) { if (!p || !a || (a & (a - 1)) != 0) return NULL; uintptr_t v = (uintptr_t)p; if (v > UINTPTR_MAX - (a - 1)) return NULL; return (void *)((v + a - 1) & ~((uintptr_t)a - 1)); }\n" +
