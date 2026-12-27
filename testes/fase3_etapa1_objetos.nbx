@@ -16,6 +16,9 @@ classe Caixa: {
         proprio.valor = proprio.valor + valor;
         retornar proprio.valor;
     };
+    funcao valor_atual() -> i32: {
+        retornar proprio.valor;
+    };
 };
 
 implementar Mensuravel para Caixa;
@@ -28,7 +31,7 @@ funcao principal() -> i32: {
     exibir(medicao);
     exibir(soma);
     exibir(atualizado);
-    exibir(caixa.valor);
+    exibir(caixa.valor_atual());
     se (medicao != 7): {
         retornar 1;
     };
