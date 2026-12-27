@@ -1108,7 +1108,73 @@ A Etapa 3 introduz recursos explícitos para código dependente da arquitetura, 
 
 A suíte automatizada cobre sintaxe e semântica positivas, rejeição de assembly fora do bloco, tipos voláteis inválidos, assinaturas inválidas, chamadas comuns a handlers, emissão C11 e compilação/execução nativa.
 
-### 19.5 Recursos futuros de alto nível
+### 19.5 Fase 2 — Etapa 4: generics e execução sem runtime
+
+**Estado: concluída — 25% da Fase 2. Fase 2 completa: 100%.**
+
+A distribuição desta etapa foi mantida exatamente como definida:
+
+| Requisito | Trabalho | Estado |
+|---|---:|---|
+| Generics (`<T>`) | 7% | Concluído |
+| `sem_runtime` | 7% | Concluído |
+| Integração entre memória, tipos e operações binárias | 3% | Concluído |
+| Integração entre hardware, assembly e backend | 3% | Concluído |
+| Testes completos de integração e regressão | 3% | Concluído |
+| Documentação técnica e validação final da Fase 2 | 2% | Concluído |
+| **Total** | **25%** | **100%** |
+
+#### Generics
+
+Funções podem declarar parâmetros de tipo depois do nome:
+
+```nebula
+funcao identidade<T>(valor: T) -> T: {
+    retornar valor;
+};
+
+funcao somar<T>(a: T, b: T) -> T: {
+    retornar a + b;
+};
+
+funcao maior<T>(a: T, b: T) -> booleano: {
+    retornar a > b;
+};
+```
+
+Os tipos são inferidos a partir dos argumentos. Mais de um parâmetro de tipo é aceito, e argumentos que correspondem ao mesmo parâmetro genérico precisam ter tipos compatíveis. O interpretador executa essas funções; no backend C11, funções genéricas são expandidas como macros de expressão, sem gerar uma função C com tipo fictício.
+
+**Limites atuais dos generics:** cada função genérica deve conter uma única instrução `retornar` com uma expressão pura. A expressão pode usar literais, parâmetros, agrupamentos e operadores unários ou binários; chamadas a funções e efeitos colaterais não são permitidos. Quando o retorno usa um tipo genérico, ele corresponde ao tipo do primeiro parâmetro. A inferência usa tipos genéricos declarados diretamente nos parâmetros; estruturas genéricas e argumentos de tipo explícitos ainda não fazem parte desta versão.
+
+#### Execução sem runtime
+
+O modificador `sem_runtime` é aplicado à função de entrada:
+
+```nebula
+sem_runtime funcao principal() -> i32: {
+    retornar 0;
+};
+```
+
+O backend C11 gera um ponto de entrada `_start`, inicializa as variáveis globais, chama `principal` e encerra o processo pelo syscall Linux de saída. O caminho freestanding não emite `main`, PGO, `atexit`, I/O da biblioteca padrão ou chamadas de alocação da libc.
+
+**Alvo suportado:** Linux x86_64 com GCC ou Clang. A função `principal` não recebe parâmetros, não pode ser genérica e retorna `vazio` ou `i32`.
+
+O modo sem runtime mantém suporte a ponteiros, endereços, desreferência, tipos voláteis, operações binárias, aliases, uniões, assembly inline e handlers de interrupção. Não aceita tipos `texto` ou `lista`, I/O de arquivos, `exibir`, argumentos CLI nem `alocar`, `realocar` ou `liberar`. Um programa que precise de alocação deve implementar e fornecer seu próprio mecanismo compatível com o alvo.
+
+Para gerar e compilar um executável freestanding:
+
+```sh
+nebula emit-c programa.nbx -o programa.c
+cc -std=c11 -O2 -ffreestanding -fno-stack-protector -fno-pie -fno-builtin -nostdlib -no-pie -Wl,-e,_start programa.c -o programa
+./programa
+```
+
+`nebula run` continua sendo a execução pelo interpretador e não produz um processo freestanding. Para testar o binário sem runtime, compile o C emitido com as opções acima. A suíte de CI verifica também que o executável não possui símbolos externos indefinidos.
+
+A regressão da etapa exercita generics no interpretador e no C nativo, tipos genéricos incompatíveis, operações genéricas inválidas, ponteiros, memória volátil, operações binárias, assembly, handlers de interrupção e programas freestanding mínimos e integrados.
+
+### 19.6 Recursos futuros de alto nível
 
 Também estão previstos:
 
@@ -1122,7 +1188,7 @@ Também estão previstos:
 
 Esses recursos só devem ser anunciados como disponíveis quando houver implementação, validação e testes correspondentes.
 
-### 19.6 Princípios de evolução
+### 19.7 Princípios de evolução
 
 1. Legibilidade e previsibilidade.
 2. Mensagens de erro claras.
@@ -1147,6 +1213,8 @@ O repositório contém testes de módulos e uma suíte de validação da CLI/run
 - otimização;
 - emissão C11;
 - emissão e validação de recursos de hardware x86_64: blocos baixos, tipos voláteis, assembly inline e handlers de interrupção;
+- inferência e execução de funções genéricas;
+- emissão e compilação freestanding sem runtime convencional, incluindo verificação de símbolos indefinidos;
 - execução do C gerado;
 - execução pelo comando run;
 - argumentos CLI;
