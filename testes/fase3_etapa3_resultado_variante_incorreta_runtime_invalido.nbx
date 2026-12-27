@@ -1,0 +1,5 @@
+funcao principal() -> i32: {
+    variavel falha: resultado<i32, texto> = Erro("falha");
+    exibir(falha.valor);
+    retornar 0;
+};
