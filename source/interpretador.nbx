@@ -106,7 +106,8 @@ estrutura FuncaoRuntime: {
 
 estrutura EstruturaRuntime: {
     nome: texto,
-    campos: lista_texto;
+    campos: lista_texto,
+    eh_uniao: booleano;
 };
 
 estrutura EnumeracaoRuntime: {
@@ -683,10 +684,12 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
     se (expressao.tipo == TipoExpressao.ConstrutorEstrutura): {
         var nome_estrutura: texto = resolver_tipo_importado(expressao.nome);
         var campos_declarados: lista_texto = [];
+        var eh_uniao: booleano = falso;
         var encontrou_estrutura: booleano = falso;
         para (estrutura_atual em interpretador_estruturas): {
             se (estrutura_atual.nome == nome_estrutura): {
                 campos_declarados = estrutura_atual.campos;
+                eh_uniao = estrutura_atual.eh_uniao;
                 encontrou_estrutura = verdadeiro;
             };
         };
@@ -715,14 +718,16 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
             campo_valor.itens = [avaliar(campo_atual.valor)];
             campos_valor = anexar_lista_valor_runtime(campos_valor, [campo_valor]);
         };
-        para (nome_campo em campos_declarados): {
-            var encontrou_campo: booleano = falso;
-            para (campo_atual em campos_valor): {
-                se (campo_atual.texto_valor == nome_campo): { encontrou_campo = verdadeiro; };
-            };
-            se (nao encontrou_campo): {
-                definir_erro("Campo '" + nome_campo + "' ausente no construtor de '" + expressao.nome + "'.");
-                retornar valor_vazio();
+        se (nao eh_uniao): {
+            para (nome_campo em campos_declarados): {
+                var encontrou_campo: booleano = falso;
+                para (campo_atual em campos_valor): {
+                    se (campo_atual.texto_valor == nome_campo): { encontrou_campo = verdadeiro; };
+                };
+                se (nao encontrou_campo): {
+                    definir_erro("Campo '" + nome_campo + "' ausente no construtor de '" + expressao.nome + "'.");
+                    retornar valor_vazio();
+                };
             };
         };
         var valor_estrutura: ValorRuntime = valor_vazio();
@@ -967,14 +972,14 @@ funcao registrar_funcoes(itens: lista_Item, nome_modulo: texto) -> vazio: {
                     para (campo_atual em item_atual.declaracao.declaracao_estrutura.campos): {
                         nomes_campos = anexar_lista_texto(nomes_campos, [campo_atual.nome]);
                     };
-                    interpretador_estruturas = anexar_lista_estrutura_runtime(interpretador_estruturas, [EstruturaRuntime(nome = nome_qualificado(nome_modulo, item_atual.declaracao.declaracao_estrutura.nome), campos = nomes_campos)]);
+                    interpretador_estruturas = anexar_lista_estrutura_runtime(interpretador_estruturas, [EstruturaRuntime(nome = nome_qualificado(nome_modulo, item_atual.declaracao.declaracao_estrutura.nome), campos = nomes_campos, eh_uniao = falso)]);
                 };
                 caso TipoDeclaracao.Uniao: {
                     var nomes_campos_uniao: lista_texto = [];
                     para (campo_uniao_atual em item_atual.declaracao.declaracao_uniao.campos): {
                         nomes_campos_uniao = anexar_lista_texto(nomes_campos_uniao, [campo_uniao_atual.nome]);
                     };
-                    interpretador_estruturas = anexar_lista_estrutura_runtime(interpretador_estruturas, [EstruturaRuntime(nome = nome_qualificado(nome_modulo, item_atual.declaracao.declaracao_uniao.nome), campos = nomes_campos_uniao)]);
+                    interpretador_estruturas = anexar_lista_estrutura_runtime(interpretador_estruturas, [EstruturaRuntime(nome = nome_qualificado(nome_modulo, item_atual.declaracao.declaracao_uniao.nome), campos = nomes_campos_uniao, eh_uniao = verdadeiro)]);
                 };
                 caso TipoDeclaracao.Enumeracao: {
                     var nomes_variantes: lista_texto = [];
