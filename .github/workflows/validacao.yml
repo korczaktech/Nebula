@@ -506,6 +506,7 @@ jobs:
             timeout 180s /tmp/nebula-stage2 check "$arquivo" >/tmp/nebula-check-semantica.log 2>&1
             status_check=$?
             set -e
+            echo "STATUS_SEMANTICA=$status_check ARQUIVO=$arquivo"
             cat /tmp/nebula-check-semantica.log
             if test "$status_check" -eq 0; then
               echo "ACEITO_INDEVIDAMENTE: $arquivo"
@@ -520,6 +521,7 @@ jobs:
             timeout 180s /tmp/nebula-stage2 check "$arquivo" >/tmp/nebula-check-semantica.log 2>&1
             status_check=$?
             set -e
+            echo "STATUS_SEMANTICA=$status_check ARQUIVO=$arquivo"
             cat /tmp/nebula-check-semantica.log
             if test "$status_check" -eq 0; then
               echo "ACEITO_INDEVIDAMENTE: $arquivo"
