@@ -27,6 +27,7 @@ global variavel ownership_referencias_mutaveis: lista_texto = [];
 global variavel ownership_referencias_brutas: lista_texto = [];
 global variavel ownership_donos_brutos: lista_texto = [];
 global variavel ownership_receptores: lista_texto = [];
+global variavel ownership_em_transferencia_propriedade: booleano = falso;
 global variavel ownership_emprestados_mutaveis: lista_texto = [];
 global variavel ownership_variaveis: lista_texto = [];
 global variavel ownership_tipos: lista_Tipo = [];
@@ -467,6 +468,9 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
             se (ownership_contem(ownership_movidos, nome_origem_mover)): {
                 ownership_erro("OWN001", "Nao e possivel mover novamente '" + nome_origem_mover + "'.", expressao.intervalo);
             };
+            se (destino == "" e nao ownership_em_transferencia_propriedade e nao ownership_contem(ownership_nulos, nome_origem_mover) e ownership_tipo_contem_ponteiro(ownership_buscar_tipo(nome_origem_mover), ownership_itens_programa, [])): {
+                ownership_erro("OWN030", "Um ponteiro movido precisa ser armazenado, retornado ou transferido para um parametro proprietario.", expressao.intervalo);
+            };
             se (ownership_contem(ownership_emprestados, nome_origem_mover) ou ownership_dono_tem_referencia_bruta(nome_origem_mover)): {
                 ownership_erro("OWN003", "Nao e possivel mover '" + nome_origem_mover + "' enquanto houver referencias ativas.", expressao.intervalo);
             };
@@ -539,6 +543,11 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
                 ownership_alocados = ownership_adicionar_unico(ownership_alocados, destino);
                 ownership_nulos = ownership_remover(ownership_nulos, destino);
             };
+            senao: {
+                se (nao ownership_em_transferencia_propriedade): {
+                    ownership_erro("OWN030", "O resultado de 'alocar' precisa ser armazenado, retornado ou transferido para um parametro proprietario.", expressao.intervalo);
+                };
+            };
             retornar;
         };
 
@@ -553,6 +562,9 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
             };
             se (ownership_contem(ownership_emprestados, nome_ponteiro_realocar) ou ownership_dono_tem_referencia_bruta(nome_ponteiro_realocar)): {
                 ownership_erro("OWN003", "Nao e possivel realocar '" + nome_ponteiro_realocar + "' enquanto houver referencias ativas.", expressao.intervalo);
+            };
+            se (destino == "" e nao ownership_em_transferencia_propriedade): {
+                ownership_erro("OWN030", "O resultado de 'realocar' precisa ser armazenado, retornado ou transferido para um parametro proprietario.", expressao.intervalo);
             };
             ownership_movidos = ownership_adicionar_unico(ownership_movidos, nome_ponteiro_realocar);
             ownership_alocados = ownership_remover(ownership_alocados, nome_ponteiro_realocar);
@@ -634,13 +646,7 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
                         transferencia_ponteiro_valida = verdadeiro;
                     };
                     se (argumento_chamada.tipo == TipoExpressao.Chamada): {
-                        se (argumento_chamada.filhos[0].tipo == TipoExpressao.Identificador e argumento_chamada.filhos[0].nome == "mover"): {
-                            se (argumento_chamada.filhos[1].tipo == TipoExpressao.Identificador): {
-                                se (ownership_contem(ownership_alocados, argumento_chamada.filhos[1].nome) ou ownership_contem(ownership_nulos, argumento_chamada.filhos[1].nome)): {
-                                    transferencia_ponteiro_valida = verdadeiro;
-                                };
-                            };
-                        };
+                        transferencia_ponteiro_valida = ownership_expressao_transfere_ponteiro(argumento_chamada);
                     };
                     se (nao transferencia_ponteiro_valida): {
                         ownership_erro("OWN035", "Parametros ponteiro recebem posse; transfira um recurso proprio usando 'mover'.", argumento_chamada.intervalo);
@@ -662,7 +668,18 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
         };
         var indice_argumento: u64 = 1;
         para (filho_argumento em expressao.filhos): {
-            se (indice_argumento > 1): { ownership_validar_expressao(filho_argumento, ""); };
+            se (indice_argumento > 1): {
+                var indice_parametro_validacao: u64 = indice_argumento - 2;
+                se (ownership_funcao_parametro_ponteiro(nome_funcao_chamada, indice_parametro_validacao, ownership_itens_programa)): {
+                    var transferencia_anterior_argumento: booleano = ownership_em_transferencia_propriedade;
+                    ownership_em_transferencia_propriedade = verdadeiro;
+                    ownership_validar_expressao(filho_argumento, "");
+                    ownership_em_transferencia_propriedade = transferencia_anterior_argumento;
+                };
+                senao: {
+                    ownership_validar_expressao(filho_argumento, "");
+                };
+            };
             indice_argumento = indice_argumento + 1;
         };
         para (campo_argumento em expressao.campos): {
@@ -686,7 +703,10 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
                 se (nao transferencia_nomeada_valida): {
                     ownership_erro("OWN035", "Parametro ponteiro nomeado exige transferencia explicita com 'mover' ou um ponteiro nulo.", campo_argumento.intervalo);
                 };
+                var transferencia_anterior_nomeada: booleano = ownership_em_transferencia_propriedade;
+                ownership_em_transferencia_propriedade = verdadeiro;
                 ownership_validar_expressao(campo_argumento.valor, "");
+                ownership_em_transferencia_propriedade = transferencia_anterior_nomeada;
             };
             senao: {
                 se (ownership_expressao_contem_referencia(campo_argumento.valor)): {
@@ -715,9 +735,16 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
                 };
             };
         };
-        se (destino != "" e ownership_funcao_retorna_ponteiro(nome_funcao_chamada, ownership_itens_programa)): {
-            ownership_alocados = ownership_adicionar_unico(ownership_alocados, destino);
-            ownership_nulos = ownership_remover(ownership_nulos, destino);
+        se (ownership_funcao_retorna_ponteiro(nome_funcao_chamada, ownership_itens_programa)): {
+            se (destino != ""): {
+                ownership_alocados = ownership_adicionar_unico(ownership_alocados, destino);
+                ownership_nulos = ownership_remover(ownership_nulos, destino);
+            };
+            senao: {
+                se (nao ownership_em_transferencia_propriedade): {
+                    ownership_erro("OWN030", "O ponteiro retornado precisa ser armazenado, retornado ou transferido para um parametro proprietario.", expressao.intervalo);
+                };
+            };
         };
         retornar;
     };
@@ -837,7 +864,10 @@ funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
                         ownership_alocados = ownership_remover(ownership_alocados, valor_retorno.nome);
                         ownership_movidos = ownership_adicionar_unico(ownership_movidos, valor_retorno.nome);
                     };
+                    var transferencia_anterior_retorno: booleano = ownership_em_transferencia_propriedade;
+                    ownership_em_transferencia_propriedade = verdadeiro;
                     ownership_validar_expressao(valor_retorno, "");
+                    ownership_em_transferencia_propriedade = transferencia_anterior_retorno;
                 };
                 para (recurso_na_saida em ownership_alocados): {
                     ownership_erro("OWN030", "O recurso '" + recurso_na_saida + "' nao foi destruido nem transferido antes do retorno.", instrucao_atual.intervalo);
@@ -1010,6 +1040,7 @@ funcao ownership_validar_funcao(funcao_atual: Funcao) -> vazio: {
     ownership_referencias_brutas = [];
     ownership_donos_brutos = [];
     ownership_receptores = [];
+    ownership_em_transferencia_propriedade = falso;
     ownership_emprestados_mutaveis = [];
     ownership_variaveis = [];
     ownership_tipos = [];
@@ -1068,6 +1099,7 @@ publico funcao ownership_analisar(programa: Programa) -> lista_texto: {
     ownership_referencias_brutas = [];
     ownership_donos_brutos = [];
     ownership_receptores = [];
+    ownership_em_transferencia_propriedade = falso;
     ownership_emprestados_mutaveis = [];
     ownership_variaveis = [];
     ownership_tipos = [];
