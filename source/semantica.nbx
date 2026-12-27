@@ -920,6 +920,9 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             };
         };
         var objeto_membro: Tipo = semantica_tipo_expressao(expressao_objeto);
+        se (objeto_membro.classe == ClasseTipo.Ponteiro e semantica_tamanho_tipos(objeto_membro.elementos) > 0): {
+            objeto_membro = objeto_membro.elementos[0];
+        };
         se (objeto_membro.classe == ClasseTipo.Nomeado): {
             var busca_estrutura: ResultadoBusca = semantica_buscar_estrutura(objeto_membro.nome);
             se (busca_estrutura.encontrado e (busca_estrutura.simbolo.categoria == CategoriaSimbolo.Estrutura ou busca_estrutura.simbolo.categoria == CategoriaSimbolo.Uniao)): {
