@@ -1,0 +1,6 @@
+apelido_tipo PonteiroByte = ponteiro<u8>;
+funcao principal() -> i32: {
+    variavel recursos: lista_PonteiroByte = [nulo];
+    variavel copia: lista_PonteiroByte = clonar(recursos);
+    retornar 0;
+};
