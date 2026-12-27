@@ -1,0 +1,9 @@
+funcao principal() -> i32: {
+    variavel original: i32 = 10;
+    {
+        variavel referencia: ponteiro<i32> = emprestar(original);
+    };
+    variavel movido: i32 = mover(original);
+    exibir(movido);
+    retornar 0;
+};
