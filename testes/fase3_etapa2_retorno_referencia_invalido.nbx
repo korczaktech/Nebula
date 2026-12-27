@@ -1,0 +1,8 @@
+funcao obter_referencia() -> ponteiro<i32>: {
+    variavel valor: i32 = 10;
+    variavel referencia: ponteiro<i32> = emprestar(valor);
+    retornar referencia;
+};
+funcao principal() -> i32: {
+    retornar 0;
+};
