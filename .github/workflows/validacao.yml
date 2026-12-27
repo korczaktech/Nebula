@@ -220,6 +220,10 @@ jobs:
           cc -std=c11 -O2 /tmp/nebula-etapa4-genericos.c -o /tmp/nebula-etapa4-genericos -lm
           saida_genericos_nativa="$(timeout 30s /tmp/nebula-etapa4-genericos)"
           test "$saida_genericos_nativa" = "$saida_genericos_interpretada"
+          timeout 180s /tmp/nebula-stage2 check testes/etapa4_sem_runtime_minimo.nbx
+          timeout 300s /tmp/nebula-stage2 emit-c testes/etapa4_sem_runtime_minimo.nbx -o /tmp/nebula-etapa4-sem-runtime-minimo.c
+          cc -std=c11 -O2 -ffreestanding -fno-stack-protector -fno-pie -fno-builtin -nostdlib -no-pie -Wl,-e,_start /tmp/nebula-etapa4-sem-runtime-minimo.c -o /tmp/nebula-etapa4-sem-runtime-minimo
+          timeout 30s /tmp/nebula-etapa4-sem-runtime-minimo
           timeout 180s /tmp/nebula-stage2 check testes/etapa4_sem_runtime.nbx
           timeout 300s /tmp/nebula-stage2 emit-c testes/etapa4_sem_runtime.nbx -o /tmp/nebula-etapa4-sem-runtime.c
           grep -q '__attribute__((naked,noreturn)) void _start' /tmp/nebula-etapa4-sem-runtime.c
