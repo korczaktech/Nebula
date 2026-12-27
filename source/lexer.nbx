@@ -236,6 +236,9 @@ funcao eh_palavra_reservada(valor: texto) -> booleano: {
         caso "sinonimo": { retornar verdadeiro; };
         caso "sin": { retornar verdadeiro; };
         caso "funcao": { retornar verdadeiro; };
+        caso "tentar": { retornar verdadeiro; };
+        caso "capturar": { retornar verdadeiro; };
+        caso "lancar": { retornar verdadeiro; };
         caso "retornar": { retornar verdadeiro; };
         caso "retorne": { retornar verdadeiro; };
         caso "volte": { retornar verdadeiro; };
