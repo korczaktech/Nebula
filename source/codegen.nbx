@@ -122,6 +122,14 @@ global variavel codegen_programa_atual: ProgramaIr = programa_ir_vazio();
 global variavel codegen_tabela_atual: TabelaSimbolosIr = codegen_tabela_simbolos_vazia();
 global variavel codegen_locais_atual: lista_SimboloIr = [];
 global variavel codegen_prefixo_atual: texto = "";
+global variavel codegen_genericos_atuais: lista_texto = [];
+
+funcao codegen_lista_texto_contem(valores: lista_texto, procurado: texto) -> booleano: {
+    para (valor_atual em valores): {
+        se (valor_atual == procurado): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
 global variavel codegen_retorno_atual: TipoIr = TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []);
 
 publico funcao codegen_limpar_estado() -> vazio: {
@@ -255,6 +263,10 @@ publico funcao codegen_tipo_ir(tipo_atual: Tipo) -> TipoIr: {
             };
         };
         caso ClasseTipo.Nomeado: {
+            se (codegen_lista_texto_contem(codegen_genericos_atuais, tipo_atual.nome)): {
+                resultado = tipo_ir_desconhecido();
+            };
+            senao: {
             var nome_tipo: texto = codegen_resolver_nome(tipo_atual.nome);
             var alias_tipo: ResultadoBuscaTipoIr = codegen_simbolos_buscar_global(codegen_tabela_atual, nome_tipo);
             se (alias_tipo.encontrado): {
@@ -263,6 +275,7 @@ publico funcao codegen_tipo_ir(tipo_atual: Tipo) -> TipoIr: {
             senao: {
                 resultado.classe = ClasseTipoIr.Nomeado;
                 resultado.nome = nome_tipo;
+            };
             };
         };
         padrao: { resultado.classe = ClasseTipoIr.Desconhecido; };
@@ -864,6 +877,8 @@ publico funcao codegen_baixar_instrucao(instrucao_atual: Instrucao) -> Instrucao
 };
 
 publico funcao codegen_baixar_funcao(funcao_atual: Funcao) -> FuncaoIr: {
+    var genericos_anteriores: lista_texto = codegen_genericos_atuais;
+    codegen_genericos_atuais = funcao_atual.parametros_genericos;
     var quantidade_locais_anterior: u64 = codegen_tamanho_simbolos(codegen_locais_atual);
     var retorno_anterior: TipoIr = codegen_retorno_atual;
     codegen_locais_atual = codegen_lista_truncar_simbolos(codegen_locais_atual, 0);
@@ -890,6 +905,7 @@ publico funcao codegen_baixar_funcao(funcao_atual: Funcao) -> FuncaoIr: {
     var corpo: BlocoIr = codegen_baixar_bloco(funcao_atual.corpo);
     codegen_locais_atual = codegen_lista_truncar_simbolos(codegen_locais_atual, quantidade_locais_anterior);
     codegen_retorno_atual = retorno_anterior;
+    codegen_genericos_atuais = genericos_anteriores;
     retornar FuncaoIr(
         nome = codegen_qualificar_nome(codegen_prefixo_atual, funcao_atual.nome),
         parametros = parametros,
@@ -898,7 +914,8 @@ publico funcao codegen_baixar_funcao(funcao_atual: Funcao) -> FuncaoIr: {
         publica = funcao_atual.modificadores.visibilidade == TipoVisibilidade.Publica,
         pgo_quente = falso,
         pgo_fria = falso,
-        eh_interrupcao = funcao_atual.eh_interrupcao
+        eh_interrupcao = funcao_atual.eh_interrupcao,
+        eh_generica = funcao_atual.parametros_genericos != []
     );
 };
 
