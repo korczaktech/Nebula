@@ -55,6 +55,7 @@ global variavel backend_pgo_indice_atual: u64 = 0;
 global variavel backend_pgo_inicio_nome: texto = "";
 global variavel backend_pgo_ramo_base: u64 = 0;
 global variavel backend_pgo_loop_base: u64 = 0;
+global variavel backend_sem_runtime: booleano = falso;
 
 funcao backend_limpar_estado() -> vazio: {
     backend_programa = programa_ir_vazio();
@@ -69,6 +70,7 @@ funcao backend_limpar_estado() -> vazio: {
     backend_pgo_inicio_nome = "";
     backend_pgo_ramo_base = 0;
     backend_pgo_loop_base = 0;
+    backend_sem_runtime = falso;
 };
 
 funcao backend_resultado_erro(mensagem: texto) -> ResultadoBackendC: {
@@ -566,6 +568,43 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
         caso TipoExpressaoIr.ArgumentosCli: { retornar "nebula_argumentos_cli()"; };
         padrao: { retornar "0"; };
     };
+};
+
+funcao backend_programa_sem_runtime(programa: ProgramaIr) -> booleano: {
+    para (funcao_atual em programa.funcoes): {
+        se (funcao_atual.nome == "principal" e funcao_atual.sem_runtime): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
+
+funcao backend_emitir_cabecalho_sem_runtime() -> vazio: {
+    backend_linha("#include <stdbool.h>");
+    backend_linha("#include <stddef.h>");
+    backend_linha("#include <stdint.h>");
+    backend_linha("#if defined(__GNUC__) && !defined(__clang__)");
+    backend_linha("#define NEBULA_INTERRUPT __attribute__((interrupt, target(\"general-regs-only\")))");
+    backend_linha("#elif defined(__clang__)");
+    backend_linha("#define NEBULA_INTERRUPT __attribute__((interrupt))");
+    backend_linha("#else");
+    backend_linha("#error \"Nebula sem_runtime requer GCC ou Clang em x86_64\"");
+    backend_linha("#endif");
+    backend_linha("static inline uint64_t nebula_bit_deslocar_esquerda(uint64_t valor, uint64_t quantidade, uint64_t largura) { if (!largura || largura > 64 || quantidade >= largura) return 0; uint64_t mascara = largura == 64 ? UINT64_MAX : (UINT64_MAX >> (64 - largura)); return (valor << quantidade) & mascara; }");
+    backend_linha("static inline uint64_t nebula_bit_deslocar_direita(uint64_t valor, uint64_t quantidade, uint64_t largura, bool assinado) { if (!largura || largura > 64 || quantidade >= largura) return 0; uint64_t mascara = largura == 64 ? UINT64_MAX : (UINT64_MAX >> (64 - largura)); valor &= mascara; uint64_t resultado = valor >> quantidade; if (assinado && (valor & (UINT64_C(1) << (largura - 1)))) resultado |= mascara ^ (mascara >> quantidade); return resultado; }");
+    backend_linha("static inline void *nebula_ponteiro_alinhar(void *p, size_t a) { if (!p || !a || (a & (a - 1)) != 0) return NULL; uintptr_t v = (uintptr_t)p; if (v > UINTPTR_MAX - (a - 1)) return NULL; return (void *)((v + a - 1) & ~((uintptr_t)a - 1)); }");
+    backend_linha("");
+};
+
+funcao backend_emitir_inicio_sem_runtime(retorno: TipoIr) -> vazio: {
+    backend_linha("__attribute__((naked,noreturn)) void _start(void) {");
+    backend_nivel = backend_nivel + 1;
+    se (retorno.classe == ClasseTipoIr.Vazio): {
+        backend_linha("__asm__ volatile(\"andq $-16, %rsp\\n\\tcall nebula_inicializar_globais\\n\\tcall nb_principal\\n\\txorl %edi, %edi\\n\\tmovl $60, %eax\\n\\tsyscall\\n\\tud2\");");
+    };
+    senao: {
+        backend_linha("__asm__ volatile(\"andq $-16, %rsp\\n\\tcall nebula_inicializar_globais\\n\\tcall nb_principal\\n\\tmovl %eax, %edi\\n\\tmovl $60, %eax\\n\\tsyscall\\n\\tud2\");");
+    };
+    backend_nivel = backend_nivel - 1;
+    backend_linha("}");
 };
 
 funcao backend_emitir_runtime() -> vazio: {
@@ -1311,14 +1350,14 @@ funcao backend_emitir_funcoes() -> vazio: {
         backend_nivel = backend_nivel + 1;
         backend_pgo_indice_atual = indice_funcao;
         backend_pgo_inicio_nome = "nebula_pgo_inicio_" + texto_de_u64(indice_funcao);
-        se (nao funcao_atual.eh_interrupcao): {
+        se (nao backend_sem_runtime e nao funcao_atual.eh_interrupcao): {
             backend_linha("nebula_pgo_contadores[" + texto_de_u64(indice_funcao) + "]++;");
             backend_linha("clock_t " + backend_pgo_inicio_nome + " = clock();");
         };
         para (instrucao_atual em funcao_atual.corpo.instrucoes): {
             backend_emitir_instrucao(instrucao_atual);
         };
-        se (nao funcao_atual.eh_interrupcao): {
+        se (nao backend_sem_runtime e nao funcao_atual.eh_interrupcao): {
             backend_linha("nebula_pgo_custos[" + texto_de_u64(indice_funcao) + "] += (uint64_t)(clock() - " + backend_pgo_inicio_nome + ");");
         };
         backend_nivel = backend_nivel - 1;
@@ -1336,6 +1375,13 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
     var validacao: ResultadoValidacaoIr = codegen_validar_programa(programa);
     se (nao validacao.valido): {
         retornar backend_resultado_erro("IR invalida: " + validacao.erros[0]);
+    };
+    se (backend_programa_sem_runtime(programa)): {
+        var gerado_sem_runtime: ResultadoBackendC = backend_c_gerar(programa);
+        se (nao gerado_sem_runtime.ok): { retornar gerado_sem_runtime; };
+        var escrita_sem_runtime: ResultadoExecucao = escrever_arquivo(destino, gerado_sem_runtime.codigo);
+        se (nao escrita_sem_runtime.ok): { retornar backend_resultado_erro(escrita_sem_runtime.mensagem); };
+        retornar ResultadoBackendC(ok = verdadeiro, codigo = destino, mensagem = "");
     };
     backend_programa = programa;
     backend_saida = "";
@@ -1359,28 +1405,41 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
     se (principal_retorno.classe != ClasseTipoIr.Vazio e principal_retorno.classe != ClasseTipoIr.Booleano e principal_retorno.classe != ClasseTipoIr.Inteiro): {
         retornar backend_resultado_erro("A funcao principal deve retornar vazio, booleano ou inteiro.");
     };
-    backend_emitir_runtime();
-    backend_emitir_pgo_runtime();
-    backend_emitir_declaracoes();
-    backend_linha("");
-    backend_emitir_prototipos();
-    backend_emitir_globais();
-    backend_linha("");
-    backend_emitir_funcoes();
-    backend_linha("int main(int argc, char **argv) {");
-    backend_nivel = backend_nivel + 1;
-    backend_linha("nebula_argc = argc;");
-    backend_linha("nebula_argv = argv;");
-    backend_linha("nebula_inicializar_globais();");
-    backend_linha("atexit(nebula_pgo_salvar);");
-    se (principal_retorno.classe == ClasseTipoIr.Vazio): {
-        backend_linha("nb_principal();");
-        backend_linha("return 0;");
-    }; senao: {
-        backend_linha("return (int)nb_principal();");
+    backend_sem_runtime = backend_programa_sem_runtime(programa);
+    se (backend_sem_runtime): {
+        backend_emitir_cabecalho_sem_runtime();
+        backend_emitir_declaracoes();
+        backend_linha("");
+        backend_emitir_prototipos();
+        backend_emitir_globais();
+        backend_linha("");
+        backend_emitir_funcoes();
+        backend_emitir_inicio_sem_runtime(principal_retorno);
     };
-    backend_nivel = backend_nivel - 1;
-    backend_linha("}");
+    senao: {
+        backend_emitir_runtime();
+        backend_emitir_pgo_runtime();
+        backend_emitir_declaracoes();
+        backend_linha("");
+        backend_emitir_prototipos();
+        backend_emitir_globais();
+        backend_linha("");
+        backend_emitir_funcoes();
+        backend_linha("int main(int argc, char **argv) {");
+        backend_nivel = backend_nivel + 1;
+        backend_linha("nebula_argc = argc;");
+        backend_linha("nebula_argv = argv;");
+        backend_linha("nebula_inicializar_globais();");
+        backend_linha("atexit(nebula_pgo_salvar);");
+        se (principal_retorno.classe == ClasseTipoIr.Vazio): {
+            backend_linha("nb_principal();");
+            backend_linha("return 0;");
+        }; senao: {
+            backend_linha("return (int)nb_principal();");
+        };
+        backend_nivel = backend_nivel - 1;
+        backend_linha("}");
+    };
     var codigo_gerado: texto = backend_saida + "";
     backend_limpar_estado();
     retornar ResultadoBackendC(ok = verdadeiro, codigo = codigo_gerado, mensagem = "");
