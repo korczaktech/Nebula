@@ -393,6 +393,11 @@ funcao operador_texto(operador: OperadorBinario) -> texto: {
         caso OperadorBinario.MaiorOuIgual: { retornar ">="; };
         caso OperadorBinario.E: { retornar car_para_texto(operadores[7]); };
         caso OperadorBinario.Ou: { retornar "ou"; };
+        caso OperadorBinario.DeslocarEsquerda: { retornar "<<"; };
+        caso OperadorBinario.DeslocarDireita: { retornar ">>"; };
+        caso OperadorBinario.BitE: { retornar "&"; };
+        caso OperadorBinario.BitOu: { retornar "|"; };
+        caso OperadorBinario.BitXor: { retornar "^"; };
     };
     retornar "";
 };
@@ -555,6 +560,18 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
         };
         var valor: ValorRuntime = avaliar(expressao.filhos[0]);
         se (valor.tipo == TipoValorRuntime.Vazio e interpretador_erro != ""): { retornar valor_vazio(); };
+        se (expressao.operador_unario == OperadorUnario.BitNao): {
+            se (valor.tipo != TipoValorRuntime.Inteiro): {
+                definir_erro("Operador '~' exige um inteiro.");
+                retornar valor_vazio();
+            };
+            var complemento: ResultadoInteiro = operar_i128(valor.inteiro_texto, "^", "-1");
+            se (nao complemento.ok): {
+                definir_erro("Falha ao calcular complemento bitwise.");
+                retornar valor_vazio();
+            };
+            retornar valor_inteiro(complemento.valor);
+        };
         se (expressao.operador_unario == OperadorUnario.Nao): {
             se (valor.tipo != TipoValorRuntime.Booleano): {
                 definir_erro("Operador 'nao' exige operando booleano.");
