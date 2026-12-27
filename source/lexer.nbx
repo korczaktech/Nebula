@@ -221,6 +221,11 @@ funcao eh_palavra_reservada(valor: texto) -> booleano: {
         caso "modulo": { retornar verdadeiro; };
         caso "importar": { retornar verdadeiro; };
         caso "estrutura": { retornar verdadeiro; };
+        caso "classe": { retornar verdadeiro; };
+        caso "interface": { retornar verdadeiro; };
+        caso "implementar": { retornar verdadeiro; };
+        caso "novo": { retornar verdadeiro; };
+        caso "proprio": { retornar verdadeiro; };
         caso "uniao": { retornar verdadeiro; };
         caso "apelido_tipo": { retornar verdadeiro; };
         caso "bit": { retornar verdadeiro; };
