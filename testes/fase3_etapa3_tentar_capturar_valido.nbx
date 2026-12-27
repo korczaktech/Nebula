@@ -10,5 +10,5 @@ funcao principal() -> i32: {
         };
     };
     exibir(resultado);
-    retornar resultado;
+    retornar 0;
 };
