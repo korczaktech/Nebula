@@ -375,6 +375,20 @@ jobs:
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_tentar_sem_erro_valido.nbx
           saida_sem_erro="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_tentar_sem_erro_valido.nbx)"
           test "$saida_sem_erro" = "7"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_resultado_opcional_valido.nbx
+          saida_resultado_opcional="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_resultado_opcional_valido.nbx)"
+          test "$saida_resultado_opcional" = "$(printf '42\nfalhou\npresente\nnada')"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_resultado_opcional_valido.nbx -o /tmp/nebula-resultado-opcional.c
+          cc -std=c11 -O2 /tmp/nebula-resultado-opcional.c -o /tmp/nebula-resultado-opcional -lm
+          saida_resultado_opcional_nativa="$(timeout 30s /tmp/nebula-resultado-opcional)"
+          test "$saida_resultado_opcional_nativa" = "$saida_resultado_opcional"
+          for arquivo in testes/fase3_etapa3_resultado_payload_invalido.nbx testes/fase3_etapa3_opcional_payload_invalido.nbx testes/fase3_etapa3_resultado_arity_invalida.nbx; do
+            if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
+              echo "O compilador aceitou um payload invalido de resultado/opcional: $arquivo"
+              exit 1
+            fi
+          done
+
           for arquivo in testes/fase3_etapa3_lancar_tipo_invalido.nbx testes/fase3_etapa3_captura_escopo_invalido.nbx; do
             if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
               echo "O compilador aceitou um programa invalido de tratamento de erros: $arquivo"
