@@ -608,18 +608,22 @@ funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
         caso TipoExpressaoIr.AcessoCampo: {
             var objeto: ExpressaoIr = expressao.filhos[0];
             se (objeto.tipo_valor.nome == "NebulaResultado"): {
-                se (expressao.nome == "ok"): { retornar "(" + backend_c_expressao(objeto) + ").ok"; };
+                var valor_resultado_c: texto = backend_c_extrair_wrapper(objeto, "valor", expressao.tipo_valor);
+                var base_resultado_c: texto = backend_c_expressao(objeto);
+                se (expressao.nome == "ok"): { retornar "(" + base_resultado_c + ").ok"; };
                 se (expressao.nome == "valor" e backend_quantidade_tipos(objeto.tipo_valor.elementos) > 0): {
-                    retornar backend_c_extrair_wrapper(objeto, "valor", expressao.tipo_valor);
+                    retornar "((" + base_resultado_c + ").ok ? " + valor_resultado_c + " : (nebula_lancar(" + backend_literal_texto("Tentativa de ler o valor de uma variante Erro.") + "), (" + backend_tipo(expressao.tipo_valor) + ")0))";
                 };
                 se (expressao.nome == "erro" e backend_quantidade_tipos(objeto.tipo_valor.elementos) > 1): {
-                    retornar backend_c_extrair_wrapper(objeto, "valor", expressao.tipo_valor);
+                    retornar "((!(" + base_resultado_c + ").ok) ? " + valor_resultado_c + " : (nebula_lancar(" + backend_literal_texto("Tentativa de ler o erro de uma variante Ok.") + "), (" + backend_tipo(expressao.tipo_valor) + ")0))";
                 };
             };
             se (objeto.tipo_valor.nome == "NebulaOpcional"): {
-                se (expressao.nome == "presente"): { retornar "(" + backend_c_expressao(objeto) + ").presente"; };
+                var base_opcional_c: texto = backend_c_expressao(objeto);
+                se (expressao.nome == "presente"): { retornar "(" + base_opcional_c + ").presente"; };
                 se (expressao.nome == "valor" e backend_quantidade_tipos(objeto.tipo_valor.elementos) > 0): {
-                    retornar backend_c_extrair_wrapper(objeto, "valor", expressao.tipo_valor);
+                    var valor_opcional_c: texto = backend_c_extrair_wrapper(objeto, "valor", expressao.tipo_valor);
+                    retornar "((" + base_opcional_c + ").presente ? " + valor_opcional_c + " : (nebula_lancar(" + backend_literal_texto("O opcional nao contem valor.") + "), (" + backend_tipo(expressao.tipo_valor) + ")0))";
                 };
             };
             se (objeto.tipo == TipoExpressaoIr.Variavel e backend_enum_contem(objeto.nome, expressao.nome)): {
