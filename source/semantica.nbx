@@ -1109,7 +1109,7 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
         };
         se (nome_chamada == "emprestar" ou nome_chamada == "emprestar_mutavel"): {
             se (semantica_tamanho_expressoes(expressao.filhos) != 2): {
-                semantica_erro("OWN004", "'emprestar' exige exatamente um argumento.", expressao.intervalo);
+                semantica_erro("OWN004", "'" + nome_chamada + "' exige exatamente um argumento.", expressao.intervalo);
                 retornar tipo_simples(ClasseTipo.Vazio);
             };
             var tipo_emprestado: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
