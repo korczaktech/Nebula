@@ -1262,7 +1262,7 @@ A análise rastreia proprietários, recursos alocados, referências compartilhad
 - clonagem de estruturas que contenham ponteiros;
 - destruição de ponteiros sem posse conhecida.
 
-A análise acompanha blocos, condicionais, laços e caminhos de `combinar`. Empréstimos têm lifetime léxico e terminam no bloco em que foram criados. Parâmetros declarados como `ponteiro<T>` recebem posse: a chamada deve transferir um recurso com `mover` ou fornecer um ponteiro nulo; a função deve destruir ou transferir o recurso recebido.
+A análise acompanha blocos, condicionais, laços e caminhos de `combinar`. Empréstimos têm lifetime léxico e terminam no bloco em que foram criados. Parâmetros declarados como `ponteiro<T>` recebem posse: a chamada deve transferir um recurso com `mover`, fornecer um ponteiro nulo ou entregar um temporário produzido por `alocar`, `realocar` ou uma função que retorna ponteiro; a função deve destruir ou transferir o recurso recebido.
 
 O operador de endereço `&` continua sendo uma operação de ponteiro bruto da Fase 2, não um empréstimo seguro. Seus aliases são rastreados para impedir movimentação, realocação ou destruição do proprietário enquanto estiverem ativos, mas operações por ponteiro bruto continuam sendo responsabilidade do programador.
 
@@ -1275,7 +1275,7 @@ O backend C11 implementa as operações nativas de memória. `mover`, `clonar`, 
 - Lifetimes são lexicais e conservadores; ainda não há análise de último uso.
 - Não há contratos de empréstimo interprocedurais. Parâmetros ponteiro são proprietários por padrão; referências emprestadas não podem ser passadas a funções sem um contrato explícito de lifetime.
 - A destruição é explícita; não há inserção automática de destrutores ao sair do escopo.
-- Ponteiros proprietários não podem ser armazenados em campos ou listas nesta versão. Campos ponteiro podem permanecer nulos, mas transferir posse para eles é rejeitado.
+- Ponteiros proprietários não podem ser armazenados em campos ou listas nesta versão. Campos ponteiro podem permanecer nulos, mas transferir posse para eles é rejeitado. A posse de ponteiros globais também não é inferida como posse local pelo Borrow Checker.
 - Ponteiros brutos não recebem as mesmas garantias de aliasing dos empréstimos seguros.
 - O interpretador não simula endereços e liberação nativa; esses recursos são executados pelo backend C11.
 
