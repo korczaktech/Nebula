@@ -668,7 +668,12 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
                 definir_erro("Operador '~' exige um inteiro.");
                 retornar valor_vazio();
             };
-            var complemento: ResultadoInteiro = operar_i128(valor.inteiro_texto, "^", "-1");
+            var negativo: ResultadoInteiro = operar_i128("0", "-", valor.inteiro_texto);
+            se (nao negativo.ok): {
+                definir_erro("Falha ao calcular complemento bitwise.");
+                retornar valor_vazio();
+            };
+            var complemento: ResultadoInteiro = operar_i128(negativo.valor, "-", "1");
             se (nao complemento.ok): {
                 definir_erro("Falha ao calcular complemento bitwise.");
                 retornar valor_vazio();
