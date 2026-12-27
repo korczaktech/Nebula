@@ -824,8 +824,14 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
                 retornar tipo_simples(ClasseTipo.Vazio);
             };
             se (expressao.operador_binario == OperadorBinario.DeslocarEsquerda ou expressao.operador_binario == OperadorBinario.DeslocarDireita): {
-                se (expressao_direita.tipo == TipoExpressao.Literal e tipo_direita_bits.sinalizado e comparar_i128(expressao_direita.literal.inteiro_texto, "<", "0")): {
+                se (expressao_direita.tipo == TipoExpressao.Unaria e
+                    expressao_direita.operador_unario == OperadorUnario.Negativo e
+                    expressao_direita.filhos[0].tipo == TipoExpressao.Literal): {
                     semantica_erro("SEM109", "A quantidade de deslocamento nao pode ser negativa.", expressao_direita.intervalo);
+                };
+                se (expressao_direita.tipo == TipoExpressao.Literal e
+                    comparar_i128(expressao_direita.literal.inteiro_texto, ">=", texto_de_u64(tipo_esquerda_bits.largura))): {
+                    semantica_erro("SEM113", "A quantidade de deslocamento deve ser menor que a largura do operando.", expressao_direita.intervalo);
                 };
                 retornar esquerda;
             };
