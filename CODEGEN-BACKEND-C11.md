@@ -45,6 +45,10 @@ O ponto de entrada convencional e `funcao principal()`. Ele nao recebe parametro
 
 O backend tambem suporta ponteiros e operacoes de memoria, `bit`/`byte`, operadores bitwise, unioes, aliases, blocos de baixo nivel, tipos volateis, assembly inline e handlers de interrupcao x86_64. Funcoes genericas com uma unica expressao pura de retorno sao expandidas como macros C11 apos inferencia dos tipos dos argumentos.
 
+Classes sao emitidas como `structs` C11. Cada metodo vira uma funcao C com nome qualificado pela classe e recebe a instancia pelo primeiro parametro, como ponteiro mutavel. Chamadas `objeto.metodo(...)` sao baixadas para chamadas diretas dessa funcao, passando o endereco do objeto. `novo Classe(campo = valor)` gera um inicializador composto do tipo da classe; nao chama `malloc` nem cria um objeto de interface.
+
+Interfaces nao geram estruturas ou tabelas virtuais no runtime. A declaracao `implementar Interface para Classe;` e validada semanticamente e o despacho permanece estatico, resolvido pelo tipo concreto do receptor. Interfaces nao podem ser usadas como tipos de variaveis ou parametros nesta versao.
+
 ## Runtime convencional e modo freestanding
 
 No modo convencional, cada unidade C recebe um runtime minimo para listas, textos UTF-8, arquivos, exibicao, argumentos CLI e PGO. As listas usam alocacao dinamica e permanecem alocadas ate o encerramento do processo.
