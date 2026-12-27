@@ -296,6 +296,8 @@ jobs:
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_lifetime_compartilhado_valido.nbx
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_transferencia_funcao_escopo_valida.nbx
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_transferencia_ponteiro_nulo_valida.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_mover_ponteiro_nulo_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_consumir_recurso_funcao_valido.nbx
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_emprestimo_mutavel_valido.nbx
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_emprestimo_mutavel_escopo_valido.nbx
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_mover_referencia_mutavel_valido.nbx
