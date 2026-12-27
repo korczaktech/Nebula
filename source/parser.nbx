@@ -244,7 +244,6 @@ funcao parser_intervalo_desde(inicio: Posicao) -> Intervalo: {
 
 funcao parser_inicia_declaracao() -> booleano: {
     var token: Token = parser_atual();
-    se (token.tipo != TipoToken.PalavraReservada): { retornar falso; };
     retornar
         token.valor == "variavel" ou token.valor == "var" ou
         token.valor == "constante" ou token.valor == "const" ou
@@ -256,7 +255,6 @@ funcao parser_inicia_declaracao() -> booleano: {
 
 funcao parser_eh_visibilidade() -> booleano: {
     var token: Token = parser_atual();
-    se (token.tipo != TipoToken.PalavraReservada): { retornar falso; };
     retornar token.valor == "publico" ou token.valor == "pub" ou
         token.valor == "privado" ou token.valor == "priv";
 };
