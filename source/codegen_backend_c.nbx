@@ -1020,7 +1020,21 @@ funcao backend_emitir_declaracoes() -> vazio: {
 
 funcao backend_emitir_prototipos() -> vazio: {
     para (funcao_atual em backend_programa.funcoes): {
-        backend_linha(backend_assinatura(funcao_atual) + ";");
+        se (funcao_atual.eh_generica): {
+            var parametros_macro: texto = "";
+            var indice_parametro_macro: u64 = 0;
+            para (parametro_macro em funcao_atual.parametros): {
+                se (indice_parametro_macro > 0): { parametros_macro = parametros_macro + ", "; };
+                parametros_macro = parametros_macro + backend_identificador(parametro_macro.nome);
+                indice_parametro_macro = indice_parametro_macro + 1;
+            };
+            se (backend_quantidade_instrucoes(funcao_atual.corpo.instrucoes) == 1 e funcao_atual.corpo.instrucoes[0].tipo == TipoInstrucaoIr.Retorno e funcao_atual.corpo.instrucoes[0].tem_valor): {
+                backend_linha("#define " + backend_identificador(funcao_atual.nome) + "(" + parametros_macro + ") (" + backend_c_expressao(funcao_atual.corpo.instrucoes[0].valor) + ")");
+            };
+        };
+        senao: {
+            backend_linha(backend_assinatura(funcao_atual) + ";");
+        };
     };
     backend_linha("");
 };
@@ -1288,6 +1302,10 @@ funcao backend_emitir_pgo_runtime() -> vazio: {
 funcao backend_emitir_funcoes() -> vazio: {
     var indice_funcao: u64 = 0;
     para (funcao_atual em backend_programa.funcoes): {
+        se (funcao_atual.eh_generica): {
+            indice_funcao = indice_funcao + 1;
+        };
+        senao: {
         backend_linha(backend_assinatura(funcao_atual));
         backend_linha("{");
         backend_nivel = backend_nivel + 1;
@@ -1309,6 +1327,7 @@ funcao backend_emitir_funcoes() -> vazio: {
         backend_pgo_ramo_base = backend_pgo_ramo_base + backend_quantidade_ramos_bloco(funcao_atual.corpo);
         backend_pgo_loop_base = backend_pgo_loop_base + backend_quantidade_loops_bloco(funcao_atual.corpo);
         indice_funcao = indice_funcao + 1;
+        };
     };
 };
 
