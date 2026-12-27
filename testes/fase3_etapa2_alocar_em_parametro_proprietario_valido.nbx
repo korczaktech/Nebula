@@ -1,0 +1,7 @@
+funcao consumir_recurso(recurso: ponteiro<u8>): {
+    destrutor(recurso);
+};
+funcao principal() -> i32: {
+    consumir_recurso(alocar(8));
+    retornar 0;
+};
