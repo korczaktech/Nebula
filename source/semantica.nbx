@@ -73,6 +73,7 @@ estrutura SimboloSemantico: {
     retorno: Tipo,
     tem_retorno: booleano,
     eh_interrupcao: booleano,
+    parametros_genericos: lista_texto,
     externa: booleano,
     campos: lista_Campo,
     variantes: lista_VarianteEnumeracao,
@@ -120,6 +121,8 @@ global variavel semantica_retorno_atual: Tipo = Tipo(classe = ClasseTipo.Vazio, 
 global variavel semantica_profundidade_lacos: u64 = 0;
 global variavel semantica_em_baixo_nivel: booleano = falso;
 global variavel semantica_em_instrucao_assembly: booleano = falso;
+global variavel semantica_parametros_genericos: lista_texto = [];
+global variavel semantica_programa_sem_runtime: booleano = falso;
 
 funcao semantica_erro(codigo: texto, mensagem: texto, intervalo: Intervalo) -> vazio: {
     semantica_erros = anexar_lista_texto(semantica_erros, [
@@ -139,6 +142,7 @@ funcao semantica_simbolo_vazio() -> SimboloSemantico: {
         retorno = tipo_simples(ClasseTipo.Vazio),
         tem_retorno = falso,
         eh_interrupcao = falso,
+        parametros_genericos = [],
         externa = falso,
         campos = [],
         variantes = [],
@@ -499,6 +503,7 @@ funcao semantica_criar_simbolo(declaracao: Declaracao) -> SimboloSemantico: {
             simbolo.retorno = declaracao.declaracao_funcao.retorno;
             simbolo.tem_retorno = declaracao.declaracao_funcao.tem_retorno;
             simbolo.eh_interrupcao = declaracao.declaracao_funcao.eh_interrupcao;
+            simbolo.parametros_genericos = declaracao.declaracao_funcao.parametros_genericos;
             simbolo.visibilidade = declaracao.declaracao_funcao.modificadores.visibilidade;
             para (parametro_atual em declaracao.declaracao_funcao.parametros): {
                 simbolo.parametros = anexar_lista_tipo(simbolo.parametros, [parametro_atual.tipo]);
@@ -616,12 +621,16 @@ funcao semantica_validar_tipo(tipo: Tipo, intervalo: Intervalo, permite_vazio: b
             semantica_validar_tipo(tipo.elementos[0], intervalo, tipo.classe == ClasseTipo.Ponteiro);
         };
     };
+    se (semantica_programa_sem_runtime e (tipo.classe == ClasseTipo.Texto ou tipo.classe == ClasseTipo.Lista)): {
+        semantica_erro("SEM128", "Programas sem_runtime nao podem depender de texto ou listas do runtime convencional.", intervalo);
+    };
     se (tipo.classe == ClasseTipo.Volatil): {
         se (semantica_tamanho_tipos(tipo.elementos) == 0 ou semantica_resolver_alias(tipo.elementos[0], 0).classe != ClasseTipo.Inteiro): {
             semantica_erro("SEM114", "O qualificador volatil exige um tipo inteiro como elemento.", intervalo);
         };
     };
     se (tipo.classe == ClasseTipo.Nomeado): {
+        se (semantica_tipo_generico(tipo)): { retornar; };
         var busca: ResultadoBusca = semantica_buscar_tipo_nomeado(tipo.nome);
         se (nao busca.encontrado): {
             semantica_erro("SEM033", "Tipo '" + tipo.nome + "' nao foi declarado como estrutura, uniao, enumeracao ou apelido de tipo.", intervalo);
@@ -699,6 +708,40 @@ funcao semantica_chamada_assembly(expressao: Expressao) -> booleano: {
     retornar alvo.tipo == TipoExpressao.Identificador e alvo.nome == "assembly";
 };
 
+funcao semantica_lista_texto_contem(valores: lista_texto, procurado: texto) -> booleano: {
+    para (valor_atual em valores): {
+        se (valor_atual == procurado): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
+
+funcao semantica_tamanho_instrucoes(valores: lista_Instrucao) -> u64: {
+    var total: u64 = 0;
+    para (valor_atual em valores): { total = total + 1; };
+    retornar total;
+};
+
+funcao semantica_substituir_generico(tipo: Tipo, nomes: lista_texto, tipos: lista_Tipo) -> Tipo: {
+    se (tipo.classe == ClasseTipo.Nomeado): {
+        var indice: u64 = 0;
+        para (nome_generico em nomes): {
+            se (nome_generico == tipo.nome e indice < semantica_tamanho_tipos(tipos)): { retornar tipos[indice]; };
+            indice = indice + 1;
+        };
+        retornar tipo;
+    };
+    se ((tipo.classe == ClasseTipo.Ponteiro ou tipo.classe == ClasseTipo.Lista ou tipo.classe == ClasseTipo.Volatil) e semantica_tamanho_tipos(tipo.elementos) > 0): {
+        var resultado: Tipo = tipo;
+        resultado.elementos = [semantica_substituir_generico(tipo.elementos[0], nomes, tipos)];
+        retornar resultado;
+    };
+    retornar tipo;
+};
+
+funcao semantica_tipo_generico(tipo: Tipo) -> booleano: {
+    retornar tipo.classe == ClasseTipo.Nomeado e semantica_lista_texto_contem(semantica_parametros_genericos, tipo.nome);
+};
+
 funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
     se (expressao.tipo == TipoExpressao.Literal): {
         combinar expressao.literal.tipo: {
@@ -740,9 +783,11 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
         retornar tipo_lista(primeiro_tipo);
     };
     se (expressao.tipo == TipoExpressao.LeituraArquivo): {
+        se (semantica_programa_sem_runtime): { semantica_erro("SEM130", "Leitura de arquivos nao esta disponivel em sem_runtime.", expressao.intervalo); };
         retornar tipo_simples(ClasseTipo.Texto);
     };
     se (expressao.tipo == TipoExpressao.ArgumentosCli): {
+        se (semantica_programa_sem_runtime): { semantica_erro("SEM131", "argumentos_cli nao esta disponivel em sem_runtime.", expressao.intervalo); };
         retornar tipo_lista(tipo_simples(ClasseTipo.Texto));
     };
     se (expressao.tipo == TipoExpressao.AcessoIndice): {
@@ -942,6 +987,10 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             };
             retornar tipo_simples(ClasseTipo.Vazio);
         };
+        se (semantica_programa_sem_runtime e (nome_chamada == "alocar" ou nome_chamada == "realocar" ou nome_chamada == "liberar")): {
+            semantica_erro("SEM129", "Alocacao dinamica da libc nao esta disponivel em sem_runtime; use memoria estatica ou um alocador proprio.", expressao.intervalo);
+            retornar tipo_simples(ClasseTipo.Vazio);
+        };
         se (nome_chamada == "alocar"): {
             se (semantica_tamanho_expressoes(expressao.filhos) != 2): { semantica_erro("SEM096", "alocar exige exatamente uma quantidade de bytes.", expressao.intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
             var quantidade_alocar: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
@@ -1002,6 +1051,45 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
         };
         var total_argumentos: u64 = semantica_tamanho_expressoes(argumentos);
         var total_parametros: u64 = semantica_tamanho_tipos(busca_funcao.simbolo.parametros);
+        se (semantica_tamanho_textos(busca_funcao.simbolo.parametros_genericos) > 0): {
+            se (total_argumentos != total_parametros ou total_parametros == 0): {
+                semantica_erro("SEM122", "A chamada generica exige argumentos correspondentes a todos os parametros.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+            var nomes_inferidos: lista_texto = [];
+            var tipos_inferidos: lista_Tipo = [];
+            var indice_generico_argumento: u64 = 0;
+            para (parametro_generico_tipo em busca_funcao.simbolo.parametros): {
+                var argumento_generico: Expressao = argumentos[indice_generico_argumento];
+                var tipo_argumento_generico: Tipo = semantica_tipo_expressao(argumento_generico);
+                se (parametro_generico_tipo.classe == ClasseTipo.Nomeado e semantica_lista_texto_contem(busca_funcao.simbolo.parametros_genericos, parametro_generico_tipo.nome)): {
+                    se (semantica_lista_texto_contem(nomes_inferidos, parametro_generico_tipo.nome)): {
+                        var indice_inferido: u64 = 0;
+                        para (nome_inferido em nomes_inferidos): {
+                            se (nome_inferido == parametro_generico_tipo.nome e nao semantica_tipo_igual(tipos_inferidos[indice_inferido], tipo_argumento_generico)): {
+                                semantica_erro("SEM123", "Argumentos de uma mesma variavel generica devem possuir tipos iguais.", argumento_generico.intervalo);
+                            };
+                            indice_inferido = indice_inferido + 1;
+                        };
+                    };
+                    senao: {
+                        nomes_inferidos = nomes_inferidos + [parametro_generico_tipo.nome];
+                        tipos_inferidos = anexar_lista_tipo(tipos_inferidos, [tipo_argumento_generico]);
+                    };
+                };
+                senao: {
+                    se (nao semantica_expressao_compativel(parametro_generico_tipo, argumento_generico)): {
+                        semantica_erro("SEM066", "Argumento incompativel na chamada generica de '" + nome_chamada + "'.", argumento_generico.intervalo);
+                    };
+                };
+                indice_generico_argumento = indice_generico_argumento + 1;
+            };
+            se (semantica_tamanho_textos(nomes_inferidos) != semantica_tamanho_textos(busca_funcao.simbolo.parametros_genericos)): {
+                semantica_erro("SEM124", "Nao foi possivel inferir todos os parametros genericos de '" + nome_chamada + "'.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+            retornar semantica_substituir_generico(busca_funcao.simbolo.retorno, nomes_inferidos, tipos_inferidos);
+        };
         se (total_argumentos != total_parametros): {
             semantica_erro("SEM065", "Quantidade de argumentos incompativel na chamada de '" + nome_chamada + "'.", expressao.intervalo);
         };
@@ -1083,6 +1171,32 @@ funcao semantica_analisar_bloco(bloco: Bloco, criar_escopo: booleano) -> vazio: 
 };
 
 funcao semantica_analisar_funcao(funcao_atual: Funcao) -> vazio: {
+    se (semantica_tamanho_textos(funcao_atual.parametros_genericos) > 0): {
+        var genericos_anteriores: lista_texto = semantica_parametros_genericos;
+        semantica_parametros_genericos = funcao_atual.parametros_genericos;
+        se (semantica_tamanho_instrucoes(funcao_atual.corpo.instrucoes) != 1 ou funcao_atual.corpo.instrucoes[0].tipo != TipoInstrucao.Retorno ou nao funcao_atual.corpo.instrucoes[0].retorno.tem_valor ou funcao_atual.corpo.instrucoes[0].retorno.valor.tipo != TipoExpressao.Identificador): {
+            semantica_erro("SEM125", "Nesta versao, uma funcao generica deve retornar diretamente um de seus parametros, sem efeitos colaterais.", funcao_atual.intervalo);
+        };
+        senao: {
+            var retorno_generico: texto = funcao_atual.corpo.instrucoes[0].retorno.valor.nome;
+            var encontrou_parametro_generico: booleano = falso;
+            var tipo_parametro_generico: Tipo = tipo_simples(ClasseTipo.Vazio);
+            para (parametro_generico_atual em funcao_atual.parametros): {
+                se (parametro_generico_atual.nome == retorno_generico): {
+                    encontrou_parametro_generico = verdadeiro;
+                    tipo_parametro_generico = parametro_generico_atual.tipo;
+                };
+            };
+            se (nao encontrou_parametro_generico ou tipo_parametro_generico.classe != ClasseTipo.Nomeado ou tipo_parametro_generico.nome != funcao_atual.retorno.nome ou nao semantica_lista_texto_contem(funcao_atual.parametros_genericos, tipo_parametro_generico.nome)): {
+                semantica_erro("SEM126", "A funcao generica deve retornar um parametro cujo tipo corresponda ao tipo generico de retorno.", funcao_atual.intervalo);
+            };
+        };
+        semantica_parametros_genericos = genericos_anteriores;
+        retornar;
+    };
+    se (funcao_atual.sem_runtime e funcao_atual.nome != "principal"): {
+        semantica_erro("SEM127", "O modificador sem_runtime so pode ser aplicado a principal.", funcao_atual.intervalo);
+    };
     se (funcao_atual.eh_interrupcao): {
         se (funcao_atual.tem_retorno ou funcao_atual.retorno.classe != ClasseTipo.Vazio): {
             semantica_erro("SEM117", "Uma funcao de interrupcao deve retornar vazio.", funcao_atual.intervalo);
@@ -1208,9 +1322,11 @@ funcao semantica_analisar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             };
         };
         caso TipoInstrucao.Exibicao: {
+            se (semantica_programa_sem_runtime): { semantica_erro("SEM132", "exibir nao esta disponivel em sem_runtime.", instrucao_atual.intervalo); };
             semantica_tipo_expressao(instrucao_atual.exibicao.valor);
         };
         caso TipoInstrucao.EscritaArquivo: {
+            se (semantica_programa_sem_runtime): { semantica_erro("SEM133", "Escrita de arquivos nao esta disponivel em sem_runtime.", instrucao_atual.intervalo); };
             var caminho: Tipo = semantica_tipo_expressao(instrucao_atual.escrita_arquivo.caminho);
             var conteudo: Tipo = semantica_tipo_expressao(instrucao_atual.escrita_arquivo.conteudo);
             se (caminho.classe != ClasseTipo.Texto ou conteudo.classe != ClasseTipo.Texto): {
@@ -1331,6 +1447,18 @@ publico funcao semantica_limpar_estado() -> vazio: {
     semantica_profundidade_lacos = 0;
     semantica_em_baixo_nivel = falso;
     semantica_em_instrucao_assembly = falso;
+    semantica_parametros_genericos = [];
+    semantica_programa_sem_runtime = falso;
+};
+
+funcao semantica_tem_sem_runtime(itens: lista_Item) -> booleano: {
+    para (item_atual em itens): {
+        se (item_atual.tipo == TipoItem.Declaracao): {
+            se (item_atual.declaracao.tipo == TipoDeclaracao.Funcao e item_atual.declaracao.declaracao_funcao.sem_runtime): { retornar verdadeiro; };
+            se (item_atual.declaracao.tipo == TipoDeclaracao.Modulo e semantica_tem_sem_runtime(item_atual.declaracao.declaracao_modulo.itens)): { retornar verdadeiro; };
+        };
+    };
+    retornar falso;
 };
 
 publico funcao analisar(programa: Programa) -> ResultadoSemantica: {
@@ -1343,6 +1471,8 @@ publico funcao analisar(programa: Programa) -> ResultadoSemantica: {
     semantica_profundidade_lacos = 0;
     semantica_em_baixo_nivel = falso;
     semantica_em_instrucao_assembly = falso;
+    semantica_parametros_genericos = [];
+    semantica_programa_sem_runtime = semantica_tem_sem_runtime(programa.itens);
     semantica_predeclarar(programa.itens);
     semantica_analisar_itens(programa.itens);
     retornar ResultadoSemantica(valido = semantica_tamanho_textos(semantica_erros) == 0, erros = semantica_erros);
