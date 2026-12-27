@@ -1,0 +1,4 @@
+funcao principal() -> i32: {
+    variavel ausente: opcional<i32> = Algum("texto");
+    retornar 0;
+};
