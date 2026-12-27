@@ -62,6 +62,8 @@ jobs:
           sha256sum nebula-linux-x86_64.tar.gz > SHA256SUMS
 
       - name: Publicar assets na release existente
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload "$TAG" dist/nebula-linux-x86_64.tar.gz dist/SHA256SUMS --clobber
           gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fx 'nebula-linux-x86_64.tar.gz'
