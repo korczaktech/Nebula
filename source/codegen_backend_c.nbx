@@ -590,11 +590,19 @@ funcao backend_emitir_runtime() -> vazio: {
         "#define NEBULA_COLD __attribute__((cold))\n" +
         "#define NEBULA_EXPECT(valor, esperado) __builtin_expect(!!(valor), (esperado))\n" +
         "#define NEBULA_IVDEP _Pragma(\"GCC ivdep\")\n" +
+        "#if defined(__GNUC__) && !defined(__clang__)\n" +
+        "#define NEBULA_INTERRUPT __attribute__((interrupt, target(\"general-regs-only\")))\n" +
+        "#elif defined(__clang__)\n" +
+        "#define NEBULA_INTERRUPT __attribute__((interrupt))\n" +
+        "#else\n" +
+        "#error \"Nebula interrupcao requer GCC ou Clang em x86_64\"\n" +
+        "#endif\n" +
         "#else\n" +
         "#define NEBULA_HOT\n" +
         "#define NEBULA_COLD\n" +
         "#define NEBULA_EXPECT(valor, esperado) (valor)\n" +
         "#define NEBULA_IVDEP\n" +
+        "#define NEBULA_INTERRUPT\n" +
         "#endif\n\n" +
         "typedef struct { void *dados; size_t tamanho; size_t tamanho_elemento; size_t capacidade; } NebulaLista;\n" +
         "static uint64_t nebula_bit_deslocar_esquerda(uint64_t valor, uint64_t quantidade, uint64_t largura) { if (!largura || largura > 64 || quantidade >= largura) return 0; uint64_t mascara = largura == 64 ? UINT64_MAX : (UINT64_MAX >> (64 - largura)); return (valor << quantidade) & mascara; }\n" +
@@ -915,7 +923,7 @@ funcao backend_assinatura(funcao_atual: FuncaoIr) -> texto: {
     se (indice == 0): { parametros = "void"; };
     var atributo_pgo: texto = "";
     var atributo_interrupcao: texto = "";
-    se (funcao_atual.interrupcao): { atributo_interrupcao = "__attribute__((interrupt)) "; };
+    se (funcao_atual.interrupcao): { atributo_interrupcao = "NEBULA_INTERRUPT "; };
     se (funcao_atual.pgo_quente e nao funcao_atual.interrupcao): { atributo_pgo = "NEBULA_HOT "; };
     senao: {
         se (funcao_atual.pgo_fria e nao funcao_atual.interrupcao): { atributo_pgo = "NEBULA_COLD "; };
