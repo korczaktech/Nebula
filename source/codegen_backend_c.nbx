@@ -266,6 +266,10 @@ funcao backend_tipo(tipo: TipoIr) -> texto: {
             se (backend_quantidade_tipos(tipo.elementos) > 0): { retornar backend_tipo(tipo.elementos[0]) + " *"; };
             retornar "void *";
         };
+        caso ClasseTipoIr.Volatil: {
+            se (backend_quantidade_tipos(tipo.elementos) > 0): { retornar "volatile " + backend_tipo(tipo.elementos[0]); };
+            retornar "volatile uint8_t";
+        };
         caso ClasseTipoIr.Nomeado: { retornar backend_identificador(tipo.nome); };
         padrao: { retornar "void *"; };
     };
@@ -446,6 +450,9 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
                 indice = indice + 1;
             };
             var nome_runtime: texto = backend_nome_curto(expressao.nome);
+            se (nome_runtime == "assembly"): {
+                retornar "(__asm__ __volatile__(" + backend_c_expressao(expressao.filhos[0]) + " ::: \"memory\"), (void)0)";
+            };
             se (nome_runtime == "alocar"): {
                 var tipo_alocado: TipoIr = backend_tipo_elemento(expressao.tipo_valor);
                 retornar "((" + backend_tipo(expressao.tipo_valor) + ")nebula_memoria_alocar((uint64_t)(" + backend_c_expressao(expressao.filhos[0]) + "), sizeof(" + backend_tipo(tipo_alocado) + ")))";
@@ -907,11 +914,13 @@ funcao backend_assinatura(funcao_atual: FuncaoIr) -> texto: {
     };
     se (indice == 0): { parametros = "void"; };
     var atributo_pgo: texto = "";
-    se (funcao_atual.pgo_quente): { atributo_pgo = "NEBULA_HOT "; };
+    var atributo_interrupcao: texto = "";
+    se (funcao_atual.interrupcao): { atributo_interrupcao = "__attribute__((interrupt)) "; };
+    se (funcao_atual.pgo_quente e nao funcao_atual.interrupcao): { atributo_pgo = "NEBULA_HOT "; };
     senao: {
-        se (funcao_atual.pgo_fria): { atributo_pgo = "NEBULA_COLD "; };
+        se (funcao_atual.pgo_fria e nao funcao_atual.interrupcao): { atributo_pgo = "NEBULA_COLD "; };
     };
-    retornar atributo_pgo + backend_tipo(funcao_atual.retorno) + " " + backend_identificador(funcao_atual.nome) + "(" + parametros + ")";
+    retornar atributo_interrupcao + atributo_pgo + backend_tipo(funcao_atual.retorno) + " " + backend_identificador(funcao_atual.nome) + "(" + parametros + ")";
 };
 
 funcao backend_emitir_estrutura(declaracao_atual: DeclaracaoIr) -> vazio: {
@@ -1276,12 +1285,16 @@ funcao backend_emitir_funcoes() -> vazio: {
         backend_nivel = backend_nivel + 1;
         backend_pgo_indice_atual = indice_funcao;
         backend_pgo_inicio_nome = "nebula_pgo_inicio_" + texto_de_u64(indice_funcao);
-        backend_linha("nebula_pgo_contadores[" + texto_de_u64(indice_funcao) + "]++;");
-        backend_linha("clock_t " + backend_pgo_inicio_nome + " = clock();");
+        se (nao funcao_atual.interrupcao): {
+            backend_linha("nebula_pgo_contadores[" + texto_de_u64(indice_funcao) + "]++;");
+            backend_linha("clock_t " + backend_pgo_inicio_nome + " = clock();");
+        };
         para (instrucao_atual em funcao_atual.corpo.instrucoes): {
             backend_emitir_instrucao(instrucao_atual);
         };
-        backend_linha("nebula_pgo_custos[" + texto_de_u64(indice_funcao) + "] += (uint64_t)(clock() - " + backend_pgo_inicio_nome + ");");
+        se (nao funcao_atual.interrupcao): {
+            backend_linha("nebula_pgo_custos[" + texto_de_u64(indice_funcao) + "] += (uint64_t)(clock() - " + backend_pgo_inicio_nome + ");");
+        };
         backend_nivel = backend_nivel - 1;
         backend_linha("}");
         backend_linha("");
