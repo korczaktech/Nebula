@@ -1,0 +1,9 @@
+estrutura Caixa: {
+    valor: i32;
+};
+funcao principal() -> i32: {
+    variavel valor: i32 = 7;
+    variavel caixa: Caixa = Caixa(valor = mover(valor));
+    exibir(caixa.valor);
+    retornar 0;
+};
