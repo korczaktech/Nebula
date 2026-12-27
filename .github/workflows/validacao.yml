@@ -32,8 +32,11 @@ jobs:
         run: |
           test -x build/nebula-stage2
           build/nebula-stage2 --version
+          echo "VALIDANDO_MAIN"
           timeout 300s build/nebula-stage2 check source/main.nbx
+          echo "VALIDANDO_INTERPRETADOR"
           timeout 300s build/nebula-stage2 check source/interpretador.nbx
+          echo "VALIDANDO_BACKEND_C11"
           timeout 300s build/nebula-stage2 check source/codegen_backend_c.nbx
 
       - name: Construir Stage2 atualizado e validar etapa 1 do gerador binario
