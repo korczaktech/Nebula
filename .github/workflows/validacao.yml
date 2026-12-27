@@ -268,6 +268,22 @@ jobs:
             exit 1
           fi
 
+      - name: Testar Fase 3 Etapa 1 — classes, metodos e interfaces
+        run: |
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa1_objetos.nbx
+          for arquivo in testes/fase3_etapa1_objetos_invalidos.nbx testes/fase3_etapa1_novo_invalido.nbx; do
+            if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
+              echo "O compilador aceitou um caso invalido da Etapa 1: $arquivo"
+              exit 1
+            fi
+          done
+          saida_objetos_interpretada="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa1_objetos.nbx)"
+          test "$saida_objetos_interpretada" = "$(printf '7\n12')"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa1_objetos.nbx -o /tmp/nebula-fase3-etapa1.c
+          cc -std=c11 -O2 /tmp/nebula-fase3-etapa1.c -o /tmp/nebula-fase3-etapa1 -lm
+          saida_objetos_nativa="$(timeout 30s /tmp/nebula-fase3-etapa1)"
+          test "$saida_objetos_nativa" = "$saida_objetos_interpretada"
+
       - name: Testar analises da etapa 1 do gerador binario
         run: |
           timeout 180s build/nebula-stage2 run source/binario/testes_etapa1.nbx
