@@ -534,7 +534,7 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
             resultado.tipo = TipoExpressaoIr.Chamada;
             var chamada_ast: Expressao = expressao.filhos[0];
             var eh_chamada_metodo: booleano = chamada_ast.tipo == TipoExpressao.AcessoMembro;
-            var assinatura_chamada: ResultadoBuscaFuncaoIr = ResultadoBuscaFuncaoIr(encontrado = falso, assinatura = assinatura_funcao_ir_vazia());
+            var assinatura_chamada: ResultadoBuscaFuncaoIr = ResultadoBuscaFuncaoIr(encontrado = falso, assinatura = AssinaturaFuncaoIr(nome = "", parametros = [], retorno = tipo_ir_desconhecido(), generica = falso));
             var indice_argumento_ast: u64 = 1;
             se (eh_chamada_metodo): {
                 var receptor_ast: Expressao = chamada_ast.filhos[0];
