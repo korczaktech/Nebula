@@ -1109,7 +1109,10 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
                 semantica_erro("OWN006", "'destrutor' exige exatamente um argumento.", expressao.intervalo);
                 retornar tipo_simples(ClasseTipo.Vazio);
             };
-            semantica_tipo_expressao(expressao.filhos[1]);
+            var tipo_recurso_destrutor: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            se (tipo_recurso_destrutor.classe != ClasseTipo.Ponteiro): {
+                semantica_erro("OWN010", "'destrutor' exige um ponteiro para recurso alocado.", expressao.filhos[1].intervalo);
+            };
             retornar tipo_simples(ClasseTipo.Vazio);
         };
         se (nome_chamada == "assembly"): {
