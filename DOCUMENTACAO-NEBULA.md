@@ -1146,6 +1146,7 @@ O repositório contém testes de módulos e uma suíte de validação da CLI/run
 - validação da IR;
 - otimização;
 - emissão C11;
+- emissão e validação de recursos de hardware x86_64: blocos baixos, tipos voláteis, assembly inline e handlers de interrupção;
 - execução do C gerado;
 - execução pelo comando run;
 - argumentos CLI;
