@@ -880,7 +880,7 @@ publico funcao codegen_baixar_instrucao(instrucao_atual: Instrucao) -> Instrucao
             resultado.corpo = codegen_baixar_bloco(instrucao_atual.tratamento_erro.corpo);
             var quantidade_locais_antes_captura: u64 = codegen_tamanho_simbolos(codegen_locais_atual);
             codegen_locais_atual = anexar_lista_simbolo_ir(codegen_locais_atual, [SimboloIr(nome = resultado.nome_captura, tipo = TipoIr(classe = ClasseTipoIr.Texto, sinalizado = falso, largura = 0, nome = "", elementos = []))]);
-            resultado.alternativa = codegen_baixar_bloco(instrucao_atual.tratamento_erro.capturar);
+            resultado.alternativa = codegen_baixar_bloco(instrucao_atual.tratamento_erro.corpo_capturar);
             codegen_locais_atual = codegen_manter_locais(codegen_locais_atual, quantidade_locais_antes_captura);
         };
         caso TipoInstrucao.Condicional: {
