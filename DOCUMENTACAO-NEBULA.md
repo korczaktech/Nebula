@@ -1240,12 +1240,12 @@ A análise semântica agora reconhece os intrínsecos:
 
 - `mover(valor)`: transfere a posse e invalida o identificador de origem;
 - `emprestar(valor)`: cria uma referência tipada como `ponteiro<T>`;
-- `clonar(valor)`: produz um valor independente sem consumir a origem;
-- `destrutor(valor)`: encerra explicitamente a posse do recurso.
+- `clonar(valor)`: copia o valor sem consumir a origem; ponteiros brutos são rejeitados para impedir cópias superficiais de posse.
+- `destrutor(valor)`: libera explicitamente um ponteiro cuja posse foi obtida por `alocar` ou `realocar`; ponteiros nulos também são aceitos.
 
-O primeiro Borrow Checker integrado detecta uso após movimentação ou destruição, movimentação durante empréstimo ativo, modificação do proprietário enquanto emprestado e destruição repetida. A análise acompanha os blocos condicionais, laços e caminhos de `combinar`.
+O primeiro Borrow Checker integrado detecta uso após movimentação ou destruição, movimentação durante empréstimo ativo, modificação do proprietário enquanto emprestado, destruição repetida e tentativa de destruir ponteiro sem posse conhecida. A análise acompanha os blocos condicionais, laços e caminhos de `combinar`. Os empréstimos permanecem ativos até o fim do bloco léxico em que são criados. O backend C11 baixa `mover` e `clonar` como operações de valor, `emprestar` como obtenção de endereço e `destrutor` como liberação nativa.
 
-**Limitações ainda abertas:** empréstimos são conservadores e permanecem ativos até o fim da função; ainda não há distinção entre empréstimo compartilhado e mutável, inferência precisa de regiões/lifetimes, aliases completos, destruição automática ao sair do escopo, execução interpretada e lowering específico no backend C11. Portanto, esta etapa não deve ser marcada como 100% até esses itens e os testes correspondentes serem concluídos.
+**Limitações ainda abertas:** empréstimos permanecem ativos até o fim do bloco, sem análise de último uso; ainda não há distinção entre empréstimo compartilhado e mutável, aliases completos, destruição automática ao sair do escopo, verificação de vazamentos em todos os caminhos, clone profundo de estruturas que contenham ponteiros nem suporte interpretado para referências nativas. O interpretador executa `mover` e `clonar` por valor, mas rejeita `emprestar` e `destrutor`, que exigem semântica de memória nativa. Portanto, esta etapa não deve ser marcada como 100% até esses itens e os testes correspondentes serem concluídos.
 
 A CI inclui testes positivos e negativos para as regras iniciais de ownership.
 
