@@ -291,6 +291,7 @@ jobs:
         run: |
           echo "VALIDANDO_BORROW_CHECKER"
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_ownership_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_ownership_trigger.nbx
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_ponteiro_nulo_valido.nbx
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_emprestimo_escopo_valido.nbx
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_lifetime_compartilhado_valido.nbx
