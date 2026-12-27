@@ -257,6 +257,7 @@ funcao parser_inicia_declaracao() -> booleano: {
         caso "sin": { retornar verdadeiro; };
         caso "funcao": { retornar verdadeiro; };
         caso "interrupcao": { retornar verdadeiro; };
+        caso "sem_runtime": { retornar verdadeiro; };
         padrao: { retornar falso; };
     };
 };
@@ -914,9 +915,21 @@ funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enume
     retornar Enumeracao(nome = nome, variantes = variantes, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
 };
 
-funcao parser_funcao(modificadores: Modificadores, inicio: Posicao, eh_interrupcao: booleano) -> Funcao: {
+funcao parser_funcao(modificadores: Modificadores, inicio: Posicao, eh_interrupcao: booleano, sem_runtime: booleano) -> Funcao: {
     parser_esperar("funcao");
     var nome: texto = parser_identificador_esperado();
+    var parametros_genericos: lista_texto = [];
+    se (parser_conferir("<")): {
+        enquanto (verdadeiro): {
+            var parametro_generico: texto = parser_identificador_esperado();
+            se (parametro_generico == "") { parser_definir_erro("Parametro generico vazio."); };
+            se (parser_texto_contem(parametros_genericos, parametro_generico)) { parser_definir_erro("Parametro generico duplicado: '" + parametro_generico + "'."); };
+            parametros_genericos = parametros_genericos + [parametro_generico];
+            se (nao parser_conferir(",")): { parar; };
+        };
+        parser_esperar(">");
+        se (parametros_genericos == []): { parser_definir_erro("Uma funcao generica exige ao menos um parametro de tipo."); };
+    };
     parser_esperar("(");
     var parametros: lista_Parametro = [];
     se (nao parser_eh(")")): {
@@ -941,12 +954,13 @@ funcao parser_funcao(modificadores: Modificadores, inicio: Posicao, eh_interrupc
     parser_esperar(":");
     var corpo: Bloco = parser_bloco();
     parser_esperar(";");
-    retornar Funcao(nome = nome, parametros = parametros, retorno = retorno, tem_retorno = tem_retorno, corpo = corpo, modificadores = modificadores, eh_interrupcao = eh_interrupcao, intervalo = parser_intervalo_desde(inicio));
+    retornar Funcao(nome = nome, parametros = parametros, retorno = retorno, tem_retorno = tem_retorno, corpo = corpo, modificadores = modificadores, eh_interrupcao = eh_interrupcao, parametros_genericos = parametros_genericos, sem_runtime = sem_runtime, intervalo = parser_intervalo_desde(inicio));
 };
 
 funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
     var token_inicio_declaracao: Token = parser_atual();
     var inicio: Posicao = token_inicio_declaracao.intervalo.inicio;
+    var sem_runtime: booleano = parser_conferir("sem_runtime");
     var eh_interrupcao: booleano = parser_conferir("interrupcao");
     var modificadores: Modificadores = parser_modificadores(nivel_modulo);
     var declaracao: Declaracao = declaracao_vazia(intervalo_vazio(inicio));
@@ -992,7 +1006,7 @@ funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
                             senao: {
                                 se (parser_eh("funcao")): {
                                     declaracao.tipo = TipoDeclaracao.Funcao;
-                                    declaracao.declaracao_funcao = parser_funcao(modificadores, inicio, eh_interrupcao);
+                                    declaracao.declaracao_funcao = parser_funcao(modificadores, inicio, eh_interrupcao, sem_runtime);
                                 };
                                 senao: {
                                     parser_definir_erro("Esperada uma declaracao valida apos os modificadores.");
