@@ -179,7 +179,15 @@ funcao semantica_descrever_tipo(tipo: Tipo) -> texto: {
             se (semantica_tamanho_tipos(tipo.elementos) == 0): { retornar "lista<?>"; };
             retornar "lista<" + semantica_descrever_tipo(tipo.elementos[0]) + ">";
         };
-        caso ClasseTipo.Nomeado: { retornar tipo.nome; };
+        caso ClasseTipo.Nomeado: {
+            se (tipo.nome == "resultado" e semantica_tamanho_tipos(tipo.elementos) == 2): {
+                retornar "resultado<" + semantica_descrever_tipo(tipo.elementos[0]) + ", " + semantica_descrever_tipo(tipo.elementos[1]) + ">";
+            };
+            se (tipo.nome == "opcional" e semantica_tamanho_tipos(tipo.elementos) == 1): {
+                retornar "opcional<" + semantica_descrever_tipo(tipo.elementos[0]) + ">";
+            };
+            retornar tipo.nome;
+        };
         caso ClasseTipo.Ponteiro: {
             se (semantica_tamanho_tipos(tipo.elementos) == 0): { retornar "ponteiro<?>"; };
             retornar "ponteiro<" + semantica_descrever_tipo(tipo.elementos[0]) + ">";
@@ -205,7 +213,16 @@ funcao semantica_tipo_igual(a: Tipo, b: Tipo) -> booleano: {
         retornar tipo_a.largura == tipo_b.largura;
     };
     se (tipo_a.classe == ClasseTipo.Nomeado): {
-        retornar tipo_a.nome == tipo_b.nome;
+        se (tipo_a.nome != tipo_b.nome): { retornar falso; };
+        se (tipo_a.nome == "resultado" ou tipo_a.nome == "opcional"): {
+            se (semantica_tamanho_tipos(tipo_a.elementos) != semantica_tamanho_tipos(tipo_b.elementos)): { retornar falso; };
+            var indice_generico: u64 = 0;
+            enquanto (indice_generico < semantica_tamanho_tipos(tipo_a.elementos)): {
+                se (tipo_a.elementos[indice_generico].classe != ClasseTipo.Vazio e tipo_b.elementos[indice_generico].classe != ClasseTipo.Vazio e nao semantica_tipo_igual(tipo_a.elementos[indice_generico], tipo_b.elementos[indice_generico])): { retornar falso; };
+                indice_generico = indice_generico + 1;
+            };
+        };
+        retornar verdadeiro;
     };
     se (tipo_a.classe == ClasseTipo.Lista ou tipo_a.classe == ClasseTipo.Ponteiro): {
         se (semantica_tamanho_tipos(tipo_a.elementos) == 0 ou semantica_tamanho_tipos(tipo_b.elementos) == 0): {
@@ -356,6 +373,26 @@ funcao semantica_tipo_expressao_contextual(expressao: Expressao, esperado: Tipo)
             };
             semantica_erro("SEM093", "Literal decimal fora do intervalo de " + semantica_descrever_tipo(esperado) + ".", expressao.intervalo);
             retornar tipo_simples(ClasseTipo.Vazio);
+        };
+    };
+    se (expressao.tipo == TipoExpressao.Chamada e expressao.filhos[0].tipo == TipoExpressao.Identificador): {
+        var nome_construtor_erro: texto = expressao.filhos[0].nome;
+        se (tipo_esperado.classe == ClasseTipo.Nomeado e tipo_esperado.nome == "resultado" e semantica_tamanho_tipos(tipo_esperado.elementos) == 2): {
+            se ((nome_construtor_erro == "Ok" ou nome_construtor_erro == "Erro") e semantica_tamanho_expressoes(expressao.filhos) == 2): {
+                var indice_tipo_resultado: u64 = 0;
+                se (nome_construtor_erro == "Erro"): { indice_tipo_resultado = 1; };
+                se (semantica_expressao_compativel(tipo_esperado.elementos[indice_tipo_resultado], expressao.filhos[1])): { retornar esperado; };
+                semantica_erro("ERR004", "Payload incompativel com o tipo de " + nome_construtor_erro + ".", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+        };
+        se (tipo_esperado.classe == ClasseTipo.Nomeado e tipo_esperado.nome == "opcional" e semantica_tamanho_tipos(tipo_esperado.elementos) == 1): {
+            se (nome_construtor_erro == "Nada" e semantica_tamanho_expressoes(expressao.filhos) == 1): { retornar esperado; };
+            se (nome_construtor_erro == "Algum" e semantica_tamanho_expressoes(expressao.filhos) == 2): {
+                se (semantica_expressao_compativel(tipo_esperado.elementos[0], expressao.filhos[1])): { retornar esperado; };
+                semantica_erro("ERR005", "Payload incompativel com o tipo opcional.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
         };
     };
     se (expressao.tipo == TipoExpressao.Unaria e
@@ -652,6 +689,23 @@ funcao semantica_validar_tipo(tipo: Tipo, intervalo: Intervalo, permite_vazio: b
         };
     };
     se (tipo.classe == ClasseTipo.Nomeado): {
+        se (tipo.nome == "resultado"): {
+            se (semantica_tamanho_tipos(tipo.elementos) != 2): {
+                semantica_erro("ERR002", "resultado exige dois tipos: sucesso e erro.", intervalo);
+            };
+            senao: {
+                semantica_validar_tipo(tipo.elementos[0], intervalo, verdadeiro);
+                semantica_validar_tipo(tipo.elementos[1], intervalo, verdadeiro);
+            };
+            retornar;
+        };
+        se (tipo.nome == "opcional"): {
+            se (semantica_tamanho_tipos(tipo.elementos) != 1): {
+                semantica_erro("ERR003", "opcional exige exatamente um tipo de valor.", intervalo);
+            };
+            senao: { semantica_validar_tipo(tipo.elementos[0], intervalo, verdadeiro); };
+            retornar;
+        };
         se (semantica_tipo_generico(tipo)): { retornar; };
         var busca: ResultadoBusca = semantica_buscar_tipo_nomeado(tipo.nome);
         se (nao busca.encontrado): {
@@ -926,6 +980,15 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             };
         };
         var objeto_membro: Tipo = semantica_tipo_expressao(expressao_objeto);
+        se (objeto_membro.classe == ClasseTipo.Nomeado e objeto_membro.nome == "resultado"): {
+            se (expressao.nome == "ok"): { retornar tipo_simples(ClasseTipo.Booleano); };
+            se (expressao.nome == "valor" e semantica_tamanho_tipos(objeto_membro.elementos) == 2): { retornar objeto_membro.elementos[0]; };
+            se (expressao.nome == "erro" e semantica_tamanho_tipos(objeto_membro.elementos) == 2): { retornar objeto_membro.elementos[1]; };
+        };
+        se (objeto_membro.classe == ClasseTipo.Nomeado e objeto_membro.nome == "opcional"): {
+            se (expressao.nome == "presente"): { retornar tipo_simples(ClasseTipo.Booleano); };
+            se (expressao.nome == "valor" e semantica_tamanho_tipos(objeto_membro.elementos) == 1): { retornar objeto_membro.elementos[0]; };
+        };
         se (objeto_membro.classe == ClasseTipo.Ponteiro e semantica_tamanho_tipos(objeto_membro.elementos) > 0): {
             objeto_membro = objeto_membro.elementos[0];
         };
@@ -1088,6 +1151,39 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
         se (nome_chamada == ""): {
             semantica_erro("SEM063", "Alvo de chamada invalido.", expressao.intervalo);
             retornar tipo_simples(ClasseTipo.Vazio);
+        };
+        se (nome_chamada == "Ok" ou nome_chamada == "Erro"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 2): {
+                semantica_erro("ERR006", "'" + nome_chamada + "' exige exatamente um payload.", expressao.intervalo);
+                retornar tipo_nomeado("resultado");
+            };
+            var tipo_payload_resultado: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            var tipo_resultado_construtor: Tipo = tipo_nomeado("resultado");
+            se (nome_chamada == "Ok"): {
+                tipo_resultado_construtor.elementos = [tipo_payload_resultado, tipo_simples(ClasseTipo.Vazio)];
+            };
+            senao: {
+                tipo_resultado_construtor.elementos = [tipo_simples(ClasseTipo.Vazio), tipo_payload_resultado];
+            };
+            retornar tipo_resultado_construtor;
+        };
+        se (nome_chamada == "Algum"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 2): {
+                semantica_erro("ERR007", "'Algum' exige exatamente um payload.", expressao.intervalo);
+                retornar tipo_nomeado("opcional");
+            };
+            var tipo_payload_opcional: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            var tipo_opcional_construtor: Tipo = tipo_nomeado("opcional");
+            tipo_opcional_construtor.elementos = [tipo_payload_opcional];
+            retornar tipo_opcional_construtor;
+        };
+        se (nome_chamada == "Nada"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 1): {
+                semantica_erro("ERR008", "'Nada' nao recebe argumentos.", expressao.intervalo);
+            };
+            var tipo_opcional_vazio: Tipo = tipo_nomeado("opcional");
+            tipo_opcional_vazio.elementos = [tipo_simples(ClasseTipo.Vazio)];
+            retornar tipo_opcional_vazio;
         };
         se (nome_chamada == "mover"): {
             se (semantica_tamanho_expressoes(expressao.filhos) != 2): {
