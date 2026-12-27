@@ -1,0 +1,4 @@
+funcao principal() -> i32: {
+    alocar(8);
+    retornar 0;
+};
