@@ -272,7 +272,11 @@ funcao backend_tipo(tipo: TipoIr) -> texto: {
             se (backend_quantidade_tipos(tipo.elementos) > 0): { retornar "volatile " + backend_tipo(tipo.elementos[0]); };
             retornar "volatile uint8_t";
         };
-        caso ClasseTipoIr.Nomeado: { retornar backend_identificador(tipo.nome); };
+        caso ClasseTipoIr.Nomeado: {
+            se (tipo.nome == "NebulaResultado"): { retornar "NebulaResultado"; };
+            se (tipo.nome == "NebulaOpcional"): { retornar "NebulaOpcional"; };
+            retornar backend_identificador(tipo.nome);
+        };
         padrao: { retornar "void *"; };
     };
 };
@@ -371,7 +375,47 @@ funcao backend_enum_contem(nome: texto, variante: texto) -> booleano: {
     retornar falso;
 };
 
-publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
+publico funcao backend_c_valor_wrapper(expressao: ExpressaoIr) -> texto: {
+    var valor: texto = backend_c_expressao(expressao);
+    se (expressao.tipo_valor.classe == ClasseTipoIr.Inteiro): {
+        retornar "((NebulaValor){ .tipo = 1, .dado.inteiro = (int64_t)(" + valor + ") })";
+    };
+    se (expressao.tipo_valor.classe == ClasseTipoIr.Decimal): {
+        retornar "((NebulaValor){ .tipo = 2, .dado.decimal = (double)(" + valor + ") })";
+    };
+    se (expressao.tipo_valor.classe == ClasseTipoIr.Booleano): {
+        retornar "((NebulaValor){ .tipo = 3, .dado.booleano = (bool)(" + valor + ") })";
+    };
+    se (expressao.tipo_valor.classe == ClasseTipoIr.Caractere): {
+        retornar "((NebulaValor){ .tipo = 4, .dado.caractere = (uint32_t)(" + valor + ") })";
+    };
+    se (expressao.tipo_valor.classe == ClasseTipoIr.Texto): {
+        retornar "((NebulaValor){ .tipo = 5, .dado.texto = (const char *)(" + valor + ") })";
+    };
+    retornar "((NebulaValor){ .tipo = 6, .dado.ponteiro = (void *)(" + valor + ") })";
+};
+
+funcao backend_c_extrair_wrapper(objeto: ExpressaoIr, campo: texto, tipo: TipoIr) -> texto: {
+    var base: texto = "(" + backend_c_expressao(objeto) + ")." + campo + ".dado.";
+    se (tipo.classe == ClasseTipoIr.Inteiro): {
+        retornar "((" + backend_tipo(tipo) + ")" + base + "inteiro)";
+    };
+    se (tipo.classe == ClasseTipoIr.Decimal): {
+        retornar "((" + backend_tipo(tipo) + ")" + base + "decimal)";
+    };
+    se (tipo.classe == ClasseTipoIr.Booleano): {
+        retornar "((" + backend_tipo(tipo) + ")" + base + "booleano)";
+    };
+    se (tipo.classe == ClasseTipoIr.Caractere): {
+        retornar "((" + backend_tipo(tipo) + ")" + base + "caractere)";
+    };
+    se (tipo.classe == ClasseTipoIr.Texto): {
+        retornar "((" + backend_tipo(tipo) + ")" + base + "texto)";
+    };
+    retornar "((" + backend_tipo(tipo) + ")" + base + "ponteiro)";
+};
+
+funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
     combinar expressao.tipo: {
         caso TipoExpressaoIr.Constante: {
             combinar expressao.valor_constante.classe: {
@@ -452,6 +496,17 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
                 indice = indice + 1;
             };
             var nome_runtime: texto = backend_nome_curto(expressao.nome);
+            se (nome_runtime == "Ok" ou nome_runtime == "Erro"): {
+                var estado_ok: texto = "true";
+                se (nome_runtime == "Erro"): { estado_ok = "false"; };
+                retornar "((NebulaResultado){ .ok = " + estado_ok + ", .valor = " + backend_c_valor_wrapper(expressao.filhos[0]) + " })";
+            };
+            se (nome_runtime == "Algum"): {
+                retornar "((NebulaOpcional){ .presente = true, .valor = " + backend_c_valor_wrapper(expressao.filhos[0]) + " })";
+            };
+            se (nome_runtime == "Nada"): {
+                retornar "((NebulaOpcional){ .presente = false })";
+            };
             se (nome_runtime == "mover" ou nome_runtime == "clonar"): {
                 retornar backend_c_expressao(expressao.filhos[0]);
             };
@@ -526,6 +581,21 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
         };
         caso TipoExpressaoIr.AcessoCampo: {
             var objeto: ExpressaoIr = expressao.filhos[0];
+            se (objeto.tipo_valor.nome == "NebulaResultado"): {
+                se (expressao.nome == "ok"): { retornar "(" + backend_c_expressao(objeto) + ").ok"; };
+                se (expressao.nome == "valor" e backend_quantidade_tipos(objeto.tipo_valor.elementos) > 0): {
+                    retornar backend_c_extrair_wrapper(objeto, "valor", expressao.tipo_valor);
+                };
+                se (expressao.nome == "erro" e backend_quantidade_tipos(objeto.tipo_valor.elementos) > 1): {
+                    retornar backend_c_extrair_wrapper(objeto, "valor", expressao.tipo_valor);
+                };
+            };
+            se (objeto.tipo_valor.nome == "NebulaOpcional"): {
+                se (expressao.nome == "presente"): { retornar "(" + backend_c_expressao(objeto) + ").presente"; };
+                se (expressao.nome == "valor" e backend_quantidade_tipos(objeto.tipo_valor.elementos) > 0): {
+                    retornar backend_c_extrair_wrapper(objeto, "valor", expressao.tipo_valor);
+                };
+            };
             se (objeto.tipo == TipoExpressaoIr.Variavel e backend_enum_contem(objeto.nome, expressao.nome)): {
                 retornar backend_identificador(objeto.nome) + "_" + substituir_texto(backend_identificador(expressao.nome), "nb_", "");
             };
@@ -662,6 +732,9 @@ funcao backend_emitir_runtime() -> vazio: {
         "#define NEBULA_INTERRUPT\n" +
         "#endif\n\n" +
         "typedef struct { void *dados; size_t tamanho; size_t tamanho_elemento; size_t capacidade; } NebulaLista;\n" +
+        "typedef struct { uint8_t tipo; union { int64_t inteiro; double decimal; bool booleano; uint32_t caractere; const char *texto; void *ponteiro; } dado; } NebulaValor;\\n" +
+        "typedef struct { bool ok; NebulaValor valor; } NebulaResultado;\\n" +
+        "typedef struct { bool presente; NebulaValor valor; } NebulaOpcional;\\n" +
         "static uint64_t nebula_bit_deslocar_esquerda(uint64_t valor, uint64_t quantidade, uint64_t largura) { if (!largura || largura > 64 || quantidade >= largura) return 0; uint64_t mascara = largura == 64 ? UINT64_MAX : (UINT64_MAX >> (64 - largura)); return (valor << quantidade) & mascara; }\n" +
         "static uint64_t nebula_bit_deslocar_direita(uint64_t valor, uint64_t quantidade, uint64_t largura, bool assinado) { if (!largura || largura > 64 || quantidade >= largura) return 0; uint64_t mascara = largura == 64 ? UINT64_MAX : (UINT64_MAX >> (64 - largura)); valor &= mascara; uint64_t resultado = valor >> quantidade; if (assinado && (valor & (UINT64_C(1) << (largura - 1)))) resultado |= mascara ^ (mascara >> quantidade); return resultado; }\n" +
         "static void *nebula_memoria_alocar(uint64_t n, size_t e) { if (n > (uint64_t)SIZE_MAX || (e && n > (uint64_t)SIZE_MAX / e)) return NULL; return malloc((size_t)n * e); }\n" +
