@@ -1046,6 +1046,8 @@ A implementação contém declarações, escopos, visibilidade, tipos inteiros e
 
 ### 19.2 Fase 2 — Etapa 1: memória e ponteiros
 
+**Estado: concluída — 25% da Fase 2.**
+
 A Etapa 1 adiciona suporte nativo a ponteiros tipados e operações explícitas de memória no backend C11.
 
 - Tipo de ponteiro: `ponteiro<T>`.
@@ -1060,6 +1062,8 @@ A Etapa 1 adiciona suporte nativo a ponteiros tipados e operações explícitas 
 **Limites e segurança:** esses recursos são suportados pelo backend C11. O interpretador não simula endereços nativos e retorna erro explícito para essas operações; use `nebula emit-c` para gerar e executar o programa nativo. Não há ainda Borrow Checker, verificação de limites ou rastreamento de propriedade. O programa deve passar a `realocar` e `liberar` somente ponteiros válidos de memória dinâmica, nunca endereços de variáveis locais. `alinhar` não aloca memória nem aumenta a região disponível.
 
 ### 19.3 Fase 2 — Etapa 2: operações binárias e tipos avançados
+
+**Estado: concluída — 25% da Fase 2.**
 
 A Etapa 2 implementa operações de bits e representação de dados compatível com baixo nível.
 
