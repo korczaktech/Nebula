@@ -109,6 +109,7 @@ publico sinonimo OperadorUnario: {
     Positivo,
     Endereco,
     Desreferenciar,
+    BitNao,
 };
 
 publico sinonimo OperadorBinario: {
@@ -125,6 +126,11 @@ publico sinonimo OperadorBinario: {
     MaiorOuIgual,
     E,
     Ou,
+    DeslocarEsquerda,
+    DeslocarDireita,
+    BitE,
+    BitOu,
+    BitXor,
 };
 
 publico estrutura Modificadores: {
