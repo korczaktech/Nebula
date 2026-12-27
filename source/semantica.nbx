@@ -575,8 +575,9 @@ funcao semantica_validar_tipo(tipo: Tipo, intervalo: Intervalo, permite_vazio: b
 };
 
 funcao semantica_expressao_compativel(esperado: Tipo, expressao: Expressao) -> booleano: {
-    se (expressao.tipo == TipoExpressao.Chamada e esperado.classe == ClasseTipo.Ponteiro e semantica_tamanho_expressoes(expressao.filhos) == 2):
+    se (expressao.tipo == TipoExpressao.Chamada e esperado.classe == ClasseTipo.Ponteiro e semantica_tamanho_expressoes(expressao.filhos) == 2): {
         retornar expressao.filhos[0].tipo == TipoExpressao.Identificador e expressao.filhos[0].nome == "alocar" e semantica_tipo_expressao(expressao.filhos[1]).classe == ClasseTipo.Inteiro;
+    };
     se (expressao.tipo == TipoExpressao.Agrupada): {
         retornar semantica_expressao_compativel(esperado, expressao.filhos[0]);
     };
