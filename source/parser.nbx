@@ -706,6 +706,18 @@ funcao parser_atomo() -> Expressao: {
             objeto_novo.intervalo = intervalo_novo(token.intervalo.inicio, objeto_novo.intervalo.fim);
             retornar objeto_novo;
         };
+        se (token.valor == "proprio"): {
+            parser_avancar();
+            retornar expressao_identificador("proprio", token.intervalo);
+        };
+        se (token.valor == "novo"): {
+            parser_avancar();
+            var nome_classe: Token = parser_esperar_identificador();
+            var objeto_novo: Expressao = parser_construtor(nome_classe);
+            objeto_novo.tipo = TipoExpressao.Novo;
+            objeto_novo.intervalo = intervalo_novo(token.intervalo.inicio, objeto_novo.intervalo.fim);
+            retornar objeto_novo;
+        };
         se (token.valor == "argumentos_cli"): {
             parser_avancar();
             parser_esperar("(");
@@ -875,7 +887,7 @@ funcao parser_estrutura(modificadores: Modificadores, inicio: Posicao) -> Estrut
     parser_esperar(";");
     parser_esperar("}");
     parser_esperar(";");
-    retornar Estrutura(nome = nome, campos = campos, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
+    retornar Estrutura(nome = nome, campos = campos, metodos = [], eh_classe = falso, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
 };
 
 funcao parser_classe(modificadores: Modificadores, inicio: Posicao) -> Estrutura: {
@@ -888,8 +900,6 @@ funcao parser_classe(modificadores: Modificadores, inicio: Posicao) -> Estrutura
     enquanto (nao parser_eh("}") e nao parser_fim() e nao parser_falhou): {
         se (parser_eh("funcao")): {
             var metodo: Funcao = parser_funcao(modificadores_padrao(), parser_atual().intervalo.inicio, falso, falso);
-            metodo.nome = nome + "__" + metodo.nome;
-            se (parser_lista_texto_contem([], metodo.nome)): {};
             var parametros: lista_Parametro = [Parametro(nome = "proprio", tipo = tipo_nomeado(nome), intervalo = metodo.intervalo)];
             para (parametro_metodo em metodo.parametros): {
                 parametros = anexar_lista_parametro(parametros, [parametro_metodo]);
@@ -1105,10 +1115,7 @@ funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
                         declaracao.declaracao_estrutura = parser_classe(modificadores, inicio);
                     };
                     senao: {
-                        var estrutura_atual: Estrutura = parser_estrutura(modificadores, inicio);
-                        estrutura_atual.metodos = [];
-                        estrutura_atual.eh_classe = falso;
-                        declaracao.declaracao_estrutura = estrutura_atual;
+                        declaracao.declaracao_estrutura = parser_estrutura(modificadores, inicio);
                     };
                 };
                 senao: {
@@ -1122,27 +1129,29 @@ funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
                             declaracao.declaracao_implementacao = parser_implementacao(inicio);
                         };
                         senao: {
-                    se (parser_eh("uniao")): {
-                        declaracao.tipo = TipoDeclaracao.Uniao;
-                        declaracao.declaracao_uniao = parser_uniao(modificadores, inicio);
-                    };
-                    senao: {
-                        se (parser_eh("apelido_tipo")): {
-                            declaracao.tipo = TipoDeclaracao.ApelidoTipo;
-                            declaracao.declaracao_apelido = parser_apelido_tipo(modificadores, inicio);
-                        };
-                        senao: {
-                            se (parser_eh("sinonimo") ou parser_eh("sin")): {
-                                declaracao.tipo = TipoDeclaracao.Enumeracao;
-                                declaracao.enumeracao = parser_enumeracao(modificadores, inicio);
+                            se (parser_eh("uniao")): {
+                                declaracao.tipo = TipoDeclaracao.Uniao;
+                                declaracao.declaracao_uniao = parser_uniao(modificadores, inicio);
                             };
                             senao: {
-                                se (parser_eh("funcao")): {
-                                    declaracao.tipo = TipoDeclaracao.Funcao;
-                                    declaracao.declaracao_funcao = parser_funcao(modificadores, inicio, eh_interrupcao, modo_sem_runtime);
+                                se (parser_eh("apelido_tipo")): {
+                                    declaracao.tipo = TipoDeclaracao.ApelidoTipo;
+                                    declaracao.declaracao_apelido = parser_apelido_tipo(modificadores, inicio);
                                 };
                                 senao: {
-                                    parser_definir_erro("Esperada uma declaracao valida apos os modificadores.");
+                                    se (parser_eh("sinonimo") ou parser_eh("sin")): {
+                                        declaracao.tipo = TipoDeclaracao.Enumeracao;
+                                        declaracao.enumeracao = parser_enumeracao(modificadores, inicio);
+                                    };
+                                    senao: {
+                                        se (parser_eh("funcao")): {
+                                            declaracao.tipo = TipoDeclaracao.Funcao;
+                                            declaracao.declaracao_funcao = parser_funcao(modificadores, inicio, eh_interrupcao, modo_sem_runtime);
+                                        };
+                                        senao: {
+                                            parser_definir_erro("Esperada uma declaracao valida apos os modificadores.");
+                                        };
+                                    };
                                 };
                             };
                         };
@@ -1150,7 +1159,6 @@ funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
                 };
             };
         };
-    };
     };
 
     declaracao.intervalo = parser_intervalo_desde(inicio);
