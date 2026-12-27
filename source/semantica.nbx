@@ -246,7 +246,10 @@ funcao semantica_literal_inteiro_cabe(valor: texto, tipo: Tipo, negativo: boolea
 funcao semantica_literal_decimal_cabe(valor: d64, tipo: Tipo) -> booleano: {
     se (tipo.classe != ClasseTipo.Decimal): { retornar falso; };
     se (tipo.largura == 32): {
-        retornar valor <= 340282346638528859811704183484516925440.0 e valor >= -340282346638528859811704183484516925440.0;
+        se (valor <= 340282346638528859811704183484516925440.0): {
+            retornar valor >= -340282346638528859811704183484516925440.0;
+        };
+        retornar falso;
     };
     retornar verdadeiro;
 };
