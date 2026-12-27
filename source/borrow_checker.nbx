@@ -563,6 +563,21 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
             se (indice_argumento > 1): { ownership_validar_expressao(filho_argumento, ""); };
             indice_argumento = indice_argumento + 1;
         };
+        para (campo_argumento em expressao.campos): {
+            se (ownership_expressao_contem_referencia(campo_argumento.valor)): {
+                ownership_erro("OWN025", "Uma referencia nao pode ser armazenada em campo de estrutura ou passada por argumento nomeado sem contrato de lifetime.", campo_argumento.intervalo);
+            };
+            senao: {
+                ownership_validar_copia_ponteiro("", campo_argumento.valor);
+                se (campo_argumento.valor.tipo == TipoExpressao.Chamada e campo_argumento.valor.filhos[0].tipo == TipoExpressao.Identificador): {
+                    var nome_chamada_campo: texto = campo_argumento.valor.filhos[0].nome;
+                    se (nome_chamada_campo == "mover" ou nome_chamada_campo == "alocar" ou nome_chamada_campo == "realocar" ou ownership_funcao_retorna_ponteiro(nome_chamada_campo, ownership_itens_programa)): {
+                        ownership_erro("OWN034", "A posse de um ponteiro nao pode ser escondida em campo ou argumento nomeado sem rastreamento de propriedade.", campo_argumento.intervalo);
+                    };
+                };
+                ownership_validar_expressao(campo_argumento.valor, "");
+            };
+        };
         se (nome_funcao_chamada == "alinhar" e destino != "" e expressao.filhos[1].tipo == TipoExpressao.Identificador): {
             var nome_base_alinhamento: texto = expressao.filhos[1].nome;
             se (ownership_contem(ownership_referencias, nome_base_alinhamento)): {
@@ -616,6 +631,7 @@ funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
                 senao: {
                     se (instrucao_atual.declaracao.tipo == TipoDeclaracao.Constante): {
                         ownership_registrar_tipo(instrucao_atual.declaracao.declaracao_constante.nome, instrucao_atual.declaracao.declaracao_constante.tipo);
+                        ownership_validar_copia_ponteiro(instrucao_atual.declaracao.declaracao_constante.nome, instrucao_atual.declaracao.declaracao_constante.valor);
                         ownership_validar_expressao(instrucao_atual.declaracao.declaracao_constante.valor, instrucao_atual.declaracao.declaracao_constante.nome);
                     };
                 };
