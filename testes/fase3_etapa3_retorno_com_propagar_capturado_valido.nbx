@@ -1,0 +1,14 @@
+funcao obter_valor(resposta: resultado<i32, texto>) -> i32: {
+    tentar: {
+        retornar propagar(resposta);
+    };
+    capturar (erro): {
+        retornar 9;
+    };
+    retornar 0;
+};
+funcao principal() -> i32: {
+    variavel falha: resultado<i32, texto> = Erro("falha no retorno");
+    exibir(obter_valor(falha));
+    retornar 0;
+};
