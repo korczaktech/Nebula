@@ -1,0 +1,5 @@
+funcao principal() -> i32: {
+    variavel valor: opcional<i32> = Algum(1);
+    variavel resultado: i32 = propagar(valor);
+    retornar 0;
+};
