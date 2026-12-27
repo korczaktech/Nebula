@@ -1,0 +1,4 @@
+sem_runtime funcao principal() -> i32: {
+    variavel memoria: ponteiro<u8> = alocar(8);
+    retornar 0;
+};
