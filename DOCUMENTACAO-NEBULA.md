@@ -557,7 +557,23 @@ Os comandos atualmente expostos pela implementação de main.nbx são:
 
 A CLI retorna código zero em caso de sucesso e diferente de zero em caso de erro.
 
-## 4.1 Distribuição e instalação\n\nA partir da versão 0.2.0, os releases Linux x86_64 publicam `nebula-linux-x86_64.tar.gz`. O pacote contém o executável `nebula`, `install.sh` e `uninstall.sh`.\n\nInstalação padrão no usuário atual:\n\n    curl -fsSL https://raw.githubusercontent.com/korczaktech/Nebula/main/scripts/install.sh | bash\n\nO instalador coloca o executável em `~/.local/bin`. Se esse diretório não estiver no `PATH`, adicione-o ao arquivo de inicialização do shell. Para escolher outro destino, defina `NEBULA_INSTALL_DIR` antes de executar o instalador.\n\nRemoção:\n\n    curl -fsSL https://raw.githubusercontent.com/korczaktech/Nebula/main/scripts/uninstall.sh | bash\n\nO pacote é publicado quando uma tag `v*` é enviada ao GitHub. O workflow compila o `source/main.nbx` usando o Stage2 versionado, executa a suíte de CLI/runtime e publica o pacote com SHA-256. A distribuição inicial é Linux x86_64; outros sistemas exigem builds e pacotes próprios.\n\n## 5. Estrutura de programas
+## 4.1 Distribuição e instalação
+
+A partir da versão 0.2.0, os releases Linux x86_64 publicam `nebula-linux-x86_64.tar.gz`. O pacote contém o executável `nebula`, `install.sh` e `uninstall.sh`.
+
+Instalação padrão no usuário atual:
+
+    curl -fsSL https://raw.githubusercontent.com/korczaktech/Nebula/main/scripts/install.sh | bash
+
+O instalador coloca o executável em `~/.local/bin`. Se esse diretório não estiver no `PATH`, adicione-o ao arquivo de inicialização do shell. Para escolher outro destino, defina `NEBULA_INSTALL_DIR` antes de executar o instalador.
+
+Remoção:
+
+    curl -fsSL https://raw.githubusercontent.com/korczaktech/Nebula/main/scripts/uninstall.sh | bash
+
+O pacote é publicado quando uma tag `v*` é enviada ao GitHub. O workflow compila o `source/main.nbx` usando o Stage2 versionado, executa a suíte de CLI/runtime e publica o pacote com SHA-256. A distribuição inicial é Linux x86_64; outros sistemas exigem builds e pacotes próprios.
+
+## 5. Estrutura de programas
 
 Um arquivo pode conter importações, módulos, variáveis, constantes, estruturas, enumerações, funções e instruções permitidas no nível superior.
 
