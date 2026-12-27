@@ -837,7 +837,11 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
         };
         se (expressao.operador_binario == OperadorBinario.E ou expressao.operador_binario == OperadorBinario.Ou): {
             se (esquerda.classe != ClasseTipo.Booleano ou direita.classe != ClasseTipo.Booleano): {
-                semantica_erro("SEM059", "Os operadores logicos exigem operandos booleanos.", expressao.intervalo);
+                semantica_erro(
+                    "SEM059",
+                    "Os operadores logicos exigem operandos booleanos; recebeu '" + semantica_descrever_tipo(esquerda) + "' e '" + semantica_descrever_tipo(direita) + "'.",
+                    expressao.intervalo
+                );
             };
             retornar tipo_simples(ClasseTipo.Booleano);
         };
