@@ -1093,18 +1093,20 @@ A Etapa 2 está integrada ao Lexer, Parser, AST, análise semântica, IR, interp
 
 ### 19.4 Fase 2 — Etapa 3: hardware e baixo nível
 
-**Estado: implementação em validação automatizada.**
+**Estado: concluída — 25% da Fase 2 (75% acumulado).**
 
-A Etapa 3 introduz recursos explícitos para código dependente da arquitetura, com o backend C11 limitado ao ambiente x86_64 com GCC ou Clang.
+A Etapa 3 introduz recursos explícitos para código dependente da arquitetura, integrados ao Lexer, Parser, AST, análise semântica, IR e backend C11.
 
 - `bloco_baixo_nivel: { ... };`: delimita uma região de baixo nível. A análise semântica registra o contexto e exige que assembly inline seja usado dentro dessa região.
-- `volatil<T>`: qualifica um tipo inteiro como volátil. O backend preserva o qualificador C `volatile` na declaração, impedindo que acessos ao objeto sejam tratados como acessos comuns pelo compilador C.
-- `assembly("instrucoes");`: emite assembly inline GNU com qualificador volatile e clobber de memória. A forma inicial aceita um literal de texto com instruções para o alvo x86_64; não há ainda operandos nomeados, constraints ou seleção de arquitetura.
-- `interrupcao funcao nome(quadro: ponteiro<vazio>): { ... };`: declara um handler x86_64 com ABI de interrupção. A semântica exige retorno vazio e exatamente um parâmetro `ponteiro<vazio>`. O backend emite o atributo de interrupção e desativa instrumentação PGO dentro do handler.
+- `volatil<T>`: qualifica um tipo inteiro como volátil. O backend preserva o qualificador C `volatile` em variáveis e acessos por ponteiro.
+- `assembly("instrucoes");`: emite assembly inline GNU com qualificador volatile e clobber de memória. Deve ser uma instrução isolada dentro de `bloco_baixo_nivel`. A forma inicial aceita um literal de texto para x86_64; não há operandos nomeados nem constraints.
+- `interrupcao funcao nome(quadro: ponteiro<vazio>): { ... };`: declara um handler x86_64 com ABI de interrupção. A semântica exige retorno vazio e exatamente um parâmetro `ponteiro<vazio>`. Handlers não podem ser chamados como funções comuns. O backend emite o atributo de interrupção e desativa instrumentação PGO dentro do handler.
 
-**Limites e segurança:** esses recursos não são executáveis pelo interpretador Nebula. O caminho suportado é `nebula check` seguido de `nebula emit-c` e compilação nativa com GCC ou Clang em x86_64. Assembly é código nativo confiável e pode corromper registradores, memória ou fluxo de controle se estiver incorreto. `bloco_baixo_nivel` não fornece isolamento, verificação de memória nem sandbox. O suporte inicial não inclui ABI de interrupção em outras arquiteturas, operandos/constraints de assembly, registradores nomeados ou instalação de handlers em uma IDT/OS.
+**Backend e limites:** o caminho nativo validado usa GCC ou Clang em x86_64: `nebula check`, `nebula emit-c` e compilação do C gerado. Assembly é código nativo confiável e pode corromper registradores, memória ou fluxo de controle se estiver incorreto. `bloco_baixo_nivel` não fornece isolamento, verificação de memória nem sandbox. Não há ainda ABI de interrupção para outras arquiteturas, operandos/constraints de assembly, registradores nomeados ou instalação de handlers em uma IDT/OS.
 
-O critério de conclusão exige validação positiva e negativa, emissão C11 e compilação/execução nativa dos testes. A etapa só será marcada como concluída após a CI confirmar esses caminhos.
+**Interpretador:** assembly inline retorna erro explícito e handlers de interrupção não podem ser executados. O qualificador `volatil<T>` é tratado como seu tipo escalar subjacente, sem simular efeitos de memória mapeada em hardware. Para obter semântica de hardware, use o backend nativo.
+
+A suíte automatizada cobre sintaxe e semântica positivas, rejeição de assembly fora do bloco, tipos voláteis inválidos, assinaturas inválidas, chamadas comuns a handlers, emissão C11 e compilação/execução nativa.
 
 ### 19.5 Recursos futuros de alto nível
 
