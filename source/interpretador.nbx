@@ -969,6 +969,13 @@ funcao registrar_funcoes(itens: lista_Item, nome_modulo: texto) -> vazio: {
                     };
                     interpretador_estruturas = anexar_lista_estrutura_runtime(interpretador_estruturas, [EstruturaRuntime(nome = nome_qualificado(nome_modulo, item_atual.declaracao.declaracao_estrutura.nome), campos = nomes_campos)]);
                 };
+                caso TipoDeclaracao.Uniao: {
+                    var nomes_campos_uniao: lista_texto = [];
+                    para (campo_uniao_atual em item_atual.declaracao.declaracao_uniao.campos): {
+                        nomes_campos_uniao = anexar_lista_texto(nomes_campos_uniao, [campo_uniao_atual.nome]);
+                    };
+                    interpretador_estruturas = anexar_lista_estrutura_runtime(interpretador_estruturas, [EstruturaRuntime(nome = nome_qualificado(nome_modulo, item_atual.declaracao.declaracao_uniao.nome), campos = nomes_campos_uniao)]);
+                };
                 caso TipoDeclaracao.Enumeracao: {
                     var nomes_variantes: lista_texto = [];
                     para (variante_atual em item_atual.declaracao.enumeracao.variantes): {
