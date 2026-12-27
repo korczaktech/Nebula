@@ -617,8 +617,8 @@ funcao valores_iguais(a: ValorRuntime, b: ValorRuntime) -> booleano: {
         caso TipoValorRuntime.Caractere: { retornar a.texto_valor == b.texto_valor; };
         caso TipoValorRuntime.Texto: { retornar a.texto_valor == b.texto_valor; };
         caso TipoValorRuntime.Enumeracao: { retornar a.inteiro_texto == b.inteiro_texto e a.texto_valor == b.texto_valor; };
-        caso TipoValorRuntime.Resultado: { retornar a.texto_valor == b.texto_valor e (tamanho_valores(a.itens) == 0 ou valores_iguais(a.itens[0], b.itens[0])); };
-        caso TipoValorRuntime.Opcional: { retornar a.texto_valor == b.texto_valor e (tamanho_valores(a.itens) == 0 ou valores_iguais(a.itens[0], b.itens[0])); };
+        caso TipoValorRuntime.Resultado: { retornar a.texto_valor == b.texto_valor e tamanho_valores(a.itens) == tamanho_valores(b.itens) e (tamanho_valores(a.itens) == 0 ou valores_iguais(a.itens[0], b.itens[0])); };
+        caso TipoValorRuntime.Opcional: { retornar a.texto_valor == b.texto_valor e tamanho_valores(a.itens) == tamanho_valores(b.itens) e (tamanho_valores(a.itens) == 0 ou valores_iguais(a.itens[0], b.itens[0])); };
         caso TipoValorRuntime.Nulo: { retornar verdadeiro; };
         caso TipoValorRuntime.Vazio: { retornar verdadeiro; };
         caso TipoValorRuntime.Lista: {
