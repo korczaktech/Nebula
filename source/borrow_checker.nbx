@@ -767,6 +767,42 @@ funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
             padrao: {};
         };
     };
+    var indice_referencia_bloco: u64 = 0;
+    para (referencia_bloco em ownership_referencias): {
+        se (ownership_contem(variaveis_antes_bloco, referencia_bloco)): {
+            var dono_referencia_atual: texto = ownership_donos[indice_referencia_bloco];
+            var dono_referencia_anterior: texto = "";
+            var indice_referencia_anterior: u64 = 0;
+            para (referencia_anterior em referencias_antes_bloco): {
+                se (referencia_anterior == referencia_bloco): {
+                    dono_referencia_anterior = donos_antes_bloco[indice_referencia_anterior];
+                };
+                indice_referencia_anterior = indice_referencia_anterior + 1;
+            };
+            se (dono_referencia_atual != dono_referencia_anterior): {
+                ownership_erro("OWN024", "Uma referencia criada ou redirecionada em um bloco interno nao pode escapar para uma variavel externa.", bloco.intervalo);
+            };
+        };
+        indice_referencia_bloco = indice_referencia_bloco + 1;
+    };
+    var indice_referencia_bruta_bloco: u64 = 0;
+    para (referencia_bruta_bloco em ownership_referencias_brutas): {
+        se (ownership_contem(variaveis_antes_bloco, referencia_bruta_bloco)): {
+            var dono_bruto_atual: texto = ownership_donos_brutos[indice_referencia_bruta_bloco];
+            var dono_bruto_anterior: texto = "";
+            var indice_bruto_anterior: u64 = 0;
+            para (referencia_bruta_anterior em referencias_brutas_antes_bloco): {
+                se (referencia_bruta_anterior == referencia_bruta_bloco): {
+                    dono_bruto_anterior = donos_brutos_antes_bloco[indice_bruto_anterior];
+                };
+                indice_bruto_anterior = indice_bruto_anterior + 1;
+            };
+            se (dono_bruto_atual != dono_bruto_anterior): {
+                ownership_erro("OWN024", "Um ponteiro derivado em um bloco interno nao pode escapar para uma variavel externa.", bloco.intervalo);
+            };
+        };
+        indice_referencia_bruta_bloco = indice_referencia_bruta_bloco + 1;
+    };
     para (recurso_local em ownership_alocados): {
         se (nao ownership_contem(alocados_antes_bloco, recurso_local) e nao ownership_contem(variaveis_antes_bloco, recurso_local)): {
             ownership_erro("OWN030", "O recurso '" + recurso_local + "' saiu do escopo sem ser destruido ou transferido.", bloco.intervalo);
