@@ -1,0 +1,14 @@
+funcao principal() -> i32: {
+    variavel resultado: i32 = 0;
+    tentar: {
+        lancar "falha controlada";
+        resultado = 1;
+    };
+    capturar (erro): {
+        se (erro == "falha controlada"): {
+            resultado = 42;
+        };
+    };
+    exibir(resultado);
+    retornar resultado;
+};
