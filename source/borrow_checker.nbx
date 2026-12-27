@@ -140,6 +140,29 @@ funcao ownership_buscar_tipo(nome: texto) -> Tipo: {
     retornar Tipo(classe = ClasseTipo.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []);
 };
 
+funcao ownership_funcao_retorna_ponteiro(nome: texto, itens: lista_Item) -> booleano: {
+    para (item_funcao em itens): {
+        se (item_funcao.tipo == TipoItem.Declaracao): {
+            se (item_funcao.declaracao.tipo == TipoDeclaracao.Funcao e item_funcao.declaracao.declaracao_funcao.nome == nome): {
+                retornar item_funcao.declaracao.declaracao_funcao.retorno.classe == ClasseTipo.Ponteiro;
+            };
+            se (item_funcao.declaracao.tipo == TipoDeclaracao.Estrutura): {
+                para (metodo_funcao em item_funcao.declaracao.declaracao_estrutura.metodos): {
+                    se (metodo_funcao.nome == nome): {
+                        retornar metodo_funcao.retorno.classe == ClasseTipo.Ponteiro;
+                    };
+                };
+            };
+            se (item_funcao.declaracao.tipo == TipoDeclaracao.Modulo): {
+                se (ownership_funcao_retorna_ponteiro(nome, item_funcao.declaracao.declaracao_modulo.itens)): {
+                    retornar verdadeiro;
+                };
+            };
+        };
+    };
+    retornar falso;
+};
+
 funcao ownership_tipo_contem_ponteiro(tipo: Tipo, itens: lista_Item, visitados: lista_texto) -> booleano: {
     se (tipo.classe == ClasseTipo.Ponteiro): { retornar verdadeiro; };
     se (tipo.classe == ClasseTipo.Lista): {
@@ -394,6 +417,10 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
         para (filho_argumento em expressao.filhos): {
             se (indice_argumento > 1): { ownership_validar_expressao(filho_argumento, ""); };
             indice_argumento = indice_argumento + 1;
+        };
+        se (destino != "" e ownership_funcao_retorna_ponteiro(nome_funcao_chamada, ownership_itens_programa)): {
+            ownership_alocados = ownership_adicionar_unico(ownership_alocados, destino);
+            ownership_nulos = ownership_remover(ownership_nulos, destino);
         };
         retornar;
     };
