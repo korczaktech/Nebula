@@ -1,0 +1,7 @@
+funcao principal() -> i32: {
+    variavel recurso: ponteiro<u8> = alocar(8);
+    variavel referencia: ponteiro<ponteiro<u8>> = emprestar(recurso);
+    recurso = realocar(recurso, 16);
+    destrutor(recurso);
+    retornar 0;
+};
