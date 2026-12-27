@@ -1,0 +1,8 @@
+classe Caixa: {
+    valor: i32;
+};
+
+funcao principal() -> i32: {
+    variavel caixa: Caixa = novo Caixa();
+    retornar 0;
+};
