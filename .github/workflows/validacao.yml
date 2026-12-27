@@ -146,6 +146,27 @@ jobs:
           grep -q 'loop vectorized' /tmp/nebula-simd.log
           test "$saida_simd" = "$(printf '2\n9')"
 
+      - name: Testar Fase 2 Etapa 2 — bitwise, uniao e apelido de tipo
+        run: |
+          timeout 180s /tmp/nebula-stage2 check testes/etapa2_bitwise_uniao_alias.nbx
+          for arquivo in testes/etapa2_bitwise_invalido.nbx testes/etapa2_uniao_invalida.nbx testes/etapa2_apelido_invalido.nbx; do
+            if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
+              echo "O compilador aceitou um caso invalido da Etapa 2: $arquivo"
+              exit 1
+            fi
+          done
+          timeout 300s /tmp/nebula-stage2 emit-c testes/etapa2_bitwise_uniao_alias.nbx -o /tmp/nebula-etapa2.c
+          grep -q 'typedef union nb_ValorCompartilhado' /tmp/nebula-etapa2.c
+          grep -q 'typedef uint32_t nb_Contador' /tmp/nebula-etapa2.c
+          grep -q 'nebula_bit_deslocar_esquerda' /tmp/nebula-etapa2.c
+          grep -q 'nebula_bit_deslocar_direita' /tmp/nebula-etapa2.c
+          cc -std=c11 -O2 /tmp/nebula-etapa2.c -o /tmp/nebula-etapa2 -lm
+          saida_nativa="$(timeout 30s /tmp/nebula-etapa2)"
+          saida_esperada="$(printf '8\\n14\\n6\\n48\\n3\\n-13\\n1\\n255\\n7\\n42')"
+          test "$saida_nativa" = "$saida_esperada"
+          saida_interpretada="$(timeout 30s /tmp/nebula-stage2 run testes/etapa2_bitwise_uniao_alias.nbx)"
+          test "$saida_interpretada" = "$saida_esperada"
+
       - name: Testar memoria e ponteiros no backend C11
         run: |
           timeout 180s /tmp/nebula-stage2 check testes/ponteiros_memoria.nbx
