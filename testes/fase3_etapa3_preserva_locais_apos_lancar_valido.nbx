@@ -1,0 +1,13 @@
+funcao principal() -> i32: {
+    variavel valor: i32 = 0;
+    tentar: {
+        valor = 7;
+        lancar "falha depois da alteracao";
+        valor = 8;
+    };
+    capturar (erro): {
+        exibir(valor);
+        exibir(erro);
+    };
+    retornar 0;
+};
