@@ -1,0 +1,8 @@
+funcao principal() -> i32: {
+    variavel valor: i32 = 10;
+    variavel endereco: ponteiro<i32> = nulo;
+    {
+        endereco = &valor;
+    };
+    retornar 0;
+};
