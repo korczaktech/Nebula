@@ -491,7 +491,7 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
 
     se (expressao.tipo == TipoExpressao.Chamada): {
         var nome_funcao_chamada: texto = "";
-        se (expressao.filhos[0].tipo == TipoExpressao.Identificador): {
+        se (expressao.filhos[0].tipo == TipoExpressao.Identificador ou expressao.filhos[0].tipo == TipoExpressao.AcessoMembro): {
             nome_funcao_chamada = expressao.filhos[0].nome;
         };
         var indice_argumento_chamada: u64 = 0;
