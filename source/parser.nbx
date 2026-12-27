@@ -903,7 +903,7 @@ funcao parser_classe(modificadores: Modificadores, inicio: Posicao) -> Estrutura
     enquanto (nao parser_eh("}") e nao parser_fim() e nao parser_falhou): {
         se (parser_eh("funcao")): {
             var metodo: Funcao = parser_funcao(modificadores_padrao(), parser_atual().intervalo.inicio, falso, falso);
-            var parametros: lista_Parametro = [Parametro(nome = "proprio", tipo = tipo_nomeado(nome), intervalo = metodo.intervalo)];
+            var parametros: lista_Parametro = [Parametro(nome = "proprio", tipo = tipo_ponteiro(tipo_nomeado(nome)), intervalo = metodo.intervalo)];
             para (parametro_metodo em metodo.parametros): {
                 parametros = anexar_lista_parametro(parametros, [parametro_metodo]);
             };
