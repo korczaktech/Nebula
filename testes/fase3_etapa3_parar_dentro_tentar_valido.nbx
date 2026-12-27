@@ -1,0 +1,20 @@
+funcao principal() -> i32: {
+    variavel indice: i32 = 0;
+    enquanto (indice < 3): {
+        tentar: {
+            indice = indice + 1;
+            parar;
+        };
+        capturar (erro): {
+            exibir(erro);
+        };
+    };
+    tentar: {
+        lancar "loop liberou handler";
+    };
+    capturar (erro): {
+        exibir(erro);
+    };
+    exibir(indice);
+    retornar 0;
+};
