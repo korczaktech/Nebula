@@ -501,6 +501,7 @@ jobs:
           echo "NATIVO_RESULTADO_OPCIONAL=$saida_resultado_opcional_nativa"
           test "$saida_resultado_opcional_nativa" = "$saida_resultado_opcional"
           for arquivo in testes/fase3_etapa3_resultado_payload_invalido.nbx testes/fase3_etapa3_opcional_payload_invalido.nbx testes/fase3_etapa3_resultado_arity_invalida.nbx testes/fase3_etapa3_propagar_tipo_invalido.nbx testes/fase3_etapa3_converter_erro_tipo_invalido.nbx; do
+            echo "Validando rejeicao semantica: $arquivo"
             if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
               echo "O compilador aceitou um payload invalido de resultado/opcional: $arquivo"
               exit 1
@@ -508,6 +509,7 @@ jobs:
           done
 
           for arquivo in testes/fase3_etapa3_lancar_tipo_invalido.nbx testes/fase3_etapa3_captura_escopo_invalido.nbx; do
+            echo "Validando rejeicao semantica: $arquivo"
             if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
               echo "O compilador aceitou um programa invalido de tratamento de erros: $arquivo"
               exit 1
