@@ -243,20 +243,30 @@ funcao parser_intervalo_desde(inicio: Posicao) -> Intervalo: {
 };
 
 funcao parser_inicia_declaracao() -> booleano: {
-    var token: Token = parser_atual();
-    retornar
-        token.valor == "variavel" ou token.valor == "var" ou
-        token.valor == "constante" ou token.valor == "const" ou
-        token.valor == "modulo" ou token.valor == "estrutura" ou
-        token.valor == "uniao" ou token.valor == "apelido_tipo" ou
-        token.valor == "sinonimo" ou token.valor == "sin" ou
-        token.valor == "funcao";
+    combinar parser_atual().valor: {
+        caso "variavel": { retornar verdadeiro; };
+        caso "var": { retornar verdadeiro; };
+        caso "constante": { retornar verdadeiro; };
+        caso "const": { retornar verdadeiro; };
+        caso "modulo": { retornar verdadeiro; };
+        caso "estrutura": { retornar verdadeiro; };
+        caso "uniao": { retornar verdadeiro; };
+        caso "apelido_tipo": { retornar verdadeiro; };
+        caso "sinonimo": { retornar verdadeiro; };
+        caso "sin": { retornar verdadeiro; };
+        caso "funcao": { retornar verdadeiro; };
+        padrao: { retornar falso; };
+    };
 };
 
 funcao parser_eh_visibilidade() -> booleano: {
-    var token: Token = parser_atual();
-    retornar token.valor == "publico" ou token.valor == "pub" ou
-        token.valor == "privado" ou token.valor == "priv";
+    combinar parser_atual().valor: {
+        caso "publico": { retornar verdadeiro; };
+        caso "pub": { retornar verdadeiro; };
+        caso "privado": { retornar verdadeiro; };
+        caso "priv": { retornar verdadeiro; };
+        padrao: { retornar falso; };
+    };
 };
 
 funcao parser_modificadores(permite_global: booleano) -> Modificadores: {
