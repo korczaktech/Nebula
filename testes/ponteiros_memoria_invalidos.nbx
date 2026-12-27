@@ -3,4 +3,6 @@ funcao principal(): {
     exibir(*valor);
     variavel ptr: ponteiro<i32> = &10;
     liberar(1);
+    constante limite: i32 = 10;
+    variavel endereco_constante: ponteiro<i32> = &limite;
 };
