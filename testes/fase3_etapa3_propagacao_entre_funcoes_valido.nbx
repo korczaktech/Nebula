@@ -1,0 +1,13 @@
+funcao falhar() -> vazio: {
+    lancar "erro vindo da funcao";
+};
+funcao principal() -> i32: {
+    tentar: {
+        falhar();
+        exibir("nao deveria executar");
+    };
+    capturar (erro): {
+        exibir(erro);
+    };
+    retornar 0;
+};
