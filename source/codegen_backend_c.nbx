@@ -923,7 +923,7 @@ funcao backend_assinatura(funcao_atual: FuncaoIr) -> texto: {
     se (indice == 0): { parametros = "void"; };
     var atributo_pgo: texto = "";
     var atributo_interrupcao: texto = "";
-    se (funcao_atual.eh_interrupcao): { atributo_eh_interrupcao = "NEBULA_INTERRUPT "; };
+    se (funcao_atual.eh_interrupcao): { atributo_interrupcao = "NEBULA_INTERRUPT "; };
     se (funcao_atual.pgo_quente e nao funcao_atual.eh_interrupcao): { atributo_pgo = "NEBULA_HOT "; };
     senao: {
         se (funcao_atual.pgo_fria e nao funcao_atual.eh_interrupcao): { atributo_pgo = "NEBULA_COLD "; };
