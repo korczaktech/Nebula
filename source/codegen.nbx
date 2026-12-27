@@ -525,7 +525,7 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
             resultado.nome = codegen_resolver_nome(codegen_nome_referencia(expressao.filhos[0]));
             var assinatura_chamada: ResultadoBuscaFuncaoIr = codegen_simbolos_buscar_funcao(codegen_tabela_atual, resultado.nome);
             se (assinatura_chamada.encontrado): {
-                se (assinatura_chamada.assinatura.generica e codegen_tamanho_expressoes(expressao.filhos) > 1): {
+                se (assinatura_chamada.assinatura.generica e assinatura_chamada.assinatura.retorno.classe == ClasseTipoIr.Nomeado e codegen_tamanho_expressoes(expressao.filhos) > 1): {
                     resultado.tipo_valor = codegen_tipo_expressao_ir(expressao.filhos[1]);
                 };
                 senao: {
