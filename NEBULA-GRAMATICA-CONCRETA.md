@@ -648,4 +648,5 @@ Regras semânticas:
 - propagar exige um identificador do tipo resultado<T, texto>. O sucesso fornece T; a variante Erro encaminha sua mensagem ao capturador mais próximo.
 - converter_erro exige um identificador do tipo resultado<T, E> e produz resultado<T, texto>, preservando Ok e convertendo o payload de Erro para texto. E deve ser inteiro, decimal, booleano ou texto.
 - Sem um capturador ativo, um erro não capturado encerra a execução nativa ou retorna falha no interpretador.
+- O tratamento de erros, resultado e opcional requer runtime habilitado; não pode ser usado em código sem_runtime.
 
