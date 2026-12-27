@@ -1,0 +1,8 @@
+funcao consumir_recurso(recurso: ponteiro<u8>): {
+    destrutor(recurso);
+};
+funcao principal() -> i32: {
+    variavel recurso: ponteiro<u8> = nulo;
+    consumir_recurso(mover(recurso));
+    retornar 0;
+};
