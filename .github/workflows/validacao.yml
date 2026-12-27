@@ -305,6 +305,11 @@ jobs:
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_transferencia_escopo_valida.nbx
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_retorno_posse_valido.nbx
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_clonar_estrutura_sem_ponteiro_valida.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_clonar_lista_primitiva_valida.nbx
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa2_clonar_lista_primitiva_valida.nbx -o /tmp/nebula-clonar-lista.c
+          cc -std=c11 -O2 /tmp/nebula-clonar-lista.c -o /tmp/nebula-clonar-lista -lm
+          saida_clonar_lista="$(timeout 30s /tmp/nebula-clonar-lista)"
+          test "$saida_clonar_lista" = "2"
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_endereco_bruto_valido.nbx
           timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa2_endereco_bruto_valido.nbx -o /tmp/nebula-endereco-bruto.c
           cc -std=c11 -O2 /tmp/nebula-endereco-bruto.c -o /tmp/nebula-endereco-bruto -lm
