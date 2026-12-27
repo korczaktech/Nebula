@@ -457,16 +457,6 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
         caso TipoExpressao.Novo: {
             retornar TipoIr(classe = ClasseTipoIr.Nomeado, sinalizado = falso, largura = 0, nome = codegen_resolver_nome(expressao.nome), elementos = []);
         };
-        caso TipoExpressao.Novo: {
-            resultado.tipo = TipoExpressaoIr.Estrutura;
-            resultado.nome = codegen_resolver_nome(expressao.nome);
-            resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Nomeado, sinalizado = falso, largura = 0, nome = resultado.nome, elementos = []);
-            para (campo_novo em expressao.campos): {
-                resultado.campos = anexar_lista_valor_campo_ir(resultado.campos, [
-                    ValorCampoIr(nome = campo_novo.nome, valor = codegen_baixar_expressao(campo_novo.valor))
-                ]);
-            };
-        };
         caso TipoExpressao.LeituraArquivo: {
             retornar TipoIr(classe = ClasseTipoIr.Texto, sinalizado = falso, largura = 0, nome = "", elementos = []);
         };
@@ -632,6 +622,16 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
             para (campo em expressao.campos): {
                 resultado.campos = anexar_lista_valor_campo_ir(resultado.campos, [
                     ValorCampoIr(nome = campo.nome, valor = codegen_baixar_expressao(campo.valor))
+                ]);
+            };
+        };
+        caso TipoExpressao.Novo: {
+            resultado.tipo = TipoExpressaoIr.Estrutura;
+            resultado.nome = codegen_resolver_nome(expressao.nome);
+            resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Nomeado, sinalizado = falso, largura = 0, nome = resultado.nome, elementos = []);
+            para (campo_novo em expressao.campos): {
+                resultado.campos = anexar_lista_valor_campo_ir(resultado.campos, [
+                    ValorCampoIr(nome = campo_novo.nome, valor = codegen_baixar_expressao(campo_novo.valor))
                 ]);
             };
         };
