@@ -1,0 +1,6 @@
+funcao principal() -> i32: {
+    variavel valor: i32 = 10;
+    variavel primeira: ponteiro<i32> = emprestar_mutavel(valor);
+    variavel segunda: ponteiro<i32> = primeira;
+    retornar 0;
+};
