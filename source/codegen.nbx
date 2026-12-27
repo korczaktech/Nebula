@@ -349,6 +349,7 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
         };
         caso TipoExpressao.Chamada: {
             var nome_chamada: texto = codegen_nome_referencia(expressao.filhos[0]);
+            se (nome_chamada == "assembly"): { retornar TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []); };
             se (nome_chamada == "alocar"): { retornar TipoIr(classe = ClasseTipoIr.Ponteiro, sinalizado = falso, largura = 0, nome = "", elementos = [TipoIr(classe = ClasseTipoIr.Inteiro, sinalizado = falso, largura = 8, nome = "", elementos = [])]); };
             se (nome_chamada == "realocar" ou nome_chamada == "alinhar"): { retornar codegen_tipo_expressao_ir(expressao.filhos[1]); };
             se (nome_chamada == "liberar"): { retornar TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []); };
