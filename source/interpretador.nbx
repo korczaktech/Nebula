@@ -1383,6 +1383,30 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
                 definir_erro("Caminho de escrita deve ser texto.");
             };
         };
+        caso TipoInstrucao.Lancar: {
+            var mensagem_lancada: ValorRuntime = avaliar(instrucao_atual.expressao);
+            se (interpretador_erro == "" e mensagem_lancada.tipo == TipoValorRuntime.Texto): {
+                definir_erro(mensagem_lancada.texto_valor);
+            };
+        };
+        caso TipoInstrucao.TentarCapturar: {
+            var erro_anterior_tentar: texto = interpretador_erro;
+            interpretador_erro = "";
+            executar_bloco(instrucao_atual.tratamento_erro.corpo);
+            se (interpretador_erro != ""): {
+                var mensagem_capturada: texto = interpretador_erro;
+                interpretador_erro = "";
+                interpretador_profundidade = interpretador_profundidade + 1;
+                var profundidade_captura: u64 = interpretador_profundidade;
+                declarar_variavel(instrucao_atual.tratamento_erro.nome_variavel, valor_texto(mensagem_capturada), verdadeiro);
+                executar_bloco(instrucao_atual.tratamento_erro.capturar);
+                remover_variaveis_profundidade(profundidade_captura);
+                interpretador_profundidade = interpretador_profundidade - 1;
+            };
+            se (interpretador_erro == "" e erro_anterior_tentar != ""): {
+                interpretador_erro = erro_anterior_tentar;
+            };
+        };
         caso TipoInstrucao.Condicional: {
             var condicao: ValorRuntime = avaliar(instrucao_atual.condicional.condicao);
             se (interpretador_erro != ""): { retornar; };
