@@ -1,0 +1,7 @@
+funcao principal() -> i32: {
+    variavel original: i32 = 10;
+    variavel movido: i32 = mover(original);
+    variavel copia: i32 = clonar(movido);
+    variavel referencia: ponteiro<i32> = emprestar(copia);
+    retornar copia;
+};
