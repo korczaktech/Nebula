@@ -61,6 +61,7 @@ publico sinonimo ClasseTipo: {
     Lista,
     Nomeado,
     Ponteiro,
+    Volatil,
 };
 
 publico sinonimo TipoInstrucao: {
@@ -239,6 +240,7 @@ publico estrutura Funcao: {
     tem_retorno: booleano,
     corpo: Bloco,
     modificadores: Modificadores,
+    interrupcao: booleano,
     intervalo: Intervalo;
 };
 
@@ -274,7 +276,8 @@ publico estrutura Instrucao: {
     instrucao_combinar: Combinar,
     intervalo: Intervalo,
     expressao: Expressao,
-    bloco: Bloco;
+    bloco: Bloco,
+    baixo_nivel: booleano;
 };
 
 publico estrutura Atribuicao: {
@@ -424,6 +427,10 @@ publico funcao tipo_ponteiro(elemento: Tipo) -> Tipo: {
     retornar Tipo(classe = ClasseTipo.Ponteiro, sinalizado = falso, largura = 0, nome = "", elementos = [elemento]);
 };
 
+publico funcao tipo_volatil(elemento: Tipo) -> Tipo: {
+    retornar Tipo(classe = ClasseTipo.Volatil, sinalizado = falso, largura = 0, nome = "", elementos = [elemento]);
+};
+
 publico funcao programa_novo(itens: lista_Item, intervalo: Intervalo) -> Programa: {
     retornar Programa(itens = itens, intervalo = intervalo);
 };
@@ -485,7 +492,7 @@ publico funcao declaracao_vazia(intervalo: Intervalo) -> Declaracao: {
         declaracao_uniao = Uniao(nome = "", campos = [], modificadores = modificadores_padrao(), intervalo = intervalo),
         declaracao_apelido = ApelidoTipo(nome = "", tipo = tipo_vazio, modificadores = modificadores_padrao(), intervalo = intervalo),
         enumeracao = Enumeracao(nome = "", variantes = [], modificadores = modificadores_padrao(), intervalo = intervalo),
-        declaracao_funcao = Funcao(nome = "", parametros = [], retorno = tipo_vazio, tem_retorno = falso, corpo = bloco_vazio, modificadores = modificadores_padrao(), intervalo = intervalo),
+        declaracao_funcao = Funcao(nome = "", parametros = [], retorno = tipo_vazio, tem_retorno = falso, corpo = bloco_vazio, modificadores = modificadores_padrao(), interrupcao = falso, intervalo = intervalo),
         intervalo = intervalo
     );
 };
@@ -506,7 +513,8 @@ publico funcao instrucao_vazia(intervalo: Intervalo) -> Instrucao: {
         instrucao_combinar = Combinar(valor = expressao_vazia, casos = [], bloco_padrao = bloco_vazio, tem_padrao = falso, intervalo = intervalo),
         intervalo = intervalo,
         expressao = expressao_vazia,
-        bloco = bloco_vazio
+        bloco = bloco_vazio,
+        baixo_nivel = falso
     );
 };
 
