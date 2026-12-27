@@ -805,7 +805,9 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
             backend_linha(backend_c_expressao(instrucao.alvo) + " = " + backend_c_expressao(instrucao.valor) + ";");
         };
         caso TipoInstrucaoIr.Retorno: {
-            backend_linha("nebula_pgo_custos[" + texto_de_u64(backend_pgo_indice_atual) + "] += (uint64_t)(clock() - " + backend_pgo_inicio_nome + ");");
+            se (nao backend_sem_runtime): {
+                backend_linha("nebula_pgo_custos[" + texto_de_u64(backend_pgo_indice_atual) + "] += (uint64_t)(clock() - " + backend_pgo_inicio_nome + ");");
+            };
             se (instrucao.tem_valor): {
                 backend_linha("return " + backend_c_expressao(instrucao.valor) + ";");
             }; senao: {
