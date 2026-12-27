@@ -240,6 +240,12 @@ publico funcao codegen_tipo_ir(tipo_atual: Tipo) -> TipoIr: {
                 resultado.elementos = [codegen_tipo_ir(tipo_atual.elementos[0])];
             };
         };
+        caso ClasseTipo.Ponteiro: {
+            resultado.classe = ClasseTipoIr.Ponteiro;
+            se (codegen_tamanho_tipos(tipo_atual.elementos) > 0): {
+                resultado.elementos = [codegen_tipo_ir(tipo_atual.elementos[0])];
+            };
+        };
         caso ClasseTipo.Nomeado: {
             resultado.classe = ClasseTipoIr.Nomeado;
             resultado.nome = codegen_resolver_nome(tipo_atual.nome);
@@ -328,6 +334,10 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
         };
         caso TipoExpressao.Chamada: {
             var nome_chamada: texto = codegen_nome_referencia(expressao.filhos[0]);
+            se (nome_chamada == "alocar"): { retornar TipoIr(classe = ClasseTipoIr.Ponteiro, sinalizado = falso, largura = 0, nome = "", elementos = [TipoIr(classe = ClasseTipoIr.Inteiro, sinalizado = falso, largura = 8, nome = "", elementos = [])]); };
+            se (nome_chamada == "realocar" ou nome_chamada == "alinhar"): { retornar codegen_tipo_expressao_ir(expressao.filhos[1]); };
+            se (nome_chamada == "liberar"): { retornar TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []); };
+            se (nome_chamada == "tamanho_de"): { retornar TipoIr(classe = ClasseTipoIr.Inteiro, sinalizado = falso, largura = 64, nome = "", elementos = []); };
             var assinatura: ResultadoBuscaFuncaoIr = codegen_simbolos_buscar_funcao(
                 codegen_tabela_atual,
                 codegen_resolver_nome(nome_chamada)
@@ -369,10 +379,17 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
             retornar tipo_ir_desconhecido();
         };
         caso TipoExpressao.Unaria: {
+            var tipo_operando_unario: TipoIr = codegen_tipo_expressao_ir(expressao.filhos[0]);
             se (expressao.operador_unario == OperadorUnario.Nao): {
                 retornar TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []);
             };
-            retornar codegen_tipo_expressao_ir(expressao.filhos[0]);
+            se (expressao.operador_unario == OperadorUnario.Endereco): {
+                retornar TipoIr(classe = ClasseTipoIr.Ponteiro, sinalizado = falso, largura = 0, nome = "", elementos = [tipo_operando_unario]);
+            };
+            se (expressao.operador_unario == OperadorUnario.Desreferenciar e tipo_operando_unario.classe == ClasseTipoIr.Ponteiro e codegen_tamanho_tipos_ir(tipo_operando_unario.elementos) > 0): {
+                retornar tipo_operando_unario.elementos[0];
+            };
+            retornar tipo_operando_unario;
         };
         caso TipoExpressao.Binaria: {
             combinar expressao.operador_binario: {
@@ -440,7 +457,14 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
                 resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Booleano, sinalizado = falso, largura = 0, nome = "", elementos = []);
             };
             senao: {
-                resultado.tipo_valor = operando_ir.tipo_valor;
+                se (expressao.operador_unario == OperadorUnario.Endereco): {
+                    resultado.tipo_valor = TipoIr(classe = ClasseTipoIr.Ponteiro, sinalizado = falso, largura = 0, nome = "", elementos = [operando_ir.tipo_valor]);
+                };
+                senao: {
+                    se (expressao.operador_unario == OperadorUnario.Desreferenciar e operando_ir.tipo_valor.classe == ClasseTipoIr.Ponteiro e codegen_tamanho_tipos_ir(operando_ir.tipo_valor.elementos) > 0): {
+                        resultado.tipo_valor = operando_ir.tipo_valor.elementos[0];
+                    }; senao: { resultado.tipo_valor = operando_ir.tipo_valor; };
+                };
             };
         };
         caso TipoExpressao.Binaria: {
@@ -555,6 +579,11 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
 };
 
 funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -> ExpressaoIr: {
+    se (expressao.tipo == TipoExpressao.Chamada e esperado.classe == ClasseTipoIr.Ponteiro e expressao.filhos[0].tipo == TipoExpressao.Identificador e expressao.filhos[0].nome == "alocar"): {
+        var alocacao_tipificada: ExpressaoIr = codegen_baixar_expressao(expressao);
+        alocacao_tipificada.tipo_valor = esperado;
+        retornar alocacao_tipificada;
+    };
     se (expressao.tipo == TipoExpressao.Agrupada): {
         retornar codegen_baixar_expressao_tipada(expressao.filhos[0], esperado);
     };
