@@ -549,6 +549,10 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
         retornar ValorRuntime(tipo = TipoValorRuntime.Lista, inteiro_texto = "", decimal = 0.0, booleano_valor = falso, texto_valor = "", itens = itens);
     };
     se (expressao.tipo == TipoExpressao.Unaria): {
+        se (expressao.operador_unario == OperadorUnario.Endereco ou expressao.operador_unario == OperadorUnario.Desreferenciar): {
+            definir_erro("Operacoes de ponteiro exigem execucao nativa; use 'nebula emit-c'.");
+            retornar valor_vazio();
+        };
         var valor: ValorRuntime = avaliar(expressao.filhos[0]);
         se (valor.tipo == TipoValorRuntime.Vazio e interpretador_erro != ""): { retornar valor_vazio(); };
         se (expressao.operador_unario == OperadorUnario.Nao): {
@@ -586,6 +590,10 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
     se (expressao.tipo == TipoExpressao.Chamada): {
         var chamada: Expressao = expressao.filhos[0];
         var nome: texto = nome_expressao_chamada(chamada);
+        se (nome == "alocar" ou nome == "realocar" ou nome == "liberar" ou nome == "tamanho_de" ou nome == "alinhar"): {
+            definir_erro("Operacoes de memoria nativa exigem execucao nativa; use 'nebula emit-c'.");
+            retornar valor_vazio();
+        };
         var argumentos: lista_ValorRuntime = [];
         var primeiro: booleano = verdadeiro;
         para (filho_atual em expressao.filhos): {
