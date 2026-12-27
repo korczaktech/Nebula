@@ -6,12 +6,24 @@ funcao primeiro<T, U>(valor: T, ignorado: U) -> T: {
     retornar valor;
 };
 
+funcao somar<T>(a: T, b: T) -> T: {
+    retornar a + b;
+};
+
+funcao maior<T>(a: T, b: T) -> booleano: {
+    retornar a > b;
+};
+
 funcao principal(): {
     variavel inteiro: i32 = identidade(41);
     variavel origem_longo: i64 = 1000000000000;
     variavel longo: i64 = identidade(origem_longo);
     variavel escolhido: i32 = primeiro(7, verdadeiro);
+    variavel soma: i32 = somar(20, 22);
+    variavel resultado_maior: booleano = maior(soma, 40);
     exibir(inteiro + 1);
     exibir(longo + 1);
     exibir(escolhido);
+    exibir(soma);
+    exibir(resultado_maior);
 };
