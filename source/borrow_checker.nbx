@@ -245,7 +245,7 @@ funcao ownership_expressao_contem_referencia(expressao: Expressao) -> booleano: 
     se (expressao.tipo == TipoExpressao.Identificador e (ownership_contem(ownership_referencias, expressao.nome) ou ownership_contem(ownership_referencias_brutas, expressao.nome))): { retornar verdadeiro; };
     se (expressao.tipo == TipoExpressao.Unaria e expressao.operador_unario == OperadorUnario.Endereco): { retornar verdadeiro; };
     se (expressao.tipo == TipoExpressao.Chamada e expressao.filhos[0].tipo == TipoExpressao.Identificador): {
-        se (expressao.filhos[0].nome == "emprestar" ou expressao.filhos[0].nome == "emprestar_mutavel"): { retornar verdadeiro; };
+        se (expressao.filhos[0].nome == "emprestar" ou expressao.filhos[0].nome == "emprestar_mutavel" ou expressao.filhos[0].nome == "alinhar"): { retornar verdadeiro; };
     };
     para (filho_referencia em expressao.filhos): {
         se (ownership_expressao_contem_referencia(filho_referencia)): { retornar verdadeiro; };
@@ -439,7 +439,7 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
         };
         var indice_argumento_chamada: u64 = 0;
         para (argumento_chamada em expressao.filhos): {
-            se (indice_argumento_chamada > 0 e ownership_expressao_contem_referencia(argumento_chamada) e nome_funcao_chamada != "exibir" e nome_funcao_chamada != "tamanho_de"): {
+            se (indice_argumento_chamada > 0 e ownership_expressao_contem_referencia(argumento_chamada) e nome_funcao_chamada != "exibir" e nome_funcao_chamada != "tamanho_de" e nome_funcao_chamada != "alinhar"): {
                 ownership_erro("OWN025", "Uma referencia emprestada nao pode ser passada a uma chamada sem contrato de lifetime.", argumento_chamada.intervalo);
             };
             indice_argumento_chamada = indice_argumento_chamada + 1;
@@ -454,6 +454,20 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
         para (filho_argumento em expressao.filhos): {
             se (indice_argumento > 1): { ownership_validar_expressao(filho_argumento, ""); };
             indice_argumento = indice_argumento + 1;
+        };
+        se (nome_funcao_chamada == "alinhar" e destino != "" e expressao.filhos[1].tipo == TipoExpressao.Identificador): {
+            var nome_base_alinhamento: texto = expressao.filhos[1].nome;
+            se (ownership_contem(ownership_referencias, nome_base_alinhamento)): {
+                ownership_registrar_referencia(destino, ownership_dono_referencia(nome_base_alinhamento), ownership_contem(ownership_referencias_mutaveis, nome_base_alinhamento));
+            };
+            senao: {
+                se (ownership_contem(ownership_referencias_brutas, nome_base_alinhamento)): {
+                    ownership_registrar_referencia_bruta(destino, ownership_dono_referencia_bruta(nome_base_alinhamento));
+                };
+                senao: {
+                    ownership_registrar_referencia_bruta(destino, nome_base_alinhamento);
+                };
+            };
         };
         se (destino != "" e ownership_funcao_retorna_ponteiro(nome_funcao_chamada, ownership_itens_programa)): {
             ownership_alocados = ownership_adicionar_unico(ownership_alocados, destino);
