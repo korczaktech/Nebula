@@ -217,6 +217,22 @@ funcao codegen_simbolos_coletar_declaracao(declaracao_atual: Declaracao, prefixo
                     campos = campos
                 )
             ]);
+            para (metodo_classe em declaracao_atual.declaracao_estrutura.metodos): {
+                var parametros_metodo: lista_TipoIr = [];
+                para (parametro_metodo em metodo_classe.parametros): {
+                    parametros_metodo = anexar_lista_tipo_ir(parametros_metodo, [codegen_simbolos_tipo_ir(parametro_metodo.tipo)]);
+                };
+                var retorno_metodo: TipoIr = TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []);
+                se (metodo_classe.tem_retorno): { retorno_metodo = codegen_simbolos_tipo_ir(metodo_classe.retorno); };
+                resultado.funcoes = anexar_lista_assinatura_funcao_ir(resultado.funcoes, [
+                    AssinaturaFuncaoIr(
+                        nome = codegen_nome_qualificado(prefixo, declaracao_atual.declaracao_estrutura.nome + "__" + metodo_classe.nome),
+                        parametros = parametros_metodo,
+                        retorno = retorno_metodo,
+                        generica = falso
+                    )
+                ]);
+            };
         };
         caso TipoDeclaracao.ApelidoTipo: {
             resultado.globais = anexar_lista_simbolo_ir(resultado.globais, [
