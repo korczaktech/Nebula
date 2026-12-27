@@ -195,8 +195,10 @@ funcao ownership_funcao_parametro_ponteiro(nome: texto, indice_parametro: u64, i
                     se (metodo_funcao.nome == nome): {
                         var indice_metodo: u64 = 0;
                         para (parametro_metodo em metodo_funcao.parametros): {
-                            se (indice_metodo == indice_parametro): { retornar parametro_metodo.tipo.classe == ClasseTipo.Ponteiro; };
-                            indice_metodo = indice_metodo + 1;
+                            se (parametro_metodo.nome != "proprio"): {
+                                se (indice_metodo == indice_parametro): { retornar parametro_metodo.tipo.classe == ClasseTipo.Ponteiro; };
+                                indice_metodo = indice_metodo + 1;
+                            };
                         };
                         retornar falso;
                     };
@@ -500,7 +502,7 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
                     var transferencia_ponteiro_valida: booleano = falso;
                     se (argumento_chamada.tipo == TipoExpressao.Chamada): {
                         se (argumento_chamada.filhos[0].tipo == TipoExpressao.Identificador e argumento_chamada.filhos[0].nome == "mover"): {
-                            se (argumento_chamada.filhos[1].tipo == TipoExpressao.Identificador e ownership_contem(ownership_alocados, argumento_chamada.filhos[1].nome)): {
+                            se (argumento_chamada.filhos[1].tipo == TipoExpressao.Identificador e ownership_contem(ownership_alocados, argumento_chamada.filhos[1].nome) ou ownership_contem(ownership_nulos, argumento_chamada.filhos[1].nome)): {
                                 transferencia_ponteiro_valida = verdadeiro;
                             };
                         };
