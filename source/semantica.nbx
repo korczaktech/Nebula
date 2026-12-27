@@ -621,7 +621,7 @@ funcao semantica_predeclarar(itens: lista_Item) -> vazio: {
                 };
             };
             senao: {
-                se (declaracao_atual.tipo != TipoDeclaracao.Modulo): {
+                se (declaracao_atual.tipo != TipoDeclaracao.Modulo e declaracao_atual.tipo != TipoDeclaracao.Implementacao): {
                     var simbolo_atual: SimboloSemantico = semantica_criar_simbolo(declaracao_atual);
                     semantica_declarar(simbolo_atual, declaracao_atual.intervalo);
                 };
@@ -1353,6 +1353,45 @@ funcao semantica_analisar_funcao(funcao_atual: Funcao) -> vazio: {
     semantica_dentro_funcao = dentro_anterior;
 };
 
+funcao semantica_validar_implementacao(implementacao: Implementacao) -> vazio: {
+    var busca_interface: ResultadoBusca = semantica_buscar(implementacao.nome_interface);
+    var busca_classe: ResultadoBusca = semantica_buscar_estrutura(implementacao.nome_classe);
+    se (nao busca_interface.encontrado ou busca_interface.simbolo.categoria != CategoriaSimbolo.Interface): {
+        semantica_erro("SEM147", "Interface '" + implementacao.nome_interface + "' nao declarada.", implementacao.intervalo);
+        retornar;
+    };
+    se (nao busca_classe.encontrado ou nao busca_classe.simbolo.eh_classe): {
+        semantica_erro("SEM148", "A implementacao exige uma classe declarada.", implementacao.intervalo);
+        retornar;
+    };
+    para (assinatura em busca_interface.simbolo.metodos): {
+        var encontrou_metodo: booleano = falso;
+        para (metodo_classe em busca_classe.simbolo.metodos): {
+            se (metodo_classe.nome == assinatura.nome): {
+                encontrou_metodo = verdadeiro;
+                se (semantica_tamanho_parametros(metodo_classe.parametros) != semantica_tamanho_parametros(assinatura.parametros) + 1): {
+                    semantica_erro("SEM149", "Assinatura do metodo '" + assinatura.nome + "' nao corresponde a interface.", implementacao.intervalo);
+                };
+                senao: {
+                    var indice_parametro: u64 = 0;
+                    enquanto (indice_parametro < semantica_tamanho_parametros(assinatura.parametros)): {
+                        se (nao semantica_tipo_igual(metodo_classe.parametros[indice_parametro + 1].tipo, assinatura.parametros[indice_parametro].tipo)): {
+                            semantica_erro("SEM149", "Tipos dos parametros do metodo '" + assinatura.nome + "' nao correspondem a interface.", implementacao.intervalo);
+                        };
+                        indice_parametro = indice_parametro + 1;
+                    };
+                };
+                se (nao semantica_tipo_igual(metodo_classe.retorno, assinatura.retorno)): {
+                    semantica_erro("SEM149", "Tipo de retorno do metodo '" + assinatura.nome + "' nao corresponde a interface.", implementacao.intervalo);
+                };
+            };
+        };
+        se (nao encontrou_metodo): {
+            semantica_erro("SEM150", "A classe '" + implementacao.nome_classe + "' nao implementa o metodo '" + assinatura.nome + "'.", implementacao.intervalo);
+        };
+    };
+};
+
 funcao semantica_analisar_declaracao(declaracao: Declaracao) -> vazio: {
     combinar declaracao.tipo: {
         caso TipoDeclaracao.Variavel: {
@@ -1385,9 +1424,38 @@ funcao semantica_analisar_declaracao(declaracao: Declaracao) -> vazio: {
             semantica_analisar_funcao(declaracao.declaracao_funcao);
         };
         caso TipoDeclaracao.Estrutura: {
+            var nomes_campos_classe: lista_texto = [];
             para (campo_atual em declaracao.declaracao_estrutura.campos): {
                 semantica_validar_tipo(campo_atual.tipo, campo_atual.intervalo, falso);
+                se (semantica_lista_texto_contem(nomes_campos_classe, campo_atual.nome)): {
+                    semantica_erro("SEM151", "Campo duplicado na classe/estrutura: '" + campo_atual.nome + "'.", campo_atual.intervalo);
+                };
+                nomes_campos_classe = anexar_lista_texto(nomes_campos_classe, [campo_atual.nome]);
             };
+            var nomes_metodos_classe: lista_texto = [];
+            para (metodo_classe_atual em declaracao.declaracao_estrutura.metodos): {
+                se (semantica_lista_texto_contem(nomes_metodos_classe, metodo_classe_atual.nome)): {
+                    semantica_erro("SEM152", "Metodo duplicado na classe: '" + metodo_classe_atual.nome + "'.", metodo_classe_atual.intervalo);
+                };
+                nomes_metodos_classe = anexar_lista_texto(nomes_metodos_classe, [metodo_classe_atual.nome]);
+                semantica_analisar_funcao(metodo_classe_atual);
+            };
+        };
+        caso TipoDeclaracao.Interface: {
+            var nomes_metodos_interface: lista_texto = [];
+            para (metodo_interface em declaracao.declaracao_interface.metodos): {
+                se (semantica_lista_texto_contem(nomes_metodos_interface, metodo_interface.nome)): {
+                    semantica_erro("SEM153", "Metodo duplicado na interface: '" + metodo_interface.nome + "'.", metodo_interface.intervalo);
+                };
+                nomes_metodos_interface = anexar_lista_texto(nomes_metodos_interface, [metodo_interface.nome]);
+                para (parametro_interface em metodo_interface.parametros): {
+                    semantica_validar_tipo(parametro_interface.tipo, parametro_interface.intervalo, falso);
+                };
+                semantica_validar_tipo(metodo_interface.retorno, metodo_interface.intervalo, verdadeiro);
+            };
+        };
+        caso TipoDeclaracao.Implementacao: {
+            semantica_validar_implementacao(declaracao.declaracao_implementacao);
         };
         caso TipoDeclaracao.Uniao: {
             para (campo_uniao em declaracao.declaracao_uniao.campos): {
