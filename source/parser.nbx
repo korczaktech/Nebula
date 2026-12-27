@@ -1268,7 +1268,7 @@ funcao parser_tentar_capturar() -> Instrucao: {
     parser_esperar(";");
     var instrucao: Instrucao = instrucao_vazia(parser_intervalo_desde(inicio));
     instrucao.tipo = TipoInstrucao.TentarCapturar;
-    instrucao.tratamento_erro = TratamentoErro(nome_variavel = nome_erro, corpo = corpo_tentar, capturar = corpo_captura, intervalo = parser_intervalo_desde(inicio));
+    instrucao.tratamento_erro = TratamentoErro(nome_variavel = nome_erro, corpo = corpo_tentar, corpo_capturar = corpo_captura, intervalo = parser_intervalo_desde(inicio));
     instrucao.intervalo = parser_intervalo_desde(inicio);
     retornar instrucao;
 };
