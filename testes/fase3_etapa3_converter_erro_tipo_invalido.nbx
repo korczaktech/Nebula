@@ -1,0 +1,5 @@
+funcao principal() -> i32: {
+    variavel ausente: opcional<i32> = Nada();
+    variavel convertido: resultado<i32, texto> = converter_erro(ausente);
+    retornar 0;
+};
