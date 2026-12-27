@@ -262,13 +262,17 @@ funcao backend_tipo(tipo: TipoIr) -> texto: {
         caso ClasseTipoIr.Vazio: { retornar "void"; };
         caso ClasseTipoIr.Nulo: { retornar "void *"; };
         caso ClasseTipoIr.Lista: { retornar "NebulaLista"; };
+        caso ClasseTipoIr.Ponteiro: {
+            se (backend_quantidade_tipos(tipo.elementos) > 0): { retornar backend_tipo(tipo.elementos[0]) + " *"; };
+            retornar "void *";
+        };
         caso ClasseTipoIr.Nomeado: { retornar backend_identificador(tipo.nome); };
         padrao: { retornar "void *"; };
     };
 };
 
 funcao backend_tipo_elemento(tipo: TipoIr) -> TipoIr: {
-    se (tipo.classe == ClasseTipoIr.Lista e backend_quantidade_tipos(tipo.elementos) > 0): {
+    se ((tipo.classe == ClasseTipoIr.Lista ou tipo.classe == ClasseTipoIr.Ponteiro) e backend_quantidade_tipos(tipo.elementos) > 0): {
         retornar tipo.elementos[0];
     };
     retornar TipoIr(classe = ClasseTipoIr.Desconhecido, sinalizado = falso, largura = 0, nome = "", elementos = []);
@@ -334,10 +338,12 @@ funcao backend_operador_binario(operador: OperadorBinario) -> texto: {
 };
 
 funcao backend_operador_unario(operador: OperadorUnario) -> texto: {
-    var operadores: lista_car = caracteres_texto("!+-");
+    var operadores: lista_car = caracteres_texto("!+-&*");
     combinar operador: {
         caso OperadorUnario.Nao: { retornar car_para_texto(operadores[0]); };
         caso OperadorUnario.Negativo: { retornar car_para_texto(operadores[2]); };
+        caso OperadorUnario.Endereco: { retornar car_para_texto(operadores[3]); };
+        caso OperadorUnario.Desreferenciar: { retornar car_para_texto(operadores[4]); };
         padrao: { retornar car_para_texto(operadores[1]); };
     };
 };
@@ -426,6 +432,19 @@ publico funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
                 indice = indice + 1;
             };
             var nome_runtime: texto = backend_nome_curto(expressao.nome);
+            se (nome_runtime == "alocar"): {
+                var tipo_alocado: TipoIr = backend_tipo_elemento(expressao.tipo_valor);
+                retornar "((" + backend_tipo(expressao.tipo_valor) + ")malloc(sizeof(" + backend_tipo(tipo_alocado) + ") * (size_t)(" + backend_c_expressao(expressao.filhos[0]) + ")))";
+            };
+            se (nome_runtime == "realocar"): {
+                var tipo_realocado: TipoIr = backend_tipo_elemento(expressao.tipo_valor);
+                retornar "((" + backend_tipo(expressao.tipo_valor) + ")realloc(" + backend_c_expressao(expressao.filhos[0]) + ", sizeof(" + backend_tipo(tipo_realocado) + ") * (size_t)(" + backend_c_expressao(expressao.filhos[1]) + ")))";
+            };
+            se (nome_runtime == "liberar"): { retornar "(free(" + backend_c_expressao(expressao.filhos[0]) + "), (void)0)"; };
+            se (nome_runtime == "tamanho_de"): { retornar "sizeof(" + backend_c_expressao(expressao.filhos[0]) + ")"; };
+            se (nome_runtime == "alinhar"): {
+                retornar "((" + backend_tipo(expressao.tipo_valor) + ")nebula_ponteiro_alinhar((void *)" + backend_c_expressao(expressao.filhos[0]) + ", (size_t)(" + backend_c_expressao(expressao.filhos[1]) + ")))";
+            };
             se (comeca_com(nome_runtime, "codegen_lista_truncar_")): { retornar "nebula_lista_truncar(" + argumentos + ")"; };
             se (comeca_com(nome_runtime, "anexar_lista_") ou nome_runtime == "lexer_tokens_anexar" ou nome_runtime == "semantica_simbolos_anexar"): { retornar "nebula_lista_anexar(" + argumentos + ")"; };
             se (nome_runtime == "tamanho_texto"): { retornar "nebula_texto_tamanho(" + argumentos + ")"; };
@@ -557,6 +576,7 @@ funcao backend_emitir_runtime() -> vazio: {
         "#define NEBULA_IVDEP\n" +
         "#endif\n\n" +
         "typedef struct { void *dados; size_t tamanho; size_t tamanho_elemento; size_t capacidade; } NebulaLista;\n" +
+        "static void *nebula_ponteiro_alinhar(void *p, size_t a) { if (!p || !a || (a & (a - 1)) != 0) return NULL; uintptr_t v = (uintptr_t)p; if (v > UINTPTR_MAX - (a - 1)) return NULL; return (void *)((v + a - 1) & ~((uintptr_t)a - 1)); }\n" +
         "static int nebula_argc;\n" +
         "static char **nebula_argv;\n" +
         "static NebulaLista nebula_lista_criar(size_t e, size_t n, const void *d) { NebulaLista l = { NULL, n, e, n }; if (!n) return l; l.dados = malloc(e*n); if (!l.dados) { fputs(\"Nebula: memoria insuficiente\\n\", stderr); exit(70); } memcpy(l.dados,d,e*n); return l; }\n" +
