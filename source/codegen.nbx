@@ -9,6 +9,8 @@ importar ast(Modulo);
 importar ast(Variavel);
 importar ast(Constante);
 importar ast(Estrutura);
+importar ast(Uniao);
+importar ast(ApelidoTipo);
 importar ast(Enumeracao);
 importar ast(VarianteEnumeracao);
 importar ast(Modificadores);
@@ -942,6 +944,40 @@ funcao codegen_coletar_declaracao(declaracao_atual: Declaracao) -> vazio: {
                     campos = campos,
                     variantes = [],
                     publica = declaracao_atual.declaracao_estrutura.modificadores.visibilidade == TipoVisibilidade.Publica
+                )
+            ]);
+        };
+        caso TipoDeclaracao.Uniao: {
+            var campos_uniao: lista_CampoIr = [];
+            para (campo_uniao_atual em declaracao_atual.declaracao_uniao.campos): {
+                campos_uniao = anexar_lista_campo_ir(campos_uniao, [
+                    CampoIr(nome = campo_uniao_atual.nome, tipo = codegen_tipo_ir(campo_uniao_atual.tipo))
+                ]);
+            };
+            codegen_programa_atual.declaracoes = anexar_lista_declaracao_ir(codegen_programa_atual.declaracoes, [
+                DeclaracaoIr(
+                    tipo = TipoDeclaracaoIr.Uniao,
+                    nome = codegen_qualificar_nome(codegen_prefixo_atual, declaracao_atual.declaracao_uniao.nome),
+                    tipo_valor = tipo_ir_desconhecido(),
+                    valor = expressao_ir_vazia(declaracao_atual.intervalo),
+                    eh_constante = falso,
+                    campos = campos_uniao,
+                    variantes = [],
+                    publica = declaracao_atual.declaracao_uniao.modificadores.visibilidade == TipoVisibilidade.Publica
+                )
+            ]);
+        };
+        caso TipoDeclaracao.ApelidoTipo: {
+            codegen_programa_atual.declaracoes = anexar_lista_declaracao_ir(codegen_programa_atual.declaracoes, [
+                DeclaracaoIr(
+                    tipo = TipoDeclaracaoIr.ApelidoTipo,
+                    nome = codegen_qualificar_nome(codegen_prefixo_atual, declaracao_atual.apelido_tipo.nome),
+                    tipo_valor = codegen_tipo_ir(declaracao_atual.apelido_tipo.tipo),
+                    valor = expressao_ir_vazia(declaracao_atual.intervalo),
+                    eh_constante = falso,
+                    campos = [],
+                    variantes = [],
+                    publica = declaracao_atual.apelido_tipo.modificadores.visibilidade == TipoVisibilidade.Publica
                 )
             ]);
         };
