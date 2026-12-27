@@ -244,21 +244,21 @@ funcao parser_intervalo_desde(inicio: Posicao) -> Intervalo: {
 
 funcao parser_inicia_declaracao() -> booleano: {
     var token: Token = parser_atual();
-    retornar token.tipo == TipoToken.PalavraReservada e (
+    se (token.tipo != TipoToken.PalavraReservada): { retornar falso; };
+    retornar
         token.valor == "variavel" ou token.valor == "var" ou
         token.valor == "constante" ou token.valor == "const" ou
-        token.valor == "modulo" ou token.valor == "estrutura" ou token.valor == "uniao" ou token.valor == "apelido_tipo" ou
+        token.valor == "modulo" ou token.valor == "estrutura" ou
+        token.valor == "uniao" ou token.valor == "apelido_tipo" ou
         token.valor == "sinonimo" ou token.valor == "sin" ou
-        token.valor == "funcao"
-    );
+        token.valor == "funcao";
 };
 
 funcao parser_eh_visibilidade() -> booleano: {
     var token: Token = parser_atual();
-    retornar token.tipo == TipoToken.PalavraReservada e (
-        token.valor == "publico" ou token.valor == "pub" ou
-        token.valor == "privado" ou token.valor == "priv"
-    );
+    se (token.tipo != TipoToken.PalavraReservada): { retornar falso; };
+    retornar token.valor == "publico" ou token.valor == "pub" ou
+        token.valor == "privado" ou token.valor == "priv";
 };
 
 funcao parser_modificadores(permite_global: booleano) -> Modificadores: {
