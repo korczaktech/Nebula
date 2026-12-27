@@ -495,8 +495,7 @@ jobs:
           saida_resultado_opcional="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_resultado_opcional_valido.nbx)"
           status_resultado_opcional=$?
           set -e
-          echo "INTERPRETADOR_RESULTADO_OPCIONAL_STATUS=$status_resultado_opcional"
-          echo "INTERPRETADOR_RESULTADO_OPCIONAL_SAIDA=$saida_resultado_opcional"
+          printf "INTERPRETADOR_RESULTADO_OPCIONAL_STATUS=%s SAIDA=%s\\n" "$status_resultado_opcional" "$saida_resultado_opcional" >&2
           test "$status_resultado_opcional" -eq 0
           test "$saida_resultado_opcional" = "$(printf '42\nfalhou\npresente\nnada')"
           timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_resultado_opcional_valido.nbx -o /tmp/nebula-resultado-opcional.c
@@ -506,9 +505,7 @@ jobs:
           saida_resultado_opcional_nativa="$(timeout 30s /tmp/nebula-resultado-opcional)"
           status_resultado_opcional_nativo=$?
           set -e
-          echo "NATIVO_RESULTADO_OPCIONAL_STATUS=$status_resultado_opcional_nativo"
-          echo "INTERPRETADO_RESULTADO_OPCIONAL=$saida_resultado_opcional"
-          echo "NATIVO_RESULTADO_OPCIONAL=$saida_resultado_opcional_nativa"
+          printf "NATIVO_RESULTADO_OPCIONAL_STATUS=%s SAIDA=%s INTERPRETADO=%s\\n" "$status_resultado_opcional_nativo" "$saida_resultado_opcional_nativa" "$saida_resultado_opcional" >&2
           test "$status_resultado_opcional_nativo" -eq 0
           test "$saida_resultado_opcional_nativa" = "$saida_resultado_opcional"
       - name: Rejeitar payload incompatível em resultado
