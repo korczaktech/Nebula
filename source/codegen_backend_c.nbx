@@ -732,9 +732,9 @@ funcao backend_emitir_runtime() -> vazio: {
         "#define NEBULA_INTERRUPT\n" +
         "#endif\n\n" +
         "typedef struct { void *dados; size_t tamanho; size_t tamanho_elemento; size_t capacidade; } NebulaLista;\n" +
-        "typedef struct { uint8_t tipo; union { int64_t inteiro; double decimal; bool booleano; uint32_t caractere; const char *texto; void *ponteiro; } dado; } NebulaValor;\\n" +
-        "typedef struct { bool ok; NebulaValor valor; } NebulaResultado;\\n" +
-        "typedef struct { bool presente; NebulaValor valor; } NebulaOpcional;\\n" +
+        "typedef struct { uint8_t tipo; union { int64_t inteiro; double decimal; bool booleano; uint32_t caractere; const char *texto; void *ponteiro; } dado; } NebulaValor;\n" +
+        "typedef struct { bool ok; NebulaValor valor; } NebulaResultado;\n" +
+        "typedef struct { bool presente; NebulaValor valor; } NebulaOpcional;\n" +
         "static uint64_t nebula_bit_deslocar_esquerda(uint64_t valor, uint64_t quantidade, uint64_t largura) { if (!largura || largura > 64 || quantidade >= largura) return 0; uint64_t mascara = largura == 64 ? UINT64_MAX : (UINT64_MAX >> (64 - largura)); return (valor << quantidade) & mascara; }\n" +
         "static uint64_t nebula_bit_deslocar_direita(uint64_t valor, uint64_t quantidade, uint64_t largura, bool assinado) { if (!largura || largura > 64 || quantidade >= largura) return 0; uint64_t mascara = largura == 64 ? UINT64_MAX : (UINT64_MAX >> (64 - largura)); valor &= mascara; uint64_t resultado = valor >> quantidade; if (assinado && (valor & (UINT64_C(1) << (largura - 1)))) resultado |= mascara ^ (mascara >> quantidade); return resultado; }\n" +
         "static void *nebula_memoria_alocar(uint64_t n, size_t e) { if (n > (uint64_t)SIZE_MAX || (e && n > (uint64_t)SIZE_MAX / e)) return NULL; return malloc((size_t)n * e); }\n" +
