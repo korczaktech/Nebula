@@ -1195,6 +1195,9 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
                 semantica_erro("ERR013", "'converter_erro' exige um valor resultado<T, E>.", expressao.intervalo);
                 retornar tipo_simples(ClasseTipo.Vazio);
             };
+            se (tipo_resultado_converter.elementos[1].classe != ClasseTipo.Inteiro e tipo_resultado_converter.elementos[1].classe != ClasseTipo.Decimal e tipo_resultado_converter.elementos[1].classe != ClasseTipo.Booleano e tipo_resultado_converter.elementos[1].classe != ClasseTipo.Texto): {
+                semantica_erro("ERR014", "converter_erro aceita erros inteiros, decimais, booleanos ou texto.", expressao.intervalo);
+            };
             var tipo_resultado_convertido: Tipo = tipo_nomeado("resultado");
             tipo_resultado_convertido.elementos = [tipo_resultado_converter.elementos[0], tipo_simples(ClasseTipo.Texto)];
             retornar tipo_resultado_convertido;
