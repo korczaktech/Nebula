@@ -582,6 +582,11 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
 };
 
 funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -> ExpressaoIr: {
+    se (expressao.tipo == TipoExpressao.Literal e expressao.literal.tipo == TipoLiteral.Nulo e esperado.classe == ClasseTipoIr.Ponteiro): {
+        var nulo_tipado: ExpressaoIr = codegen_baixar_expressao(expressao);
+        nulo_tipado.tipo_valor = esperado;
+        retornar nulo_tipado;
+    };
     se (expressao.tipo == TipoExpressao.Chamada e esperado.classe == ClasseTipoIr.Ponteiro e expressao.filhos[0].tipo == TipoExpressao.Identificador e expressao.filhos[0].nome == "alocar"): {
         var alocacao_tipificada: ExpressaoIr = codegen_baixar_expressao(expressao);
         alocacao_tipificada.tipo_valor = esperado;
