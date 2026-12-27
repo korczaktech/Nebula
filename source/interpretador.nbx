@@ -403,6 +403,26 @@ funcao operador_texto(operador: OperadorBinario) -> texto: {
     retornar "";
 };
 
+funcao interpretador_somar_inteiros(esquerda: texto, direita: texto) -> ResultadoInteiro: {
+    retornar operar_i128(esquerda, car_para_texto(caracteres_texto("+-")[0]), direita);
+};
+
+funcao interpretador_subtrair_inteiros(esquerda: texto, direita: texto) -> ResultadoInteiro: {
+    retornar operar_i128(esquerda, car_para_texto(caracteres_texto("-+")[0]), direita);
+};
+
+funcao interpretador_multiplicar_inteiros(esquerda: texto, direita: texto) -> ResultadoInteiro: {
+    retornar operar_i128(esquerda, car_para_texto(caracteres_texto("*/")[0]), direita);
+};
+
+funcao interpretador_dividir_inteiros(esquerda: texto, direita: texto) -> ResultadoInteiro: {
+    retornar operar_i128(esquerda, car_para_texto(caracteres_texto("/%")[0]), direita);
+};
+
+funcao interpretador_modular_inteiros(esquerda: texto, direita: texto) -> ResultadoInteiro: {
+    retornar operar_i128(esquerda, car_para_texto(caracteres_texto("%/")[0]), direita);
+};
+
 funcao interpretador_operar_bitwise(esquerda: texto, operador: texto, direita: texto) -> ResultadoInteiro: {
     var valor_esquerda: texto = esquerda;
     var valor_direita: texto = direita;
@@ -411,8 +431,8 @@ funcao interpretador_operar_bitwise(esquerda: texto, operador: texto, direita: t
     var bit_sinal: booleano = falso;
     var indice: u64 = 0;
     enquanto (indice < 128): {
-        var resto_esquerda: ResultadoInteiro = operar_i128(valor_esquerda, "%", "2");
-        var resto_direita: ResultadoInteiro = operar_i128(valor_direita, "%", "2");
+        var resto_esquerda: ResultadoInteiro = interpretador_modular_inteiros(valor_esquerda, "2");
+        var resto_direita: ResultadoInteiro = interpretador_modular_inteiros(valor_direita, "2");
         se (nao resto_esquerda.ok ou nao resto_direita.ok): {
             retornar ResultadoInteiro(ok = falso, valor = "");
         };
@@ -427,22 +447,22 @@ funcao interpretador_operar_bitwise(esquerda: texto, operador: texto, direita: t
                 bit_sinal = verdadeiro;
             };
             senao: {
-                var soma: ResultadoInteiro = operar_i128(acumulado, "+", peso);
+                var soma: ResultadoInteiro = interpretador_somar_inteiros(acumulado, peso);
                 se (nao soma.ok): { retornar ResultadoInteiro(ok = falso, valor = ""); };
                 acumulado = soma.valor;
             };
         };
 
-        var quociente_esquerda: ResultadoInteiro = operar_i128(valor_esquerda, "/", "2");
-        var quociente_direita: ResultadoInteiro = operar_i128(valor_direita, "/", "2");
+        var quociente_esquerda: ResultadoInteiro = interpretador_dividir_inteiros(valor_esquerda, "2");
+        var quociente_direita: ResultadoInteiro = interpretador_dividir_inteiros(valor_direita, "2");
         se (nao quociente_esquerda.ok ou nao quociente_direita.ok): {
             retornar ResultadoInteiro(ok = falso, valor = "");
         };
         se (comparar_i128(valor_esquerda, "<", "0") e resto_esquerda.valor != "0"): {
-            quociente_esquerda = operar_i128(quociente_esquerda.valor, "-", "1");
+            quociente_esquerda = interpretador_subtrair_inteiros(quociente_esquerda.valor, "1");
         };
         se (comparar_i128(valor_direita, "<", "0") e resto_direita.valor != "0"): {
-            quociente_direita = operar_i128(quociente_direita.valor, "-", "1");
+            quociente_direita = interpretador_subtrair_inteiros(quociente_direita.valor, "1");
         };
         se (nao quociente_esquerda.ok ou nao quociente_direita.ok): {
             retornar ResultadoInteiro(ok = falso, valor = "");
@@ -450,14 +470,14 @@ funcao interpretador_operar_bitwise(esquerda: texto, operador: texto, direita: t
         valor_esquerda = quociente_esquerda.valor;
         valor_direita = quociente_direita.valor;
         se (indice < 126): {
-            var proximo_peso: ResultadoInteiro = operar_i128(peso, "*", "2");
+            var proximo_peso: ResultadoInteiro = interpretador_multiplicar_inteiros(peso, "2");
             se (nao proximo_peso.ok): { retornar ResultadoInteiro(ok = falso, valor = ""); };
             peso = proximo_peso.valor;
         };
         indice = indice + 1;
     };
     se (bit_sinal): {
-        retornar operar_i128("-170141183460469231731687303715884105728", "+", acumulado);
+        retornar interpretador_somar_inteiros("-170141183460469231731687303715884105728", acumulado);
     };
     retornar ResultadoInteiro(ok = verdadeiro, valor = acumulado);
 };
@@ -473,21 +493,21 @@ funcao interpretador_operar_deslocamento(valor: texto, operador: texto, quantida
     var indice: texto = "0";
     enquanto (comparar_i128(indice, "<", quantidade)): {
         se (operador == "<<"): {
-            var deslocado_esquerda: ResultadoInteiro = operar_i128(resultado, "*", "2");
+            var deslocado_esquerda: ResultadoInteiro = interpretador_multiplicar_inteiros(resultado, "2");
             se (nao deslocado_esquerda.ok): { retornar ResultadoInteiro(ok = falso, valor = ""); };
             resultado = deslocado_esquerda.valor;
         };
         senao: {
-            var resto: ResultadoInteiro = operar_i128(resultado, "%", "2");
-            var quociente: ResultadoInteiro = operar_i128(resultado, "/", "2");
+            var resto: ResultadoInteiro = interpretador_modular_inteiros(resultado, "2");
+            var quociente: ResultadoInteiro = interpretador_dividir_inteiros(resultado, "2");
             se (nao resto.ok ou nao quociente.ok): { retornar ResultadoInteiro(ok = falso, valor = ""); };
             se (comparar_i128(resultado, "<", "0") e resto.valor != "0"): {
-                quociente = operar_i128(quociente.valor, "-", "1");
+                quociente = interpretador_subtrair_inteiros(quociente.valor, "1");
             };
             se (nao quociente.ok): { retornar ResultadoInteiro(ok = falso, valor = ""); };
             resultado = quociente.valor;
         };
-        var proximo_indice: ResultadoInteiro = operar_i128(indice, "+", "1");
+        var proximo_indice: ResultadoInteiro = interpretador_somar_inteiros(indice, "1");
         se (nao proximo_indice.ok): { retornar ResultadoInteiro(ok = falso, valor = ""); };
         indice = proximo_indice.valor;
     };
@@ -668,12 +688,12 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
                 definir_erro("Operador '~' exige um inteiro.");
                 retornar valor_vazio();
             };
-            var negativo: ResultadoInteiro = operar_i128("0", "-", valor.inteiro_texto);
+            var negativo: ResultadoInteiro = interpretador_subtrair_inteiros("0", valor.inteiro_texto);
             se (nao negativo.ok): {
                 definir_erro("Falha ao calcular complemento bitwise.");
                 retornar valor_vazio();
             };
-            var complemento: ResultadoInteiro = operar_i128(negativo.valor, "-", "1");
+            var complemento: ResultadoInteiro = interpretador_subtrair_inteiros(negativo.valor, "1");
             se (nao complemento.ok): {
                 definir_erro("Falha ao calcular complemento bitwise.");
                 retornar valor_vazio();
