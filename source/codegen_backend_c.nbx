@@ -338,12 +338,13 @@ funcao backend_operador_binario(operador: OperadorBinario) -> texto: {
 };
 
 funcao backend_operador_unario(operador: OperadorUnario) -> texto: {
+    var operadores: lista_car = caracteres_texto("!+-&*");
     combinar operador: {
-        caso OperadorUnario.Nao: { retornar "!"; };
-        caso OperadorUnario.Negativo: { retornar "-"; };
-        caso OperadorUnario.Endereco: { retornar "&"; };
-        caso OperadorUnario.Desreferenciar: { retornar "*"; };
-        padrao: { retornar "+"; };
+        caso OperadorUnario.Nao: { retornar car_para_texto(operadores[0]); };
+        caso OperadorUnario.Negativo: { retornar car_para_texto(operadores[2]); };
+        caso OperadorUnario.Endereco: { retornar car_para_texto(operadores[3]); };
+        caso OperadorUnario.Desreferenciar: { retornar car_para_texto(operadores[4]); };
+        padrao: { retornar car_para_texto(operadores[1]); };
     };
 };
 
