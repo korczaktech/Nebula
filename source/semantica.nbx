@@ -50,7 +50,7 @@ importar ast(tipo_ponteiro);
 importar runtime_texto(texto_de_u64);
 importar runtime_texto(comparar_i128);
 importar runtime_texto(substituir_texto);
-importar ownership(ownership_analisar);
+importar borrow_checker(ownership_analisar);
 
 publico estrutura ResultadoSemantica: {
     valido: booleano,
