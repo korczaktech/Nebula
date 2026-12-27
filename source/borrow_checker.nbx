@@ -780,6 +780,10 @@ funcao ownership_validar_funcao(funcao_atual: Funcao) -> vazio: {
         };
     };
     ownership_validar_bloco(funcao_atual.corpo);
+    para (recurso_pendente_funcao em ownership_alocados): {
+        ownership_erro("OWN030", "O recurso recebido ou criado pela funcao '" + recurso_pendente_funcao + "' nao foi destruido nem transferido.", funcao_atual.intervalo);
+    };
+    ownership_alocados = [];
 };
 
 funcao ownership_analisar_itens(itens: lista_Item) -> vazio: {
