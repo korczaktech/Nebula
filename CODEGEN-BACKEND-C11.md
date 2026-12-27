@@ -41,10 +41,20 @@ O backend converte:
 - Condicionais, laco enquanto, iteracao para, combinar, parar e continuar.
 - Leitura e escrita de arquivos, exibicao e argumentos da linha de comando.
 
-O ponto de entrada e \`funcao principal()\`. Ele nao recebe parametros e pode retornar \`vazio\`, \`booleano\` ou um tipo inteiro.
+O ponto de entrada convencional e `funcao principal()`. Ele nao recebe parametros e pode retornar `vazio`, `booleano` ou um tipo inteiro.
 
-## Runtime gerado
+O backend tambem suporta ponteiros e operacoes de memoria, `bit`/`byte`, operadores bitwise, unioes, aliases, blocos de baixo nivel, tipos volateis, assembly inline e handlers de interrupcao x86_64. Funcoes genericas com uma unica expressao pura de retorno sao expandidas como macros C11 apos inferencia dos tipos dos argumentos.
 
-Cada unidade C recebe um runtime minimo para listas, textos UTF-8, arquivos, exibicao e argumentos CLI. As listas usam alocacao dinamica e permanecem alocadas ate o encerramento do processo.
+## Runtime convencional e modo freestanding
 
-O backend C11 e o alvo nativo inicial do compilador. Recursos de fases posteriores da linguagem, como ponteiros explicitos, unsafe, assembly inline, interrupcoes e modo freestanding, ainda nao fazem parte deste alvo.
+No modo convencional, cada unidade C recebe um runtime minimo para listas, textos UTF-8, arquivos, exibicao, argumentos CLI e PGO. As listas usam alocacao dinamica e permanecem alocadas ate o encerramento do processo.
+
+O modificador `sem_runtime` em `principal` seleciona um caminho freestanding separado. O backend emite `_start`, inicializacao global e syscall Linux de saida, sem `main`, PGO, `atexit`, stdio ou alocacao da libc. O alvo atual e Linux x86_64 com GCC ou Clang. `principal` deve retornar `vazio` ou `i32`, nao recebe parametros e nao pode ser generica.
+
+O modo freestanding aceita ponteiros, tipos volateis, operacoes binarias, aliases, unioes, assembly inline e handlers de interrupcao. Ele rejeita texto, listas, I/O, argumentos CLI e as rotinas de alocacao convencionais. O fonte C deve ser compilado com:
+
+```sh
+cc -std=c11 -O2 -ffreestanding -fno-stack-protector -fno-pie -fno-builtin -nostdlib -no-pie -Wl,-e,_start programa.c -o programa
+```
+
+As funcoes genericas atuais devem conter uma unica instrucao `retornar` com expressao pura. Nao ha ainda generics para estruturas/unioes nem argumentos de tipo explicitos. O backend C11 nao substitui o gerador binario interno; a compilacao C ainda usa o compilador C externo do ambiente.
