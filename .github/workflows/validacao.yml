@@ -146,6 +146,14 @@ jobs:
           grep -q 'loop vectorized' /tmp/nebula-simd.log
           test "$saida_simd" = "$(printf '2\n9')"
 
+      - name: Testar memoria e ponteiros no backend C11
+        run: |
+          timeout 180s /tmp/nebula-stage2 check testes/ponteiros_memoria.nbx
+          timeout 300s /tmp/nebula-stage2 emit-c testes/ponteiros_memoria.nbx -o /tmp/nebula-ponteiros.c
+          cc -std=c11 -O2 /tmp/nebula-ponteiros.c -o /tmp/nebula-ponteiros -lm
+          saida_memoria="$(timeout 30s /tmp/nebula-ponteiros)"
+          test "$saida_memoria" = "$(printf '20\\n30\\n4')"
+
       - name: Testar analises da etapa 1 do gerador binario
         run: |
           timeout 180s build/nebula-stage2 run source/binario/testes_etapa1.nbx
