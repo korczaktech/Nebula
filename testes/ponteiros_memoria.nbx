@@ -10,6 +10,9 @@ funcao principal(): {
     exibir(*memoria);
 
     variavel alinhado: ponteiro<i32> = alinhar(ptr, 8);
+    se (alinhado == nulo): { exibir(1); }; senao: { exibir(0); };
+    variavel desalinhado: ponteiro<i32> = alinhar(ptr, 3);
+    se (desalinhado == nulo): { exibir(2); };
     exibir(tamanho_de(valor));
     liberar(memoria);
 
