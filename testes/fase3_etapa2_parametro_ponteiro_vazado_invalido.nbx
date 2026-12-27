@@ -1,0 +1,8 @@
+funcao esquecer_recurso(recurso: ponteiro<u8>): {
+    exibir(recurso);
+};
+funcao principal() -> i32: {
+    variavel recurso: ponteiro<u8> = alocar(16);
+    esquecer_recurso(mover(recurso));
+    retornar 0;
+};
