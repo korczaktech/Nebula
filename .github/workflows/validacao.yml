@@ -185,7 +185,7 @@ jobs:
       - name: Testar Fase 2 Etapa 3 — hardware e baixo nivel
         run: |
           timeout 180s /tmp/nebula-stage2 check testes/etapa3_hardware.nbx
-          for arquivo in testes/etapa3_assembly_fora_bloco.nbx testes/etapa3_interrupcao_invalida.nbx; do
+          for arquivo in testes/etapa3_assembly_fora_bloco.nbx testes/etapa3_interrupcao_invalida.nbx testes/etapa3_interrupcao_retorno_invalido.nbx testes/etapa3_volatil_invalido.nbx; do
             if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
               echo "O compilador aceitou um caso invalido da Etapa 3: $arquivo"
               exit 1
