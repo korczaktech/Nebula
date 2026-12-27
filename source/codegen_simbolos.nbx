@@ -61,7 +61,8 @@ publico estrutura SimboloIr: {
 publico estrutura AssinaturaFuncaoIr: {
     nome: texto,
     parametros: lista_TipoIr,
-    retorno: TipoIr;
+    retorno: TipoIr,
+    generica: booleano;
 };
 
 publico estrutura EstruturaSimbolosIr: {
@@ -144,6 +145,12 @@ funcao codegen_simbolos_tipo_ir(tipo_atual: Tipo) -> TipoIr: {
 funcao codegen_nome_qualificado(prefixo: texto, nome: texto) -> texto: {
     se (prefixo == ""): { retornar nome; };
     retornar prefixo + "." + nome;
+};
+
+funcao codegen_simbolos_tamanho_textos(valores: lista_texto) -> u64: {
+    var total: u64 = 0;
+    para (valor_atual em valores): { total = total + 1; };
+    retornar total;
 };
 
 funcao codegen_simbolos_coletar_itens(itens: lista_Item, prefixo: texto, tabela: TabelaSimbolosIr) -> TabelaSimbolosIr: {
@@ -258,7 +265,8 @@ funcao codegen_simbolos_coletar_declaracao(declaracao_atual: Declaracao, prefixo
                 AssinaturaFuncaoIr(
                     nome = codegen_nome_qualificado(prefixo, declaracao_atual.declaracao_funcao.nome),
                     parametros = parametros,
-                    retorno = retorno
+                    retorno = retorno,
+                    generica = codegen_simbolos_tamanho_textos(declaracao_atual.declaracao_funcao.parametros_genericos) > 0
                 )
             ]);
         };
@@ -328,7 +336,8 @@ publico funcao codegen_simbolos_buscar_funcao(tabela: TabelaSimbolosIr, nome: te
         assinatura = AssinaturaFuncaoIr(
             nome = "",
             parametros = [],
-            retorno = TipoIr(classe = ClasseTipoIr.Desconhecido, sinalizado = falso, largura = 0, nome = "", elementos = [])
+            retorno = TipoIr(classe = ClasseTipoIr.Desconhecido, sinalizado = falso, largura = 0, nome = "", elementos = []),
+            generica = falso
         )
     );
 };
