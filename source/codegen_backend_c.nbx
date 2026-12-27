@@ -1003,9 +1003,7 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
                 backend_linha("const " + tipo_elemento_simd + " * restrict " + nome_ponteiro_entrada_simd + " = (const " + tipo_elemento_simd + " *)" + nome_lista_entrada_simd + ".dados;");
                 var indice_simd: texto = backend_identificador(instrucao.condicao.filhos[0].nome);
                 backend_linha("NEBULA_IVDEP");
-                var condicao_simd_c: texto = backend_c_expressao(instrucao.condicao);
-                se (nao backend_sem_runtime): { condicao_simd_c = "(" + condicao_simd_c + " && !nebula_mensagem_erro)"; };
-                backend_linha("for (; " + condicao_simd_c + "; ++" + indice_simd + ")");
+                backend_linha("for (; " + backend_c_expressao(instrucao.condicao) + "; ++" + indice_simd + ")");
                 backend_emitir_bloco(instrucao.corpo);
                 se (instrucao.pgo_tendencia == 2 e instrucao.pgo_id > 0): {
                     se (nao backend_sem_runtime): {
