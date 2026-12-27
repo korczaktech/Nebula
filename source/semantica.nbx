@@ -1070,7 +1070,11 @@ funcao semantica_analisar_funcao(funcao_atual: Funcao) -> vazio: {
         se (funcao_atual.tem_retorno ou funcao_atual.retorno.classe != ClasseTipo.Vazio): {
             semantica_erro("SEM117", "Uma funcao de interrupcao deve retornar vazio.", funcao_atual.intervalo);
         };
-        se (semantica_tamanho_tipos(funcao_atual.parametros) != 1): {
+        var quantidade_parametros_interrupcao: u64 = 0;
+        para (parametro_interrupcao em funcao_atual.parametros): {
+            quantidade_parametros_interrupcao = quantidade_parametros_interrupcao + 1;
+        };
+        se (quantidade_parametros_interrupcao != 1): {
             semantica_erro("SEM118", "Uma funcao de interrupcao exige exatamente um parametro ponteiro<vazio>.", funcao_atual.intervalo);
         };
         senao: {
