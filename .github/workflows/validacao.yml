@@ -284,6 +284,18 @@ jobs:
           saida_objetos_nativa="$(timeout 30s /tmp/nebula-fase3-etapa1)"
           test "$saida_objetos_nativa" = "$saida_objetos_interpretada"
 
+      - name: Testar Fase 3 Etapa 2 — ownership e Borrow Checker
+        run: |
+          timeout 300s /tmp/nebula-stage2 check source/ownership.nbx
+          timeout 300s /tmp/nebula-stage2 check source/semantica.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_ownership_valido.nbx
+          for arquivo in testes/fase3_etapa2_uso_apos_mover_invalido.nbx testes/fase3_etapa2_mover_emprestado_invalido.nbx testes/fase3_etapa2_mutacao_emprestado_invalida.nbx testes/fase3_etapa2_destruicao_dupla_invalida.nbx testes/fase3_etapa2_uso_apos_destrutor_invalido.nbx; do
+            if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
+              echo "O Borrow Checker aceitou um programa com erro de ownership: $arquivo"
+              exit 1
+            fi
+          done
+
       - name: Testar analises da etapa 1 do gerador binario
         run: |
           timeout 180s build/nebula-stage2 run source/binario/testes_etapa1.nbx
