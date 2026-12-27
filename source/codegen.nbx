@@ -978,13 +978,13 @@ funcao codegen_coletar_declaracao(declaracao_atual: Declaracao) -> vazio: {
             codegen_programa_atual.declaracoes = anexar_lista_declaracao_ir(codegen_programa_atual.declaracoes, [
                 DeclaracaoIr(
                     tipo = TipoDeclaracaoIr.ApelidoTipo,
-                    nome = codegen_qualificar_nome(codegen_prefixo_atual, declaracao_atual.apelido_tipo.nome),
-                    tipo_valor = codegen_tipo_ir(declaracao_atual.apelido_tipo.tipo),
+                    nome = codegen_qualificar_nome(codegen_prefixo_atual, declaracao_atual.declaracao_apelido.nome),
+                    tipo_valor = codegen_tipo_ir(declaracao_atual.declaracao_apelido.tipo),
                     valor = expressao_ir_vazia(declaracao_atual.intervalo),
                     eh_constante = falso,
                     campos = [],
                     variantes = [],
-                    publica = declaracao_atual.apelido_tipo.modificadores.visibilidade == TipoVisibilidade.Publica
+                    publica = declaracao_atual.declaracao_apelido.modificadores.visibilidade == TipoVisibilidade.Publica
                 )
             ]);
         };
