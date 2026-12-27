@@ -373,6 +373,20 @@ jobs:
           saida_erro_nativa="$(timeout 30s /tmp/nebula-erros)"
           test "$saida_erro_nativa" = "$saida_erro_interpretada"
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_tentar_sem_erro_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_retorno_dentro_tentar_valido.nbx
+          saida_retorno_tentar="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_retorno_dentro_tentar_valido.nbx)"
+          test "$saida_retorno_tentar" = "$(printf 'handler liberado\n5')"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_retorno_dentro_tentar_valido.nbx -o /tmp/nebula-retorno-tentar.c
+          cc -std=c11 -O2 /tmp/nebula-retorno-tentar.c -o /tmp/nebula-retorno-tentar -lm
+          saida_retorno_tentar_nativa="$(timeout 30s /tmp/nebula-retorno-tentar)"
+          test "$saida_retorno_tentar_nativa" = "$saida_retorno_tentar"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_parar_dentro_tentar_valido.nbx
+          saida_parar_tentar="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_parar_dentro_tentar_valido.nbx)"
+          test "$saida_parar_tentar" = "$(printf 'loop liberou handler\n1')"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_parar_dentro_tentar_valido.nbx -o /tmp/nebula-parar-tentar.c
+          cc -std=c11 -O2 /tmp/nebula-parar-tentar.c -o /tmp/nebula-parar-tentar -lm
+          saida_parar_tentar_nativa="$(timeout 30s /tmp/nebula-parar-tentar)"
+          test "$saida_parar_tentar_nativa" = "$saida_parar_tentar"
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_erros_aninhados_valido.nbx
           saida_erros_aninhados="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_erros_aninhados_valido.nbx)"
           test "$saida_erros_aninhados" = "erro interno"
