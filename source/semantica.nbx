@@ -1089,12 +1089,23 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             semantica_erro("SEM063", "Alvo de chamada invalido.", expressao.intervalo);
             retornar tipo_simples(ClasseTipo.Vazio);
         };
-        se (nome_chamada == "mover" ou nome_chamada == "clonar"): {
+        se (nome_chamada == "mover"): {
             se (semantica_tamanho_expressoes(expressao.filhos) != 2): {
-                semantica_erro("OWN002", "'" + nome_chamada + "' exige exatamente um argumento.", expressao.intervalo);
+                semantica_erro("OWN002", "'mover' exige exatamente um argumento.", expressao.intervalo);
                 retornar tipo_simples(ClasseTipo.Vazio);
             };
             retornar semantica_tipo_expressao(expressao.filhos[1]);
+        };
+        se (nome_chamada == "clonar"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 2): {
+                semantica_erro("OWN005", "'clonar' exige exatamente um argumento.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+            var tipo_clonado: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            se (tipo_clonado.classe == ClasseTipo.Ponteiro): {
+                semantica_erro("OWN012", "'clonar' nao duplica ponteiros brutos; use 'emprestar' para criar um alias sem transferir posse.", expressao.intervalo);
+            };
+            retornar tipo_clonado;
         };
         se (nome_chamada == "emprestar"): {
             se (semantica_tamanho_expressoes(expressao.filhos) != 2): {
