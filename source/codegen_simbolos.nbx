@@ -214,8 +214,8 @@ funcao codegen_simbolos_coletar_declaracao(declaracao_atual: Declaracao, prefixo
         caso TipoDeclaracao.ApelidoTipo: {
             resultado.globais = anexar_lista_simbolo_ir(resultado.globais, [
                 SimboloIr(
-                    nome = codegen_nome_qualificado(prefixo, declaracao_atual.apelido_tipo.nome),
-                    tipo = codegen_simbolos_tipo_ir(declaracao_atual.apelido_tipo.tipo)
+                    nome = codegen_nome_qualificado(prefixo, declaracao_atual.declaracao_apelido.nome),
+                    tipo = codegen_simbolos_tipo_ir(declaracao_atual.declaracao_apelido.tipo)
                 )
             ]);
         };
