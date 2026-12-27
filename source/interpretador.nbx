@@ -964,6 +964,22 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
     var argumento0: ValorRuntime = argumento_em(argumentos, 0);
     var argumento1: ValorRuntime = argumento_em(argumentos, 1);
     var argumento2: ValorRuntime = argumento_em(argumentos, 2);
+    se (nome == "converter_erro"): {
+        se (argumento0.tipo != TipoValorRuntime.Resultado): {
+            definir_erro("'converter_erro' exige um valor resultado.");
+            retornar valor_vazio();
+        };
+        se (argumento0.texto_valor == "Ok"): { retornar argumento0; };
+        se (argumento0.texto_valor == "Erro" e tamanho_valores(argumento0.itens) > 0): {
+            var resultado_convertido: ValorRuntime = valor_vazio();
+            resultado_convertido.tipo = TipoValorRuntime.Resultado;
+            resultado_convertido.texto_valor = "Erro";
+            resultado_convertido.itens = [valor_texto(valor_para_texto(argumento0.itens[0]))];
+            retornar resultado_convertido;
+        };
+        definir_erro("Valor resultado sem variante valida.");
+        retornar valor_vazio();
+    };
     se (nome == "propagar"): {
         se (argumento0.tipo != TipoValorRuntime.Resultado): {
             definir_erro("'propagar' exige um valor resultado.");
