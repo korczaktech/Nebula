@@ -196,6 +196,7 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
 };
 
 funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
+    var emprestados_antes_bloco: lista_texto = ownership_emprestados;
     para (instrucao_atual em bloco.instrucoes): {
         combinar instrucao_atual.tipo: {
             caso TipoInstrucao.Declaracao: {
@@ -291,11 +292,14 @@ funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
             padrao: {};
         };
     };
+    ownership_emprestados = emprestados_antes_bloco;
 };
 
 funcao ownership_validar_funcao(funcao_atual: Funcao) -> vazio: {
     ownership_movidos = [];
     ownership_emprestados = [];
+    ownership_alocados = [];
+    ownership_nulos = [];
     para (parametro_atual em funcao_atual.parametros): {
         ownership_movidos = ownership_remover(ownership_movidos, parametro_atual.nome);
     };
