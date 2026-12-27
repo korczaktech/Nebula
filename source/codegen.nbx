@@ -248,6 +248,12 @@ publico funcao codegen_tipo_ir(tipo_atual: Tipo) -> TipoIr: {
                 resultado.elementos = [codegen_tipo_ir(tipo_atual.elementos[0])];
             };
         };
+        caso ClasseTipo.Volatil: {
+            resultado.classe = ClasseTipoIr.Volatil;
+            se (codegen_tamanho_tipos(tipo_atual.elementos) > 0): {
+                resultado.elementos = [codegen_tipo_ir(tipo_atual.elementos[0])];
+            };
+        };
         caso ClasseTipo.Nomeado: {
             var nome_tipo: texto = codegen_resolver_nome(tipo_atual.nome);
             var alias_tipo: ResultadoBuscaTipoIr = codegen_simbolos_buscar_global(codegen_tabela_atual, nome_tipo);
@@ -833,6 +839,7 @@ publico funcao codegen_baixar_instrucao(instrucao_atual: Instrucao) -> Instrucao
         caso TipoInstrucao.Continuar: { resultado.tipo = TipoInstrucaoIr.Continuar; };
         caso TipoInstrucao.Bloco: {
             resultado.tipo = TipoInstrucaoIr.Bloco;
+            resultado.baixo_nivel = instrucao_atual.baixo_nivel;
             resultado.corpo = codegen_baixar_bloco(instrucao_atual.bloco);
         };
         caso TipoInstrucao.Expressao: {
@@ -879,7 +886,8 @@ publico funcao codegen_baixar_funcao(funcao_atual: Funcao) -> FuncaoIr: {
         corpo = corpo,
         publica = funcao_atual.modificadores.visibilidade == TipoVisibilidade.Publica,
         pgo_quente = falso,
-        pgo_fria = falso
+        pgo_fria = falso,
+        interrupcao = funcao_atual.interrupcao
     );
 };
 
