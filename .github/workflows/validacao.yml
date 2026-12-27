@@ -182,6 +182,23 @@ jobs:
           saida_interpretada="$(timeout 30s /tmp/nebula-stage2 run testes/etapa2_bitwise_uniao_alias.nbx)"
           test "$saida_interpretada" = "$saida_esperada"
 
+      - name: Testar Fase 2 Etapa 3 — hardware e baixo nivel
+        run: |
+          timeout 180s /tmp/nebula-stage2 check testes/etapa3_hardware.nbx
+          for arquivo in testes/etapa3_assembly_fora_bloco.nbx testes/etapa3_interrupcao_invalida.nbx; do
+            if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
+              echo "O compilador aceitou um caso invalido da Etapa 3: $arquivo"
+              exit 1
+            fi
+          done
+          timeout 300s /tmp/nebula-stage2 emit-c testes/etapa3_hardware.nbx -o /tmp/nebula-etapa3.c
+          grep -q 'volatile uint32_t' /tmp/nebula-etapa3.c
+          grep -q 'NEBULA_INTERRUPT void nb_manipulador' /tmp/nebula-etapa3.c
+          grep -q '__asm__ __volatile__' /tmp/nebula-etapa3.c
+          cc -std=c11 -O2 /tmp/nebula-etapa3.c -o /tmp/nebula-etapa3 -lm
+          saida_etapa3="$(timeout 30s /tmp/nebula-etapa3)"
+          test "$saida_etapa3" = "1"
+
       - name: Testar memoria e ponteiros no backend C11
         run: |
           timeout 180s /tmp/nebula-stage2 check testes/ponteiros_memoria.nbx
