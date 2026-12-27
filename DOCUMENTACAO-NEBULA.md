@@ -1309,7 +1309,7 @@ funcao principal() -> i32: {
 };
 ```
 
-O backend C11 mantém o estado de erro por thread e propaga falhas entre chamadas. Erros não capturados encerram a execução nativa; no interpretador, são devolvidos como falha de execução. O compilador verifica tipos dos payloads, aridade dos construtores e escopo da variável de captura. Esses recursos exigem runtime habilitado e não são aceitos em funções marcadas como sem_runtime.
+O backend C11 mantém o estado de erro por thread e propaga falhas entre chamadas. Erros não capturados encerram a execução nativa; no interpretador, são devolvidos como falha de execução. O compilador verifica tipos dos payloads, aridade dos construtores e escopo da variável de captura. Esses recursos exigem runtime habilitado e não são aceitos em funções marcadas como sem_runtime. No backend C11, payloads agregados de resultado/opcional são armazenados inline até 256 bytes; exceder esse limite produz erro capturável.
 
 ### 19.9 Recursos futuros de alto nível
 
