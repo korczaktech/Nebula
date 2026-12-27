@@ -44,6 +44,7 @@ importar ast(tipo_decimal);
 importar ast(tipo_simples);
 importar ast(tipo_lista);
 importar ast(tipo_nomeado);
+importar ast(tipo_ponteiro);
 importar runtime_texto(texto_de_u64);
 importar runtime_texto(comparar_i128);
 importar runtime_texto(substituir_texto);
@@ -157,6 +158,10 @@ funcao semantica_descrever_tipo(tipo: Tipo) -> texto: {
             retornar "lista<" + semantica_descrever_tipo(tipo.elementos[0]) + ">";
         };
         caso ClasseTipo.Nomeado: { retornar tipo.nome; };
+        caso ClasseTipo.Ponteiro: {
+            se (semantica_tamanho_tipos(tipo.elementos) == 0): { retornar "ponteiro<?>"; };
+            retornar "ponteiro<" + semantica_descrever_tipo(tipo.elementos[0]) + ">";
+        };
         padrao: { retornar "desconhecido"; };
     };
 };
@@ -174,7 +179,7 @@ funcao semantica_tipo_igual(a: Tipo, b: Tipo) -> booleano: {
     se (a.classe == ClasseTipo.Nomeado): {
         retornar a.nome == b.nome;
     };
-    se (a.classe == ClasseTipo.Lista): {
+    se (a.classe == ClasseTipo.Lista ou a.classe == ClasseTipo.Ponteiro): {
         se (semantica_tamanho_tipos(a.elementos) == 0 ou semantica_tamanho_tipos(b.elementos) == 0): {
             retornar falso;
         };
@@ -552,9 +557,9 @@ funcao semantica_validar_tipo(tipo: Tipo, intervalo: Intervalo, permite_vazio: b
     se (tipo.classe == ClasseTipo.Vazio e nao permite_vazio): {
         semantica_erro("SEM031", "O tipo 'vazio' nao pode ser usado nesta declaracao.", intervalo);
     };
-    se (tipo.classe == ClasseTipo.Lista): {
+    se (tipo.classe == ClasseTipo.Lista ou tipo.classe == ClasseTipo.Ponteiro): {
         se (semantica_tamanho_tipos(tipo.elementos) == 0): {
-            semantica_erro("SEM032", "Tipo de lista sem tipo de elemento.", intervalo);
+            semantica_erro("SEM032", "Tipo composto sem tipo de elemento.", intervalo);
         };
         senao: {
             semantica_validar_tipo(tipo.elementos[0], intervalo, falso);
@@ -569,6 +574,8 @@ funcao semantica_validar_tipo(tipo: Tipo, intervalo: Intervalo, permite_vazio: b
 };
 
 funcao semantica_expressao_compativel(esperado: Tipo, expressao: Expressao) -> booleano: {
+    se (expressao.tipo == TipoExpressao.Chamada e esperado.classe == ClasseTipo.Ponteiro and semantica_tamanho_expressoes(expressao.filhos) == 2):
+        retornar expressao.filhos[0].tipo == TipoExpressao.Identificador and expressao.filhos[0].nome == "alocar" and semantica_tipo_expressao(expressao.filhos[1]).classe == ClasseTipo.Inteiro;
     se (expressao.tipo == TipoExpressao.Agrupada): {
         retornar semantica_expressao_compativel(esperado, expressao.filhos[0]);
     };
@@ -616,6 +623,12 @@ funcao semantica_tamanho_tipos(valores: lista_Tipo) -> u64: {
         total = total + 1;
     };
     retornar total;
+};
+
+funcao semantica_eh_lvalue(expressao: Expressao) -> booleano: {
+    se (expressao.tipo == TipoExpressao.Identificador ou expressao.tipo == TipoExpressao.AcessoMembro ou expressao.tipo == TipoExpressao.AcessoIndice): { retornar verdadeiro; };
+    se (expressao.tipo == TipoExpressao.Agrupada e semantica_tamanho_expressoes(expressao.filhos) > 0): { retornar semantica_eh_lvalue(expressao.filhos[0]); };
+    retornar falso;
 };
 
 funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
@@ -707,6 +720,20 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
     };
     se (expressao.tipo == TipoExpressao.Unaria): {
         var operando: Tipo = semantica_tipo_expressao(expressao.filhos[0]);
+        se (expressao.operador_unario == OperadorUnario.Endereco): {
+            se (nao semantica_eh_lvalue(expressao.filhos[0])): {
+                semantica_erro("SEM094", "O operador '&' exige uma variavel ou um acesso atribuivel.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+            retornar tipo_ponteiro(operando);
+        };
+        se (expressao.operador_unario == OperadorUnario.Desreferenciar): {
+            se (operando.classe != ClasseTipo.Ponteiro ou semantica_tamanho_tipos(operando.elementos) == 0): {
+                semantica_erro("SEM095", "O operador '*' exige um ponteiro tipado.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+            retornar operando.elementos[0];
+        };
         se (expressao.operador_unario == OperadorUnario.Nao): {
             se (operando.classe != ClasseTipo.Booleano): {
                 semantica_erro("SEM056", "O operador 'nao' exige booleano.", expressao.intervalo);
@@ -792,6 +819,39 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
         se (nome_chamada == ""): {
             semantica_erro("SEM063", "Alvo de chamada invalido.", expressao.intervalo);
             retornar tipo_simples(ClasseTipo.Vazio);
+        };
+        se (nome_chamada == "alocar"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 2): { semantica_erro("SEM096", "alocar exige exatamente uma quantidade de elementos.", expressao.intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
+            var quantidade_alocar: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            se (quantidade_alocar.classe != ClasseTipo.Inteiro ou quantidade_alocar.sinalizado): { semantica_erro("SEM097", "A quantidade de alocar deve ser um inteiro sem sinal.", expressao.filhos[1].intervalo); };
+            retornar tipo_ponteiro(tipo_inteiro(falso, 8));
+        };
+        se (nome_chamada == "realocar"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 3): { semantica_erro("SEM098", "realocar exige ponteiro e quantidade.", expressao.intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
+            var tipo_ponteiro_realocar: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            var quantidade_realocar: Tipo = semantica_tipo_expressao(expressao.filhos[2]);
+            se (tipo_ponteiro_realocar.classe != ClasseTipo.Ponteiro): { semantica_erro("SEM099", "realocar exige um ponteiro tipado.", expressao.filhos[1].intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
+            se (quantidade_realocar.classe != ClasseTipo.Inteiro ou quantidade_realocar.sinalizado): { semantica_erro("SEM097", "A quantidade de realocar deve ser um inteiro sem sinal.", expressao.filhos[2].intervalo); };
+            retornar tipo_ponteiro_realocar;
+        };
+        se (nome_chamada == "liberar"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 2): { semantica_erro("SEM100", "liberar exige exatamente um ponteiro.", expressao.intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
+            var tipo_ponteiro_liberar: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            se (tipo_ponteiro_liberar.classe != ClasseTipo.Ponteiro): { semantica_erro("SEM101", "liberar exige um ponteiro.", expressao.filhos[1].intervalo); };
+            retornar tipo_simples(ClasseTipo.Vazio);
+        };
+        se (nome_chamada == "tamanho_de"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 2): { semantica_erro("SEM102", "tamanho_de exige exatamente um argumento.", expressao.intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
+            semantica_tipo_expressao(expressao.filhos[1]);
+            retornar tipo_inteiro(falso, 64);
+        };
+        se (nome_chamada == "alinhar"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 3): { semantica_erro("SEM103", "alinhar exige ponteiro e alinhamento.", expressao.intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
+            var tipo_ponteiro_alinhar: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            var alinhamento: Tipo = semantica_tipo_expressao(expressao.filhos[2]);
+            se (tipo_ponteiro_alinhar.classe != ClasseTipo.Ponteiro): { semantica_erro("SEM104", "alinhar exige um ponteiro.", expressao.filhos[1].intervalo); };
+            se (alinhamento.classe != ClasseTipo.Inteiro ou alinhamento.sinalizado): { semantica_erro("SEM105", "O alinhamento deve ser um inteiro sem sinal.", expressao.filhos[2].intervalo); };
+            retornar tipo_ponteiro_alinhar;
         };
         var busca_funcao: ResultadoBusca = semantica_buscar(nome_chamada);
         se (nao busca_funcao.encontrado ou busca_funcao.simbolo.categoria != CategoriaSimbolo.Funcao): {
