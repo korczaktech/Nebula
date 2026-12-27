@@ -1234,48 +1234,52 @@ A suíte verifica classes com campos, construtores completos, leitura e escrita 
 
 ### 19.7 Fase 3 — Etapa 2: gerenciamento de posse (Ownership)
 
-**Estado: implementação avançada integrada; validação final em andamento.** Esta etapa corresponde a 25% da Fase 3. O compilador executa a análise de posse antes do lowering e da geração C11.
+**Estado: concluída — 100%.** Esta etapa representa 25% da Fase 3. O Borrow Checker está integrado à análise semântica, antes do lowering e da geração C11. A matriz automatizada positiva/negativa e a validação nativa passaram na CI.
 
 #### Operações de posse
 
-- `mover(valor)`: transfere a posse e invalida a variável de origem. Também pode transferir o handle de uma referência; uma referência mutável não pode ser copiada.
-- `emprestar(valor)`: cria uma referência compartilhada `ponteiro<T>`. É permitido manter múltiplas referências compartilhadas ao mesmo proprietário.
-- `emprestar_mutavel(valor)`: cria uma referência exclusiva `ponteiro<T>`. Não pode coexistir com outra referência compartilhada ou mutável ao mesmo proprietário. O handle mutável só pode ser transferido com `mover`.
-- `clonar(valor)`: copia valores sem consumir a origem. Ponteiros brutos não podem ser clonados, evitando duplicação superficial da posse.
-- `destrutor(valor)`: encerra explicitamente a posse de um ponteiro obtido por `alocar` ou `realocar`. Ponteiros nulos também são aceitos. `liberar` permanece integrado à mesma análise de posse.
+- `mover(valor)`: transfere a posse e invalida a variável de origem. Também transfere handles de referências. Não permite descartar um ponteiro movido nem sobrescrever um destino que ainda possui um recurso.
+- `emprestar(valor)`: cria uma referência compartilhada `ponteiro<T>`. Várias referências compartilhadas podem apontar para o mesmo proprietário.
+- `emprestar_mutavel(valor)`: cria uma referência exclusiva `ponteiro<T>`. Não pode coexistir com empréstimos compartilhados ou mutáveis. Seu handle só pode ser transferido com `mover`.
+- `clonar(valor)`: copia valores sem consumir a origem. Ponteiros brutos e agregados que contenham ponteiros são rejeitados para impedir clonagem superficial de posse.
+- `destrutor(valor)`: encerra explicitamente a posse de um ponteiro obtido por `alocar` ou `realocar`. Ponteiros nulos também são aceitos. `liberar` participa da mesma análise.
 
 #### Borrow Checker
 
-A análise rastreia proprietários, recursos alocados, referências compartilhadas, referências mutáveis, aliases, referências brutas derivadas de `&`, escopos léxicos e transferências. Ela rejeita, entre outros casos:
+A análise rastreia proprietários, recursos alocados, referências compartilhadas e mutáveis, aliases, ponteiros brutos derivados de `&`, transferências, parâmetros ponteiro e escopos léxicos. Ela rejeita:
 
 - uso após movimentação ou destruição;
-- movimentação ou destruição enquanto houver referências ativas;
+- movimentação, realocação ou destruição enquanto houver referências ativas;
 - escrita no proprietário durante empréstimo compartilhado;
-- leitura ou escrita direta no proprietário durante empréstimo mutável;
-- coexistência de empréstimo compartilhado e mutável;
-- cópia de referência mutável;
-- escrita por desreferência de referência compartilhada;
-- retorno ou armazenamento indireto de referências locais sem lifetime verificável;
-- destruição de ponteiro sem posse conhecida;
-- recursos alocados que saem do escopo ou retornam sem destruição ou transferência.
+- acesso direto conflitante durante empréstimo mutável;
+- coexistência de empréstimos compartilhados e mutáveis;
+- cópia de referências mutáveis ou de proprietários ponteiro;
+- sobrescrita de recursos ainda ativos;
+- descarte de resultados de `alocar`, `realocar` ou `mover` que representem posse;
+- recursos que saem do escopo ou da função sem destruição ou transferência;
+- retorno e escape de referências locais;
+- armazenamento de ponteiros proprietários ou emprestados em campos, índices ou listas sem rastreamento de posse;
+- clonagem de estruturas que contenham ponteiros;
+- destruição de ponteiros sem posse conhecida.
 
-A análise acompanha blocos, condicionais, laços e caminhos de `combinar`. Os empréstimos usam lifetimes lexicais: terminam ao sair do bloco onde foram criados. O backend C11 baixa `mover` e `clonar` como operações de valor, `emprestar` e `emprestar_mutavel` como obtenção de endereço, e `destrutor` como liberação nativa.
+A análise acompanha blocos, condicionais, laços e caminhos de `combinar`. Empréstimos têm lifetime léxico e terminam no bloco em que foram criados. Parâmetros declarados como `ponteiro<T>` recebem posse: a chamada deve transferir um recurso com `mover` ou fornecer um ponteiro nulo; a função deve destruir ou transferir o recurso recebido.
 
-O operador de endereço `&` continua sendo uma operação de ponteiro bruto da Fase 2, não um empréstimo seguro. O compilador rastreia esses aliases para impedir movimentação ou destruição do proprietário enquanto o ponteiro derivado estiver no escopo, mas operações por ponteiro bruto continuam sendo responsabilidade do programador.
+O operador de endereço `&` continua sendo uma operação de ponteiro bruto da Fase 2, não um empréstimo seguro. Seus aliases são rastreados para impedir movimentação, realocação ou destruição do proprietário enquanto estiverem ativos, mas operações por ponteiro bruto continuam sendo responsabilidade do programador.
 
-#### Execução
+#### Execução e integração
 
-O backend C11 oferece semântica nativa para as operações de memória. O interpretador executa `mover` e `clonar` por valor; `emprestar`, `emprestar_mutavel` e `destrutor` exigem execução nativa e retornam erro explícito no interpretador.
+O backend C11 implementa as operações nativas de memória. `mover`, `clonar`, `emprestar`, `emprestar_mutavel`, `realocar`, `destrutor` e `liberar` passam pela análise de posse antes da geração de código. O interpretador executa `mover` e `clonar` por valor; operações que dependem de endereços e memória nativa exigem execução pelo backend C11 e retornam erro explícito no interpretador.
 
-#### Limites ainda abertos
+#### Restrições deliberadas desta versão
 
 - Lifetimes são lexicais e conservadores; ainda não há análise de último uso.
-- Parâmetros de função declarados como `ponteiro<T>` recebem posse: a chamada deve transferir um proprietário com `mover`, e a função deve destruir o recurso ou transferi-lo novamente no retorno. Referências emprestadas não podem ser passadas a chamadas sem contrato verificável.
-- A destruição é explícita; não há inserção automática de destrutores.
-- Ponteiros brutos continuam fora das garantias completas de aliasing do Borrow Checker.
-- A clonagem profunda de agregados com recursos internos depende da resolução completa de seus tipos pelo parser e pela análise semântica.
+- Não há contratos de empréstimo interprocedurais. Parâmetros ponteiro são proprietários por padrão; referências emprestadas não podem ser passadas a funções sem um contrato explícito de lifetime.
+- A destruição é explícita; não há inserção automática de destrutores ao sair do escopo.
+- Ponteiros proprietários não podem ser armazenados em campos ou listas nesta versão. Campos ponteiro podem permanecer nulos, mas transferir posse para eles é rejeitado.
+- Ponteiros brutos não recebem as mesmas garantias de aliasing dos empréstimos seguros.
+- O interpretador não simula endereços e liberação nativa; esses recursos são executados pelo backend C11.
 
-A etapa só poderá ser marcada como 100% após a matriz automatizada positiva/negativa, a execução nativa e a CI completa confirmarem esses comportamentos.
+Essas restrições são regras explícitas de segurança da implementação atual, não etapas pendentes da Fase 3 Etapa 2.
  
 ### 19.8 Recursos futuros de alto nível
 
