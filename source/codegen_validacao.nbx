@@ -46,9 +46,9 @@ funcao codegen_validar_tipo(tipo_atual: TipoIr) -> vazio: {
     se (tipo_atual.classe == ClasseTipoIr.Desconhecido): {
         codegen_validacao_erro("IR001", "Tipo declarado nao resolvido.");
     };
-    se (tipo_atual.classe == ClasseTipoIr.Lista): {
+    se (tipo_atual.classe == ClasseTipoIr.Lista ou tipo_atual.classe == ClasseTipoIr.Ponteiro): {
         se (codegen_tamanho_tipos_ir(tipo_atual.elementos) != 1): {
-            codegen_validacao_erro("IR002", "Tipo de lista deve possuir exatamente um tipo de elemento.");
+            codegen_validacao_erro("IR002", "Tipo composto deve possuir exatamente um tipo de elemento.");
         };
         para (elemento em tipo_atual.elementos): {
             codegen_validar_tipo(elemento);
@@ -66,7 +66,7 @@ funcao codegen_tipos_compativeis(a: TipoIr, b: TipoIr) -> booleano: {
     };
     se (a.classe == ClasseTipoIr.Decimal): { retornar a.largura == b.largura; };
     se (a.classe == ClasseTipoIr.Nomeado): { retornar a.nome == b.nome; };
-    se (a.classe == ClasseTipoIr.Lista): {
+    se (a.classe == ClasseTipoIr.Lista ou a.classe == ClasseTipoIr.Ponteiro): {
         se (codegen_tamanho_tipos_ir(a.elementos) != 1 ou codegen_tamanho_tipos_ir(b.elementos) != 1): {
             retornar falso;
         };
