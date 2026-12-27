@@ -1,0 +1,16 @@
+funcao identidade<T>(valor: T) -> T: {
+    retornar valor;
+};
+
+funcao primeiro<T, U>(valor: T, ignorado: U) -> T: {
+    retornar valor;
+};
+
+funcao principal(): {
+    variavel inteiro: i32 = identidade(41);
+    variavel longo: i64 = identidade(1000000000000);
+    variavel escolhido: i32 = primeiro(7, verdadeiro);
+    exibir(inteiro + 1);
+    exibir(longo + 1);
+    exibir(escolhido);
+};
