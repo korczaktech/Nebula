@@ -762,7 +762,11 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
         };
         var nome: texto = nome_expressao_chamada(chamada);
         se (nome == "mover" ou nome == "clonar"): {
-            se (tamanho_valores(expressao.filhos) != 2): {
+            var quantidade_argumentos_ownership: u64 = 0;
+            para (argumento_ownership em expressao.filhos): {
+                quantidade_argumentos_ownership = quantidade_argumentos_ownership + 1;
+            };
+            se (quantidade_argumentos_ownership != 2): {
                 definir_erro("'" + nome + "' exige exatamente um argumento.");
                 retornar valor_vazio();
             };
