@@ -179,6 +179,37 @@ funcao ownership_buscar_tipo(nome: texto) -> Tipo: {
     retornar Tipo(classe = ClasseTipo.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []);
 };
 
+funcao ownership_funcao_parametro_ponteiro(nome: texto, indice_parametro: u64, itens: lista_Item) -> booleano: {
+    para (item_funcao em itens): {
+        se (item_funcao.tipo == TipoItem.Declaracao): {
+            se (item_funcao.declaracao.tipo == TipoDeclaracao.Funcao e item_funcao.declaracao.declaracao_funcao.nome == nome): {
+                var indice_atual: u64 = 0;
+                para (parametro_funcao em item_funcao.declaracao.declaracao_funcao.parametros): {
+                    se (indice_atual == indice_parametro): { retornar parametro_funcao.tipo.classe == ClasseTipo.Ponteiro; };
+                    indice_atual = indice_atual + 1;
+                };
+                retornar falso;
+            };
+            se (item_funcao.declaracao.tipo == TipoDeclaracao.Estrutura): {
+                para (metodo_funcao em item_funcao.declaracao.declaracao_estrutura.metodos): {
+                    se (metodo_funcao.nome == nome): {
+                        var indice_metodo: u64 = 0;
+                        para (parametro_metodo em metodo_funcao.parametros): {
+                            se (indice_metodo == indice_parametro): { retornar parametro_metodo.tipo.classe == ClasseTipo.Ponteiro; };
+                            indice_metodo = indice_metodo + 1;
+                        };
+                        retornar falso;
+                    };
+                };
+            };
+            se (item_funcao.declaracao.tipo == TipoDeclaracao.Modulo): {
+                se (ownership_funcao_parametro_ponteiro(nome, indice_parametro, item_funcao.declaracao.declaracao_modulo.itens)): { retornar verdadeiro; };
+            };
+        };
+    };
+    retornar falso;
+};
+
 funcao ownership_funcao_retorna_ponteiro(nome: texto, itens: lista_Item) -> booleano: {
     para (item_funcao em itens): {
         se (item_funcao.tipo == TipoItem.Declaracao): {
@@ -463,8 +494,18 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
         };
         var indice_argumento_chamada: u64 = 0;
         para (argumento_chamada em expressao.filhos): {
-            se (indice_argumento_chamada > 0 e ownership_expressao_contem_referencia(argumento_chamada) e nome_funcao_chamada != "exibir" e nome_funcao_chamada != "tamanho_de" e nome_funcao_chamada != "alinhar"): {
-                ownership_erro("OWN025", "Uma referencia emprestada nao pode ser passada a uma chamada sem contrato de lifetime.", argumento_chamada.intervalo);
+            se (indice_argumento_chamada > 0): {
+                var indice_parametro_chamada: u64 = indice_argumento_chamada - 1;
+                se (ownership_funcao_parametro_ponteiro(nome_funcao_chamada, indice_parametro_chamada, ownership_itens_programa)): {
+                    se (argumento_chamada.tipo != TipoExpressao.Chamada ou argumento_chamada.filhos[0].tipo != TipoExpressao.Identificador ou argumento_chamada.filhos[0].nome != "mover" ou argumento_chamada.filhos[1].tipo != TipoExpressao.Identificador ou nao ownership_contem(ownership_alocados, argumento_chamada.filhos[1].nome)): {
+                        ownership_erro("OWN035", "Parametros ponteiro recebem posse; transfira um recurso proprio usando 'mover'.", argumento_chamada.intervalo);
+                    };
+                };
+                senao: {
+                    se (ownership_expressao_contem_referencia(argumento_chamada) e nome_funcao_chamada != "exibir" e nome_funcao_chamada != "tamanho_de" e nome_funcao_chamada != "alinhar"): {
+                        ownership_erro("OWN025", "Uma referencia emprestada nao pode ser passada a uma chamada sem contrato de lifetime.", argumento_chamada.intervalo);
+                    };
+                };
             };
             indice_argumento_chamada = indice_argumento_chamada + 1;
         };
@@ -722,6 +763,9 @@ funcao ownership_validar_funcao(funcao_atual: Funcao) -> vazio: {
     ownership_tipos = [];
     para (parametro_atual em funcao_atual.parametros): {
         ownership_registrar_tipo(parametro_atual.nome, parametro_atual.tipo);
+        se (parametro_atual.tipo.classe == ClasseTipo.Ponteiro e parametro_atual.nome != "proprio" e nao funcao_atual.eh_interrupcao): {
+            ownership_alocados = ownership_adicionar_unico(ownership_alocados, parametro_atual.nome);
+        };
     };
     ownership_validar_bloco(funcao_atual.corpo);
 };
