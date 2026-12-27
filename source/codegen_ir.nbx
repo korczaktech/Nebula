@@ -13,6 +13,7 @@ publico sinonimo ClasseTipoIr: {
     Lista,
     Nomeado,
     Desconhecido,
+    Ponteiro,
 };
 
 publico sinonimo TipoExpressaoIr: {
