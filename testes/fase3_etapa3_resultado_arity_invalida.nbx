@@ -1,0 +1,4 @@
+funcao principal() -> i32: {
+    variavel resultado: resultado<i32, texto> = Ok();
+    retornar 0;
+};
