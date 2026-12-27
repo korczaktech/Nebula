@@ -267,7 +267,7 @@ funcao comando_run(argumentos: lista_texto) -> ResultadoExecucao: {
 
 funcao comando_versao(argumentos: lista_texto) -> ResultadoExecucao: {
     se (tamanho_lista(argumentos) > 1): {
-        retornar resultado_execucao_erro("O comando --version nao recebe argumentos.");
+        retornar resultado_execucao_erro("O comando version nao recebe argumentos.");
     };
 
     exibir_linha("Nebula Compiler 0.2.0");
