@@ -403,13 +403,116 @@ funcao operador_texto(operador: OperadorBinario) -> texto: {
     retornar "";
 };
 
+funcao interpretador_operar_bitwise(esquerda: texto, operador: texto, direita: texto) -> ResultadoInteiro: {
+    var valor_esquerda: texto = esquerda;
+    var valor_direita: texto = direita;
+    var peso: texto = "1";
+    var acumulado: texto = "0";
+    var bit_sinal: booleano = falso;
+    var indice: u64 = 0;
+    enquanto (indice < 128): {
+        var resto_esquerda: ResultadoInteiro = operar_i128(valor_esquerda, "%", "2");
+        var resto_direita: ResultadoInteiro = operar_i128(valor_direita, "%", "2");
+        se (nao resto_esquerda.ok ou nao resto_direita.ok): {
+            retornar ResultadoInteiro(ok = falso, valor = "");
+        };
+        var bit_esquerda: booleano = resto_esquerda.valor != "0";
+        var bit_direita: booleano = resto_direita.valor != "0";
+        var bit_resultado: booleano = falso;
+        se (operador == "&"): { bit_resultado = bit_esquerda e bit_direita; };
+        se (operador == "|"): { bit_resultado = bit_esquerda ou bit_direita; };
+        se (operador == "^"): { bit_resultado = (bit_esquerda e nao bit_direita) ou (nao bit_esquerda e bit_direita); };
+        se (bit_resultado): {
+            se (indice == 127): {
+                bit_sinal = verdadeiro;
+            };
+            senao: {
+                var soma: ResultadoInteiro = operar_i128(acumulado, "+", peso);
+                se (nao soma.ok): { retornar ResultadoInteiro(ok = falso, valor = ""); };
+                acumulado = soma.valor;
+            };
+        };
+
+        var quociente_esquerda: ResultadoInteiro = operar_i128(valor_esquerda, "/", "2");
+        var quociente_direita: ResultadoInteiro = operar_i128(valor_direita, "/", "2");
+        se (nao quociente_esquerda.ok ou nao quociente_direita.ok): {
+            retornar ResultadoInteiro(ok = falso, valor = "");
+        };
+        se (comparar_i128(valor_esquerda, "<", "0") e resto_esquerda.valor != "0"): {
+            quociente_esquerda = operar_i128(quociente_esquerda.valor, "-", "1");
+        };
+        se (comparar_i128(valor_direita, "<", "0") e resto_direita.valor != "0"): {
+            quociente_direita = operar_i128(quociente_direita.valor, "-", "1");
+        };
+        se (nao quociente_esquerda.ok ou nao quociente_direita.ok): {
+            retornar ResultadoInteiro(ok = falso, valor = "");
+        };
+        valor_esquerda = quociente_esquerda.valor;
+        valor_direita = quociente_direita.valor;
+        se (indice < 126): {
+            var proximo_peso: ResultadoInteiro = operar_i128(peso, "*", "2");
+            se (nao proximo_peso.ok): { retornar ResultadoInteiro(ok = falso, valor = ""); };
+            peso = proximo_peso.valor;
+        };
+        indice = indice + 1;
+    };
+    se (bit_sinal): {
+        retornar operar_i128("-170141183460469231731687303715884105728", "+", acumulado);
+    };
+    retornar ResultadoInteiro(ok = verdadeiro, valor = acumulado);
+};
+
+funcao interpretador_operar_deslocamento(valor: texto, operador: texto, quantidade: texto) -> ResultadoInteiro: {
+    se (comparar_i128(quantidade, "<", "0")): {
+        retornar ResultadoInteiro(ok = falso, valor = "");
+    };
+    se (comparar_i128(quantidade, ">=", "128")): {
+        retornar ResultadoInteiro(ok = falso, valor = "");
+    };
+    var resultado: texto = valor;
+    var indice: u64 = 0;
+    var limite: ResultadoInteiro = operar_i128(quantidade, "+", "0");
+    se (nao limite.ok): { retornar ResultadoInteiro(ok = falso, valor = ""); };
+    var passos: u64 = texto_para_u64(quantidade);
+    enquanto (indice < passos): {
+        se (operador == "<<"): {
+            var deslocado_esquerda: ResultadoInteiro = operar_i128(resultado, "*", "2");
+            se (nao deslocado_esquerda.ok): { retornar ResultadoInteiro(ok = falso, valor = ""); };
+            resultado = deslocado_esquerda.valor;
+        };
+        senao: {
+            var resto: ResultadoInteiro = operar_i128(resultado, "%", "2");
+            var quociente: ResultadoInteiro = operar_i128(resultado, "/", "2");
+            se (nao resto.ok ou nao quociente.ok): { retornar ResultadoInteiro(ok = falso, valor = ""); };
+            se (comparar_i128(resultado, "<", "0") e resto.valor != "0"): {
+                quociente = operar_i128(quociente.valor, "-", "1");
+            };
+            se (nao quociente.ok): { retornar ResultadoInteiro(ok = falso, valor = ""); };
+            resultado = quociente.valor;
+        };
+        indice = indice + 1;
+    };
+    retornar ResultadoInteiro(ok = verdadeiro, valor = resultado);
+};
+
 funcao operar(a: ValorRuntime, operador: OperadorBinario, b: ValorRuntime) -> ValorRuntime: {
     var op: texto = operador_texto(operador);
     se (a.tipo == TipoValorRuntime.Inteiro e b.tipo == TipoValorRuntime.Inteiro): {
         se (operador == OperadorBinario.Igual ou operador == OperadorBinario.Diferente ou operador == OperadorBinario.Menor ou operador == OperadorBinario.Maior ou operador == OperadorBinario.MenorOuIgual ou operador == OperadorBinario.MaiorOuIgual): {
             retornar valor_booleano(comparar_i128(a.inteiro_texto, op, b.inteiro_texto));
         };
-        var resultado: ResultadoInteiro = operar_i128(a.inteiro_texto, op, b.inteiro_texto);
+        var resultado: ResultadoInteiro = ResultadoInteiro(ok = falso, valor = "");
+        se (operador == OperadorBinario.BitE ou operador == OperadorBinario.BitOu ou operador == OperadorBinario.BitXor): {
+            resultado = interpretador_operar_bitwise(a.inteiro_texto, op, b.inteiro_texto);
+        };
+        senao: {
+            se (operador == OperadorBinario.DeslocarEsquerda ou operador == OperadorBinario.DeslocarDireita): {
+                resultado = interpretador_operar_deslocamento(a.inteiro_texto, op, b.inteiro_texto);
+            };
+            senao: {
+                resultado = operar_i128(a.inteiro_texto, op, b.inteiro_texto);
+            };
+        };
         se (nao resultado.ok): {
             definir_erro("Operacao inteira invalida ou com overflow.");
             retornar valor_vazio();
