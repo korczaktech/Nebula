@@ -1,0 +1,278 @@
+importar ast(Programa);
+importar ast(Item);
+importar ast(TipoItem);
+importar ast(Declaracao);
+importar ast(TipoDeclaracao);
+importar ast(Funcao);
+importar ast(Bloco);
+importar ast(Instrucao);
+importar ast(TipoInstrucao);
+importar ast(Expressao);
+importar ast(TipoExpressao);
+importar ast(ValorCampo);
+importar ast(Intervalo);
+importar runtime_texto(texto_de_u64);
+
+global variavel ownership_movidos: lista_texto = [];
+global variavel ownership_emprestados: lista_texto = [];
+global variavel ownership_erros: lista_texto = [];
+
+funcao ownership_contem(valores: lista_texto, procurado: texto) -> booleano: {
+    para (valor_atual em valores): {
+        se (valor_atual == procurado): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
+
+funcao ownership_adicionar_unico(valores: lista_texto, valor: texto) -> lista_texto: {
+    se (ownership_contem(valores, valor)): { retornar valores; };
+    retornar valores + [valor];
+};
+
+funcao ownership_remover(valores: lista_texto, removido: texto) -> lista_texto: {
+    var resultado: lista_texto = [];
+    para (valor_atual em valores): {
+        se (valor_atual != removido): { resultado = resultado + [valor_atual]; };
+    };
+    retornar resultado;
+};
+
+funcao ownership_unir(a: lista_texto, b: lista_texto) -> lista_texto: {
+    var resultado: lista_texto = a;
+    para (valor_atual em b): {
+        resultado = ownership_adicionar_unico(resultado, valor_atual);
+    };
+    retornar resultado;
+};
+
+funcao ownership_erro(codigo: texto, mensagem: texto, intervalo: Intervalo) -> vazio: {
+    ownership_erros = ownership_erros + [
+        codigo + ": " + mensagem + " na linha " +
+        texto_de_u64(intervalo.inicio.linha) + ", coluna " +
+        texto_de_u64(intervalo.inicio.coluna)
+    ];
+};
+
+funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazio: {
+    se (expressao.tipo == TipoExpressao.Identificador): {
+        se (ownership_contem(ownership_movidos, expressao.nome)): {
+            ownership_erro("OWN001", "Uso de '" + expressao.nome + "' depois de mover ou destruir seu valor.", expressao.intervalo);
+        };
+        retornar;
+    };
+
+    se (expressao.tipo == TipoExpressao.Chamada e expressao.filhos[0].tipo == TipoExpressao.Identificador): {
+        var nome_chamada: texto = expressao.filhos[0].nome;
+        var quantidade_argumentos: u64 = 0;
+        para (filho_chamada em expressao.filhos): {
+            quantidade_argumentos = quantidade_argumentos + 1;
+        };
+        quantidade_argumentos = quantidade_argumentos - 1;
+
+        se (nome_chamada == "mover"): {
+            se (quantidade_argumentos != 1 ou expressao.filhos[1].tipo != TipoExpressao.Identificador): {
+                ownership_erro("OWN002", "'mover' exige exatamente uma variavel identificada diretamente.", expressao.intervalo);
+                retornar;
+            };
+            var nome_origem_mover: texto = expressao.filhos[1].nome;
+            se (ownership_contem(ownership_movidos, nome_origem_mover)): {
+                ownership_erro("OWN001", "Nao e possivel mover novamente '" + nome_origem_mover + "'.", expressao.intervalo);
+            };
+            se (ownership_contem(ownership_emprestados, nome_origem_mover)): {
+                ownership_erro("OWN003", "Nao e possivel mover '" + nome_origem_mover + "' enquanto houver emprestimo ativo.", expressao.intervalo);
+            };
+            ownership_movidos = ownership_adicionar_unico(ownership_movidos, nome_origem_mover);
+            retornar;
+        };
+
+        se (nome_chamada == "emprestar"): {
+            se (quantidade_argumentos != 1 ou expressao.filhos[1].tipo != TipoExpressao.Identificador): {
+                ownership_erro("OWN004", "'emprestar' exige exatamente uma variavel identificada diretamente.", expressao.intervalo);
+                retornar;
+            };
+            var nome_origem_emprestimo: texto = expressao.filhos[1].nome;
+            se (ownership_contem(ownership_movidos, nome_origem_emprestimo)): {
+                ownership_erro("OWN001", "Nao e possivel emprestar '" + nome_origem_emprestimo + "' depois de mover ou destruir seu valor.", expressao.intervalo);
+            };
+            ownership_emprestados = ownership_adicionar_unico(ownership_emprestados, nome_origem_emprestimo);
+            retornar;
+        };
+
+        se (nome_chamada == "clonar"): {
+            se (quantidade_argumentos != 1): {
+                ownership_erro("OWN005", "'clonar' exige exatamente um argumento.", expressao.intervalo);
+                retornar;
+            };
+            ownership_validar_expressao(expressao.filhos[1], "");
+            retornar;
+        };
+
+        se (nome_chamada == "destrutor"): {
+            se (quantidade_argumentos != 1 ou expressao.filhos[1].tipo != TipoExpressao.Identificador): {
+                ownership_erro("OWN006", "'destrutor' exige exatamente uma variavel identificada diretamente.", expressao.intervalo);
+                retornar;
+            };
+            var nome_recurso: texto = expressao.filhos[1].nome;
+            se (ownership_contem(ownership_movidos, nome_recurso)): {
+                ownership_erro("OWN007", "O recurso '" + nome_recurso + "' ja foi consumido.", expressao.intervalo);
+            };
+            se (ownership_contem(ownership_emprestados, nome_recurso)): {
+                ownership_erro("OWN008", "Nao e possivel destruir '" + nome_recurso + "' enquanto houver emprestimo ativo.", expressao.intervalo);
+            };
+            ownership_movidos = ownership_adicionar_unico(ownership_movidos, nome_recurso);
+            retornar;
+        };
+    };
+
+    se (expressao.tipo == TipoExpressao.Chamada): {
+        var indice_argumento: u64 = 1;
+        para (filho_argumento em expressao.filhos): {
+            se (indice_argumento > 1): { ownership_validar_expressao(filho_argumento, ""); };
+            indice_argumento = indice_argumento + 1;
+        };
+        retornar;
+    };
+
+    para (filho_expressao em expressao.filhos): {
+        ownership_validar_expressao(filho_expressao, "");
+    };
+    para (campo_expressao em expressao.campos): {
+        ownership_validar_expressao(campo_expressao.valor, "");
+    };
+};
+
+funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
+    para (instrucao_atual em bloco.instrucoes): {
+        combinar instrucao_atual.tipo: {
+            caso TipoInstrucao.Declaracao: {
+                se (instrucao_atual.declaracao.tipo == TipoDeclaracao.Variavel): {
+                    ownership_validar_expressao(instrucao_atual.declaracao.declaracao_variavel.inicializador, instrucao_atual.declaracao.declaracao_variavel.nome);
+                };
+                senao: {
+                    se (instrucao_atual.declaracao.tipo == TipoDeclaracao.Constante): {
+                        ownership_validar_expressao(instrucao_atual.declaracao.declaracao_constante.valor, instrucao_atual.declaracao.declaracao_constante.nome);
+                    };
+                };
+            };
+            caso TipoInstrucao.Atribuicao: {
+                ownership_validar_expressao(instrucao_atual.atribuicao.valor, instrucao_atual.atribuicao.nome);
+                se (instrucao_atual.atribuicao.alvo.tipo == TipoExpressao.Identificador): {
+                    var nome_destino: texto = instrucao_atual.atribuicao.alvo.nome;
+                    se (ownership_contem(ownership_emprestados, nome_destino)): {
+                        ownership_erro("OWN009", "Nao e permitido modificar '" + nome_destino + "' enquanto estiver emprestado.", instrucao_atual.intervalo);
+                    };
+                    ownership_movidos = ownership_remover(ownership_movidos, nome_destino);
+                };
+            };
+            caso TipoInstrucao.Retorno: {
+                se (instrucao_atual.retorno.tem_valor): {
+                    ownership_validar_expressao(instrucao_atual.retorno.valor, "");
+                };
+            };
+            caso TipoInstrucao.Exibicao: {
+                ownership_validar_expressao(instrucao_atual.exibicao.valor, "");
+            };
+            caso TipoInstrucao.EscritaArquivo: {
+                ownership_validar_expressao(instrucao_atual.escrita_arquivo.caminho, "");
+                ownership_validar_expressao(instrucao_atual.escrita_arquivo.conteudo, "");
+            };
+            caso TipoInstrucao.Condicional: {
+                ownership_validar_expressao(instrucao_atual.condicional.condicao, "");
+                var movidos_antes: lista_texto = ownership_movidos;
+                var emprestados_antes: lista_texto = ownership_emprestados;
+                ownership_validar_bloco(instrucao_atual.condicional.corpo);
+                var movidos_entao: lista_texto = ownership_movidos;
+                var emprestados_entao: lista_texto = ownership_emprestados;
+                ownership_movidos = movidos_antes;
+                ownership_emprestados = emprestados_antes;
+                se (instrucao_atual.condicional.tem_alternativa): {
+                    ownership_validar_bloco(instrucao_atual.condicional.alternativa);
+                };
+                ownership_movidos = ownership_unir(movidos_entao, ownership_movidos);
+                ownership_emprestados = ownership_unir(emprestados_entao, ownership_emprestados);
+            };
+            caso TipoInstrucao.Enquanto: {
+                ownership_validar_expressao(instrucao_atual.instrucao_enquanto.condicao, "");
+                var movidos_antes_laco: lista_texto = ownership_movidos;
+                var emprestados_antes_laco: lista_texto = ownership_emprestados;
+                ownership_validar_bloco(instrucao_atual.instrucao_enquanto.corpo);
+                ownership_movidos = ownership_unir(movidos_antes_laco, ownership_movidos);
+                ownership_emprestados = ownership_unir(emprestados_antes_laco, ownership_emprestados);
+            };
+            caso TipoInstrucao.Para: {
+                ownership_validar_expressao(instrucao_atual.instrucao_para.iteravel, "");
+                var movidos_antes_para: lista_texto = ownership_movidos;
+                var emprestados_antes_para: lista_texto = ownership_emprestados;
+                ownership_validar_bloco(instrucao_atual.instrucao_para.corpo);
+                ownership_movidos = ownership_unir(movidos_antes_para, ownership_movidos);
+                ownership_emprestados = ownership_unir(emprestados_antes_para, ownership_emprestados);
+            };
+            caso TipoInstrucao.Combinar: {
+                ownership_validar_expressao(instrucao_atual.instrucao_combinar.valor, "");
+                var movidos_antes_combinar: lista_texto = ownership_movidos;
+                var emprestados_antes_combinar: lista_texto = ownership_emprestados;
+                para (caso_atual em instrucao_atual.instrucao_combinar.casos): {
+                    ownership_movidos = movidos_antes_combinar;
+                    ownership_emprestados = emprestados_antes_combinar;
+                    ownership_validar_bloco(caso_atual.corpo);
+                    movidos_antes_combinar = ownership_unir(movidos_antes_combinar, ownership_movidos);
+                    emprestados_antes_combinar = ownership_unir(emprestados_antes_combinar, ownership_emprestados);
+                };
+                se (instrucao_atual.instrucao_combinar.tem_padrao): {
+                    ownership_movidos = movidos_antes_combinar;
+                    ownership_emprestados = emprestados_antes_combinar;
+                    ownership_validar_bloco(instrucao_atual.instrucao_combinar.bloco_padrao);
+                    movidos_antes_combinar = ownership_unir(movidos_antes_combinar, ownership_movidos);
+                    emprestados_antes_combinar = ownership_unir(emprestados_antes_combinar, ownership_emprestados);
+                };
+                ownership_movidos = movidos_antes_combinar;
+                ownership_emprestados = emprestados_antes_combinar;
+            };
+            caso TipoInstrucao.Bloco: {
+                ownership_validar_bloco(instrucao_atual.bloco);
+            };
+            caso TipoInstrucao.Expressao: {
+                ownership_validar_expressao(instrucao_atual.expressao, "");
+            };
+            padrao: {};
+        };
+    };
+};
+
+funcao ownership_validar_funcao(funcao_atual: Funcao) -> vazio: {
+    ownership_movidos = [];
+    ownership_emprestados = [];
+    para (parametro_atual em funcao_atual.parametros): {
+        ownership_movidos = ownership_remover(ownership_movidos, parametro_atual.nome);
+    };
+    ownership_validar_bloco(funcao_atual.corpo);
+};
+
+funcao ownership_analisar_itens(itens: lista_Item) -> vazio: {
+    para (item_atual em itens): {
+        se (item_atual.tipo == TipoItem.Declaracao): {
+            combinar item_atual.declaracao.tipo: {
+                caso TipoDeclaracao.Funcao: {
+                    ownership_validar_funcao(item_atual.declaracao.declaracao_funcao);
+                };
+                caso TipoDeclaracao.Estrutura: {
+                    para (metodo_atual em item_atual.declaracao.declaracao_estrutura.metodos): {
+                        ownership_validar_funcao(metodo_atual);
+                    };
+                };
+                caso TipoDeclaracao.Modulo: {
+                    ownership_analisar_itens(item_atual.declaracao.declaracao_modulo.itens);
+                };
+                padrao: {};
+            };
+        };
+    };
+};
+
+publico funcao ownership_analisar(programa: Programa) -> lista_texto: {
+    ownership_movidos = [];
+    ownership_emprestados = [];
+    ownership_erros = [];
+    ownership_analisar_itens(programa.itens);
+    retornar ownership_erros;
+};
