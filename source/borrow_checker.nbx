@@ -549,6 +549,24 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
         };
     };
 
+    se (expressao.tipo == TipoExpressao.ConstrutorEstrutura ou expressao.tipo == TipoExpressao.Novo): {
+        para (campo_construtor_ownership em expressao.campos): {
+            se (ownership_expressao_contem_referencia(campo_construtor_ownership.valor)): {
+                ownership_erro("OWN025", "Uma referencia emprestada nao pode ser armazenada em campo de objeto sem lifetime verificavel.", campo_construtor_ownership.intervalo);
+            };
+            senao: {
+                ownership_validar_copia_ponteiro("", campo_construtor_ownership.valor);
+                se (campo_construtor_ownership.valor.tipo == TipoExpressao.Chamada e campo_construtor_ownership.valor.filhos[0].tipo == TipoExpressao.Identificador): {
+                    var nome_chamada_construtor: texto = campo_construtor_ownership.valor.filhos[0].nome;
+                    se (nome_chamada_construtor == "mover" ou nome_chamada_construtor == "alocar" ou nome_chamada_construtor == "realocar" ou ownership_funcao_retorna_ponteiro(nome_chamada_construtor, ownership_itens_programa)): {
+                        ownership_erro("OWN034", "A posse de um ponteiro nao pode ser escondida em campo de objeto sem rastreamento de propriedade.", campo_construtor_ownership.intervalo);
+                    };
+                };
+                ownership_validar_expressao(campo_construtor_ownership.valor, "");
+            };
+        };
+        retornar;
+    };
     se (expressao.tipo == TipoExpressao.Chamada): {
         var nome_funcao_chamada: texto = "";
         se (expressao.filhos[0].tipo == TipoExpressao.Identificador ou expressao.filhos[0].tipo == TipoExpressao.AcessoMembro): {
