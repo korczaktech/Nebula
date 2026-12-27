@@ -153,6 +153,7 @@ jobs:
           cc -std=c11 -O2 /tmp/nebula-ponteiros.c -o /tmp/nebula-ponteiros -lm
           saida_memoria="$(timeout 30s /tmp/nebula-ponteiros)"
           printf "SAIDA_MEMORIA=[%s]\\n" "$saida_memoria"
+          cat /tmp/nebula-ponteiros.c
           test "$saida_memoria" = "$(printf '20\n30\n4\n0')"
           if timeout 180s /tmp/nebula-stage2 check testes/ponteiros_memoria_invalidos.nbx; then
             echo "O compilador aceitou operacoes invalidas de ponteiro."
