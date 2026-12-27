@@ -988,9 +988,6 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
             backend_linha("}");
         };
         caso TipoInstrucaoIr.Enquanto: {
-            var marcador_handlers_loop: texto = "";
-            se (backend_quantidade_textos(backend_handlers_ativos) > 0): { marcador_handlers_loop = backend_handlers_ativos[backend_quantidade_textos(backend_handlers_ativos) - 1]; };
-            backend_lacos_handlers = anexar_lista_texto(backend_lacos_handlers, [marcador_handlers_loop]);
             se (instrucao.vetorizar_simd): {
                 var atribuicao_simd: InstrucaoIr = instrucao.corpo.instrucoes[0];
                 var acesso_saida_simd: ExpressaoIr = atribuicao_simd.alvo;
@@ -1004,7 +1001,9 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
                 backend_linha("const " + tipo_elemento_simd + " * restrict " + nome_ponteiro_entrada_simd + " = (const " + tipo_elemento_simd + " *)" + nome_lista_entrada_simd + ".dados;");
                 var indice_simd: texto = backend_identificador(instrucao.condicao.filhos[0].nome);
                 backend_linha("NEBULA_IVDEP");
-                backend_linha("for (; " + backend_c_expressao(instrucao.condicao) + "; ++" + indice_simd + ")");
+                var condicao_simd_c: texto = backend_c_expressao(instrucao.condicao);
+                se (nao backend_sem_runtime): { condicao_simd_c = "(" + condicao_simd_c + " && !nebula_mensagem_erro)"; };
+                backend_linha("for (; " + condicao_simd_c + "; ++" + indice_simd + ")");
                 backend_emitir_bloco(instrucao.corpo);
                 se (instrucao.pgo_tendencia == 2 e instrucao.pgo_id > 0): {
                     se (nao backend_sem_runtime): {
@@ -1027,12 +1026,8 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
                 backend_nivel = backend_nivel - 1;
                 backend_linha("}");
             };
-            backend_lacos_handlers = backend_manter_textos(backend_lacos_handlers, backend_quantidade_textos(backend_lacos_handlers) - 1);
         };
         caso TipoInstrucaoIr.Para: {
-            var marcador_handlers_para: texto = "";
-            se (backend_quantidade_textos(backend_handlers_ativos) > 0): { marcador_handlers_para = backend_handlers_ativos[backend_quantidade_textos(backend_handlers_ativos) - 1]; };
-            backend_lacos_handlers = anexar_lista_texto(backend_lacos_handlers, [marcador_handlers_para]);
             var nome_lista: texto = backend_temporario("iteravel");
             var indice: texto = backend_temporario("indice");
             var tipo: texto = backend_tipo(instrucao.tipo_valor);
@@ -1738,9 +1733,12 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
     backend_linha("atexit(nebula_pgo_salvar);");
     se (principal_retorno.classe == ClasseTipoIr.Vazio): {
         backend_linha("nb_principal();");
+        backend_linha("if (nebula_mensagem_erro) { fputs(nebula_mensagem_erro, stderr); return 1; }");
         backend_linha("return 0;");
     }; senao: {
-        backend_linha("return (int)nb_principal();");
+        backend_linha("int resultado_principal = (int)nb_principal();");
+        backend_linha("if (nebula_mensagem_erro) { fputs(nebula_mensagem_erro, stderr); return 1; }");
+        backend_linha("return resultado_principal;");
     };
     backend_nivel = backend_nivel - 1;
     backend_linha("}");
