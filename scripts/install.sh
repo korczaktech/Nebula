@@ -21,9 +21,9 @@ case "$arquitetura" in
 esac
 
 if [[ "$versao" == "latest" ]]; then
-    url="https://github.com/$repositorio/releases/latest/download/$pacote"
+    base_url="https://github.com/$repositorio/releases/latest/download"
 else
-    url="https://github.com/$repositorio/releases/download/$versao/$pacote"
+    base_url="https://github.com/$repositorio/releases/download/$versao"
 fi
 
 comando_download=""
@@ -36,14 +36,22 @@ else
     exit 1
 fi
 
+baixar() {
+    local url="$1"
+    local destino="$2"
+    if [[ "$comando_download" == "curl" ]]; then
+        curl --fail --location --silent --show-error "$url" --output "$destino"
+    else
+        wget --quiet "$url" --output-document="$destino"
+    fi
+}
+
 temporario="$(mktemp -d)"
 trap 'rm -rf "$temporario"' EXIT
 
-if [[ "$comando_download" == "curl" ]]; then
-    curl --fail --location --silent --show-error "$url" --output "$temporario/$pacote"
-else
-    wget --quiet "$url" --output-document="$temporario/$pacote"
-fi
+baixar "$base_url/$pacote" "$temporario/$pacote"
+baixar "$base_url/SHA256SUMS" "$temporario/SHA256SUMS"
+grep -F "  $pacote" "$temporario/SHA256SUMS" | (cd "$temporario" && sha256sum --check --status -)
 
 tar -xzf "$temporario/$pacote" -C "$temporario"
 test -s "$temporario/nebula/nebula"
@@ -51,10 +59,21 @@ install -d "$diretorio_instalacao"
 install -m 0755 "$temporario/nebula/nebula" "$diretorio_instalacao/nebula"
 
 "$diretorio_instalacao/nebula" version
+
+linha_path="export PATH=\"$diretorio_instalacao:\$PATH\""
+for arquivo in "$HOME/.profile" "$HOME/.bashrc" "$HOME/.zshrc"; do
+    if [[ -f "$arquivo" ]] && grep -Fqx "$linha_path" "$arquivo"; then
+        continue
+    fi
+    printf '\n%s\n' "$linha_path" >> "$arquivo"
+done
+
 printf '\nNebula instalado em: %s/nebula\n' "$diretorio_instalacao"
 case ":$PATH:" in
-    *":$diretorio_instalacao:"*) ;;
+    *":$diretorio_instalacao:"*)
+        printf 'O comando nebula ja esta disponivel no PATH desta sessao.\n'
+        ;;
     *)
-        printf 'Adicione este diretorio ao PATH: %s\n' "$diretorio_instalacao"
+        printf 'O PATH foi configurado. Abra um novo terminal para usar nebula.\n'
         ;;
 esac
