@@ -613,6 +613,16 @@ funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -
     };
 
     se (expressao.tipo == TipoExpressao.Literal e
+        expressao.literal.tipo == TipoLiteral.Inteiro e
+        esperado.classe == ClasseTipoIr.Volatil e
+        codegen_tamanho_tipos_ir(esperado.elementos) == 1 e
+        esperado.elementos[0].classe == ClasseTipoIr.Inteiro): {
+        var literal_volatil_ir: ExpressaoIr = codegen_baixar_expressao(expressao);
+        literal_volatil_ir.tipo_valor = esperado;
+        retornar literal_volatil_ir;
+    };
+
+    se (expressao.tipo == TipoExpressao.Literal e
         ((expressao.literal.tipo == TipoLiteral.Inteiro e esperado.classe == ClasseTipoIr.Inteiro) ou
          (expressao.literal.tipo == TipoLiteral.Decimal e esperado.classe == ClasseTipoIr.Decimal))): {
         var literal_ir: ExpressaoIr = codegen_baixar_expressao(expressao);
