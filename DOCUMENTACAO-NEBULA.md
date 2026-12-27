@@ -1291,7 +1291,7 @@ O compilador implementa tratamento de erros no interpretador e no backend C11.
 - 'resultado<T, E>' representa sucesso ou erro. 'Ok(valor)' cria sucesso e 'Erro(valor)' cria erro. Os membros são .ok, .valor e .erro.
 - 'opcional<T>' representa presença ou ausência. 'Algum(valor)' cria um valor presente e 'Nada()' cria ausência. Os membros são .presente e .valor.
 - 'propagar(resultado)' devolve o payload de Ok ou encaminha o texto de Erro como erro ao capturador mais próximo. Nesta versão, o argumento deve ser um identificador e o tipo de erro deve ser texto.
-- 'converter_erro(resultado)' preserva a variante Ok e converte o payload da variante Erro para texto, produzindo resultado<T, texto>. O argumento deve ser um identificador; depois da conversão, o valor pode ser passado a 'propagar'.
+- 'converter_erro(resultado)' preserva a variante Ok e converte o payload da variante Erro para texto, produzindo resultado<T, texto>. O argumento deve ser um identificador; depois da conversão, o valor pode ser passado a 'propagar'. Os tipos de erro aceitos nesta versão são inteiro, decimal, booleano e texto.
 
 Exemplo:
 
