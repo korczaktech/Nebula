@@ -166,6 +166,7 @@ jobs:
           timeout 180s /tmp/nebula-stage2 check testes/etapa2_bitwise_uniao_alias.nbx
           for arquivo in testes/etapa2_bitwise_invalido.nbx testes/etapa2_deslocamento_invalido.nbx testes/etapa2_uniao_invalida.nbx testes/etapa2_apelido_invalido.nbx; do
             echo "VALIDANDO_CASO_OWNERSHIP=$arquivo"
+          echo "VALIDANDO_CASO_OWNERSHIP=$arquivo"
           if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
               echo "O compilador aceitou um caso invalido da Etapa 2: $arquivo"
               exit 1
@@ -292,6 +293,12 @@ jobs:
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_ponteiro_nulo_valido.nbx
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_emprestimo_escopo_valido.nbx
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_emprestimo_mutavel_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_emprestimo_mutavel_escopo_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_mover_referencia_mutavel_valido.nbx
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa2_mover_referencia_mutavel_valido.nbx -o /tmp/nebula-mover-referencia.c
+          cc -std=c11 -O2 /tmp/nebula-mover-referencia.c -o /tmp/nebula-mover-referencia -lm
+          saida_mover_referencia="$(timeout 30s /tmp/nebula-mover-referencia)"
+          test "$saida_mover_referencia" = "20"
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_emprestimos_compartilhados_validos.nbx
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_transferencia_escopo_valida.nbx
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_retorno_posse_valido.nbx
@@ -321,7 +328,8 @@ jobs:
           cc -std=c11 -O2 /tmp/nebula-destrutor.c -o /tmp/nebula-destrutor -lm
           timeout 30s /tmp/nebula-destrutor
           timeout 180s /tmp/nebula-stage2 parse testes/fase3_etapa2_clonar_estrutura_com_alias_ponteiro_invalida.nbx
-          for arquivo in testes/fase3_etapa2_uso_apos_mover_invalido.nbx testes/fase3_etapa2_mover_emprestado_invalido.nbx testes/fase3_etapa2_mutacao_emprestado_invalida.nbx testes/fase3_etapa2_destruicao_dupla_invalida.nbx testes/fase3_etapa2_uso_apos_destrutor_invalido.nbx testes/fase3_etapa2_destrutor_nao_proprietario_invalido.nbx testes/fase3_etapa2_clonar_ponteiro_invalido.nbx testes/fase3_etapa2_mutacao_por_referencia_invalida.nbx testes/fase3_etapa2_mutacao_campo_emprestado_invalida.nbx testes/fase3_etapa2_emprestimo_mutavel_compartilhado_invalido.nbx testes/fase3_etapa2_emprestimo_compartilhado_mutavel_invalido.nbx testes/fase3_etapa2_leitura_durante_emprestimo_mutavel_invalida.nbx testes/fase3_etapa2_alias_emprestimo_mutacao_invalida.nbx testes/fase3_etapa2_retorno_referencia_invalido.nbx testes/fase3_etapa2_ponteiro_endereco_escape_invalido.nbx testes/fase3_etapa2_recurso_sem_destrutor_invalido.nbx; do
+          timeout 180s /tmp/nebula-stage2 parse testes/fase3_etapa2_clonar_estrutura_com_alias_ponteiro_invalida.nbx
+          for arquivo in testes/fase3_etapa2_uso_apos_mover_invalido.nbx testes/fase3_etapa2_mover_emprestado_invalido.nbx testes/fase3_etapa2_mutacao_emprestado_invalida.nbx testes/fase3_etapa2_destruicao_dupla_invalida.nbx testes/fase3_etapa2_uso_apos_destrutor_invalido.nbx testes/fase3_etapa2_destrutor_nao_proprietario_invalido.nbx testes/fase3_etapa2_clonar_ponteiro_invalido.nbx testes/fase3_etapa2_mutacao_por_referencia_invalida.nbx testes/fase3_etapa2_mutacao_campo_emprestado_invalida.nbx testes/fase3_etapa2_emprestimo_mutavel_compartilhado_invalido.nbx testes/fase3_etapa2_emprestimo_compartilhado_mutavel_invalido.nbx testes/fase3_etapa2_leitura_durante_emprestimo_mutavel_invalida.nbx testes/fase3_etapa2_alias_emprestimo_mutacao_invalida.nbx testes/fase3_etapa2_retorno_referencia_invalido.nbx testes/fase3_etapa2_ponteiro_endereco_escape_invalido.nbx testes/fase3_etapa2_recurso_sem_destrutor_invalido.nbx testes/fase3_etapa2_clonar_estrutura_com_alias_ponteiro_invalida.nbx testes/fase3_etapa2_copiar_referencia_mutavel_invalido.nbx; do
             if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
               echo "O Borrow Checker aceitou um programa com erro de ownership: $arquivo"
               exit 1
