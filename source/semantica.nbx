@@ -50,6 +50,7 @@ importar ast(tipo_ponteiro);
 importar runtime_texto(texto_de_u64);
 importar runtime_texto(comparar_i128);
 importar runtime_texto(substituir_texto);
+importar ownership(ownership_analisar);
 
 publico estrutura ResultadoSemantica: {
     valido: booleano,
@@ -1088,6 +1089,29 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             semantica_erro("SEM063", "Alvo de chamada invalido.", expressao.intervalo);
             retornar tipo_simples(ClasseTipo.Vazio);
         };
+        se (nome_chamada == "mover" ou nome_chamada == "clonar"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 2): {
+                semantica_erro("OWN002", "'" + nome_chamada + "' exige exatamente um argumento.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+            retornar semantica_tipo_expressao(expressao.filhos[1]);
+        };
+        se (nome_chamada == "emprestar"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 2): {
+                semantica_erro("OWN004", "'emprestar' exige exatamente um argumento.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+            var tipo_emprestado: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            retornar tipo_ponteiro(tipo_emprestado);
+        };
+        se (nome_chamada == "destrutor"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 2): {
+                semantica_erro("OWN006", "'destrutor' exige exatamente um argumento.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+            semantica_tipo_expressao(expressao.filhos[1]);
+            retornar tipo_simples(ClasseTipo.Vazio);
+        };
         se (nome_chamada == "assembly"): {
             se (nao semantica_em_baixo_nivel): {
                 semantica_erro("SEM115", "assembly so pode ser usado dentro de bloco_baixo_nivel.", expressao.intervalo);
@@ -1683,5 +1707,7 @@ publico funcao analisar(programa: Programa) -> ResultadoSemantica: {
     semantica_programa_sem_runtime = semantica_tem_sem_runtime(programa.itens);
     semantica_predeclarar(programa.itens);
     semantica_analisar_itens(programa.itens);
+    var erros_ownership: lista_texto = ownership_analisar(programa);
+    semantica_erros = anexar_lista_texto(semantica_erros, erros_ownership);
     retornar ResultadoSemantica(valido = semantica_tamanho_textos(semantica_erros) == 0, erros = semantica_erros);
 };
