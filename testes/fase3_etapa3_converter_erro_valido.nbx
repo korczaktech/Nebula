@@ -1,0 +1,12 @@
+funcao principal() -> i32: {
+    variavel falha_numerica: resultado<i32, i32> = Erro(404);
+    variavel falha_textual: resultado<i32, texto> = converter_erro(falha_numerica);
+    tentar: {
+        variavel valor: i32 = propagar(falha_textual);
+        exibir(valor);
+    };
+    capturar (erro): {
+        exibir(erro);
+    };
+    retornar 0;
+};
