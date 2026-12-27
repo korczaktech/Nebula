@@ -625,7 +625,14 @@ funcao semantica_tamanho_tipos(valores: lista_Tipo) -> u64: {
 };
 
 funcao semantica_eh_lvalue(expressao: Expressao) -> booleano: {
-    se (expressao.tipo == TipoExpressao.Identificador ou expressao.tipo == TipoExpressao.AcessoMembro ou expressao.tipo == TipoExpressao.AcessoIndice): { retornar verdadeiro; };
+    se (expressao.tipo == TipoExpressao.Identificador): {
+        var busca_lvalue: ResultadoBusca = semantica_buscar(expressao.nome);
+        retornar busca_lvalue.encontrado e busca_lvalue.simbolo.categoria == CategoriaSimbolo.Variavel e nao busca_lvalue.simbolo.eh_constante;
+    };
+    se (expressao.tipo == TipoExpressao.AcessoMembro ou expressao.tipo == TipoExpressao.AcessoIndice): {
+        se (semantica_tamanho_expressoes(expressao.filhos) == 0): { retornar falso; };
+        retornar semantica_eh_lvalue(expressao.filhos[0]);
+    };
     se (expressao.tipo == TipoExpressao.Agrupada e semantica_tamanho_expressoes(expressao.filhos) > 0): { retornar semantica_eh_lvalue(expressao.filhos[0]); };
     retornar falso;
 };
