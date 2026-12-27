@@ -131,6 +131,7 @@ global variavel parser_passos: u64 = 0;
 global variavel parser_total_tokens: u64 = 0;
 global variavel parser_profundidade_lacos: u64 = 0;
 global variavel parser_falhou: booleano = falso;
+global variavel parser_fechamento_generico_pendente: booleano = falso;
 global variavel parser_erro_atual: ErroAnalise = ErroAnalise(mensagem = "", linha = 0, coluna = 0);
 
 funcao parser_atual() -> Token: {
@@ -214,6 +215,15 @@ funcao parser_definir_erro(mensagem: texto) -> vazio: {
 };
 
 funcao parser_esperar(valor: texto) -> Token: {
+    se (valor == ">" e parser_fechamento_generico_pendente): {
+        parser_fechamento_generico_pendente = falso;
+        retornar parser_atual();
+    };
+    se (valor == ">" e parser_eh(">>")): {
+        var token_fechamentos: Token = parser_avancar();
+        parser_fechamento_generico_pendente = verdadeiro;
+        retornar token_fechamentos;
+    };
     se (parser_eh(valor)): {
         retornar parser_avancar();
     };
@@ -707,6 +717,7 @@ publico funcao parser_analisar(codigo: texto) -> Programa: {
     lexer_limpar_estado();
     var intervalo_vazio_local: Intervalo = intervalo_vazio(posicao_nova(1, 1, 0));
     parser_falhou = falso;
+    parser_fechamento_generico_pendente = falso;
     parser_erro_atual = ErroAnalise(mensagem = "", linha = 0, coluna = 0);
     se (nao resultado_lexico.ok): {
         parser_falhou = verdadeiro;
