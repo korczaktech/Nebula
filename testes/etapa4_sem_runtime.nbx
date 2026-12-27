@@ -4,6 +4,12 @@ funcao identidade<T>(valor: T) -> T: {
 
 apelido_tipo EnderecoRegistrador = ponteiro<volatil<u32>>;
 
+interrupcao funcao manipulador(quadro: ponteiro<vazio>): {
+    bloco_baixo_nivel: {
+        assembly("nop");
+    };
+};
+
 sem_runtime funcao principal() -> i32: {
     bloco_baixo_nivel: {
         assembly("nop");
