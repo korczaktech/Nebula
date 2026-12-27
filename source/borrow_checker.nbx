@@ -264,6 +264,16 @@ funcao ownership_funcao_retorna_ponteiro(nome: texto, itens: lista_Item) -> bool
 
 funcao ownership_tipo_contem_ponteiro(tipo: Tipo, itens: lista_Item, visitados: lista_texto) -> booleano: {
     se (tipo.classe == ClasseTipo.Ponteiro): { retornar verdadeiro; };
+    se (tipo.classe == ClasseTipo.Volatil): {
+        var possui_tipo_volatil: booleano = falso;
+        para (elemento_volatil em tipo.elementos): {
+            possui_tipo_volatil = verdadeiro;
+        };
+        se (possui_tipo_volatil): {
+            retornar ownership_tipo_contem_ponteiro(tipo.elementos[0], itens, visitados);
+        };
+        retornar falso;
+    };
     se (tipo.classe == ClasseTipo.Lista): {
         var possui_elemento_tipo: booleano = falso;
         para (elemento_lista_tipo em tipo.elementos): {
