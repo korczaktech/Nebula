@@ -54,6 +54,7 @@ importar ast(tipo_simples);
 importar ast(tipo_lista);
 importar ast(tipo_nomeado);
 importar ast(tipo_ponteiro);
+importar ast(tipo_volatil);
 importar ast(programa_novo);
 importar ast(bloco_novo);
 importar ast(expressao_nova);
@@ -255,6 +256,7 @@ funcao parser_inicia_declaracao() -> booleano: {
         caso "sinonimo": { retornar verdadeiro; };
         caso "sin": { retornar verdadeiro; };
         caso "funcao": { retornar verdadeiro; };
+        caso "interrupcao": { retornar verdadeiro; };
         padrao: { retornar falso; };
     };
 };
@@ -332,6 +334,13 @@ funcao parser_tipo_elemento_lista(nome: texto) -> Tipo: {
 
 funcao parser_tipo() -> Tipo: {
     var token: Token = parser_atual();
+    se (token.valor == "volatil" e token.tipo == TipoToken.PalavraReservada): {
+        parser_avancar();
+        parser_esperar("<");
+        var elemento_volatil: Tipo = parser_tipo();
+        parser_esperar(">");
+        retornar tipo_volatil(elemento_volatil);
+    };
     se (token.valor == "ponteiro" e token.tipo == TipoToken.PalavraReservada): {
         parser_avancar();
         parser_esperar("<");
@@ -905,7 +914,7 @@ funcao parser_enumeracao(modificadores: Modificadores, inicio: Posicao) -> Enume
     retornar Enumeracao(nome = nome, variantes = variantes, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
 };
 
-funcao parser_funcao(modificadores: Modificadores, inicio: Posicao) -> Funcao: {
+funcao parser_funcao(modificadores: Modificadores, inicio: Posicao, eh_interrupcao: booleano) -> Funcao: {
     parser_esperar("funcao");
     var nome: texto = parser_identificador_esperado();
     parser_esperar("(");
@@ -932,12 +941,13 @@ funcao parser_funcao(modificadores: Modificadores, inicio: Posicao) -> Funcao: {
     parser_esperar(":");
     var corpo: Bloco = parser_bloco();
     parser_esperar(";");
-    retornar Funcao(nome = nome, parametros = parametros, retorno = retorno, tem_retorno = tem_retorno, corpo = corpo, modificadores = modificadores, intervalo = parser_intervalo_desde(inicio));
+    retornar Funcao(nome = nome, parametros = parametros, retorno = retorno, tem_retorno = tem_retorno, corpo = corpo, modificadores = modificadores, interrupcao = eh_interrupcao, intervalo = parser_intervalo_desde(inicio));
 };
 
 funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
     var token_inicio_declaracao: Token = parser_atual();
     var inicio: Posicao = token_inicio_declaracao.intervalo.inicio;
+    var eh_interrupcao: booleano = parser_conferir("interrupcao");
     var modificadores: Modificadores = parser_modificadores(nivel_modulo);
     var declaracao: Declaracao = declaracao_vazia(intervalo_vazio(inicio));
     se (parser_falhou): { retornar declaracao; };
@@ -982,7 +992,7 @@ funcao parser_declaracao(nivel_modulo: booleano) -> Declaracao: {
                             senao: {
                                 se (parser_eh("funcao")): {
                                     declaracao.tipo = TipoDeclaracao.Funcao;
-                                    declaracao.declaracao_funcao = parser_funcao(modificadores, inicio);
+                                    declaracao.declaracao_funcao = parser_funcao(modificadores, inicio, eh_interrupcao);
                                 };
                                 senao: {
                                     parser_definir_erro("Esperada uma declaracao valida apos os modificadores.");
@@ -1014,6 +1024,18 @@ funcao parser_bloco() -> Bloco: {
 };
 
 funcao parser_instrucao() -> Instrucao: {
+    se (parser_eh("bloco_baixo_nivel")): {
+        var inicio_baixo_nivel: Posicao = parser_atual().intervalo.inicio;
+        parser_avancar();
+        parser_esperar(":");
+        var corpo_baixo_nivel: Bloco = parser_bloco();
+        parser_esperar(";");
+        var instrucao_baixo_nivel: Instrucao = instrucao_vazia(parser_intervalo_desde(inicio_baixo_nivel));
+        instrucao_baixo_nivel.tipo = TipoInstrucao.Bloco;
+        instrucao_baixo_nivel.bloco = corpo_baixo_nivel;
+        instrucao_baixo_nivel.baixo_nivel = verdadeiro;
+        retornar instrucao_baixo_nivel;
+    };
     se (parser_eh("variavel") ou parser_eh("var")): {
         var token_inicio_variavel: Token = parser_atual();
         var inicio: Posicao = token_inicio_variavel.intervalo.inicio;
