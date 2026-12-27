@@ -1,0 +1,6 @@
+funcao principal() -> i32: {
+    variavel valores: lista_i32 = [1, 2, 3];
+    variavel copia: lista_i32 = clonar(valores);
+    exibir(copia[1]);
+    retornar 0;
+};
