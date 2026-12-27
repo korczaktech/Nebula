@@ -1,0 +1,8 @@
+interface Identificavel: {
+    funcao id() -> i32;
+};
+
+funcao principal() -> i32: {
+    variavel item: Identificavel = nulo;
+    retornar 0;
+};
