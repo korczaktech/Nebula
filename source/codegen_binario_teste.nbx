@@ -32,7 +32,9 @@ publico funcao principal() -> i32: {
                 publica = verdadeiro,
                 pgo_quente = falso,
                 pgo_fria = falso,
-                eh_interrupcao = falso
+                eh_interrupcao = falso,
+                eh_generica = falso,
+                sem_runtime = falso
             )
         ]
     );
