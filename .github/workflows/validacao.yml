@@ -511,35 +511,26 @@ jobs:
           echo "NATIVO_RESULTADO_OPCIONAL=$saida_resultado_opcional_nativa"
           test "$status_resultado_opcional_nativo" -eq 0
           test "$saida_resultado_opcional_nativa" = "$saida_resultado_opcional"
-          for arquivo in testes/fase3_etapa3_resultado_payload_invalido.nbx testes/fase3_etapa3_opcional_payload_invalido.nbx testes/fase3_etapa3_resultado_arity_invalida.nbx testes/fase3_etapa3_propagar_tipo_invalido.nbx testes/fase3_etapa3_converter_erro_tipo_invalido.nbx; do
-            echo "Validando rejeicao semantica: $arquivo"
-            set +e
-            timeout 180s /tmp/nebula-stage2 check "$arquivo" >/tmp/nebula-check-semantica.log 2>&1
-            status_check=$?
-            set -e
-            echo "STATUS_SEMANTICA=$status_check ARQUIVO=$arquivo"
-            cat /tmp/nebula-check-semantica.log
-            if test "$status_check" -eq 0; then
-              echo "ACEITO_INDEVIDAMENTE: $arquivo"
-              exit 1
-            fi
-            echo "REJEITADO_CORRETAMENTE: $arquivo"
-          done
+      - name: Rejeitar payload incompatível em resultado
+        run: if timeout 180s build/nebula-stage2 check testes/fase3_etapa3_resultado_payload_invalido.nbx; then exit 1; fi
 
-          for arquivo in testes/fase3_etapa3_lancar_tipo_invalido.nbx testes/fase3_etapa3_captura_escopo_invalido.nbx; do
-            echo "Validando rejeicao semantica: $arquivo"
-            set +e
-            timeout 180s /tmp/nebula-stage2 check "$arquivo" >/tmp/nebula-check-semantica.log 2>&1
-            status_check=$?
-            set -e
-            echo "STATUS_SEMANTICA=$status_check ARQUIVO=$arquivo"
-            cat /tmp/nebula-check-semantica.log
-            if test "$status_check" -eq 0; then
-              echo "ACEITO_INDEVIDAMENTE: $arquivo"
-              exit 1
-            fi
-            echo "REJEITADO_CORRETAMENTE: $arquivo"
-          done
+      - name: Rejeitar payload incompatível em opcional
+        run: if timeout 180s build/nebula-stage2 check testes/fase3_etapa3_opcional_payload_invalido.nbx; then exit 1; fi
+
+      - name: Rejeitar aridade inválida de resultado
+        run: if timeout 180s build/nebula-stage2 check testes/fase3_etapa3_resultado_arity_invalida.nbx; then exit 1; fi
+
+      - name: Rejeitar propagar com tipo inválido
+        run: if timeout 180s build/nebula-stage2 check testes/fase3_etapa3_propagar_tipo_invalido.nbx; then exit 1; fi
+
+      - name: Rejeitar converter_erro com tipo inválido
+        run: if timeout 180s build/nebula-stage2 check testes/fase3_etapa3_converter_erro_tipo_invalido.nbx; then exit 1; fi
+
+      - name: Rejeitar lancar com payload não textual
+        run: if timeout 180s build/nebula-stage2 check testes/fase3_etapa3_lancar_tipo_invalido.nbx; then exit 1; fi
+
+      - name: Rejeitar variável de captura fora do escopo
+        run: if timeout 180s build/nebula-stage2 check testes/fase3_etapa3_captura_escopo_invalido.nbx; then exit 1; fi
 
       - name: Testar analises da etapa 1 do gerador binario
         run: |
