@@ -1,0 +1,4 @@
+funcao principal() -> i32: {
+    lancar 42;
+    retornar 0;
+};
