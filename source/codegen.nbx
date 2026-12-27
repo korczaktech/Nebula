@@ -249,8 +249,15 @@ publico funcao codegen_tipo_ir(tipo_atual: Tipo) -> TipoIr: {
             };
         };
         caso ClasseTipo.Nomeado: {
-            resultado.classe = ClasseTipoIr.Nomeado;
-            resultado.nome = codegen_resolver_nome(tipo_atual.nome);
+            var nome_tipo: texto = codegen_resolver_nome(tipo_atual.nome);
+            var alias_tipo: ResultadoBuscaTipoIr = codegen_simbolos_buscar_global(codegen_tabela_atual, nome_tipo);
+            se (alias_tipo.encontrado): {
+                resultado = codegen_resolver_tipo_ir(alias_tipo.tipo);
+            };
+            senao: {
+                resultado.classe = ClasseTipoIr.Nomeado;
+                resultado.nome = nome_tipo;
+            };
         };
         padrao: { resultado.classe = ClasseTipoIr.Desconhecido; };
     };
