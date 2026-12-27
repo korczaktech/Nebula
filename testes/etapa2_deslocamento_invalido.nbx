@@ -1,0 +1,5 @@
+funcao principal(): {
+    variavel valor: i32 = 1;
+    exibir(valor << 32);
+    exibir(valor >> -1);
+};
