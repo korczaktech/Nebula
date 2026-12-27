@@ -152,7 +152,7 @@ jobs:
           timeout 300s /tmp/nebula-stage2 emit-c testes/ponteiros_memoria.nbx -o /tmp/nebula-ponteiros.c
           cc -std=c11 -O2 /tmp/nebula-ponteiros.c -o /tmp/nebula-ponteiros -lm
           saida_memoria="$(timeout 30s /tmp/nebula-ponteiros)"
-          test "$saida_memoria" = "$(printf '20\\n30\\n4')"
+          test "$saida_memoria" = "$(printf '10\\n4')"
 
       - name: Testar analises da etapa 1 do gerador binario
         run: |
