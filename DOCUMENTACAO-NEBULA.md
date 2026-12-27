@@ -1091,16 +1091,20 @@ A Etapa 2 está integrada ao Lexer, Parser, AST, análise semântica, IR, interp
 
 **Limites atuais:** \`bit\` usa a representação \`u8\`; não há armazenamento físico compactado de um bit. \`uniao\` não implementa rastreamento de propriedade ou segurança de acesso ao campo ativo. Esses mecanismos pertencem a etapas posteriores.
 
-### 19.4 Recursos futuros de baixo nível
+### 19.4 Fase 2 — Etapa 3: hardware e baixo nível
 
-Continuam planejados:
+**Estado: implementação em validação automatizada.**
 
-- blocos inseguros (\`bloco_baixo_nivel\`);
-- qualificadores voláteis (\`volatil\`);
-- assembly inline (\`assembly\`);
-- interrupções (\`interrupcao\`);
-- execução sem runtime (\`sem_runtime\`);
-- tipos genéricos (\`generico<T>\`).
+A Etapa 3 introduz recursos explícitos para código dependente da arquitetura, com o backend C11 limitado ao ambiente x86_64 com GCC ou Clang.
+
+- `bloco_baixo_nivel: { ... };`: delimita uma região de baixo nível. A análise semântica registra o contexto e exige que assembly inline seja usado dentro dessa região.
+- `volatil<T>`: qualifica um tipo inteiro como volátil. O backend preserva o qualificador C `volatile` na declaração, impedindo que acessos ao objeto sejam tratados como acessos comuns pelo compilador C.
+- `assembly("instrucoes");`: emite assembly inline GNU com qualificador volatile e clobber de memória. A forma inicial aceita um literal de texto com instruções para o alvo x86_64; não há ainda operandos nomeados, constraints ou seleção de arquitetura.
+- `interrupcao funcao nome(quadro: ponteiro<vazio>): { ... };`: declara um handler x86_64 com ABI de interrupção. A semântica exige retorno vazio e exatamente um parâmetro `ponteiro<vazio>`. O backend emite o atributo de interrupção e desativa instrumentação PGO dentro do handler.
+
+**Limites e segurança:** esses recursos não são executáveis pelo interpretador Nebula. O caminho suportado é `nebula check` seguido de `nebula emit-c` e compilação nativa com GCC ou Clang em x86_64. Assembly é código nativo confiável e pode corromper registradores, memória ou fluxo de controle se estiver incorreto. `bloco_baixo_nivel` não fornece isolamento, verificação de memória nem sandbox. O suporte inicial não inclui ABI de interrupção em outras arquiteturas, operandos/constraints de assembly, registradores nomeados ou instalação de handlers em uma IDT/OS.
+
+O critério de conclusão exige validação positiva e negativa, emissão C11 e compilação/execução nativa dos testes. A etapa só será marcada como concluída após a CI confirmar esses caminhos.
 
 ### 19.5 Recursos futuros de alto nível
 
