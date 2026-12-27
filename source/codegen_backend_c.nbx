@@ -333,17 +333,23 @@ funcao backend_operador_binario(operador: OperadorBinario) -> texto: {
         caso OperadorBinario.MaiorOuIgual: { retornar ">="; };
         caso OperadorBinario.E: { retornar "&&"; };
         caso OperadorBinario.Ou: { retornar "||"; };
+        caso OperadorBinario.DeslocarEsquerda: { retornar "<<"; };
+        caso OperadorBinario.DeslocarDireita: { retornar ">>"; };
+        caso OperadorBinario.BitE: { retornar "&"; };
+        caso OperadorBinario.BitOu: { retornar "|"; };
+        caso OperadorBinario.BitXor: { retornar "^"; };
         padrao: { retornar car_para_texto(operadores[0]); };
     };
 };
 
 funcao backend_operador_unario(operador: OperadorUnario) -> texto: {
-    var operadores: lista_car = caracteres_texto("!+-&*");
+    var operadores: lista_car = caracteres_texto("!+-&*~");
     combinar operador: {
         caso OperadorUnario.Nao: { retornar car_para_texto(operadores[0]); };
         caso OperadorUnario.Negativo: { retornar car_para_texto(operadores[2]); };
         caso OperadorUnario.Endereco: { retornar car_para_texto(operadores[3]); };
         caso OperadorUnario.Desreferenciar: { retornar car_para_texto(operadores[4]); };
+        caso OperadorUnario.BitNao: { retornar car_para_texto(operadores[5]); };
         padrao: { retornar car_para_texto(operadores[1]); };
     };
 };
@@ -899,7 +905,9 @@ funcao backend_assinatura(funcao_atual: FuncaoIr) -> texto: {
 };
 
 funcao backend_emitir_estrutura(declaracao_atual: DeclaracaoIr) -> vazio: {
-    backend_linha("struct " + backend_identificador(declaracao_atual.nome) + " {");
+    var palavra_tipo: texto = "struct";
+    se (declaracao_atual.tipo == TipoDeclaracaoIr.Uniao): { palavra_tipo = "union"; };
+    backend_linha(palavra_tipo + " " + backend_identificador(declaracao_atual.nome) + " {");
     backend_nivel = backend_nivel + 1;
     para (campo_atual em declaracao_atual.campos): {
         backend_linha(backend_tipo(campo_atual.tipo) + " " + backend_identificador(campo_atual.nome) + ";");
@@ -921,8 +929,10 @@ funcao backend_estrutura_pronta(declaracao_atual: DeclaracaoIr, nomes: lista_tex
 
 funcao backend_emitir_declaracoes() -> vazio: {
     para (declaracao_atual em backend_programa.declaracoes): {
-        se (declaracao_atual.tipo == TipoDeclaracaoIr.Estrutura): {
-            backend_linha("typedef struct " + backend_identificador(declaracao_atual.nome) + " " + backend_identificador(declaracao_atual.nome) + ";");
+        se (declaracao_atual.tipo == TipoDeclaracaoIr.Estrutura ou declaracao_atual.tipo == TipoDeclaracaoIr.Uniao): {
+            var palavra_tipo: texto = "struct";
+            se (declaracao_atual.tipo == TipoDeclaracaoIr.Uniao): { palavra_tipo = "union"; };
+            backend_linha("typedef " + palavra_tipo + " " + backend_identificador(declaracao_atual.nome) + " " + backend_identificador(declaracao_atual.nome) + ";");
         };
     };
     para (declaracao_atual em backend_programa.declaracoes): {
@@ -941,9 +951,15 @@ funcao backend_emitir_declaracoes() -> vazio: {
         };
     };
 
+    para (declaracao_alias em backend_programa.declaracoes): {
+        se (declaracao_alias.tipo == TipoDeclaracaoIr.ApelidoTipo): {
+            backend_linha("typedef " + backend_tipo(declaracao_alias.tipo_valor) + " " + backend_identificador(declaracao_alias.nome) + ";");
+        };
+    };
+
     var nomes_estruturas: lista_texto = [];
     para (declaracao_atual em backend_programa.declaracoes): {
-        se (declaracao_atual.tipo == TipoDeclaracaoIr.Estrutura): {
+        se (declaracao_atual.tipo == TipoDeclaracaoIr.Estrutura ou declaracao_atual.tipo == TipoDeclaracaoIr.Uniao): {
             nomes_estruturas = anexar_lista_texto(nomes_estruturas, [declaracao_atual.nome]);
         };
     };
@@ -954,7 +970,7 @@ funcao backend_emitir_declaracoes() -> vazio: {
     enquanto (quantidade_emitida < total e houve_progresso): {
         houve_progresso = falso;
         para (declaracao_atual em backend_programa.declaracoes): {
-            se (declaracao_atual.tipo == TipoDeclaracaoIr.Estrutura e
+            se ((declaracao_atual.tipo == TipoDeclaracaoIr.Estrutura ou declaracao_atual.tipo == TipoDeclaracaoIr.Uniao) e
                 nao backend_texto_contem(emitidas, declaracao_atual.nome) e
                 backend_estrutura_pronta(declaracao_atual, nomes_estruturas, emitidas)): {
                 backend_emitir_estrutura(declaracao_atual);
@@ -966,7 +982,7 @@ funcao backend_emitir_declaracoes() -> vazio: {
     };
     se (quantidade_emitida < total): {
         para (declaracao_atual em backend_programa.declaracoes): {
-            se (declaracao_atual.tipo == TipoDeclaracaoIr.Estrutura e
+            se ((declaracao_atual.tipo == TipoDeclaracaoIr.Estrutura ou declaracao_atual.tipo == TipoDeclaracaoIr.Uniao) e
                 nao backend_texto_contem(emitidas, declaracao_atual.nome)): {
                 backend_emitir_estrutura(declaracao_atual);
                 emitidas = anexar_lista_texto(emitidas, [declaracao_atual.nome]);
