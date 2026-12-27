@@ -503,10 +503,10 @@ funcao semantica_criar_simbolo(declaracao: Declaracao) -> SimboloSemantico: {
             simbolo.visibilidade = declaracao.declaracao_uniao.modificadores.visibilidade;
         };
         caso TipoDeclaracao.ApelidoTipo: {
-            simbolo.nome = declaracao.apelido_tipo.nome;
+            simbolo.nome = declaracao.declaracao_apelido.nome;
             simbolo.categoria = CategoriaSimbolo.ApelidoTipo;
-            simbolo.tipo = declaracao.apelido_tipo.tipo;
-            simbolo.visibilidade = declaracao.apelido_tipo.modificadores.visibilidade;
+            simbolo.tipo = declaracao.declaracao_apelido.tipo;
+            simbolo.visibilidade = declaracao.declaracao_apelido.modificadores.visibilidade;
         };
         caso TipoDeclaracao.Enumeracao: {
             simbolo.nome = declaracao.enumeracao.nome;
@@ -1099,10 +1099,10 @@ funcao semantica_analisar_declaracao(declaracao: Declaracao) -> vazio: {
             };
         };
         caso TipoDeclaracao.ApelidoTipo: {
-            se (declaracao.apelido_tipo.tipo.classe == ClasseTipo.Nomeado e declaracao.apelido_tipo.tipo.nome == declaracao.apelido_tipo.nome): {
-                semantica_erro("SEM106", "Um apelido de tipo nao pode referenciar a si proprio.", declaracao.apelido_tipo.intervalo);
+            se (declaracao.declaracao_apelido.tipo.classe == ClasseTipo.Nomeado e declaracao.declaracao_apelido.tipo.nome == declaracao.declaracao_apelido.nome): {
+                semantica_erro("SEM106", "Um apelido de tipo nao pode referenciar a si proprio.", declaracao.declaracao_apelido.intervalo);
             };
-            semantica_validar_tipo(declaracao.apelido_tipo.tipo, declaracao.apelido_tipo.intervalo, falso);
+            semantica_validar_tipo(declaracao.declaracao_apelido.tipo, declaracao.declaracao_apelido.intervalo, falso);
         };
         caso TipoDeclaracao.Enumeracao: {};
         caso TipoDeclaracao.Modulo: {
