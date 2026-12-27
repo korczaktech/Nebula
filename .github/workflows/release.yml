@@ -12,6 +12,8 @@ jobs:
   linux-x86_64:
     name: Build Linux x86_64 baseline
     runs-on: ubuntu-latest
+    container:
+      image: ubuntu:22.04
     timeout-minutes: 30
     steps:
       - name: Baixar repositorio
@@ -19,8 +21,8 @@ jobs:
 
       - name: Instalar compilador C e ferramentas
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes build-essential binutils
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install --yes build-essential binutils
 
       - name: Validar codigo-fonte com Stage2
         run: |
@@ -31,7 +33,7 @@ jobs:
           test -x build/nebula-stage2
           build/nebula-stage2 emit-c source/main.nbx -o /tmp/nebula.c
           test -s /tmp/nebula.c
-          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/nebula.c -o /tmp/nebula -lm
+          cc -std=c11 -O2 -march=x86-64 -mtune=generic -mno-avx -mno-avx2 -mno-fma -mno-bmi -mno-bmi2 /tmp/nebula.c -o /tmp/nebula -lm
           chmod 0755 /tmp/nebula
           readelf -n /tmp/nebula | tee /tmp/nebula-notes.txt
           if grep -Eq 'x86-64-v[2-4]' /tmp/nebula-notes.txt; then
