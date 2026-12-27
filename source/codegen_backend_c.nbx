@@ -638,10 +638,10 @@ funcao backend_emitir_runtime() -> vazio: {
         "#include <time.h>\n" +
         "#include <setjmp.h>\n" +
         "#include <math.h>\n" +
-        "typedef struct nebula_erro_handler { jmp_buf salto; struct nebula_erro_handler *anterior; } nebula_erro_handler;\\n" +
-        "static nebula_erro_handler *nebula_erro_atual = NULL;\\n" +
-        "static const char *nebula_mensagem_erro = NULL;\\n" +
-        "static void nebula_lancar(const char *mensagem) { nebula_mensagem_erro = mensagem ? mensagem : \\"Erro sem mensagem\\"; if (nebula_erro_atual) longjmp(nebula_erro_atual->salto, 1); fprintf(stderr, \\"Erro Nebula: %s\\\\n\\", nebula_mensagem_erro); abort(); }\\n" +
+        "typedef struct nebula_erro_handler { jmp_buf salto; struct nebula_erro_handler *anterior; } nebula_erro_handler;\n" +
+        "static nebula_erro_handler *nebula_erro_atual = NULL;\n" +
+        "static const char *nebula_mensagem_erro = NULL;\n" +
+        "static void nebula_lancar(const char *mensagem) { nebula_mensagem_erro = mensagem ? mensagem : \"Erro sem mensagem\"; if (nebula_erro_atual) longjmp(nebula_erro_atual->salto, 1); fputs(\"Erro Nebula: \", stderr); fputs(nebula_mensagem_erro, stderr); abort(); }\n" +
         "#if defined(__GNUC__) || defined(__clang__)\n" +
         "#define NEBULA_HOT __attribute__((hot))\n" +
         "#define NEBULA_COLD __attribute__((cold))\n" +
