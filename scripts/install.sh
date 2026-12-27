@@ -46,9 +46,9 @@ else
 fi
 
 tar -xzf "$temporario/$pacote" -C "$temporario"
-test -s "$temporario/nebula"
+test -s "$temporario/nebula/nebula"
 install -d "$diretorio_instalacao"
-install -m 0755 "$temporario/nebula" "$diretorio_instalacao/nebula"
+install -m 0755 "$temporario/nebula/nebula" "$diretorio_instalacao/nebula"
 
 "$diretorio_instalacao/nebula" version
 printf '\nNebula instalado em: %s/nebula\n' "$diretorio_instalacao"
