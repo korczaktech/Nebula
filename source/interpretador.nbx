@@ -744,8 +744,10 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
                 retornar valor_vazio();
             };
             var argumentos_metodo: lista_ValorRuntime = [receptor_valor];
+            var total_argumentos_metodo: u64 = 0;
+            para (expressao_argumento_metodo em expressao.filhos): { total_argumentos_metodo = total_argumentos_metodo + 1; };
             var indice_argumento_metodo: u64 = 1;
-            enquanto (indice_argumento_metodo < tamanho_valores(expressao.filhos)): {
+            enquanto (indice_argumento_metodo < total_argumentos_metodo): {
                 argumentos_metodo = anexar_lista_valor_runtime(argumentos_metodo, [avaliar(expressao.filhos[indice_argumento_metodo])]);
                 indice_argumento_metodo = indice_argumento_metodo + 1;
             };
