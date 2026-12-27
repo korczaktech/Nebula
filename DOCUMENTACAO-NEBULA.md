@@ -565,7 +565,7 @@ Instalação padrão no usuário atual:
 
     curl -fsSL https://raw.githubusercontent.com/korczaktech/Nebula/main/scripts/install.sh | bash
 
-O instalador coloca o executável em `~/.local/bin`. Se esse diretório não estiver no `PATH`, adicione-o ao arquivo de inicialização do shell. Para escolher outro destino, defina `NEBULA_INSTALL_DIR` antes de executar o instalador.
+O instalador coloca o executável em `~/.local/bin`, valida o pacote com SHA-256 e adiciona esse diretório ao `PATH` nos arquivos de inicialização do Bash e Zsh. Abra um novo terminal após a instalação. Para escolher outro destino, defina `NEBULA_INSTALL_DIR` antes de executar o instalador.
 
 Remoção:
 
