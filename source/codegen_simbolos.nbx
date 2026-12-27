@@ -221,7 +221,7 @@ funcao codegen_simbolos_coletar_declaracao(declaracao_atual: Declaracao, prefixo
         };
         caso TipoDeclaracao.Uniao: {
             var campos_uniao: lista_CampoIr = [];
-            para (campo_uniao in declaracao_atual.declaracao_uniao.campos): {
+            para (campo_uniao em declaracao_atual.declaracao_uniao.campos): {
                 campos_uniao = anexar_lista_campo_ir(campos_uniao, [
                     CampoIr(nome = campo_uniao.nome, tipo = codegen_simbolos_tipo_ir(campo_uniao.tipo))
                 ]);
