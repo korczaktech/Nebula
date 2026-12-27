@@ -221,6 +221,10 @@ funcao eh_palavra_reservada(valor: texto) -> booleano: {
         caso "modulo": { retornar verdadeiro; };
         caso "importar": { retornar verdadeiro; };
         caso "estrutura": { retornar verdadeiro; };
+        caso "uniao": { retornar verdadeiro; };
+        caso "apelido_tipo": { retornar verdadeiro; };
+        caso "bit": { retornar verdadeiro; };
+        caso "byte": { retornar verdadeiro; };
         caso "sinonimo": { retornar verdadeiro; };
         caso "sin": { retornar verdadeiro; };
         caso "funcao": { retornar verdadeiro; };
@@ -632,19 +636,14 @@ funcao lexer_operador_ou_seta(lex: Lexer) -> ResultadoInterno: {
 
     var primeiro_texto: texto = car_para_texto(primeiro);
     var primeiro_teste: texto = primeiro_texto + "x";
+    var valor: texto = primeiro_texto;
+
     se (primeiro_teste == "<x" ou primeiro_teste == ">x"): {
-        se (lexer_atual_existe(lex)): {
-            se (car_para_texto(lexer_atual(lex)) + "x" == primeiro_teste): {
-                retornar falha_interna(lexer_erro_em(
-                    "Deslocamento de bits nao pertence aos operadores da Fase 1",
-                    linha,
-                    coluna
-                ));
-            };
+        se (lexer_atual_existe(lex) e car_para_texto(lexer_atual(lex)) + "x" == primeiro_teste): {
+            lexer_avancar(lex);
+            valor = primeiro_texto + primeiro_texto;
         };
     };
-
-    var valor: texto = primeiro_texto;
 
     se (primeiro_teste == "-x"): {
         se (lexer_atual_existe(lex)): {
@@ -761,7 +760,8 @@ publico funcao lexer_tokenizar(lex: Lexer) -> ResultadoLexico: {
 
         var c_teste: texto = car_para_texto(c) + "x";
         se (c_teste == "=x" ou c_teste == "!x" ou c_teste == "<x" ou c_teste == ">x"
-            ou c_teste == "+x" ou c_teste == "-x" ou c_teste == "*x" ou c_teste == "/x" ou c_teste == "%x" ou c_teste == "&x"): {
+            ou c_teste == "+x" ou c_teste == "-x" ou c_teste == "*x" ou c_teste == "/x" ou c_teste == "%x"
+            ou c_teste == "&x" ou c_teste == "|x" ou c_teste == "^x" ou c_teste == "~x"): {
             var res_operador: ResultadoInterno = lexer_operador_ou_seta(lex);
             se (nao res_operador.ok): {
                 retornar ResultadoLexico(ok = falso, tokens = [], erro = res_operador.erro);
