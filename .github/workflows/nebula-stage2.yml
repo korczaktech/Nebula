@@ -34,7 +34,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes build-essential
 
-      - name: Validar scripts de instalacao e empacotamento\n        run: |\n          bash -n scripts/install.sh scripts/uninstall.sh\n          temporario="$(mktemp -d)"\n          mkdir -p "$temporario/nebula"\n          cp build/nebula-stage2 "$temporario/nebula/nebula"\n          cp scripts/install.sh scripts/uninstall.sh "$temporario/nebula/"\n          tar -czf "$temporario/nebula-linux-x86_64.tar.gz" -C "$temporario" nebula\n          tar -tzf "$temporario/nebula-linux-x86_64.tar.gz" | grep -qx "nebula/nebula"\n          tar -tzf "$temporario/nebula-linux-x86_64.tar.gz" | grep -qx "nebula/install.sh"\n          rm -rf "$temporario"\n\n      - name: Validar executavel Stage2 versionado
+      - name: Validar scripts de instalacao e empacotamento
+        run: |
+          bash -n scripts/install.sh scripts/uninstall.sh
+          temporario="$(mktemp -d)"
+          mkdir -p "$temporario/nebula"
+          cp build/nebula-stage2 "$temporario/nebula/nebula"
+          cp scripts/install.sh scripts/uninstall.sh "$temporario/nebula/"
+          tar -czf "$temporario/nebula-linux-x86_64.tar.gz" -C "$temporario" nebula
+          tar -tzf "$temporario/nebula-linux-x86_64.tar.gz" | grep -qx "nebula/nebula"
+          tar -tzf "$temporario/nebula-linux-x86_64.tar.gz" | grep -qx "nebula/install.sh"
+          rm -rf "$temporario"
+
+      - name: Validar executavel Stage2 versionado
         run: |
           test -x build/nebula-stage2
           build/nebula-stage2 --version
