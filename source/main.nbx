@@ -54,7 +54,7 @@ funcao texto_ajuda() -> texto: {
         "  nebula check <arquivo.nbx>\n" +
         "  nebula run <arquivo.nbx> [argumentos...]\n" +
         "  nebula emit-c <arquivo.nbx> [-o arquivo.c]\n" +
-        "  nebula --version | -V\n" +
+        "  nebula version | --version | -V\n" +
         "  nebula --help | -h | help\n\n" +
         "Comandos:\n" +
         "  tokens   Exibe os tokens de um arquivo.\n" +
