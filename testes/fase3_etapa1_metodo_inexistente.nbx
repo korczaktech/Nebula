@@ -1,0 +1,8 @@
+classe Caixa: {
+    valor: i32;
+};
+
+funcao principal() -> i32: {
+    variavel caixa: Caixa = novo Caixa(valor = 1);
+    retornar caixa.ausente();
+};
