@@ -1,0 +1,6 @@
+funcao principal() -> i32: {
+    variavel recurso: ponteiro<u8> = alocar(8);
+    variavel copia: ponteiro<u8> = clonar(recurso);
+    destrutor(recurso);
+    retornar 0;
+};
