@@ -1174,13 +1174,68 @@ cc -std=c11 -O2 -ffreestanding -fno-stack-protector -fno-pie -fno-builtin -nostd
 
 A regressão da etapa exercita generics no interpretador e no C nativo, tipos genéricos incompatíveis, operações genéricas inválidas, ponteiros, memória volátil, operações binárias, assembly, handlers de interrupção e programas freestanding mínimos e integrados.
 
-### 19.6 Recursos futuros de alto nível
+### 19.6 Fase 3 — Etapa 1: orientação a objetos e paradigmas
 
-Também estão previstos:
+**Estado: concluída — 25% da Fase 3.** A Fase 3 continua em andamento; as etapas 2, 3 e 4 ainda não foram implementadas.
 
-- classes, interfaces e implementação de contratos;
-- referência explícita ao próprio objeto;
-- construção de objetos;
+A distribuição da etapa foi mantida exatamente como definida:
+
+| Requisito | Percentual | Estado |
+|---|---:|---|
+| `classe` | 5% | Concluído |
+| `proprio` | 3% | Concluído |
+| `novo` | 3% | Concluído |
+| `interface` / `contrato` | 5% | Concluído |
+| `implementar` | 4% | Concluído |
+| Integração de métodos, campos e despacho de interfaces | 2% | Concluído |
+| Testes, integração e documentação | 3% | Concluído |
+| **Total** | **25%** | **100%** |
+
+#### Classes, campos e métodos
+
+Classes agrupam campos e métodos. Campos podem ser lidos e escritos por acesso de membro. Métodos são declarados dentro do corpo da classe e chamados pela instância:
+
+```nebula
+classe Contador: {
+    valor: i32;
+
+    funcao atual() -> i32: {
+        retornar proprio.valor;
+    };
+
+    funcao incrementar(passo: i32) -> i32: {
+        proprio.valor = proprio.valor + passo;
+        retornar proprio.valor;
+    };
+};
+
+funcao principal() -> i32: {
+    variavel contador: Contador = novo Contador(valor = 7);
+    contador.incrementar(2);
+    retornar contador.atual();
+};
+```
+
+O parâmetro `proprio` é implícito e representa uma referência mutável à instância. No backend C11, os métodos recebem um ponteiro para a instância e acessam os campos por `->`. No interpretador, a instância é atualizada após a chamada para preservar a mesma semântica observável.
+
+`novo` constrói uma instância de classe e exige que todos os campos sejam inicializados exatamente uma vez. A instância tem semântica de valor e armazenamento inline; `novo` ainda não é um alocador de heap. Estruturas continuam usando o construtor `Tipo(campo = valor)`.
+
+#### Interfaces e contratos
+
+Interfaces declaram assinaturas de métodos, sem corpos. A declaração `implementar Interface para Classe;` verifica a conformidade da classe: todos os métodos exigidos devem existir e os tipos dos parâmetros e do retorno devem corresponder.
+
+O despacho de métodos é estático, resolvido pelo tipo concreto da instância. A implementação atual valida contratos e encaminha chamadas diretamente ao método da classe.
+
+**Limites atuais:** interfaces ainda não são tipos de valor; não existem variáveis ou parâmetros de interface, objetos de trait, tabelas virtuais, herança, classes abstratas ou despacho dinâmico. Métodos genéricos também não são suportados. A palavra `classe` é contextual no Parser para preservar o campo histórico chamado `classe` em estruturas internas do compilador.
+
+#### Cobertura automatizada
+
+A suíte verifica classes com campos, construtores completos, leitura e escrita de campos, chamadas de métodos, mutação por `proprio`, implementação correta e incorreta de interfaces, assinatura incompatível, método inexistente, uso inválido de `novo`, rejeição de interfaces como valores e equivalência entre interpretador e backend C11.
+
+### 19.7 Recursos futuros de alto nível
+
+Ainda estão previstos:
+
 - ownership com mover, emprestar, clonar e destrutor;
 - tratamento estruturado de erros e tipos resultado/opcional;
 - async/await, tarefas, canais, mutexes e atomics;
@@ -1188,7 +1243,7 @@ Também estão previstos:
 
 Esses recursos só devem ser anunciados como disponíveis quando houver implementação, validação e testes correspondentes.
 
-### 19.7 Princípios de evolução
+### 19.8 Princípios de evolução
 
 1. Legibilidade e previsibilidade.
 2. Mensagens de erro claras.
@@ -1213,6 +1268,7 @@ O repositório contém testes de módulos e uma suíte de validação da CLI/run
 - otimização;
 - emissão C11;
 - emissão e validação de recursos de hardware x86_64: blocos baixos, tipos voláteis, assembly inline e handlers de interrupção;
+- validação de classes, construtores, métodos mutáveis, contratos de interfaces e equivalência entre interpretador e backend C11;
 - inferência e execução de funções genéricas;
 - emissão e compilação freestanding sem runtime convencional, incluindo verificação de símbolos indefinidos;
 - execução do C gerado;
