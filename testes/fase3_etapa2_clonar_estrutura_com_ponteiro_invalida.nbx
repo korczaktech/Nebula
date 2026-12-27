@@ -1,8 +1,0 @@
-estrutura Caixa: {
-    dado: ponteiro<i32>;
-};
-funcao principal() -> i32: {
-    variavel caixa: Caixa = Caixa(dado = nulo);
-    variavel copia: Caixa = clonar(caixa);
-    retornar 0;
-};
