@@ -2,7 +2,7 @@ funcao identidade(valor: i32) -> i32: {
     retornar valor;
 };
 funcao principal() -> i32: {
-    variavel resultado: i32 = identidade(7);
+    variavel resultado: i32 = identidade(8);
     exibir(resultado);
     retornar 0;
 };
