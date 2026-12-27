@@ -232,7 +232,12 @@ jobs:
           cc -std=c11 -O2 -ffreestanding -fno-stack-protector -fno-pie -fno-builtin -nostdlib -no-pie -Wl,-e,_start /tmp/nebula-etapa4-sem-runtime.c -o /tmp/nebula-etapa4-sem-runtime
           nm -u /tmp/nebula-etapa4-sem-runtime > /tmp/nebula-etapa4-sem-runtime-undefined.txt
           test ! -s /tmp/nebula-etapa4-sem-runtime-undefined.txt
+          set +e
           timeout 30s /tmp/nebula-etapa4-sem-runtime
+          status_sem_runtime=$?
+          set -e
+          echo "STATUS_SEM_RUNTIME=$status_sem_runtime"
+          test "$status_sem_runtime" -eq 0
 
       - name: Testar memoria e ponteiros no backend C11
         run: |
