@@ -70,6 +70,8 @@ estrutura SimboloSemantico: {
     tipo: Tipo,
     eh_constante: booleano,
     parametros: lista_Tipo,
+    parametros_nomes: lista_texto,
+    corpo_generico: lista_Instrucao,
     retorno: Tipo,
     tem_retorno: booleano,
     eh_interrupcao: booleano,
@@ -139,6 +141,8 @@ funcao semantica_simbolo_vazio() -> SimboloSemantico: {
         tipo = tipo_simples(ClasseTipo.Vazio),
         eh_constante = falso,
         parametros = [],
+        parametros_nomes = [],
+        corpo_generico = [],
         retorno = tipo_simples(ClasseTipo.Vazio),
         tem_retorno = falso,
         eh_interrupcao = falso,
@@ -504,9 +508,11 @@ funcao semantica_criar_simbolo(declaracao: Declaracao) -> SimboloSemantico: {
             simbolo.tem_retorno = declaracao.declaracao_funcao.tem_retorno;
             simbolo.eh_interrupcao = declaracao.declaracao_funcao.eh_interrupcao;
             simbolo.parametros_genericos = declaracao.declaracao_funcao.parametros_genericos;
+            simbolo.corpo_generico = declaracao.declaracao_funcao.corpo.instrucoes;
             simbolo.visibilidade = declaracao.declaracao_funcao.modificadores.visibilidade;
             para (parametro_atual em declaracao.declaracao_funcao.parametros): {
                 simbolo.parametros = anexar_lista_tipo(simbolo.parametros, [parametro_atual.tipo]);
+                simbolo.parametros_nomes = anexar_lista_texto(simbolo.parametros_nomes, [parametro_atual.nome]);
             };
         };
         caso TipoDeclaracao.Estrutura: {
@@ -746,6 +752,44 @@ funcao semantica_substituir_generico(tipo: Tipo, nomes: lista_texto, tipos: list
 
 funcao semantica_tipo_generico(tipo: Tipo) -> booleano: {
     retornar tipo.classe == ClasseTipo.Nomeado e semantica_lista_texto_contem(semantica_parametros_genericos, tipo.nome);
+};
+
+funcao semantica_expressao_generica_pura(expressao: Expressao) -> booleano: {
+    se (expressao.tipo == TipoExpressao.Literal ou expressao.tipo == TipoExpressao.Identificador): { retornar verdadeiro; };
+    se (expressao.tipo == TipoExpressao.Agrupada): { retornar semantica_expressao_generica_pura(expressao.filhos[0]); };
+    se (expressao.tipo == TipoExpressao.Unaria): { retornar semantica_expressao_generica_pura(expressao.filhos[0]); };
+    se (expressao.tipo == TipoExpressao.Binaria): {
+        retornar semantica_expressao_generica_pura(expressao.filhos[0]) e semantica_expressao_generica_pura(expressao.filhos[1]);
+    };
+    retornar falso;
+};
+
+funcao semantica_validar_generico_instanciado(simbolo: SimboloSemantico, nomes: lista_texto, tipos: lista_Tipo, intervalo: Intervalo) -> vazio: {
+    var profundidade_anterior: u64 = semantica_profundidade;
+    var retorno_anterior: Tipo = semantica_retorno_atual;
+    var dentro_anterior: booleano = semantica_dentro_funcao;
+    var genericos_anteriores: lista_texto = semantica_parametros_genericos;
+    semantica_parametros_genericos = [];
+    semantica_profundidade = semantica_profundidade + 1;
+    semantica_dentro_funcao = verdadeiro;
+    semantica_retorno_atual = semantica_substituir_generico(simbolo.retorno, nomes, tipos);
+    var indice_parametro: u64 = 0;
+    para (tipo_parametro_atual em simbolo.parametros): {
+        var parametro_instanciado: SimboloSemantico = semantica_simbolo_vazio();
+        parametro_instanciado.nome = simbolo.parametros_nomes[indice_parametro];
+        parametro_instanciado.categoria = CategoriaSimbolo.Variavel;
+        parametro_instanciado.tipo = semantica_substituir_generico(tipo_parametro_atual, nomes, tipos);
+        semantica_declarar(parametro_instanciado, intervalo);
+        indice_parametro = indice_parametro + 1;
+    };
+    se (semantica_tamanho_instrucoes(simbolo.corpo_generico) == 1): {
+        semantica_analisar_instrucao(simbolo.corpo_generico[0]);
+    };
+    semantica_remover_escopo(semantica_profundidade);
+    semantica_profundidade = profundidade_anterior;
+    semantica_retorno_atual = retorno_anterior;
+    semantica_dentro_funcao = dentro_anterior;
+    semantica_parametros_genericos = genericos_anteriores;
 };
 
 funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
@@ -1094,6 +1138,7 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
                 semantica_erro("SEM124", "Nao foi possivel inferir todos os parametros genericos de '" + nome_chamada + "'.", expressao.intervalo);
                 retornar tipo_simples(ClasseTipo.Vazio);
             };
+            semantica_validar_generico_instanciado(busca_funcao.simbolo, nomes_inferidos, tipos_inferidos, expressao.intervalo);
             retornar semantica_substituir_generico(busca_funcao.simbolo.retorno, nomes_inferidos, tipos_inferidos);
         };
         se (total_argumentos != total_parametros): {
@@ -1180,25 +1225,12 @@ funcao semantica_analisar_funcao(funcao_atual: Funcao) -> vazio: {
     se (semantica_tamanho_textos(funcao_atual.parametros_genericos) > 0): {
         var genericos_anteriores: lista_texto = semantica_parametros_genericos;
         semantica_parametros_genericos = funcao_atual.parametros_genericos;
-        se (semantica_tamanho_instrucoes(funcao_atual.corpo.instrucoes) != 1 ou funcao_atual.corpo.instrucoes[0].tipo != TipoInstrucao.Retorno ou nao funcao_atual.corpo.instrucoes[0].retorno.tem_valor ou funcao_atual.corpo.instrucoes[0].retorno.valor.tipo != TipoExpressao.Identificador): {
-            semantica_erro("SEM125", "Nesta versao, uma funcao generica deve retornar diretamente um de seus parametros, sem efeitos colaterais.", funcao_atual.intervalo);
+        para (parametro_generico_validacao em funcao_atual.parametros): {
+            semantica_validar_tipo(parametro_generico_validacao.tipo, parametro_generico_validacao.intervalo, falso);
         };
-        senao: {
-            var retorno_generico: texto = funcao_atual.corpo.instrucoes[0].retorno.valor.nome;
-            var encontrou_parametro_generico: booleano = falso;
-            var tipo_parametro_generico: Tipo = tipo_simples(ClasseTipo.Vazio);
-            para (parametro_generico_atual em funcao_atual.parametros): {
-                se (parametro_generico_atual.nome == retorno_generico): {
-                    encontrou_parametro_generico = verdadeiro;
-                    tipo_parametro_generico = parametro_generico_atual.tipo;
-                };
-            };
-            se (nao encontrou_parametro_generico ou tipo_parametro_generico.classe != ClasseTipo.Nomeado ou tipo_parametro_generico.nome != funcao_atual.retorno.nome ou nao semantica_lista_texto_contem(funcao_atual.parametros_genericos, tipo_parametro_generico.nome)): {
-                semantica_erro("SEM126", "A funcao generica deve retornar um parametro cujo tipo corresponda ao tipo generico de retorno.", funcao_atual.intervalo);
-            };
-            se (semantica_tamanho_parametros(funcao_atual.parametros) > 0 e funcao_atual.parametros[0].nome != retorno_generico): {
-                semantica_erro("SEM137", "Nesta versao, o valor generico retornado deve ser o primeiro parametro da funcao.", funcao_atual.intervalo);
-            };
+        semantica_validar_tipo(funcao_atual.retorno, funcao_atual.intervalo, falso);
+        se (semantica_tamanho_instrucoes(funcao_atual.corpo.instrucoes) != 1 ou funcao_atual.corpo.instrucoes[0].tipo != TipoInstrucao.Retorno ou nao funcao_atual.corpo.instrucoes[0].retorno.tem_valor ou nao semantica_expressao_generica_pura(funcao_atual.corpo.instrucoes[0].retorno.valor)): {
+            semantica_erro("SEM125", "Uma funcao generica deve conter uma unica instrucao retornar com uma expressao pura.", funcao_atual.intervalo);
         };
         semantica_parametros_genericos = genericos_anteriores;
         retornar;
