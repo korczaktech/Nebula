@@ -735,6 +735,10 @@ funcao avaliar(expressao: Expressao) -> ValorRuntime: {
     se (expressao.tipo == TipoExpressao.Chamada): {
         var chamada: Expressao = expressao.filhos[0];
         var nome: texto = nome_expressao_chamada(chamada);
+        se (nome == "assembly"): {
+            definir_erro("assembly inline exige compilacao nativa; use 'nebula emit-c'.");
+            retornar valor_vazio();
+        };
         se (nome == "alocar" ou nome == "realocar" ou nome == "liberar" ou nome == "tamanho_de" ou nome == "alinhar"): {
             definir_erro("Operacoes de memoria nativa exigem execucao nativa; use 'nebula emit-c'.");
             retornar valor_vazio();
@@ -1035,6 +1039,10 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         interpretador_ponto_entrada_chamado = nome;
     };
     var selecionada: FuncaoRuntime = interpretador_funcoes[indice_selecionado];
+    se (selecionada.funcao_ast.eh_interrupcao): {
+        definir_erro("Handlers de interrupcao nao podem ser executados pelo interpretador.");
+        retornar valor_vazio();
+    };
     var quantidade_parametros: u64 = 0;
     para (parametro_atual em selecionada.funcao_ast.parametros): { quantidade_parametros = quantidade_parametros + 1; };
     se (quantidade_parametros != tamanho_valores(argumentos)): { definir_erro("Quantidade de argumentos incompativel."); retornar valor_vazio(); };
