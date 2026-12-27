@@ -1226,10 +1226,10 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             retornar tipo_simples(ClasseTipo.Vazio);
         };
         se (expressao.tipo == TipoExpressao.Novo e nao busca_estrutura.simbolo.eh_classe): {
-            semantica_erro("SEM145", "'simbolo_novo' so pode construir uma classe.", expressao.intervalo);
+            semantica_erro("SEM145", "'novo' so pode construir uma classe.", expressao.intervalo);
         };
         se (expressao.tipo == TipoExpressao.ConstrutorEstrutura e busca_estrutura.simbolo.eh_classe): {
-            semantica_erro("SEM146", "Classes devem ser construidas com 'simbolo_novo'.", expressao.intervalo);
+            semantica_erro("SEM146", "Classes devem ser construidas com 'novo'.", expressao.intervalo);
         };
         var nomes_campos_construtor: lista_texto = [];
         para (valor_campo em expressao.campos): {
