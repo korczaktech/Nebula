@@ -496,6 +496,11 @@ funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
                 indice = indice + 1;
             };
             var nome_runtime: texto = backend_nome_curto(expressao.nome);
+            se (nome_runtime == "propagar"): {
+                var origem_resultado: texto = backend_c_expressao(expressao.filhos[0]);
+                var valor_propagar: texto = backend_c_extrair_wrapper(expressao.filhos[0], "valor", expressao.tipo_valor);
+                retornar "((" + origem_resultado + ").ok ? " + valor_propagar + " : (nebula_lancar((const char *)(" + origem_resultado + ").valor.dado.texto), (" + backend_tipo(expressao.tipo_valor) + ")0))";
+            };
             se (nome_runtime == "Ok" ou nome_runtime == "Erro"): {
                 var estado_ok: texto = "true";
                 se (nome_runtime == "Erro"): { estado_ok = "false"; };
