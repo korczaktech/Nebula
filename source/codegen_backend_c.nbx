@@ -1376,13 +1376,6 @@ publico funcao backend_c_gerar(programa: ProgramaIr) -> ResultadoBackendC: {
     se (nao validacao.valido): {
         retornar backend_resultado_erro("IR invalida: " + validacao.erros[0]);
     };
-    se (backend_programa_sem_runtime(programa)): {
-        var gerado_sem_runtime: ResultadoBackendC = backend_c_gerar(programa);
-        se (nao gerado_sem_runtime.ok): { retornar gerado_sem_runtime; };
-        var escrita_sem_runtime: ResultadoExecucao = escrever_arquivo(destino, gerado_sem_runtime.codigo);
-        se (nao escrita_sem_runtime.ok): { retornar backend_resultado_erro(escrita_sem_runtime.mensagem); };
-        retornar ResultadoBackendC(ok = verdadeiro, codigo = destino, mensagem = "");
-    };
     backend_programa = programa;
     backend_saida = "";
     backend_saida = backend_saida + "";
@@ -1459,6 +1452,14 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
     var validacao: ResultadoValidacaoIr = codegen_validar_programa(programa);
     se (nao validacao.valido): {
         retornar backend_resultado_erro("IR invalida: " + validacao.erros[0]);
+    };
+
+    se (backend_programa_sem_runtime(programa)): {
+        var gerado_sem_runtime: ResultadoBackendC = backend_c_gerar(programa);
+        se (nao gerado_sem_runtime.ok): { retornar gerado_sem_runtime; };
+        var escrita_sem_runtime: ResultadoExecucao = escrever_arquivo(destino, gerado_sem_runtime.codigo);
+        se (nao escrita_sem_runtime.ok): { retornar backend_resultado_erro(escrita_sem_runtime.mensagem); };
+        retornar ResultadoBackendC(ok = verdadeiro, codigo = destino, mensagem = "");
     };
 
     backend_programa = programa;
