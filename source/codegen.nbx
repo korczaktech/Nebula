@@ -769,7 +769,7 @@ funcao codegen_baixar_expressao_tipada(expressao: Expressao, esperado: TipoIr) -
         esperado.classe == ClasseTipoIr.Nomeado): {
         var construtor_wrapper_tipado: ExpressaoIr = codegen_baixar_expressao(expressao);
         construtor_wrapper_tipado.tipo_valor = esperado;
-        se (codegen_tamanho_expressoes_ir(construtor_wrapper_tipado.filhos) > 0): {
+        se (expressao.filhos[0].nome != "Nada"): {
             var indice_payload_wrapper: u64 = 0;
             se (expressao.filhos[0].nome == "Erro"): { indice_payload_wrapper = 1; };
             se (esperado.nome == "NebulaOpcional"): { indice_payload_wrapper = 0; };
