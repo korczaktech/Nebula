@@ -27,10 +27,6 @@ jobs:
           ref: 3b3aec6e4ed83311ca54378151a261ba9fcb7f60
           fetch-depth: 0
 
-      - name: Corrigir tag remota
-        run: |
-          git push --force origin "${TARGET_SHA}:refs/tags/${TAG}"
-
       - name: Instalar compilador C e ferramentas
         run: |
           apt-get update
