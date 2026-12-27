@@ -312,8 +312,6 @@ funcao parser_tipo_elemento_lista(nome: texto) -> Tipo: {
         caso "inteiro_u64": { retornar tipo_inteiro(falso, 64); };
         caso "bit": { retornar tipo_inteiro(falso, 8); };
         caso "byte": { retornar tipo_inteiro(falso, 8); };
-        caso "bit": { retornar tipo_inteiro(falso, 8); };
-        caso "byte": { retornar tipo_inteiro(falso, 8); };
         caso "d32": { retornar tipo_decimal(32); };
         caso "d64": { retornar tipo_decimal(64); };
         caso "texto": { retornar tipo_simples(ClasseTipo.Texto); };
