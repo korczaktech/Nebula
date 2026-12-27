@@ -1,0 +1,6 @@
+apelido_tipo Auto = Auto;
+
+funcao principal(): {
+    variavel valor: Auto = 1;
+    exibir(valor);
+};
