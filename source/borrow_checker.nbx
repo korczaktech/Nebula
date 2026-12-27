@@ -967,8 +967,13 @@ funcao ownership_validar_funcao(funcao_atual: Funcao) -> vazio: {
     ownership_tipos = [];
     para (parametro_atual em funcao_atual.parametros): {
         ownership_registrar_tipo(parametro_atual.nome, parametro_atual.tipo);
-        se (parametro_atual.tipo.classe == ClasseTipo.Ponteiro e parametro_atual.nome != "proprio" e nao funcao_atual.eh_interrupcao): {
-            ownership_alocados = ownership_adicionar_unico(ownership_alocados, parametro_atual.nome);
+        se (parametro_atual.tipo.classe == ClasseTipo.Ponteiro): {
+            se (parametro_atual.nome == "proprio" ou funcao_atual.eh_interrupcao): {
+                ownership_registrar_referencia_bruta(parametro_atual.nome, parametro_atual.nome);
+            };
+            senao: {
+                ownership_alocados = ownership_adicionar_unico(ownership_alocados, parametro_atual.nome);
+            };
         };
     };
     ownership_validar_bloco(funcao_atual.corpo);
