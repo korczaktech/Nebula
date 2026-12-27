@@ -169,29 +169,41 @@ funcao semantica_descrever_tipo(tipo: Tipo) -> texto: {
 };
 
 funcao semantica_tipo_igual(a: Tipo, b: Tipo) -> booleano: {
-    se (a.classe != b.classe): {
+    var tipo_a: Tipo = semantica_resolver_alias(a, 0);
+    var tipo_b: Tipo = semantica_resolver_alias(b, 0);
+    se (tipo_a.classe != tipo_b.classe): {
         retornar falso;
     };
-    se (a.classe == ClasseTipo.Inteiro): {
-        retornar a.sinalizado == b.sinalizado e a.largura == b.largura;
+    se (tipo_a.classe == ClasseTipo.Inteiro): {
+        retornar tipo_a.sinalizado == tipo_b.sinalizado e tipo_a.largura == tipo_b.largura;
     };
-    se (a.classe == ClasseTipo.Decimal): {
-        retornar a.largura == b.largura;
+    se (tipo_a.classe == ClasseTipo.Decimal): {
+        retornar tipo_a.largura == tipo_b.largura;
     };
-    se (a.classe == ClasseTipo.Nomeado): {
-        retornar a.nome == b.nome;
+    se (tipo_a.classe == ClasseTipo.Nomeado): {
+        retornar tipo_a.nome == tipo_b.nome;
     };
-    se (a.classe == ClasseTipo.Lista ou a.classe == ClasseTipo.Ponteiro): {
-        se (semantica_tamanho_tipos(a.elementos) == 0 ou semantica_tamanho_tipos(b.elementos) == 0): {
+    se (tipo_a.classe == ClasseTipo.Lista ou tipo_a.classe == ClasseTipo.Ponteiro): {
+        se (semantica_tamanho_tipos(tipo_a.elementos) == 0 ou semantica_tamanho_tipos(tipo_b.elementos) == 0): {
             retornar falso;
         };
-        retornar semantica_tipo_igual(a.elementos[0], b.elementos[0]);
+        retornar semantica_tipo_igual(tipo_a.elementos[0], tipo_b.elementos[0]);
     };
     retornar verdadeiro;
 };
 
 funcao semantica_numerico(tipo: Tipo) -> booleano: {
-    retornar tipo.classe == ClasseTipo.Inteiro ou tipo.classe == ClasseTipo.Decimal;
+    var resolvido: Tipo = semantica_resolver_alias(tipo, 0);
+    retornar resolvido.classe == ClasseTipo.Inteiro ou resolvido.classe == ClasseTipo.Decimal;
+};
+
+funcao semantica_resolver_alias(tipo: Tipo, profundidade: u64) -> Tipo: {
+    se (profundidade >= 32 ou tipo.classe != ClasseTipo.Nomeado): { retornar tipo; };
+    var busca_alias: ResultadoBusca = semantica_buscar_tipo_nomeado(tipo.nome);
+    se (busca_alias.encontrado e busca_alias.simbolo.categoria == CategoriaSimbolo.ApelidoTipo): {
+        retornar semantica_resolver_alias(busca_alias.simbolo.tipo, profundidade + 1);
+    };
+    retornar tipo;
 };
 
 funcao semantica_literal_inteiro_cabe(valor: texto, tipo: Tipo, negativo: booleano) -> booleano: {
@@ -408,7 +420,7 @@ funcao semantica_buscar_estrutura(nome: texto) -> ResultadoBusca: {
         retornar resultado;
     };
     para (exportacao_atual em semantica_exportacoes): {
-        se (exportacao_atual.recurso == nome e exportacao_atual.simbolo.categoria == CategoriaSimbolo.Estrutura): {
+        se (exportacao_atual.recurso == nome e (exportacao_atual.simbolo.categoria == CategoriaSimbolo.Estrutura ou exportacao_atual.simbolo.categoria == CategoriaSimbolo.Uniao)): {
             resultado.encontrado = verdadeiro;
             resultado.simbolo = exportacao_atual.simbolo;
             retornar resultado;
@@ -669,7 +681,7 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             retornar tipo_simples(ClasseTipo.Vazio);
         };
         se (busca.simbolo.categoria == CategoriaSimbolo.Variavel): {
-            retornar busca.simbolo.tipo;
+            retornar semantica_resolver_alias(busca.simbolo.tipo, 0);
         };
         semantica_erro("SEM012", "'" + expressao.nome + "' nao e um valor utilizavel nesta expressao.", expressao.intervalo);
         retornar tipo_simples(ClasseTipo.Vazio);
@@ -760,6 +772,14 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             };
             retornar tipo_simples(ClasseTipo.Booleano);
         };
+        se (expressao.operador_unario == OperadorUnario.BitNao): {
+            var tipo_bit_nao: Tipo = semantica_resolver_alias(operando, 0);
+            se (tipo_bit_nao.classe != ClasseTipo.Inteiro): {
+                semantica_erro("SEM107", "O operador '~' exige um operando inteiro.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+            retornar operando;
+        };
         se (nao semantica_numerico(operando)): {
             semantica_erro("SEM057", "O operador unario exige um numero.", expressao.intervalo);
         };
@@ -780,6 +800,29 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
         senao: {
             esquerda = semantica_tipo_expressao(expressao_esquerda);
             direita = semantica_tipo_expressao_contextual(expressao_direita, esquerda);
+        };
+        se (expressao.operador_binario == OperadorBinario.DeslocarEsquerda ou
+            expressao.operador_binario == OperadorBinario.DeslocarDireita ou
+            expressao.operador_binario == OperadorBinario.BitE ou
+            expressao.operador_binario == OperadorBinario.BitOu ou
+            expressao.operador_binario == OperadorBinario.BitXor): {
+            var tipo_esquerda_bits: Tipo = semantica_resolver_alias(esquerda, 0);
+            var tipo_direita_bits: Tipo = semantica_resolver_alias(direita, 0);
+            se (tipo_esquerda_bits.classe != ClasseTipo.Inteiro ou tipo_direita_bits.classe != ClasseTipo.Inteiro): {
+                semantica_erro("SEM108", "Operacoes bitwise exigem operandos inteiros.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+            se (expressao.operador_binario == OperadorBinario.DeslocarEsquerda ou expressao.operador_binario == OperadorBinario.DeslocarDireita): {
+                se (expressao_direita.tipo == TipoExpressao.Literal e tipo_direita_bits.sinalizado e comparar_i128(expressao_direita.literal.inteiro_texto, "<", "0")): {
+                    semantica_erro("SEM109", "A quantidade de deslocamento nao pode ser negativa.", expressao_direita.intervalo);
+                };
+                retornar esquerda;
+            };
+            se (nao semantica_tipo_igual(esquerda, direita)): {
+                semantica_erro("SEM110", "Operacoes bitwise binarias exigem operandos inteiros do mesmo tipo.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+            retornar esquerda;
         };
         se (expressao.operador_binario == OperadorBinario.E ou expressao.operador_binario == OperadorBinario.Ou): {
             se (esquerda.classe != ClasseTipo.Booleano ou direita.classe != ClasseTipo.Booleano): {
@@ -914,8 +957,8 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
     };
     se (expressao.tipo == TipoExpressao.ConstrutorEstrutura): {
         var busca_estrutura: ResultadoBusca = semantica_buscar(expressao.nome);
-        se (nao busca_estrutura.encontrado ou busca_estrutura.simbolo.categoria != CategoriaSimbolo.Estrutura): {
-            semantica_erro("SEM067", "Estrutura '" + expressao.nome + "' nao declarada.", expressao.intervalo);
+        se (nao busca_estrutura.encontrado ou (busca_estrutura.simbolo.categoria != CategoriaSimbolo.Estrutura e busca_estrutura.simbolo.categoria != CategoriaSimbolo.Uniao)): {
+            semantica_erro("SEM067", "Estrutura ou uniao '" + expressao.nome + "' nao declarada.", expressao.intervalo);
             retornar tipo_simples(ClasseTipo.Vazio);
         };
         para (valor_campo em expressao.campos): {
@@ -930,6 +973,13 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             };
             se (nao encontrou_campo): {
                 semantica_erro("SEM069", "Campo '" + valor_campo.nome + "' nao existe na estrutura.", valor_campo.intervalo);
+            };
+        };
+        se (busca_estrutura.simbolo.categoria == CategoriaSimbolo.Uniao): {
+            var quantidade_campos_uniao: u64 = 0;
+            para (campo_uniao_atual em expressao.campos): { quantidade_campos_uniao = quantidade_campos_uniao + 1; };
+            se (quantidade_campos_uniao != 1): {
+                semantica_erro("SEM111", "O construtor de uniao exige exatamente um campo ativo.", expressao.intervalo);
             };
         };
         retornar tipo_nomeado(expressao.nome);
