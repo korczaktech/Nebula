@@ -470,11 +470,8 @@ funcao interpretador_operar_deslocamento(valor: texto, operador: texto, quantida
         retornar ResultadoInteiro(ok = falso, valor = "");
     };
     var resultado: texto = valor;
-    var indice: u64 = 0;
-    var limite: ResultadoInteiro = operar_i128(quantidade, "+", "0");
-    se (nao limite.ok): { retornar ResultadoInteiro(ok = falso, valor = ""); };
-    var passos: u64 = texto_para_u64(quantidade);
-    enquanto (indice < passos): {
+    var indice: texto = "0";
+    enquanto (comparar_i128(indice, "<", quantidade)): {
         se (operador == "<<"): {
             var deslocado_esquerda: ResultadoInteiro = operar_i128(resultado, "*", "2");
             se (nao deslocado_esquerda.ok): { retornar ResultadoInteiro(ok = falso, valor = ""); };
@@ -490,7 +487,9 @@ funcao interpretador_operar_deslocamento(valor: texto, operador: texto, quantida
             se (nao quociente.ok): { retornar ResultadoInteiro(ok = falso, valor = ""); };
             resultado = quociente.valor;
         };
-        indice = indice + 1;
+        var proximo_indice: ResultadoInteiro = operar_i128(indice, "+", "1");
+        se (nao proximo_indice.ok): { retornar ResultadoInteiro(ok = falso, valor = ""); };
+        indice = proximo_indice.valor;
     };
     retornar ResultadoInteiro(ok = verdadeiro, valor = resultado);
 };
