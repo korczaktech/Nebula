@@ -345,13 +345,14 @@ funcao semantica_tipo_expressao_contextual(expressao: Expressao, esperado: Tipo)
 };
 
 funcao semantica_tipo_comparavel(tipo: Tipo) -> booleano: {
-    se (tipo.classe == ClasseTipo.Inteiro ou tipo.classe == ClasseTipo.Decimal ou
-        tipo.classe == ClasseTipo.Booleano ou tipo.classe == ClasseTipo.Caractere ou
-        tipo.classe == ClasseTipo.Texto ou tipo.classe == ClasseTipo.Nulo ou tipo.classe == ClasseTipo.Ponteiro): {
+    var resolvido: Tipo = semantica_resolver_alias(tipo, 0);
+    se (resolvido.classe == ClasseTipo.Inteiro ou resolvido.classe == ClasseTipo.Decimal ou
+        resolvido.classe == ClasseTipo.Booleano ou resolvido.classe == ClasseTipo.Caractere ou
+        resolvido.classe == ClasseTipo.Texto ou resolvido.classe == ClasseTipo.Nulo ou resolvido.classe == ClasseTipo.Ponteiro): {
         retornar verdadeiro;
     };
-    se (tipo.classe == ClasseTipo.Nomeado): {
-        var busca: ResultadoBusca = semantica_buscar_tipo_nomeado(tipo.nome);
+    se (resolvido.classe == ClasseTipo.Nomeado): {
+        var busca: ResultadoBusca = semantica_buscar_tipo_nomeado(resolvido.nome);
         retornar busca.encontrado e busca.simbolo.categoria == CategoriaSimbolo.Enumeracao;
     };
     retornar falso;
