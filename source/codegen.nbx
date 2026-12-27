@@ -398,6 +398,9 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
                 );
             };
             var tipo_objeto: TipoIr = codegen_tipo_expressao_ir(objeto_ast);
+            se (tipo_objeto.classe == ClasseTipoIr.Ponteiro e codegen_tamanho_tipos_ir(tipo_objeto.elementos) > 0): {
+                tipo_objeto = tipo_objeto.elementos[0];
+            };
             se (tipo_objeto.classe == ClasseTipoIr.Nomeado): {
                 var campo: ResultadoBuscaTipoIr = codegen_simbolos_buscar_campo(
                     codegen_tabela_atual,
@@ -538,7 +541,12 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
                 var receptor_ast: Expressao = chamada_ast.filhos[0];
                 var receptor_ir: ExpressaoIr = codegen_baixar_expressao(receptor_ast);
                 resultado.nome = codegen_resolver_nome(receptor_ir.tipo_valor.nome + "__" + chamada_ast.nome);
-                resultado.filhos = [receptor_ir];
+                var receptor_endereco: ExpressaoIr = expressao_ir_vazia(receptor_ast.intervalo);
+                receptor_endereco.tipo = TipoExpressaoIr.Unaria;
+                receptor_endereco.operador_unario = OperadorUnario.Endereco;
+                receptor_endereco.tipo_valor = TipoIr(classe = ClasseTipoIr.Ponteiro, sinalizado = falso, largura = 0, nome = "", elementos = [receptor_ir.tipo_valor]);
+                receptor_endereco.filhos = [receptor_ir];
+                resultado.filhos = [receptor_endereco];
                 assinatura_chamada = codegen_simbolos_buscar_funcao(codegen_tabela_atual, resultado.nome);
             };
             senao: {
@@ -582,8 +590,12 @@ publico funcao codegen_baixar_expressao(expressao: Expressao) -> ExpressaoIr: {
                 resultado.tipo_valor = objeto_ir.tipo_valor;
             };
             senao: {
-                se (objeto_ir.tipo_valor.classe == ClasseTipoIr.Nomeado): {
-                    var campo: ResultadoBuscaTipoIr = codegen_simbolos_buscar_campo(codegen_tabela_atual, objeto_ir.tipo_valor.nome, expressao.nome);
+                var tipo_objeto_membro: TipoIr = objeto_ir.tipo_valor;
+                se (tipo_objeto_membro.classe == ClasseTipoIr.Ponteiro e codegen_tamanho_tipos_ir(tipo_objeto_membro.elementos) > 0): {
+                    tipo_objeto_membro = tipo_objeto_membro.elementos[0];
+                };
+                se (tipo_objeto_membro.classe == ClasseTipoIr.Nomeado): {
+                    var campo: ResultadoBuscaTipoIr = codegen_simbolos_buscar_campo(codegen_tabela_atual, tipo_objeto_membro.nome, expressao.nome);
                     se (campo.encontrado): {
                         resultado.tipo_valor = codegen_resolver_tipo_ir(campo.tipo);
                     };
