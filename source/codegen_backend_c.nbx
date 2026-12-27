@@ -49,8 +49,6 @@ publico estrutura ResultadoBackendC: {
 global variavel backend_programa: ProgramaIr = programa_ir_vazio();
 global variavel backend_saida: texto = "";
 global variavel backend_nivel: u64 = 0;
-global variavel backend_handlers_ativos: lista_texto = [];
-global variavel backend_lacos_handlers: lista_texto = [];
 global variavel backend_contador: u64 = 0;
 global variavel backend_tipos_exibicao: lista_texto = [];
 global variavel backend_pgo_indice_atual: u64 = 0;
@@ -66,8 +64,6 @@ funcao backend_limpar_estado() -> vazio: {
     };
     backend_saida = "";
     backend_nivel = 0;
-    backend_handlers_ativos = [];
-    backend_lacos_handlers = [];
     backend_contador = 0;
     backend_tipos_exibicao = [];
     backend_pgo_indice_atual = 0;
@@ -921,7 +917,6 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
             backend_linha(backend_c_expressao(instrucao.alvo) + " = " + backend_c_expressao(instrucao.valor) + ";");
         };
         caso TipoInstrucaoIr.Retorno: {
-            backend_restaurar_handlers(0);
             se (nao backend_sem_runtime): {
                 backend_linha("nebula_pgo_custos[" + texto_de_u64(backend_pgo_indice_atual) + "] += (uint64_t)(clock() - " + backend_pgo_inicio_nome + ");");
             };
@@ -1053,7 +1048,6 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
             backend_linha("}");
             backend_nivel = backend_nivel - 1;
             backend_linha("}");
-            backend_lacos_handlers = backend_manter_textos(backend_lacos_handlers, backend_quantidade_textos(backend_lacos_handlers) - 1);
         };
         caso TipoInstrucaoIr.Combinar: {
             var temporario: texto = backend_temporario("combinar");
