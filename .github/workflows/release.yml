@@ -42,8 +42,8 @@ jobs:
           mkdir -p dist/nebula
           cp /tmp/nebula dist/nebula/nebula
           cp scripts/install.sh scripts/uninstall.sh dist/nebula/
-          tar -C dist -czf nebula-linux-x86_64.tar.gz nebula
           cd dist
+          tar -czf nebula-linux-x86_64.tar.gz nebula
           sha256sum nebula-linux-x86_64.tar.gz > SHA256SUMS
 
       - name: Publicar release
