@@ -367,7 +367,12 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
             retornar tipo_ir_desconhecido();
         };
         caso TipoExpressao.Chamada: {
-            var nome_chamada: texto = codegen_nome_referencia(expressao.filhos[0]);
+            var chamada_tipo_ast: Expressao = expressao.filhos[0];
+            var nome_chamada: texto = codegen_nome_referencia(chamada_tipo_ast);
+            se (chamada_tipo_ast.tipo == TipoExpressao.AcessoMembro): {
+                var receptor_tipo: TipoIr = codegen_tipo_expressao_ir(chamada_tipo_ast.filhos[0]);
+                nome_chamada = receptor_tipo.nome + "__" + chamada_tipo_ast.nome;
+            };
             se (nome_chamada == "assembly"): { retornar TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []); };
             se (nome_chamada == "alocar"): { retornar TipoIr(classe = ClasseTipoIr.Ponteiro, sinalizado = falso, largura = 0, nome = "", elementos = [TipoIr(classe = ClasseTipoIr.Inteiro, sinalizado = falso, largura = 8, nome = "", elementos = [])]); };
             se (nome_chamada == "realocar" ou nome_chamada == "alinhar"): { retornar codegen_tipo_expressao_ir(expressao.filhos[1]); };
@@ -447,6 +452,9 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
             retornar resultado;
         };
         caso TipoExpressao.ConstrutorEstrutura: {
+            retornar TipoIr(classe = ClasseTipoIr.Nomeado, sinalizado = falso, largura = 0, nome = codegen_resolver_nome(expressao.nome), elementos = []);
+        };
+        caso TipoExpressao.Novo: {
             retornar TipoIr(classe = ClasseTipoIr.Nomeado, sinalizado = falso, largura = 0, nome = codegen_resolver_nome(expressao.nome), elementos = []);
         };
         caso TipoExpressao.Novo: {
