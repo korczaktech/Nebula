@@ -1,9 +1,0 @@
-apelido_tipo PonteiroInteiro = ponteiro<i32>;
-estrutura Caixa: {
-    dado: PonteiroInteiro;
-};
-funcao principal() -> i32: {
-    variavel caixa: Caixa = Caixa(dado = nulo);
-    variavel copia: Caixa = clonar(caixa);
-    retornar 0;
-};
