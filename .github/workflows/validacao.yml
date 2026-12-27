@@ -164,7 +164,7 @@ jobs:
       - name: Testar Fase 2 Etapa 2 — bitwise, uniao e apelido de tipo
         run: |
           timeout 180s /tmp/nebula-stage2 check testes/etapa2_bitwise_uniao_alias.nbx
-          for arquivo in testes/etapa2_bitwise_invalido.nbx testes/etapa2_uniao_invalida.nbx testes/etapa2_apelido_invalido.nbx; do
+          for arquivo in testes/etapa2_bitwise_invalido.nbx testes/etapa2_deslocamento_invalido.nbx testes/etapa2_uniao_invalida.nbx testes/etapa2_apelido_invalido.nbx; do
             if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
               echo "O compilador aceitou um caso invalido da Etapa 2: $arquivo"
               exit 1
