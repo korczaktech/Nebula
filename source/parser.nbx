@@ -929,13 +929,12 @@ funcao parser_funcao(modificadores: Modificadores, inicio: Posicao, eh_interrupc
     se (parser_conferir("<")): {
         enquanto (verdadeiro): {
             var parametro_generico: texto = parser_identificador_esperado();
-            se (parametro_generico == "") { parser_definir_erro("Parametro generico vazio."); };
-            se (parser_lista_texto_contem(parametros_genericos, parametro_generico)) { parser_definir_erro("Parametro generico duplicado: '" + parametro_generico + "'."); };
+            se (parametro_generico == ""): { parser_definir_erro("Parametro generico vazio."); };
+            se (parser_lista_texto_contem(parametros_genericos, parametro_generico)): { parser_definir_erro("Parametro generico duplicado: '" + parametro_generico + "'."); };
             parametros_genericos = parametros_genericos + [parametro_generico];
             se (nao parser_conferir(",")): { parar; };
         };
         parser_esperar(">");
-        se (parametros_genericos == []): { parser_definir_erro("Uma funcao generica exige ao menos um parametro de tipo."); };
     };
     parser_esperar("(");
     var parametros: lista_Parametro = [];
