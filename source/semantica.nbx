@@ -1185,6 +1185,21 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             tipo_opcional_vazio.elementos = [tipo_simples(ClasseTipo.Vazio)];
             retornar tipo_opcional_vazio;
         };
+        se (nome_chamada == "propagar"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 2 ou expressao.filhos[1].tipo != TipoExpressao.Identificador): {
+                semantica_erro("ERR009", "'propagar' exige um identificador de resultado para evitar avaliar a expressao mais de uma vez.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+            var tipo_resultado_propagar: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            se (tipo_resultado_propagar.classe != ClasseTipo.Nomeado ou tipo_resultado_propagar.nome != "resultado" ou semantica_tamanho_tipos(tipo_resultado_propagar.elementos) != 2): {
+                semantica_erro("ERR010", "'propagar' exige um valor do tipo resultado<T, texto>.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+            se (tipo_resultado_propagar.elementos[1].classe != ClasseTipo.Texto): {
+                semantica_erro("ERR011", "A propagacao atual exige que o tipo de erro seja texto.", expressao.intervalo);
+            };
+            retornar tipo_resultado_propagar.elementos[0];
+        };
         se (nome_chamada == "mover"): {
             se (semantica_tamanho_expressoes(expressao.filhos) != 2): {
                 semantica_erro("OWN002", "'mover' exige exatamente um argumento.", expressao.intervalo);
