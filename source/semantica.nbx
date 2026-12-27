@@ -1196,6 +1196,9 @@ funcao semantica_analisar_funcao(funcao_atual: Funcao) -> vazio: {
             se (nao encontrou_parametro_generico ou tipo_parametro_generico.classe != ClasseTipo.Nomeado ou tipo_parametro_generico.nome != funcao_atual.retorno.nome ou nao semantica_lista_texto_contem(funcao_atual.parametros_genericos, tipo_parametro_generico.nome)): {
                 semantica_erro("SEM126", "A funcao generica deve retornar um parametro cujo tipo corresponda ao tipo generico de retorno.", funcao_atual.intervalo);
             };
+            se (semantica_tamanho_parametros(funcao_atual.parametros) > 0 e funcao_atual.parametros[0].nome != retorno_generico): {
+                semantica_erro("SEM137", "Nesta versao, o valor generico retornado deve ser o primeiro parametro da funcao.", funcao_atual.intervalo);
+            };
         };
         semantica_parametros_genericos = genericos_anteriores;
         retornar;
