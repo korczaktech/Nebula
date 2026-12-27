@@ -36,6 +36,7 @@ importar ast(Instrucao);
 importar ast(Atribuicao);
 importar ast(Retorno);
 importar ast(Exibicao);
+importar ast(TratamentoErro);
 importar ast(EscritaArquivo);
 importar ast(Condicional);
 importar ast(Enquanto);
@@ -1220,6 +1221,8 @@ funcao parser_instrucao() -> Instrucao: {
         instrucao_constante.declaracao = declaracao_constante;
         retornar instrucao_constante;
     };
+    se (parser_eh("tentar")): { retornar parser_tentar_capturar(); };
+    se (parser_eh("lancar")): { retornar parser_lancar(); };
     se (parser_eh("retornar") ou parser_eh("retorne") ou parser_eh("volte") ou parser_eh("voltar")): {
         retornar parser_retorno();
     };
@@ -1249,6 +1252,36 @@ funcao parser_instrucao() -> Instrucao: {
         retornar instrucao_bloco;
     };
     retornar parser_instrucao_expressao();
+};
+
+funcao parser_tentar_capturar() -> Instrucao: {
+    var inicio: Posicao = parser_inicio_esperado("tentar");
+    parser_esperar(":");
+    var corpo_tentar: Bloco = parser_bloco();
+    parser_esperar(";");
+    parser_esperar("capturar");
+    parser_esperar("(");
+    var nome_erro: texto = parser_identificador_esperado();
+    parser_esperar(")");
+    parser_esperar(":");
+    var corpo_captura: Bloco = parser_bloco();
+    parser_esperar(";");
+    var instrucao: Instrucao = instrucao_vazia(parser_intervalo_desde(inicio));
+    instrucao.tipo = TipoInstrucao.TentarCapturar;
+    instrucao.tratamento_erro = TratamentoErro(nome_variavel = nome_erro, corpo = corpo_tentar, capturar = corpo_captura, intervalo = parser_intervalo_desde(inicio));
+    instrucao.intervalo = parser_intervalo_desde(inicio);
+    retornar instrucao;
+};
+
+funcao parser_lancar() -> Instrucao: {
+    var inicio: Posicao = parser_inicio_esperado("lancar");
+    var valor: Expressao = parser_expressao();
+    parser_esperar(";");
+    var instrucao: Instrucao = instrucao_vazia(parser_intervalo_desde(inicio));
+    instrucao.tipo = TipoInstrucao.Lancar;
+    instrucao.expressao = valor;
+    instrucao.intervalo = parser_intervalo_desde(inicio);
+    retornar instrucao;
 };
 
 funcao parser_retorno() -> Instrucao: {
