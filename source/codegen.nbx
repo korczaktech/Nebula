@@ -399,6 +399,13 @@ funcao codegen_tipo_expressao_ir(expressao: Expressao) -> TipoIr: {
                 var receptor_tipo: TipoIr = codegen_tipo_expressao_ir(chamada_tipo_ast.filhos[0]);
                 nome_chamada = receptor_tipo.nome + "__" + chamada_tipo_ast.nome;
             };
+            se (nome_chamada == "propagar"): {
+                var tipo_resultado_propagar_ir: TipoIr = codegen_tipo_expressao_ir(expressao.filhos[1]);
+                se (codegen_tamanho_tipos_ir(tipo_resultado_propagar_ir.elementos) > 0): {
+                    retornar tipo_resultado_propagar_ir.elementos[0];
+                };
+                retornar tipo_ir_desconhecido();
+            };
             se (nome_chamada == "Ok" ou nome_chamada == "Erro"): {
                 var tipo_resultado_ir: TipoIr = TipoIr(classe = ClasseTipoIr.Nomeado, sinalizado = falso, largura = 0, nome = "NebulaResultado", elementos = []);
                 se (codegen_tamanho_expressoes(expressao.filhos) > 1): {
