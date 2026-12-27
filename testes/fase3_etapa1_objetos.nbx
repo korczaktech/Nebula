@@ -1,0 +1,31 @@
+interface Mensuravel: {
+    funcao medir() -> i32;
+    funcao somar(valor: i32) -> i32;
+};
+
+classe Caixa: {
+    valor: i32;
+    funcao medir() -> i32: {
+        retornar proprio.valor;
+    };
+    funcao somar(valor: i32) -> i32: {
+        retornar proprio.valor + valor;
+    };
+};
+
+implementar Mensuravel para Caixa;
+
+funcao principal() -> i32: {
+    variavel caixa: Caixa = novo Caixa(valor = 7);
+    variavel medicao: i32 = caixa.medir();
+    variavel soma: i32 = caixa.somar(5);
+    exibir(medicao);
+    exibir(soma);
+    se (medicao != 7): {
+        retornar 1;
+    };
+    se (soma != 12): {
+        retornar 2;
+    };
+    retornar 0;
+};
