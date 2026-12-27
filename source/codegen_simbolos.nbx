@@ -130,6 +130,13 @@ funcao codegen_simbolos_tipo_ir(tipo_atual: Tipo) -> TipoIr: {
         caso ClasseTipo.Nomeado: {
             retornar TipoIr(classe = ClasseTipoIr.Nomeado, sinalizado = falso, largura = 0, nome = tipo_atual.nome, elementos = []);
         };
+        caso ClasseTipo.Ponteiro: {
+            var elementos_ponteiro: lista_TipoIr = [];
+            para (elemento_ponteiro em tipo_atual.elementos): {
+                elementos_ponteiro = anexar_lista_tipo_ir(elementos_ponteiro, [codegen_simbolos_tipo_ir(elemento_ponteiro)]);
+            };
+            retornar TipoIr(classe = ClasseTipoIr.Ponteiro, sinalizado = falso, largura = 0, nome = "", elementos = elementos_ponteiro);
+        };
         padrao: { retornar TipoIr(classe = ClasseTipoIr.Desconhecido, sinalizado = falso, largura = 0, nome = "", elementos = []); };
     };
 };
@@ -201,6 +208,20 @@ funcao codegen_simbolos_coletar_declaracao(declaracao_atual: Declaracao, prefixo
                 EstruturaSimbolosIr(
                     nome = codegen_nome_qualificado(prefixo, declaracao_atual.declaracao_estrutura.nome),
                     campos = campos
+                )
+            ]);
+        };
+        caso TipoDeclaracao.Uniao: {
+            var campos_uniao: lista_CampoIr = [];
+            para (campo_uniao in declaracao_atual.declaracao_uniao.campos): {
+                campos_uniao = anexar_lista_campo_ir(campos_uniao, [
+                    CampoIr(nome = campo_uniao.nome, tipo = codegen_simbolos_tipo_ir(campo_uniao.tipo))
+                ]);
+            };
+            resultado.estruturas = anexar_lista_estrutura_simbolos_ir(resultado.estruturas, [
+                EstruturaSimbolosIr(
+                    nome = codegen_nome_qualificado(prefixo, declaracao_atual.declaracao_uniao.nome),
+                    campos = campos_uniao
                 )
             ]);
         };
