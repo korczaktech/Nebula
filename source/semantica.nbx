@@ -1593,7 +1593,7 @@ funcao semantica_analisar_instrucao(instrucao_atual: Instrucao) -> vazio: {
             simbolo_erro_capturado.categoria = CategoriaSimbolo.Variavel;
             simbolo_erro_capturado.tipo = tipo_simples(ClasseTipo.Texto);
             semantica_declarar(simbolo_erro_capturado, instrucao_atual.intervalo);
-            semantica_analisar_bloco(instrucao_atual.tratamento_erro.capturar, falso);
+            semantica_analisar_bloco(instrucao_atual.tratamento_erro.corpo_capturar, falso);
             semantica_remover_escopo(semantica_profundidade);
             semantica_profundidade = semantica_profundidade - 1;
         };
