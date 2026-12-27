@@ -1,0 +1,7 @@
+funcao principal() -> i32: {
+    variavel valor: i32 = 10;
+    variavel referencia: ponteiro<i32> = emprestar_mutavel(valor);
+    *referencia = 20;
+    exibir(*referencia);
+    retornar 0;
+};
