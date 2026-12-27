@@ -503,16 +503,20 @@ jobs:
           for arquivo in testes/fase3_etapa3_resultado_payload_invalido.nbx testes/fase3_etapa3_opcional_payload_invalido.nbx testes/fase3_etapa3_resultado_arity_invalida.nbx testes/fase3_etapa3_propagar_tipo_invalido.nbx testes/fase3_etapa3_converter_erro_tipo_invalido.nbx; do
             echo "Validando rejeicao semantica: $arquivo"
             if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
-              echo "O compilador aceitou um payload invalido de resultado/opcional: $arquivo"
+              echo "ACEITO_INDEVIDAMENTE: $arquivo"
               exit 1
+            else
+              echo "REJEITADO_CORRETAMENTE: $arquivo"
             fi
           done
 
           for arquivo in testes/fase3_etapa3_lancar_tipo_invalido.nbx testes/fase3_etapa3_captura_escopo_invalido.nbx; do
             echo "Validando rejeicao semantica: $arquivo"
             if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
-              echo "O compilador aceitou um programa invalido de tratamento de erros: $arquivo"
+              echo "ACEITO_INDEVIDAMENTE: $arquivo"
               exit 1
+            else
+              echo "REJEITADO_CORRETAMENTE: $arquivo"
             fi
           done
 
