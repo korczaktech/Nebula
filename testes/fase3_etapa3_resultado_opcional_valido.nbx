@@ -1,0 +1,19 @@
+funcao principal() -> i32: {
+    variavel sucesso: resultado<i32, texto> = Ok(42);
+    variavel falha: resultado<i32, texto> = Erro("falhou");
+    variavel presente: opcional<texto> = Algum("presente");
+    variavel ausente: opcional<i32> = Nada();
+    se (sucesso.ok): {
+        exibir(sucesso.valor);
+    };
+    se (nao falha.ok): {
+        exibir(falha.erro);
+    };
+    se (presente.presente): {
+        exibir(presente.valor);
+    };
+    se (nao ausente.presente): {
+        exibir("nada");
+    };
+    retornar 0;
+};
