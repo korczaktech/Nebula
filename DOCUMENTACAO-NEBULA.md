@@ -1044,13 +1044,25 @@ Nebula está em desenvolvimento. A arquitetura permite evoluir para uma linguage
 
 A implementação contém declarações, escopos, visibilidade, tipos inteiros e decimais, booleanos, caracteres, textos, vazio, nulo, listas, estruturas, enumerações, funções, retornos, condicionais, laços, operadores aritméticos/relacionais/lógicos, módulos, I/O básico, interpretador, IR, validação, otimização inicial e backend C11.
 
-### 19.2 Recursos futuros de baixo nível
+### 19.2 Fase 2 — Etapa 1: memória e ponteiros
 
-Os itens abaixo são objetivos futuros, não funcionalidades garantidas pela versão atual:
+A Etapa 1 adiciona suporte nativo a ponteiros tipados e operações explícitas de memória no backend C11.
 
-- ponteiros, endereços e desreferência;
-- alocação, realocação e liberação controladas pelo programa;
-- tamanho e alinhamento de tipos;
+- Tipo de ponteiro: `ponteiro<T>`.
+- Obter endereço: operador unário `&`, aplicado a uma expressão atribuível.
+- Desreferenciar: operador unário `*`, para leitura e escrita através de um ponteiro tipado.
+- `alocar(quantidade)`: aloca uma quantidade de bytes e retorna `ponteiro<u8>`.
+- `realocar(ponteiro, quantidade)`: redimensiona a região e preserva o tipo do ponteiro; a quantidade representa elementos do tipo apontado.
+- `liberar(ponteiro)`: libera uma região alocada dinamicamente.
+- `tamanho_de(expressao)`: gera a operação `sizeof` para o tipo da expressão.
+- `alinhar(ponteiro, alinhamento)`: calcula um endereço alinhado; o alinhamento deve ser potência de dois. Valor inválido ou ponteiro nulo resulta em ponteiro nulo.
+
+**Limites e segurança:** esses recursos são suportados pelo backend C11. O interpretador não simula endereços nativos e retorna erro explícito para essas operações; use `nebula emit-c` para gerar e executar o programa nativo. Não há ainda Borrow Checker, verificação de limites ou rastreamento de propriedade. O programa deve passar a `realocar` e `liberar` somente ponteiros válidos de memória dinâmica, nunca endereços de variáveis locais. `alinhar` não aloca memória nem aumenta a região disponível.
+
+### 19.3 Recursos futuros de baixo nível
+
+Continuam planejados, mas ainda não devem ser tratados como funcionalidades disponíveis:
+
 - operações bitwise;
 - blocos inseguros;
 - qualificadores voláteis;
@@ -1059,7 +1071,7 @@ Os itens abaixo são objetivos futuros, não funcionalidades garantidas pela ver
 - modo freestanding;
 - uniões, aliases de tipo e genéricos.
 
-### 19.3 Recursos futuros de alto nível
+### 19.4 Recursos futuros de alto nível
 
 Também estão previstos:
 
@@ -1073,7 +1085,7 @@ Também estão previstos:
 
 Esses recursos só devem ser anunciados como disponíveis quando houver implementação, validação e testes correspondentes.
 
-### 19.4 Princípios de evolução
+### 19.5 Princípios de evolução
 
 1. Legibilidade e previsibilidade.
 2. Mensagens de erro claras.
