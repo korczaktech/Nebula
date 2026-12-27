@@ -1229,6 +1229,9 @@ funcao semantica_analisar_funcao(funcao_atual: Funcao) -> vazio: {
             semantica_validar_tipo(parametro_generico_validacao.tipo, parametro_generico_validacao.intervalo, falso);
         };
         semantica_validar_tipo(funcao_atual.retorno, funcao_atual.intervalo, falso);
+        se (semantica_lista_texto_contem(funcao_atual.parametros_genericos, funcao_atual.retorno.nome) e (semantica_tamanho_parametros(funcao_atual.parametros) == 0 ou funcao_atual.parametros[0].tipo.classe != ClasseTipo.Nomeado ou funcao_atual.parametros[0].tipo.nome != funcao_atual.retorno.nome)): {
+            semantica_erro("SEM137", "O tipo generico de retorno deve corresponder ao tipo do primeiro parametro.", funcao_atual.intervalo);
+        };
         se (semantica_tamanho_instrucoes(funcao_atual.corpo.instrucoes) != 1 ou funcao_atual.corpo.instrucoes[0].tipo != TipoInstrucao.Retorno ou nao funcao_atual.corpo.instrucoes[0].retorno.tem_valor ou nao semantica_expressao_generica_pura(funcao_atual.corpo.instrucoes[0].retorno.valor)): {
             semantica_erro("SEM125", "Uma funcao generica deve conter uma unica instrucao retornar com uma expressao pura.", funcao_atual.intervalo);
         };
