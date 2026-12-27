@@ -1064,6 +1064,7 @@ publico funcao codegen_baixar_programa(programa: Programa) -> ProgramaIr: {
     exibir("DIAG: simbolos_ir_concluido");
     codegen_prefixo_atual = "";
     codegen_locais_atual = [];
+    codegen_genericos_atuais = [];
     codegen_programa_atual = programa_ir_vazio();
     exibir("DIAG: declaracoes_ir_inicio");
     codegen_coletar_itens(programa.itens);
