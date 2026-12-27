@@ -1,0 +1,12 @@
+estrutura Ponto: {
+    x: i32;
+    y: i32;
+};
+funcao principal() -> i32: {
+    variavel sucesso: resultado<Ponto, texto> = Ok(Ponto(x = 7, y = 9));
+    se (sucesso.ok): {
+        exibir(sucesso.valor.x);
+        exibir(sucesso.valor.y);
+    };
+    retornar 0;
+};
