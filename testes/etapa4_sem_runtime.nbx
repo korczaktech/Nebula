@@ -2,8 +2,6 @@ funcao identidade<T>(valor: T) -> T: {
     retornar valor;
 };
 
-apelido_tipo EnderecoRegistrador = ponteiro<volatil<u32>>;
-
 interrupcao funcao manipulador(quadro: ponteiro<vazio>): {
     bloco_baixo_nivel: {
         assembly("nop");
@@ -15,7 +13,7 @@ sem_runtime funcao principal() -> i32: {
         assembly("nop");
     };
     variavel registrador: volatil<u32> = 0;
-    variavel endereco: EnderecoRegistrador = &registrador;
+    variavel endereco: ponteiro<volatil<u32>> = &registrador;
     *endereco = 9;
     variavel valor: u32 = *endereco;
     variavel copiado: u32 = identidade(valor);
