@@ -1226,7 +1226,12 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
         se (expressao.tipo == TipoExpressao.ConstrutorEstrutura e busca_estrutura.simbolo.eh_classe): {
             semantica_erro("SEM146", "Classes devem ser construidas com 'novo'.", expressao.intervalo);
         };
+        var nomes_campos_construtor: lista_texto = [];
         para (valor_campo em expressao.campos): {
+            se (semantica_lista_texto_contem(nomes_campos_construtor, valor_campo.nome)): {
+                semantica_erro("SEM155", "Campo '" + valor_campo.nome + "' informado mais de uma vez no construtor.", valor_campo.intervalo);
+            };
+            nomes_campos_construtor = anexar_lista_texto(nomes_campos_construtor, [valor_campo.nome]);
             var encontrou_campo: booleano = falso;
             para (campo_definido em busca_estrutura.simbolo.campos): {
                 se (campo_definido.nome == valor_campo.nome): {
@@ -1238,6 +1243,13 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             };
             se (nao encontrou_campo): {
                 semantica_erro("SEM069", "Campo '" + valor_campo.nome + "' nao existe na estrutura.", valor_campo.intervalo);
+            };
+        };
+        se (expressao.tipo == TipoExpressao.Novo e busca_estrutura.simbolo.eh_classe): {
+            para (campo_obrigatorio em busca_estrutura.simbolo.campos): {
+                se (nao semantica_lista_texto_contem(nomes_campos_construtor, campo_obrigatorio.nome)): {
+                    semantica_erro("SEM156", "Campo '" + campo_obrigatorio.nome + "' ausente no construtor da classe.", expressao.intervalo);
+                };
             };
         };
         se (busca_estrutura.simbolo.categoria == CategoriaSimbolo.Uniao): {
@@ -1437,6 +1449,9 @@ funcao semantica_analisar_declaracao(declaracao: Declaracao) -> vazio: {
             };
             var nomes_metodos_classe: lista_texto = [];
             para (metodo_classe_atual em declaracao.declaracao_estrutura.metodos): {
+                se (semantica_tamanho_textos(metodo_classe_atual.parametros_genericos) > 0): {
+                    semantica_erro("SEM154", "Metodos de classe ainda nao aceitam parametros genericos.", metodo_classe_atual.intervalo);
+                };
                 se (semantica_lista_texto_contem(nomes_metodos_classe, metodo_classe_atual.nome)): {
                     semantica_erro("SEM152", "Metodo duplicado na classe: '" + metodo_classe_atual.nome + "'.", metodo_classe_atual.intervalo);
                 };
