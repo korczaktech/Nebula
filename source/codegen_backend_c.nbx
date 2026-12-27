@@ -50,6 +50,7 @@ global variavel backend_programa: ProgramaIr = programa_ir_vazio();
 global variavel backend_saida: texto = "";
 global variavel backend_nivel: u64 = 0;
 global variavel backend_handlers_ativos: lista_texto = [];
+global variavel backend_lacos_handlers: lista_texto = [];
 global variavel backend_contador: u64 = 0;
 global variavel backend_tipos_exibicao: lista_texto = [];
 global variavel backend_pgo_indice_atual: u64 = 0;
@@ -66,6 +67,7 @@ funcao backend_limpar_estado() -> vazio: {
     backend_saida = "";
     backend_nivel = 0;
     backend_handlers_ativos = [];
+    backend_lacos_handlers = [];
     backend_contador = 0;
     backend_tipos_exibicao = [];
     backend_pgo_indice_atual = 0;
@@ -103,6 +105,15 @@ funcao backend_manter_textos(valores: lista_texto, quantidade: u64) -> lista_tex
 funcao backend_restaurar_handlers(quantidade: u64) -> vazio: {
     var total_handlers: u64 = backend_quantidade_textos(backend_handlers_ativos);
     enquanto (total_handlers > quantidade): {
+        total_handlers = total_handlers - 1;
+        backend_linha("nebula_erro_atual = " + backend_handlers_ativos[total_handlers] + ".anterior;");
+    };
+};
+
+funcao backend_restaurar_handlers_ate(marcador: texto) -> vazio: {
+    var total_handlers: u64 = backend_quantidade_textos(backend_handlers_ativos);
+    enquanto (total_handlers > 0): {
+        se (backend_handlers_ativos[total_handlers - 1] == marcador): { retornar; };
         total_handlers = total_handlers - 1;
         backend_linha("nebula_erro_atual = " + backend_handlers_ativos[total_handlers] + ".anterior;");
     };
@@ -986,6 +997,9 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
             backend_linha("}");
         };
         caso TipoInstrucaoIr.Enquanto: {
+            var marcador_handlers_loop: texto = "";
+            se (backend_quantidade_textos(backend_handlers_ativos) > 0): { marcador_handlers_loop = backend_handlers_ativos[backend_quantidade_textos(backend_handlers_ativos) - 1]; };
+            backend_lacos_handlers = anexar_lista_texto(backend_lacos_handlers, [marcador_handlers_loop]);
             se (instrucao.vetorizar_simd): {
                 var atribuicao_simd: InstrucaoIr = instrucao.corpo.instrucoes[0];
                 var acesso_saida_simd: ExpressaoIr = atribuicao_simd.alvo;
@@ -1020,8 +1034,12 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
                 backend_nivel = backend_nivel - 1;
                 backend_linha("}");
             };
+            backend_lacos_handlers = backend_manter_textos(backend_lacos_handlers, backend_quantidade_textos(backend_lacos_handlers) - 1);
         };
         caso TipoInstrucaoIr.Para: {
+            var marcador_handlers_para: texto = "";
+            se (backend_quantidade_textos(backend_handlers_ativos) > 0): { marcador_handlers_para = backend_handlers_ativos[backend_quantidade_textos(backend_handlers_ativos) - 1]; };
+            backend_lacos_handlers = anexar_lista_texto(backend_lacos_handlers, [marcador_handlers_para]);
             var nome_lista: texto = backend_temporario("iteravel");
             var indice: texto = backend_temporario("indice");
             var tipo: texto = backend_tipo(instrucao.tipo_valor);
@@ -1047,6 +1065,7 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
             backend_linha("}");
             backend_nivel = backend_nivel - 1;
             backend_linha("}");
+            backend_lacos_handlers = backend_manter_textos(backend_lacos_handlers, backend_quantidade_textos(backend_lacos_handlers) - 1);
         };
         caso TipoInstrucaoIr.Combinar: {
             var temporario: texto = backend_temporario("combinar");
@@ -1077,8 +1096,20 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
             backend_nivel = backend_nivel - 1;
             backend_linha("}");
         };
-        caso TipoInstrucaoIr.Parar: { backend_linha("break;"); };
-        caso TipoInstrucaoIr.Continuar: { backend_linha("continue;"); };
+        caso TipoInstrucaoIr.Parar: {
+            se (backend_quantidade_textos(backend_lacos_handlers) > 0): {
+                var marcador_parar: texto = backend_lacos_handlers[backend_quantidade_textos(backend_lacos_handlers) - 1];
+                backend_restaurar_handlers_ate(marcador_parar);
+            };
+            backend_linha("break;");
+        };
+        caso TipoInstrucaoIr.Continuar: {
+            se (backend_quantidade_textos(backend_lacos_handlers) > 0): {
+                var marcador_continuar: texto = backend_lacos_handlers[backend_quantidade_textos(backend_lacos_handlers) - 1];
+                backend_restaurar_handlers_ate(marcador_continuar);
+            };
+            backend_linha("continue;");
+        };
         caso TipoInstrucaoIr.Bloco: { backend_emitir_bloco(instrucao.corpo); };
         caso TipoInstrucaoIr.Expressao: { backend_linha(backend_c_expressao(instrucao.valor) + ";"); };
         caso TipoInstrucaoIr.LiberarLista: { backend_linha("if (" + backend_identificador(instrucao.nome) + ".dados) free(" + backend_identificador(instrucao.nome) + ".dados);"); };
