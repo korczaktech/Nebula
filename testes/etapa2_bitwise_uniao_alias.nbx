@@ -1,0 +1,28 @@
+apelido_tipo Contador = u32;
+
+uniao ValorCompartilhado: {
+    inteiro: i32,
+    decimal: d32;
+};
+
+funcao principal(): {
+    variavel primeiro: i64 = 12;
+    variavel segundo: i64 = 10;
+    exibir(primeiro & segundo);
+    exibir(primeiro | segundo);
+    exibir(primeiro ^ segundo);
+    exibir(primeiro << 2);
+    exibir(primeiro >> 2);
+    exibir(~primeiro);
+
+    variavel um_bit: bit = 1;
+    variavel um_byte: byte = 255;
+    exibir(um_bit);
+    exibir(um_byte);
+
+    variavel valor: ValorCompartilhado = ValorCompartilhado(inteiro = 7);
+    exibir(valor.inteiro);
+
+    variavel contador: Contador = 42;
+    exibir(contador);
+};
