@@ -1,0 +1,18 @@
+interface Mensuravel: {
+    funcao medir() -> i32;
+    funcao somar(valor: i32) -> i32;
+};
+
+classe Caixa: {
+    valor: i32;
+    funcao medir() -> i32: {
+        retornar proprio.valor;
+    };
+};
+
+implementar Mensuravel para Caixa;
+
+funcao principal() -> i32: {
+    variavel caixa: Caixa = novo Caixa(valor = 1);
+    retornar caixa.medir();
+};
