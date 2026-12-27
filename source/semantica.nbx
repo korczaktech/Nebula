@@ -721,6 +721,12 @@ funcao semantica_tamanho_instrucoes(valores: lista_Instrucao) -> u64: {
     retornar total;
 };
 
+funcao semantica_tamanho_parametros(valores: lista_Parametro) -> u64: {
+    var total: u64 = 0;
+    para (valor_atual em valores): { total = total + 1; };
+    retornar total;
+};
+
 funcao semantica_substituir_generico(tipo: Tipo, nomes: lista_texto, tipos: lista_Tipo) -> Tipo: {
     se (tipo.classe == ClasseTipo.Nomeado): {
         var indice: u64 = 0;
@@ -1202,7 +1208,7 @@ funcao semantica_analisar_funcao(funcao_atual: Funcao) -> vazio: {
         se (semantica_tamanho_instrucoes(funcao_atual.corpo.instrucoes) == 0): {
             semantica_erro("SEM134", "principal sem_runtime deve possuir corpo.", funcao_atual.intervalo);
         };
-        se (semantica_tamanho_textos(funcao_atual.parametros_genericos) > 0 ou funcao_atual.parametros != []): {
+        se (semantica_tamanho_textos(funcao_atual.parametros_genericos) > 0 ou semantica_tamanho_parametros(funcao_atual.parametros) > 0): {
             semantica_erro("SEM135", "principal sem_runtime nao pode ser generica nem receber parametros.", funcao_atual.intervalo);
         };
         se (nao retorno_sem_runtime_valido): {
