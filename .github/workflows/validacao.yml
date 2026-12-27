@@ -404,6 +404,24 @@ jobs:
           cc -std=c11 -O2 /tmp/nebula-propagar.c -o /tmp/nebula-propagar -lm
           saida_propagar_nativa="$(timeout 30s /tmp/nebula-propagar)"
           test "$saida_propagar_nativa" = "$saida_propagar"
+          for arquivo in testes/fase3_etapa3_opcional_sem_valor_runtime_invalido.nbx testes/fase3_etapa3_resultado_variante_incorreta_runtime_invalido.nbx; do
+            if timeout 30s /tmp/nebula-stage2 run "$arquivo"; then
+              echo "O interpretador aceitou acesso a payload indisponivel: $arquivo"
+              exit 1
+            fi
+          done
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_opcional_sem_valor_runtime_invalido.nbx -o /tmp/nebula-opcional-vazio.c
+          cc -std=c11 -O2 /tmp/nebula-opcional-vazio.c -o /tmp/nebula-opcional-vazio -lm
+          if timeout 30s /tmp/nebula-opcional-vazio; then
+            echo "O backend C aceitou acesso a opcional sem valor"
+            exit 1
+          fi
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_resultado_variante_incorreta_runtime_invalido.nbx -o /tmp/nebula-resultado-variante.c
+          cc -std=c11 -O2 /tmp/nebula-resultado-variante.c -o /tmp/nebula-resultado-variante -lm
+          if timeout 30s /tmp/nebula-resultado-variante; then
+            echo "O backend C aceitou acesso a payload da variante errada"
+            exit 1
+          fi
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_resultado_opcional_valido.nbx
           saida_resultado_opcional="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_resultado_opcional_valido.nbx)"
           test "$saida_resultado_opcional" = "$(printf '42\nfalhou\npresente\nnada')"
