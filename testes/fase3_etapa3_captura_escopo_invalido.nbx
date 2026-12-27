@@ -5,6 +5,6 @@ funcao principal() -> i32: {
     capturar (erro): {
         exibir(erro);
     };
-    exibir(erro);
+    variavel fora_do_escopo: texto = erro;
     retornar 0;
 };
