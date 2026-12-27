@@ -248,6 +248,9 @@ funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
                     se (receptor_atribuicao.tipo == TipoExpressao.Identificador e ownership_contem(ownership_emprestados, receptor_atribuicao.nome)): {
                         ownership_erro("OWN009", "Nao e permitido modificar campos ou indices de '" + receptor_atribuicao.nome + "' enquanto estiver emprestado.", instrucao_atual.intervalo);
                     };
+                    se (receptor_atribuicao.tipo == TipoExpressao.Unaria e receptor_atribuicao.operador_unario == OperadorUnario.Desreferenciar e receptor_atribuicao.filhos[0].tipo == TipoExpressao.Identificador e ownership_contem(ownership_referencias, receptor_atribuicao.filhos[0].nome)): {
+                        ownership_erro("OWN021", "Nao e permitido modificar campos ou indices atraves de um emprestimo imutavel.", instrucao_atual.intervalo);
+                    };
                 };
             };
             caso TipoInstrucao.Retorno: {
