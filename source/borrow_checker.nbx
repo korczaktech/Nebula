@@ -24,6 +24,8 @@ global variavel ownership_nulos: lista_texto = [];
 global variavel ownership_referencias: lista_texto = [];
 global variavel ownership_donos: lista_texto = [];
 global variavel ownership_referencias_mutaveis: lista_texto = [];
+global variavel ownership_referencias_brutas: lista_texto = [];
+global variavel ownership_donos_brutos: lista_texto = [];
 global variavel ownership_emprestados_mutaveis: lista_texto = [];
 global variavel ownership_variaveis: lista_texto = [];
 global variavel ownership_tipos: lista_Tipo = [];
@@ -102,6 +104,43 @@ funcao ownership_remover_referencia(nome: texto) -> vazio: {
     ownership_donos = donos_novos;
     ownership_referencias_mutaveis = referencias_mutaveis_novas;
     ownership_recalcular_emprestimos();
+};
+
+funcao ownership_dono_referencia_bruta(nome: texto) -> texto: {
+    var indice_bruto: u64 = 0;
+    para (referencia_bruta em ownership_referencias_brutas): {
+        se (referencia_bruta == nome): { retornar ownership_donos_brutos[indice_bruto]; };
+        indice_bruto = indice_bruto + 1;
+    };
+    retornar "";
+};
+
+funcao ownership_dono_tem_referencia_bruta(dono: texto) -> booleano: {
+    para (dono_bruto em ownership_donos_brutos): {
+        se (dono_bruto == dono): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
+
+funcao ownership_remover_referencia_bruta(nome: texto) -> vazio: {
+    var referencias_novas: lista_texto = [];
+    var donos_novos: lista_texto = [];
+    var indice_bruto: u64 = 0;
+    para (referencia_bruta em ownership_referencias_brutas): {
+        se (referencia_bruta != nome): {
+            referencias_novas = referencias_novas + [referencia_bruta];
+            donos_novos = donos_novos + [ownership_donos_brutos[indice_bruto]];
+        };
+        indice_bruto = indice_bruto + 1;
+    };
+    ownership_referencias_brutas = referencias_novas;
+    ownership_donos_brutos = donos_novos;
+};
+
+funcao ownership_registrar_referencia_bruta(referencia: texto, dono: texto) -> vazio: {
+    ownership_remover_referencia_bruta(referencia);
+    ownership_referencias_brutas = ownership_referencias_brutas + [referencia];
+    ownership_donos_brutos = ownership_donos_brutos + [dono];
 };
 
 funcao ownership_registrar_referencia(referencia: texto, dono: texto, mutavel: booleano) -> vazio: {
@@ -203,7 +242,7 @@ funcao ownership_tipo_contem_ponteiro(tipo: Tipo, itens: lista_Item, visitados: 
 };
 
 funcao ownership_expressao_contem_referencia(expressao: Expressao) -> booleano: {
-    se (expressao.tipo == TipoExpressao.Identificador e ownership_contem(ownership_referencias, expressao.nome)): { retornar verdadeiro; };
+    se (expressao.tipo == TipoExpressao.Identificador e (ownership_contem(ownership_referencias, expressao.nome) ou ownership_contem(ownership_referencias_brutas, expressao.nome))): { retornar verdadeiro; };
     se (expressao.tipo == TipoExpressao.Unaria e expressao.operador_unario == OperadorUnario.Endereco): { retornar verdadeiro; };
     se (expressao.tipo == TipoExpressao.Chamada e expressao.filhos[0].tipo == TipoExpressao.Identificador): {
         se (expressao.filhos[0].nome == "emprestar" ou expressao.filhos[0].nome == "emprestar_mutavel"): { retornar verdadeiro; };
@@ -234,19 +273,14 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
     };
     se (expressao.tipo == TipoExpressao.Unaria e expressao.operador_unario == OperadorUnario.Endereco): {
         se (expressao.filhos[0].tipo != TipoExpressao.Identificador ou destino == ""): {
-            ownership_erro("OWN004", "O endereco de uma variavel precisa ser armazenado em uma referencia local.", expressao.intervalo);
             retornar;
         };
         var nome_dono_endereco: texto = expressao.filhos[0].nome;
-        se (ownership_contem(ownership_movidos, nome_dono_endereco)): {
-            ownership_erro("OWN001", "Nao e possivel emprestar o endereco de um valor movido.", expressao.intervalo);
+        se (ownership_contem(ownership_movidos, nome_dono_endereco) ou ownership_contem(ownership_emprestados, nome_dono_endereco)): {
+            ownership_erro("OWN001", "Nao e possivel obter endereco bruto de um valor movido ou emprestado.", expressao.intervalo);
             retornar;
         };
-        se (ownership_contem(ownership_emprestados_mutaveis, nome_dono_endereco)): {
-            ownership_erro("OWN027", "Nao e permitido criar um emprestimo compartilhado durante um emprestimo mutavel.", expressao.intervalo);
-            retornar;
-        };
-        ownership_registrar_referencia(destino, nome_dono_endereco, falso);
+        ownership_registrar_referencia_bruta(destino, nome_dono_endereco);
         retornar;
     };
     se (expressao.tipo == TipoExpressao.Identificador): {
@@ -258,6 +292,9 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
         };
         se (destino != "" e ownership_contem(ownership_referencias, expressao.nome)): {
             ownership_registrar_referencia(destino, ownership_dono_referencia(expressao.nome), ownership_contem(ownership_referencias_mutaveis, expressao.nome));
+        };
+        se (destino != "" e ownership_contem(ownership_referencias_brutas, expressao.nome)): {
+            ownership_registrar_referencia_bruta(destino, ownership_dono_referencia_bruta(expressao.nome));
         };
         retornar;
     };
@@ -283,8 +320,8 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
             se (ownership_contem(ownership_movidos, nome_origem_mover)): {
                 ownership_erro("OWN001", "Nao e possivel mover novamente '" + nome_origem_mover + "'.", expressao.intervalo);
             };
-            se (ownership_contem(ownership_emprestados, nome_origem_mover)): {
-                ownership_erro("OWN003", "Nao e possivel mover '" + nome_origem_mover + "' enquanto houver emprestimo ativo.", expressao.intervalo);
+            se (ownership_contem(ownership_emprestados, nome_origem_mover) ou ownership_dono_tem_referencia_bruta(nome_origem_mover)): {
+                ownership_erro("OWN003", "Nao e possivel mover '" + nome_origem_mover + "' enquanto houver referencias ativas.", expressao.intervalo);
             };
             ownership_movidos = ownership_adicionar_unico(ownership_movidos, nome_origem_mover);
             se (ownership_contem(ownership_alocados, nome_origem_mover)): {
@@ -313,8 +350,8 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
                 ownership_erro("OWN001", "Nao e possivel emprestar '" + nome_origem_emprestimo + "' depois de mover ou destruir seu valor.", expressao.intervalo);
                 retornar;
             };
-            se (ownership_contem(ownership_referencias, nome_origem_emprestimo)): {
-                ownership_erro("OWN027", "Nao e permitido criar um novo emprestimo a partir de uma referencia sem lifetime explicito.", expressao.intervalo);
+            se (ownership_contem(ownership_referencias, nome_origem_emprestimo) ou ownership_contem(ownership_referencias_brutas, nome_origem_emprestimo) ou ownership_dono_tem_referencia_bruta(nome_origem_emprestimo)): {
+                ownership_erro("OWN027", "Nao e permitido criar um emprestimo a partir de uma referencia bruta ou emprestada sem lifetime explicito.", expressao.intervalo);
                 retornar;
             };
             se (emprestimo_mutavel e ownership_contem(ownership_emprestados, nome_origem_emprestimo)): {
@@ -382,8 +419,8 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
             se (ownership_contem(ownership_movidos, nome_recurso)): {
                 ownership_erro("OWN007", "O recurso '" + nome_recurso + "' ja foi consumido.", expressao.intervalo);
             };
-            se (ownership_contem(ownership_emprestados, nome_recurso)): {
-                ownership_erro("OWN008", "Nao e possivel destruir '" + nome_recurso + "' enquanto houver emprestimo ativo.", expressao.intervalo);
+            se (ownership_contem(ownership_emprestados, nome_recurso) ou ownership_dono_tem_referencia_bruta(nome_recurso)): {
+                ownership_erro("OWN008", "Nao e possivel destruir '" + nome_recurso + "' enquanto houver referencias ativas.", expressao.intervalo);
             };
             se (nao ownership_contem(ownership_alocados, nome_recurso) e nao ownership_contem(ownership_nulos, nome_recurso)): {
                 ownership_erro("OWN011", "'" + nome_chamada + "' so pode consumir um ponteiro proprio ou nulo.", expressao.intervalo);
@@ -439,6 +476,8 @@ funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
     var referencias_antes_bloco: lista_texto = ownership_referencias;
     var donos_antes_bloco: lista_texto = ownership_donos;
     var referencias_mutaveis_antes_bloco: lista_texto = ownership_referencias_mutaveis;
+    var referencias_brutas_antes_bloco: lista_texto = ownership_referencias_brutas;
+    var donos_brutos_antes_bloco: lista_texto = ownership_donos_brutos;
     var variaveis_antes_bloco: lista_texto = ownership_variaveis;
     var tipos_antes_bloco: lista_Tipo = ownership_tipos;
     var alocados_antes_bloco: lista_texto = ownership_alocados;
@@ -465,6 +504,7 @@ funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
                     destino_atribuicao = alvo_atribuicao.nome;
                     se (instrucao_atual.atribuicao.valor.tipo != TipoExpressao.Identificador ou instrucao_atual.atribuicao.valor.nome != destino_atribuicao): {
                         ownership_remover_referencia(destino_atribuicao);
+                        ownership_remover_referencia_bruta(destino_atribuicao);
                     };
                 };
                 se (alvo_atribuicao.tipo != TipoExpressao.Identificador e ownership_expressao_contem_referencia(instrucao_atual.atribuicao.valor)): {
@@ -623,6 +663,8 @@ funcao ownership_validar_bloco(bloco: Bloco) -> vazio: {
     ownership_referencias = referencias_antes_bloco;
     ownership_donos = donos_antes_bloco;
     ownership_referencias_mutaveis = referencias_mutaveis_antes_bloco;
+    ownership_referencias_brutas = referencias_brutas_antes_bloco;
+    ownership_donos_brutos = donos_brutos_antes_bloco;
     ownership_variaveis = variaveis_antes_bloco;
     ownership_tipos = tipos_antes_bloco;
 };
@@ -635,6 +677,8 @@ funcao ownership_validar_funcao(funcao_atual: Funcao) -> vazio: {
     ownership_referencias = [];
     ownership_donos = [];
     ownership_referencias_mutaveis = [];
+    ownership_referencias_brutas = [];
+    ownership_donos_brutos = [];
     ownership_emprestados_mutaveis = [];
     ownership_variaveis = [];
     ownership_tipos = [];
@@ -673,6 +717,8 @@ publico funcao ownership_analisar(programa: Programa) -> lista_texto: {
     ownership_referencias = [];
     ownership_donos = [];
     ownership_referencias_mutaveis = [];
+    ownership_referencias_brutas = [];
+    ownership_donos_brutos = [];
     ownership_emprestados_mutaveis = [];
     ownership_variaveis = [];
     ownership_tipos = [];
