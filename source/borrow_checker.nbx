@@ -291,7 +291,12 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
             ownership_erro("OWN026", "Nao e permitido acessar o proprietario '" + expressao.nome + "' durante um emprestimo mutavel.", expressao.intervalo);
         };
         se (destino != "" e ownership_contem(ownership_referencias, expressao.nome)): {
-            ownership_registrar_referencia(destino, ownership_dono_referencia(expressao.nome), ownership_contem(ownership_referencias_mutaveis, expressao.nome));
+            se (ownership_contem(ownership_referencias_mutaveis, expressao.nome) e destino != expressao.nome): {
+                ownership_erro("OWN028", "Uma referencia mutavel nao pode ser copiada; transfira-a com 'mover'.", expressao.intervalo);
+            };
+            senao: {
+                ownership_registrar_referencia(destino, ownership_dono_referencia(expressao.nome), ownership_contem(ownership_referencias_mutaveis, expressao.nome));
+            };
         };
         se (destino != "" e ownership_contem(ownership_referencias_brutas, expressao.nome)): {
             ownership_registrar_referencia_bruta(destino, ownership_dono_referencia_bruta(expressao.nome));
@@ -314,7 +319,26 @@ funcao ownership_validar_expressao(expressao: Expressao, destino: texto) -> vazi
             };
             var nome_origem_mover: texto = expressao.filhos[1].nome;
             se (ownership_contem(ownership_referencias, nome_origem_mover)): {
-                ownership_erro("OWN022", "Uma referencia emprestada nao pode ser movida como proprietaria.", expressao.intervalo);
+                se (destino == ""): {
+                    ownership_erro("OWN022", "Uma referencia emprestada nao pode escapar pelo retorno ou por uma chamada sem destino local.", expressao.intervalo);
+                    retornar;
+                };
+                var dono_referencia_movida: texto = ownership_dono_referencia(nome_origem_mover);
+                var referencia_movida_mutavel: booleano = ownership_contem(ownership_referencias_mutaveis, nome_origem_mover);
+                ownership_remover_referencia(nome_origem_mover);
+                ownership_registrar_referencia(destino, dono_referencia_movida, referencia_movida_mutavel);
+                ownership_movidos = ownership_adicionar_unico(ownership_movidos, nome_origem_mover);
+                retornar;
+            };
+            se (ownership_contem(ownership_referencias_brutas, nome_origem_mover)): {
+                se (destino == ""): {
+                    ownership_erro("OWN022", "Uma referencia bruta nao pode escapar pelo retorno ou por uma chamada sem destino local.", expressao.intervalo);
+                    retornar;
+                };
+                var dono_referencia_bruta_movida: texto = ownership_dono_referencia_bruta(nome_origem_mover);
+                ownership_remover_referencia_bruta(nome_origem_mover);
+                ownership_registrar_referencia_bruta(destino, dono_referencia_bruta_movida);
+                ownership_movidos = ownership_adicionar_unico(ownership_movidos, nome_origem_mover);
                 retornar;
             };
             se (ownership_contem(ownership_movidos, nome_origem_mover)): {
