@@ -104,6 +104,10 @@ esperar_check_erro "erro_semantico_negativo_sem_sinal" 'funcao main(): { variave
 esperar_check_erro "erro_semantico_retorno_global" 'retornar; funcao main(): {};'
 esperar_check_erro "erro_semantico_enquanto" 'funcao main(): { enquanto (1): {}; };'
 esperar_check_erro "erro_semantico_para_nao_iteravel" 'funcao main(): { para (item em 42): { exibir(item); }; };'
+esperar_check_ok "ponteiros_e_memoria" 'funcao main(): { variavel valor: i32 = 10; variavel ptr: ponteiro<i32> = &valor; *ptr = 20; exibir(*ptr); variavel memoria: ponteiro<i32> = alocar(1); *memoria = 30; memoria = realocar(memoria, 2); exibir(*memoria); variavel alinhado: ponteiro<i32> = alinhar(ptr, 8); exibir(tamanho_de(valor)); liberar(memoria); };'
+esperar_check_erro "ponteiro_desreferencia_nao_ponteiro" 'funcao main(): { variavel valor: i32 = 10; exibir(*valor); };'
+esperar_check_erro "ponteiro_endereco_literal" 'funcao main(): { variavel ptr: ponteiro<i32> = &10; };'
+esperar_check_erro "memoria_liberar_nao_ponteiro" 'funcao main(): { liberar(10); };'
 
 esperar_run_saida "main_automatico" 'funcao main(): { exibir("main_uma_vez"); };' "main_uma_vez"
 esperar_run_saida "principal_automatico" 'funcao principal(): { exibir("principal_uma_vez"); };' "principal_uma_vez"
@@ -126,5 +130,15 @@ if timeout 30s "$compilador" run >/dev/null 2>&1; then
     falhar "run aceitou ausencia de arquivo"
 fi
 passar "CLI rejeita run sem arquivo"
+
+criar_fonte "memoria_ponteiros_nativo" 'funcao principal(): { variavel valor: i32 = 10; variavel ptr: ponteiro<i32> = &valor; *ptr = 20; exibir(*ptr); variavel memoria: ponteiro<i32> = alocar(1); *memoria = 30; memoria = realocar(memoria, 2); exibir(*memoria); variavel alinhado: ponteiro<i32> = alinhar(ptr, 8); exibir(tamanho_de(valor)); liberar(memoria); };'
+timeout 30s "$compilador" emit-c "$temporario/memoria_ponteiros_nativo.nbx" -o "$temporario/memoria_ponteiros_nativo.c" >/dev/null 2>&1 || falhar "emit-c falhou em memoria_ponteiros_nativo"
+cc -std=c11 -O2 "$temporario/memoria_ponteiros_nativo.c" -o "$temporario/memoria_ponteiros_nativo" -lm || falhar "C gerado para memoria_ponteiros_nativo nao compilou"
+saida_memoria="$(timeout 30s "$temporario/memoria_ponteiros_nativo")"
+[[ "$saida_memoria" == 
+
+printf 'TOTAL_TESTES_OK=%s\n' "$total"
+20\n30\n4' ]] || falhar "saida incorreta em memoria_ponteiros_nativo: [$saida_memoria]"
+passar "backend C executa ponteiros, alocacao, realocacao, liberacao, tamanho e alinhamento"
 
 printf 'TOTAL_TESTES_OK=%s\n' "$total"
