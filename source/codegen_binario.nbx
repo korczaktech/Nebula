@@ -119,22 +119,22 @@ funcao codegen_binario_analisar_linha(perfil: lista_RegistroPerfilEntrada, linha
         codegen_binario_numero_valido(partes[1]) e
         codegen_binario_numero_valido(partes[2]) e
         codegen_binario_numero_valido(partes[3])): {
-        var novo: RegistroPerfilEntrada = RegistroPerfilEntrada(nome = partes[0], execucoes = codegen_binario_numero(partes[1]), custo_total = codegen_binario_numero(partes[2]), amostras = codegen_binario_numero(partes[3]));
+        var registro_novo: RegistroPerfilEntrada = RegistroPerfilEntrada(nome = partes[0], execucoes = codegen_binario_numero(partes[1]), custo_total = codegen_binario_numero(partes[2]), amostras = codegen_binario_numero(partes[3]));
         var resultado: lista_RegistroPerfilEntrada = perfil;
         var posicao: u64 = 0;
         var encontrado: booleano = falso;
         para (registro em resultado): {
-            se (registro.nome == novo.nome): {
+            se (registro.nome == registro_novo.nome): {
                 var atualizado: RegistroPerfilEntrada = registro;
-                atualizado.execucoes = atualizado.execucoes + novo.execucoes;
-                atualizado.custo_total = atualizado.custo_total + novo.custo_total;
-                atualizado.amostras = atualizado.amostras + novo.amostras;
+                atualizado.execucoes = atualizado.execucoes + registro_novo.execucoes;
+                atualizado.custo_total = atualizado.custo_total + registro_novo.custo_total;
+                atualizado.amostras = atualizado.amostras + registro_novo.amostras;
                 resultado[posicao] = atualizado;
                 encontrado = verdadeiro;
             };
             posicao = posicao + 1;
         };
-        se (nao encontrado): { resultado = resultado + [novo]; };
+        se (nao encontrado): { resultado = resultado + [registro_novo]; };
         retornar resultado;
     };
     retornar perfil;
