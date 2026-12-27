@@ -308,7 +308,7 @@ publico estrutura Instrucao: {
 publico estrutura TratamentoErro: {
     nome_variavel: texto,
     corpo: Bloco,
-    capturar: Bloco,
+    corpo_capturar: Bloco,
     intervalo: Intervalo;
 };
 
@@ -549,7 +549,7 @@ publico funcao instrucao_vazia(intervalo: Intervalo) -> Instrucao: {
         expressao = expressao_vazia,
         bloco = bloco_vazio,
         baixo_nivel = falso,
-        tratamento_erro = TratamentoErro(nome_variavel = "", corpo = bloco_vazio, capturar = bloco_vazio, intervalo = intervalo)
+        tratamento_erro = TratamentoErro(nome_variavel = "", corpo = bloco_vazio, corpo_capturar = bloco_vazio, intervalo = intervalo)
     );
 };
 
