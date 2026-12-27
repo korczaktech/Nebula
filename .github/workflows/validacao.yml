@@ -271,7 +271,7 @@ jobs:
       - name: Testar Fase 3 Etapa 1 — classes, metodos e interfaces
         run: |
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa1_objetos.nbx
-          for arquivo in testes/fase3_etapa1_objetos_invalidos.nbx testes/fase3_etapa1_novo_invalido.nbx testes/fase3_etapa1_construtor_incompleto.nbx; do
+          for arquivo in testes/fase3_etapa1_objetos_invalidos.nbx testes/fase3_etapa1_novo_invalido.nbx testes/fase3_etapa1_construtor_incompleto.nbx testes/fase3_etapa1_interface_assinatura_invalida.nbx testes/fase3_etapa1_interface_como_valor_invalido.nbx testes/fase3_etapa1_metodo_inexistente.nbx; do
             if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
               echo "O compilador aceitou um caso invalido da Etapa 1: $arquivo"
               exit 1
