@@ -225,6 +225,9 @@ funcao eh_palavra_reservada(valor: texto) -> booleano: {
         caso "apelido_tipo": { retornar verdadeiro; };
         caso "bit": { retornar verdadeiro; };
         caso "byte": { retornar verdadeiro; };
+        caso "volatil": { retornar verdadeiro; };
+        caso "interrupcao": { retornar verdadeiro; };
+        caso "bloco_baixo_nivel": { retornar verdadeiro; };
         caso "sinonimo": { retornar verdadeiro; };
         caso "sin": { retornar verdadeiro; };
         caso "funcao": { retornar verdadeiro; };
