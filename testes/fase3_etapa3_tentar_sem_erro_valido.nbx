@@ -1,0 +1,11 @@
+funcao principal() -> i32: {
+    variavel resultado: i32 = 0;
+    tentar: {
+        resultado = 7;
+    };
+    capturar (erro): {
+        resultado = 99;
+    };
+    exibir(resultado);
+    retornar resultado;
+};
