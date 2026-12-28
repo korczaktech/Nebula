@@ -1,0 +1,27 @@
+name: Nebula - Driver de integração NML NSL
+
+on:
+  push:
+    paths:
+      - "tools/nebula-integrate.sh"
+      - "tests/integration/**"
+      - ".github/workflows/integration-driver.yml"
+  pull_request:
+    paths:
+      - "tools/nebula-integrate.sh"
+      - "tests/integration/**"
+      - ".github/workflows/integration-driver.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  driver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar sintaxe do driver
+        run: bash -n tools/nebula-integrate.sh tests/integration/test-driver.sh
+      - name: Testar manifesto e coordenação
+        run: bash tests/integration/test-driver.sh
