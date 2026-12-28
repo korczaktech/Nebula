@@ -5,8 +5,11 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/bin" "$tmp/project/src/ui" "$tmp/project/src/styles"
 printf 'funcao principal() -> i32: { retornar 0; };\n' > "$tmp/project/src/main.nbx"
+printf 'publico funcao codigo() -> i32: { retornar 0; };\n' > "$tmp/project/src/utilitarios.nbx"
 printf 'nml raiz(aplicacao): { botao(salvar): { texto: "Salvar"; }; };\n' > "$tmp/project/src/ui/app.nml"
+printf 'nml componente(cabecalho): {};\n' > "$tmp/project/src/ui/components.nml"
 printf 'tema escuro: {};\n' > "$tmp/project/src/styles/theme.nsl"
+printf 'tokens(base): {};\n' > "$tmp/project/src/styles/base.nsl"
 cat > "$tmp/project/nebula.project" <<'EOF'
 format=nebula-project-v1
 entry=src/main.nbx
@@ -59,7 +62,7 @@ chmod +x "$tmp/bin/"*
 export NEBULA_BIN="$tmp/bin/nebula"
 export NML_BIN="$tmp/bin/nml"
 export NSL_BIN="$tmp/bin/nsl"
-bash "$repo_root/tools/nebula-integrate.sh" "$tmp/project/nebula.project"
+FAKE_NSL_DEPENDENCY_PATH="$tmp/project/src/styles/base.nsl" bash "$repo_root/tools/nebula-integrate.sh" "$tmp/project/nebula.project"
 test -s "$tmp/project/build/src/ui/app.nslir"
 test -s "$tmp/project/build/src/ui/app.ppm"
 grep -Fxq 'P3' "$tmp/project/build/src/ui/app.ppm"
@@ -73,6 +76,10 @@ tar -tzf "$tmp/project/build/nebula-integrated.tar.gz" > "$tmp/package-contents.
 grep -Fq './nebula_logic' "$tmp/package-contents.txt"
 grep -Fq './src/ui/app.ppm' "$tmp/package-contents.txt"
 grep -Fq './sources/nebula.project' "$tmp/package-contents.txt"
+grep -Fq './sources/src/main.nbx' "$tmp/package-contents.txt"
+grep -Fq './sources/src/utilitarios.nbx' "$tmp/package-contents.txt"
+grep -Fq './sources/src/ui/components.nml' "$tmp/package-contents.txt"
+grep -Fq './sources/src/styles/base.nsl' "$tmp/package-contents.txt"
 
 # Rejeita diretório de saída que atravessa symlink para fora da raiz.
 mkdir -p "$tmp/outside"
