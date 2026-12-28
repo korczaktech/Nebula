@@ -68,7 +68,7 @@ resolve_file "$entry" ".nbx"
 for f in "${nml_files[@]}"; do resolve_file "$f" ".nml"; done
 for f in "${nsl_files[@]}"; do resolve_file "$f" ".nsl"; done
 
-mkdir -p "$root/$output"
+[[ "$output" != /* && ! "$output" =~ (^|/)\.\.(/|$) ]] || fail PROJ-017 "Diretório de saída deve permanecer dentro da raiz."\nmkdir -p "$root/$output"
 output_real="$(realpath -e "$root/$output")"
 [[ "$output_real" == "$root/"* ]] || fail PROJ-017 "Diretório de saída escapa da raiz."
 tmp="$(mktemp -d)"
@@ -123,7 +123,7 @@ for binding in "${bindings[@]}"; do
   listed "$nml_file" "${nml_files[@]}" || fail PROJ-019 "Binding referencia NML não declarada: $nml_file"
   listed "$nsl_file" "${nsl_files[@]}" || fail PROJ-020 "Binding referencia NSL não declarada: $nsl_file"
   [[ "$reference" != "" ]] || reference="-"
-  [[ "$theme" != "" ]] || theme="-"
+  [[ "$theme" != "" ]] || theme="-"\n  [[ "$width" =~ ^[1-9][0-9]*$ && "$height" =~ ^[1-9][0-9]*$ && "$density" =~ ^[1-9][0-9]*$ ]] || fail PROJ-021 "Viewport e densidade devem ser inteiros positivos."
 
   matches=()
   while IFS='|' read -r marker id found_tag found_name; do
