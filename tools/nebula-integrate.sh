@@ -63,12 +63,15 @@ resolve_file() {
   local real
   real="$(realpath -e "$root/$rel")"
   [[ "$real" == "$root/"* ]] || fail PROJ-014 "Caminho escapa da raiz: $rel"
+  [[ -z "${seen_files[$real]+x}" ]] || fail PROJ-015 "Arquivo declarado mais de uma vez: $rel"
+  seen_files["$real"]=1
 }
 resolve_file "$entry" ".nbx"
 for f in "${nml_files[@]}"; do resolve_file "$f" ".nml"; done
 for f in "${nsl_files[@]}"; do resolve_file "$f" ".nsl"; done
 
-[[ "$output" != /* && ! "$output" =~ (^|/)\.\.(/|$) ]] || fail PROJ-017 "Diretório de saída deve permanecer dentro da raiz."\nmkdir -p "$root/$output"
+[[ "$output" != /* && ! "$output" =~ (^|/)\.\.(/|$) ]] || fail PROJ-017 "Diretório de saída deve permanecer dentro da raiz."
+mkdir -p "$root/$output"
 output_real="$(realpath -e "$root/$output")"
 [[ "$output_real" == "$root/"* ]] || fail PROJ-017 "Diretório de saída escapa da raiz."
 tmp="$(mktemp -d)"
@@ -119,11 +122,12 @@ declare -A parts_by_nml=()
 binding_index=0
 for binding in "${bindings[@]}"; do
   IFS='|' read -r nml_file nsl_file style element_name tag reference theme width height orientation density extra <<< "$binding"
-  [[ -z "${extra:-}" && -n "$nml_file" && -n "$nsl_file" && -n "$style" && -n "$element_name" && -n "$tag" && -n "$width" && -n "$height" && -n "$orientation" && -n "$density" ]] || fail PROJ-018 "Binding inválido. Esperado: nml|nsl|estilo|elemento|tag|referencia|-tema|largura|altura|orientacao|densidade."
+  [[ -z "${extra:-}" && -n "$nml_file" && -n "$nsl_file" && -n "$style" && -n "$element_name" && -n "$tag" && -n "$width" && -n "$height" && -n "$orientation" && -n "$density" ]] || fail PROJ-018 "Binding inválido. Esperado: nml|nsl|estilo|elemento|tag|referencia|tema|largura|altura|orientacao|densidade."
   listed "$nml_file" "${nml_files[@]}" || fail PROJ-019 "Binding referencia NML não declarada: $nml_file"
   listed "$nsl_file" "${nsl_files[@]}" || fail PROJ-020 "Binding referencia NSL não declarada: $nsl_file"
-  [[ "$reference" != "" ]] || reference="-"
-  [[ "$theme" != "" ]] || theme="-"\n  [[ "$width" =~ ^[1-9][0-9]*$ && "$height" =~ ^[1-9][0-9]*$ && "$density" =~ ^[1-9][0-9]*$ ]] || fail PROJ-021 "Viewport e densidade devem ser inteiros positivos."
+  [[ "$reference" != "" && "$reference" != "-" ]] || reference=""
+  [[ "$theme" != "" ]] || theme="-"
+  [[ "$width" =~ ^[1-9][0-9]*$ && "$height" =~ ^[1-9][0-9]*$ && "$density" =~ ^[1-9][0-9]*$ ]] || fail PROJ-021 "Viewport e densidade devem ser inteiros positivos."
 
   matches=()
   while IFS='|' read -r marker id found_tag found_name; do
