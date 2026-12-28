@@ -825,10 +825,11 @@ funcao backend_emitir_runtime() -> vazio: {
         "        nebula_linux_surface_width = width;\n" +
         "        nebula_linux_surface_height = height;\n" +
         "    }\n" +
-        "    uint32_t *packed = (uint32_t *)malloc((size_t)count * sizeof(uint32_t));\n" +
+        "    if (width > SIZE_MAX / height || width * height > SIZE_MAX / sizeof(uint32_t)) return -6;\n" +
+        "    uint32_t *packed = (uint32_t *)malloc((size_t)(width * height) * sizeof(uint32_t));\n" +
         "    if (!packed) return -7;\n" +
         "    const uint64_t *source = (const uint64_t *)pixels.dados;\n" +
-        "    for (uint64_t i = 0; i < count; i++) packed[i] = (uint32_t)source[i];\n" +
+        "    for (uint64_t y = 0; y < height; y++) for (uint64_t x = 0; x < width; x++) packed[y * width + x] = (uint32_t)source[y * stride + x];\n" +
         "    int update = SDL_UpdateTexture(nebula_linux_texture, NULL, packed, (int)(width * sizeof(uint32_t)));\n" +
         "    free(packed);\n" +
         "    if (update != 0) return -10;\n" +
@@ -888,6 +889,8 @@ funcao backend_emitir_runtime() -> vazio: {
         "                values[0]=0; values[1]=4; found=1;\n" +
         "            } else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {\n" +
         "                values[0]=0; values[1]=5; found=1;\n" +
+        "            } else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_EXPOSED) {\n" +
+        "                values[0]=0; values[1]=10; found=1;\n" +
         "            } else if (event.type == SDL_MOUSEBUTTONDOWN || event.type == SDL_MOUSEBUTTONUP || event.type == SDL_MOUSEMOTION) {\n" +
         "                int window_width=0, window_height=0;\n" +
         "                SDL_GetWindowSize(nebula_linux_window,&window_width,&window_height);\n" +
