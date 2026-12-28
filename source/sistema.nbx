@@ -146,3 +146,27 @@ publico funcao escrever_arquivo_anexar(caminho: texto, conteudo: texto) -> Resul
 publico funcao exibir_linha(mensagem: texto): {
     exibir(mensagem);
 };
+
+
+// API nativa do framebuffer do ZenithOS. Estas chamadas so funcionam dentro
+// de um processo executado pelo kernel ZenithOS; em outros hosts retornam
+// Unsupported sem tentar usar a syscall.
+publico funcao graphics_present(
+    largura: u64,
+    altura: u64,
+    stride: u64,
+    formato: u64,
+    pixels: ponteiro<u64>,
+    quantidade: u64
+) -> i64: {
+    retornar graphics_present(largura, altura, stride, formato, pixels, quantidade);
+};
+
+publico funcao graphics_info(
+    largura: ponteiro<u64>,
+    altura: ponteiro<u64>,
+    stride: ponteiro<u64>,
+    formato: ponteiro<u64>
+) -> i64: {
+    retornar graphics_info(largura, altura, stride, formato);
+};
