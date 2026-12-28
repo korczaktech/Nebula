@@ -739,7 +739,12 @@ funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
                 campos = campos + "." + backend_identificador(campo_atual.nome) + " = " + backend_c_expressao(campo_atual.valor);
                 indice = indice + 1;
             };
-            retornar "(" + backend_tipo(expressao.tipo_valor) + "){ " + campos + " }";
+            var tipo_c: texto = backend_tipo(expressao.tipo_valor);
+            var nome_tipo_canonico: texto = backend_tipo_nome_canonico(expressao.tipo_valor.nome);
+            se (nome_tipo_canonico == "NebulaResultado" ou nome_tipo_canonico == "NebulaOpcional"): {
+                tipo_c = backend_identificador(expressao.nome);
+            };
+            retornar "(" + tipo_c + "){ " + campos + " }";
         };
         caso TipoExpressaoIr.LerArquivo: {
             retornar "nebula_ler_arquivo(" + backend_c_expressao(expressao.filhos[0]) + ")";
