@@ -66,10 +66,10 @@ Cada binding associa um elemento NML a um estilo NSL. O elemento é identificado
 Formato (campos separados por `|`, sem o caractere `|` dentro dos valores):
 
 ```ini
-binding=src/ui/app.nml|src/styles/theme.nsl|botao_primario|salvar|botao||escuro|1280|720|paisagem|1
+binding=src/ui/app.nml|src/styles/theme.nsl|botao_primario|salvar|botao||escuro|1280|720|paisagem|1000
 ```
 
-Ordem dos campos: arquivo NML, arquivo NSL, nome do estilo, nome do elemento NML, tag do elemento, referência NSL (vazia ou `-` quando ausente), tema (`-` para o tema padrão), largura, altura, orientação e densidade. O elemento deve existir exatamente uma vez no documento. IDs repetidos em bindings do mesmo documento são rejeitados.
+Ordem dos campos: arquivo NML, arquivo NSL, nome do estilo, nome do elemento NML, tag do elemento, referência NSL (vazia ou `-` quando ausente), tema (`-` para o tema padrão), largura, altura, orientação e densidade em milésimos. O elemento deve existir exatamente uma vez no documento. IDs repetidos em bindings do mesmo documento são rejeitados.
 
 ## Build de integração
 
