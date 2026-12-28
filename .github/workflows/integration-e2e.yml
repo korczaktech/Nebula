@@ -1,0 +1,67 @@
+name: Integração real Nebula + NML + NSL
+
+on:
+  push:
+    paths:
+      - "tools/nebula-integrate.sh"
+      - "tools/merge-style-ir-v2.py"
+      - "docs/INTEGRACAO-NEBULA-NML-NSL.md"
+      - "tests/integration/real-project/**"
+      - ".github/workflows/integration-e2e.yml"
+  pull_request:
+    paths:
+      - "tools/nebula-integrate.sh"
+      - "tools/merge-style-ir-v2.py"
+      - "tests/integration/real-project/**"
+      - ".github/workflows/integration-e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Nebula
+        uses: actions/checkout@v4
+      - name: Checkout NML
+        uses: actions/checkout@v4
+        with:
+          repository: korczaktech/Nebula-Markup-Language
+          ref: main
+          path: external/NML
+      - name: Checkout NSL e dependências
+        uses: actions/checkout@v4
+        with:
+          repository: korczaktech/Nebula-Stylish-Language
+          ref: main
+          path: external/NSL
+          submodules: recursive
+      - name: Instalar Nebula
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/korczaktech/Nebula/main/scripts/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Compilar CLI nativa da NML
+        run: bash external/NML/tools/build-cli.sh "$GITHUB_WORKSPACE/build/nml"
+      - name: Preparar launcher da NSL
+        run: |
+          mkdir -p build
+          cat > build/nsl <<'EOF'
+          #!/usr/bin/env bash
+          set -Eeuo pipefail
+          exec nebula run "$GITHUB_WORKSPACE/external/NSL/source/nsl_main.nbx" "$@"
+          EOF
+          chmod +x build/nsl
+          build/nsl --version
+      - name: Compilar projeto com as três linguagens
+        run: |
+          NEBULA_BIN=nebula \
+          NML_BIN="$GITHUB_WORKSPACE/build/nml" \
+          NSL_BIN="$GITHUB_WORKSPACE/build/nsl" \
+          bash tools/nebula-integrate.sh tests/integration/real-project/nebula.project
+      - name: Verificar artefato Style-IR v2
+        run: |
+          test -s tests/integration/real-project/build/app.nslir
+          grep -q '^NSL-STYLE-IR|2|' tests/integration/real-project/build/app.nslir
+          build/nsl inspect-ir tests/integration/real-project/build/app.nslir
