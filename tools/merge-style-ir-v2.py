@@ -105,7 +105,10 @@ def merge(inputs: list[Path]) -> str:
             old_node = int(record[1])
             old_prop = int(record[2])
             if old_node == 0 and old_prop == 0:
-                pass  # metadado global reservado pelo contrato
+                global_key = tuple(record)
+                if global_key in global_special_seen:
+                    continue
+                global_special_seen.add(global_key)
             else:
                 if old_node not in remap:
                     raise ValueError(f"{path}: registro especializado aponta para nó inexistente")
