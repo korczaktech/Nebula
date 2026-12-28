@@ -866,6 +866,7 @@ funcao backend_emitir_runtime() -> vazio: {
         "static uint64_t nebula_linux_surface_width = 0, nebula_linux_surface_height = 0, nebula_linux_event_sequence = 0;\n" +
         "static uint32_t *nebula_linux_packed_pixels = NULL;\n" +
         "static size_t nebula_linux_packed_capacity = 0;\n" +
+        "static Uint64 nebula_linux_next_frame_counter = 0;\n" +
         "static int nebula_linux_window_closed = 0;\n" +
         "#endif\n" +
         "extern int64_t nebula_nsl_taffy_compute(NebulaLista, double, double, NebulaLista);\n" +
@@ -919,6 +920,17 @@ funcao backend_emitir_runtime() -> vazio: {
         "    if (update != 0) return -10;\n" +
         "    if (SDL_RenderClear(nebula_linux_renderer) != 0) return -10;\n" +
         "    if (SDL_RenderCopy(nebula_linux_renderer, nebula_linux_texture, NULL, NULL) != 0) return -10;\n" +
+        "    Uint64 frame_frequency = SDL_GetPerformanceFrequency();\n" +
+        "    Uint64 frame_now = SDL_GetPerformanceCounter();\n" +
+        "    Uint64 frame_interval = frame_frequency / 360;\n" +
+        "    if (nebula_linux_next_frame_counter && frame_now < nebula_linux_next_frame_counter) {\n" +
+        "        Uint64 remaining = nebula_linux_next_frame_counter - frame_now;\n" +
+        "        Uint32 delay_ms = (Uint32)((remaining * 1000) / frame_frequency);\n" +
+        "        if (delay_ms) SDL_Delay(delay_ms);\n" +
+        "        while (SDL_GetPerformanceCounter() < nebula_linux_next_frame_counter) SDL_Delay(0);\n" +
+        "        frame_now = SDL_GetPerformanceCounter();\n" +
+        "    }\n" +
+        "    nebula_linux_next_frame_counter = frame_now + frame_interval;\n" +
         "    SDL_RenderPresent(nebula_linux_renderer);\n" +
         "    nebula_linux_window_closed = 0;\n" +
         "    return 0;\n" +
