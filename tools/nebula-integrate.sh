@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 fail() { printf 'NINT-%s: %s\n' "$1" "$2" >&2; exit 1; }
-manifest="${1:-nebula.project}"
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"\nmanifest="${1:-nebula.project}"
 [[ -f "$manifest" ]] || fail PROJ-001 "Manifesto não encontrado: $manifest"
 root="$(cd "$(dirname "$manifest")" && pwd -P)"
 manifest="$root/$(basename "$manifest")"
@@ -150,7 +150,7 @@ for f in "${nml_files[@]}"; do
   safe_name="$(printf '%s' "$f" | tr '/ ' '__')"
   ir_file="$output_real/${safe_name%.nml}.nslir"
   # shellcheck disable=SC2086
-  python3 "$root/tools/merge-style-ir-v2.py" --output "$ir_file" $part_list
+  python3 "$script_dir/merge-style-ir-v2.py" --output "$ir_file" $part_list
   run_nml style-check "$f" "$ir_file" || fail ID-002 "Style-IR não corresponde à árvore NML: $f"
 done
 
