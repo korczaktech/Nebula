@@ -1,3 +1,7 @@
+importar runtime_texto(diretorio_de);
+importar runtime_texto(juntar_caminho);
+importar runtime_texto(caminho_canonico);
+importar runtime_texto(caminho_dentro_de);
 importar runtime_texto(arquivo_anexar_texto);
 importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(car_para_texto);
@@ -279,4 +283,22 @@ publico funcao nsl_skia_gpu_render_glyphs(
     retornar nsl_skia_gpu_render_glyphs(
         pixels, glyphs, width, height, argb, font_path, pixel_size, origin_x, origin_y
     );
+};
+
+ 
+// Compatibilidade de caminhos para carregadores de módulos e recursos.
+publico funcao diretorio_de_no_sistema(caminho: texto) -> texto: {
+    retornar diretorio_de(caminho);
+};
+
+publico funcao juntar_caminho_no_sistema(diretorio: texto, parte: texto) -> texto: {
+    retornar juntar_caminho(diretorio, parte);
+};
+
+publico funcao caminho_canonico_no_sistema(caminho: texto) -> texto: {
+    retornar caminho_canonico(caminho);
+};
+
+publico funcao caminho_dentro_de_no_sistema(raiz: texto, caminho: texto) -> booleano: {
+    retornar caminho_dentro_de(raiz, caminho);
 };
