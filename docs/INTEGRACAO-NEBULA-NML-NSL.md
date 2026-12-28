@@ -91,7 +91,7 @@ NSL_BIN="/caminho/para/Nebula-Stylish-Language/tools/nsl-cli.sh" \
 bash /caminho/para/Nebula/tools/nebula-integrate.sh nebula.project
 ```
 
-A saída contém um executável nativo de lógica Nebula (`nebula_logic`), seu C gerado, um arquivo `.nslir` e um preview `.ppm` por documento NML, fontes transitivas das três linguagens e um pacote `nebula-integrated.tar.gz`, preservando a hierarquia relativa dentro do diretório definido por `output=`. Todos os bindings de um mesmo documento devem compartilhar viewport, orientação e densidade. O executável `nebula_logic` é o componente de lógica compilado; o preview é uma renderização estática de host. Eles ainda não compartilham um ABI de UI nem um event loop interativo, portanto o pacote é um build integrado e validado, não um único executável gráfico. O processo falha sem gerar sucesso se qualquer fonte, binding, versão ou referência for inválida.
+A saída contém um executável nativo (`nebula_logic` no modo `runtime=logic` ou `nebula_app` no modo `runtime=integrated`), seu C gerado, um arquivo `.nslir` e um preview `.ppm` por documento NML, fontes transitivas das três linguagens e um pacote `nebula-integrated.tar.gz`, preservando a hierarquia relativa dentro do diretório definido por `output=`. Todos os bindings de um mesmo documento devem compartilhar viewport, orientação e densidade. O executável `nebula_logic` é o componente de lógica compilado; o preview é uma renderização estática de host. Eles ainda não compartilham um ABI de UI nem um event loop interativo, portanto o pacote é um build integrado e validado, não um único executável gráfico. O processo falha sem gerar sucesso se qualquer fonte, binding, versão ou referência for inválida.
 
 ## Ordem de compilação
 
