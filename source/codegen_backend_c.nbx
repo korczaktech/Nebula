@@ -614,6 +614,8 @@ funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
             se (nome_runtime == "nsl_harfbuzz_shape"): { retornar "nebula_nsl_harfbuzz_shape(" + argumentos + ")"; };
             se (nome_runtime == "nsl_skia_render_rect"): { retornar "nebula_nsl_skia_render_rect(" + argumentos + ")"; };
             se (nome_runtime == "nsl_skia_gpu_render_rect"): { retornar "nebula_nsl_skia_gpu_render_rect(" + argumentos + ")"; };
+            se (nome_runtime == "nsl_skia_render_glyphs"): { retornar "nebula_nsl_skia_render_glyphs(" + argumentos + ")"; };
+            se (nome_runtime == "nsl_skia_gpu_render_glyphs"): { retornar "nebula_nsl_skia_gpu_render_glyphs(" + argumentos + ")"; };
             se (nome_runtime == "backend_saida_anexar"): { retornar "nebula_texto_anexar(" + argumentos + ")"; };
             var chamada: texto = backend_identificador(expressao.nome) + "(" + argumentos + ")";
             se (expressao.pgo_id > 0): {
@@ -781,6 +783,8 @@ funcao backend_emitir_runtime() -> vazio: {
         "extern int64_t nebula_nsl_harfbuzz_shape(NebulaLista, const char *, const char *, double);\n" +
         "extern int64_t nebula_nsl_skia_render_rect(NebulaLista, uint64_t, uint64_t, uint64_t, double, double, double, double);\n" +
         "extern int64_t nebula_nsl_skia_gpu_render_rect(NebulaLista, uint64_t, uint64_t, uint64_t, double, double, double, double);\n" +
+        "extern int64_t nebula_nsl_skia_render_glyphs(NebulaLista, NebulaLista, uint64_t, uint64_t, uint64_t, const char *, double, double, double);\n" +
+        "extern int64_t nebula_nsl_skia_gpu_render_glyphs(NebulaLista, NebulaLista, uint64_t, uint64_t, uint64_t, const char *, double, double, double);\n" +
         "typedef struct { uint8_t tipo; size_t tamanho; union { max_align_t alinhamento; unsigned char bytes[256]; int64_t inteiro; uint64_t inteiro_u; double decimal; bool booleano; uint32_t caractere; const char *texto; char texto_copiado[256]; void *ponteiro; } dado; } NebulaValor;\n" +
         "typedef struct { bool ok; NebulaValor valor; } NebulaResultado;\n" +
         "typedef struct { bool presente; NebulaValor valor; } NebulaOpcional;\n" +
