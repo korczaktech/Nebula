@@ -1,10 +1,14 @@
 nml raiz(aplicacao): {
     arquivo(unico): "app.nml";
     versao(unico): "1.0.0";
+    importar(componentes): {
+        arquivo: "components.nml";
+        como: componentes;
+    };
     janela(principal): {
         titulo: "Integração Nebula";
         largura: 800dp;
-        texto(salvar, texto): "Salvar";
+        texto(salvar, texto): { @componentes.exportado };
         texto(rodape, texto): "Rodapé";
     };
 };
