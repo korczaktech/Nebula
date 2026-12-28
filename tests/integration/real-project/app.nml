@@ -3,8 +3,6 @@ nml raiz(aplicacao): {
         arquivo: "components.nml";
         como: componentes;
     };
-    arquivo(unico): "app.nml";
-    versao(unico): "1.0.0";
     janela(principal): {
         titulo: "Integração Nebula";
         largura: 800dp;
