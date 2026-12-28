@@ -67,12 +67,12 @@ publico funcao principal() -> i32: {
 
     var estilo_normal: NslRuntimeStyleResult = nsl_runtime_emitir_style_ir_v2(
         "theme.nsl", "cartao", elemento_id, "botao", "salvar",
-        "-", 640, 480, "paisagem", 1000, ["normal"]
+        "-", 640, 480, "paisagem", 1000, 0, ["normal"]
     );
     se (nao estilo_normal.ok): { retornar 12; };
     var estilo_ativo: NslRuntimeStyleResult = nsl_runtime_emitir_style_ir_v2(
         "theme.nsl", "cartao", elemento_id, "botao", "salvar",
-        "-", 640, 480, "paisagem", 1000, ["pressionado"]
+        "-", 640, 480, "paisagem", 1000, estilo_normal.generation, ["pressionado"]
     );
     se (nao estilo_ativo.ok ou estilo_normal.text == estilo_ativo.text ou
         estilo_ativo.generation <= estilo_normal.generation): { retornar 13; };
