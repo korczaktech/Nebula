@@ -4,5 +4,5 @@ nml=app.nml
 nsl=app.nsl
 style_ir=2
 output=build
-binding=app.nml|app.nsl|cartao|salvar|botao||-|800|600|paisagem|1000
-binding=app.nml|app.nsl|cartao|rodape|botao||-|800|600|paisagem|1000
+binding=app.nml|app.nsl|cartao|salvar|botao||-|320|240|paisagem|1000
+binding=app.nml|app.nsl|cartao|rodape|botao||-|320|240|paisagem|1000
