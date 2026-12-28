@@ -1,0 +1,5 @@
+nml raiz(aplicacao): {
+    botao(salvar): {
+        texto(rotulo, texto): "Salvar";
+    };
+};
