@@ -2,7 +2,6 @@ format=nebula-project-v1
 entry=main.nbx
 nml=app.nml
 nsl=app.nsl
-nsl=base.nsl
 style_ir=2
 output=build
 binding=app.nml|app.nsl|cartao|salvar|botao||-|800|600|paisagem|1000
