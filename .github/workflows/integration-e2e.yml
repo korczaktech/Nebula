@@ -50,17 +50,7 @@ jobs:
           cat > build/nsl <<'EOF'
           #!/usr/bin/env bash
           set -Eeuo pipefail
-          project_dir="$PWD"
-          args=("$@")
-          case "${args[0]:-}" in
-            check|emit-ir-v2|inspect-ir|debug-ir|export-css|parse|tokens|resolve)
-              if [[ -n "${args[1]:-}" && "${args[1]}" != /* ]]; then
-                args[1]="$project_dir/${args[1]}"
-              fi
-              ;;
-          esac
-          cd "$GITHUB_WORKSPACE/external/NSL"
-          exec nebula run source/nsl_main.nbx "${args[@]}"
+          exec nebula run "$GITHUB_WORKSPACE/external/NSL/source/nsl_main.nbx" "$@"
           EOF
           chmod +x build/nsl
           build/nsl --version | grep -q 'NSL 1.0.0'
