@@ -114,8 +114,23 @@ for f in "${nml_files[@]}"; do
   element_maps["$f"]="$mapfile_path"
 done
 
-printf '[3/5] Validando fontes NSL\n'
+printf '[3/5] Validando fontes NSL e dependências transitivas\n'
 for f in "${nsl_files[@]}"; do
+  dep_file="$tmp/$(printf '%s' "$f" | tr '/ ' '__').dependencies"
+  if ! run_nsl dependencies "$f" > "$dep_file" 2>&1; then
+    cat "$dep_file" >&2
+    fail DEP-001 "Falha ao resolver dependências NSL: $f"
+  fi
+  dep_count=0
+  while IFS= read -r dependency; do
+    [[ "$dependency" == NSL-DEPENDENCY\|* ]] || continue
+    dependency="${dependency#NSL-DEPENDENCY|}"
+    [[ "$dependency" == /* ]] || dependency="$root/$dependency"
+    dependency_real="$(realpath -e "$dependency")"
+    [[ "$dependency_real" == "$root/"* ]] || fail DEP-002 "Dependência NSL escapa da raiz do projeto: $dependency"
+    dep_count=$((dep_count + 1))
+  done < "$dep_file"
+  ((dep_count > 0)) || fail DEP-003 "NSL não informou dependências para $f"
   run_nsl check "$f" || fail COMP-005 "Falha na análise semântica NSL: $f"
 done
 
