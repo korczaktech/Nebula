@@ -135,6 +135,7 @@ for f in "${nsl_files[@]}"; do
 done
 
 declare -A parts_by_nml=()
+declare -A viewport_by_nml=()
 binding_index=0
 for binding in "${bindings[@]}"; do
   IFS='|' read -r nml_file nsl_file style element_name tag reference theme width height orientation density extra <<< "$binding"
@@ -152,6 +153,11 @@ for binding in "${bindings[@]}"; do
   done < "${element_maps[$nml_file]}"
   (("${#matches[@]}" == 1)) || fail ID-001 "Elemento '$element_name' ($tag) deve existir exatamente uma vez em $nml_file; encontrados: ${#matches[@]}."
   element_id="${matches[0]}"
+  viewport_key="$width|$height|$orientation|$density"
+  if [[ -n "${viewport_by_nml[$nml_file]:-}" && "${viewport_by_nml[$nml_file]}" != "$viewport_key" ]]; then
+    fail PROJ-025 "Todos os bindings de um documento NML devem usar o mesmo viewport."
+  fi
+  viewport_by_nml["$nml_file"]="$viewport_key"
   part="$tmp/part-$binding_index.nslir"
   if ! run_nsl emit-ir-v2 "$nsl_file" "$style" "$element_id" "$tag" "$reference" "$theme" "$width" "$height" "$orientation" "$density" > "$part" 2>&1; then
     cat "$part" >&2
@@ -175,7 +181,12 @@ for f in "${nml_files[@]}"; do
   # shellcheck disable=SC2086
   python3 "$script_dir/merge-style-ir-v2.py" --output "$ir_file" $part_list
   run_nml style-check "$f" "$ir_file" || fail ID-002 "Style-IR não corresponde à árvore NML: $f"
+  IFS='|' read -r render_width render_height render_orientation render_density <<< "${viewport_by_nml[$f]}"
+  preview_file="$output_real/${f%.nml}.ppm"
+  mkdir -p "$(dirname "$preview_file")"
+  run_nml render "$f" "$ir_file" "$render_width" "$render_height" > "$preview_file" || fail COMP-007 "Falha na renderização CPU: $f"
+  grep -q '^P3 "$preview_file" || fail COMP-008 "Renderer NML não produziu PPM válido: $f"
 done
 
 printf '[5/5] Build de integração concluído.\n'
-printf 'Artefatos Style-IR v2: %s\n' "$output_real"
+printf 'Artefatos Style-IR v2 e preview PPM: %s\n' "$output_real"
