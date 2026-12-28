@@ -33,6 +33,7 @@ EOF
 cat > "$tmp/bin/nsl" <<'EOF'
 #!/usr/bin/env bash
 case "$1" in
+  dependencies) printf 'NSL-DEPENDENCY|%s/%s\\n' "$PWD" "$2" ;;
   check) exit 0 ;;
   emit-ir-v2)
     id="$4"
