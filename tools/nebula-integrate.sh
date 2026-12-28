@@ -193,6 +193,7 @@ for f in "${nml_files[@]}"; do
   printf "  Renderizando preview PPM: %s (%sx%s)\n" "$f" "$render_width" "$render_height"
   if ! run_nml render "$f" "$ir_file" "$render_width" "$render_height" > "$preview_file" 2> "$tmp/render.err"; then
     cat "$tmp/render.err" >&2
+    head -n 20 "$preview_file" >&2
     fail COMP-007 "Falha na renderização CPU: $f"
   fi
   if ! grep -q '^P3$' "$preview_file"; then
