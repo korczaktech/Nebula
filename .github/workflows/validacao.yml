@@ -551,14 +551,24 @@ jobs:
         run: |
           timeout 180s build/nebula-stage2 run source/binario/testes_etapa1.nbx
 
+      - name: Coletar arquivos do teste de resultado opcional
+        if: always()
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/nebula-result-debug"
+          for file in /tmp/nebula-resultado-opcional.c /tmp/nebula-resultado-opcional-esperado.out /tmp/nebula-resultado-opcional-nativo.out /tmp/nebula-resultado-opcional-nativo.err; do
+            if [[ -f "$file" ]]; then
+              cp "$file" "$GITHUB_WORKSPACE/nebula-result-debug/"
+              echo "Arquivo de diagnóstico: $file"
+              od -An -tx1c "$file" | head -n 20
+            else
+              echo "Arquivo ausente: $file"
+            fi
+          done
       - name: Publicar diagnóstico do teste de resultado opcional
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: nebula-resultado-opcional-debug
           path: |
-            /tmp/nebula-resultado-opcional.c
-            /tmp/nebula-resultado-opcional-esperado.out
-            /tmp/nebula-resultado-opcional-nativo.out
-            /tmp/nebula-resultado-opcional-nativo.err
+            nebula-result-debug/*
           if-no-files-found: ignore
