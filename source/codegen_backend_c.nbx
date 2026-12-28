@@ -238,25 +238,27 @@ funcao backend_nome_curto(nome: texto) -> texto: {
     retornar resultado;
 };
 
-funcao backend_tipo_nomeado(nome: texto) -> texto: {
-    // Primeiro resolve aliases de tipo pelo nome qualificado.
+funcao backend_tipo_nome_canonico(nome: texto) -> texto: {
+    // Resolve aliases importados para o nome declarado pelo modulo de origem.
     para (declaracao_tipo em backend_programa.declaracoes): {
         se (declaracao_tipo.tipo == TipoDeclaracaoIr.ApelidoTipo e declaracao_tipo.nome == nome): {
-            retornar backend_tipo(declaracao_tipo.tipo_valor);
+            se (declaracao_tipo.tipo_valor.classe == ClasseTipoIr.Nomeado): {
+                retornar backend_tipo_nome_canonico(declaracao_tipo.tipo_valor.nome);
+            };
+            retornar nome;
         };
     };
 
-    // Tipos declarados diretamente mantêm o nome canônico do módulo de origem.
     para (declaracao_tipo em backend_programa.declaracoes): {
         se ((declaracao_tipo.tipo == TipoDeclaracaoIr.Estrutura ou
             declaracao_tipo.tipo == TipoDeclaracaoIr.Uniao ou
             declaracao_tipo.tipo == TipoDeclaracaoIr.Enumeracao) e declaracao_tipo.nome == nome): {
-            retornar backend_identificador(declaracao_tipo.nome);
+            retornar declaracao_tipo.nome;
         };
     };
 
-    // Imports podem carregar o nome simples ou qualificado pelo módulo consumidor.
-    // Só usa a resolução por sufixo quando existe exatamente uma declaração compatível.
+    // Imports podem carregar o nome simples ou qualificado pelo modulo consumidor.
+    // A resolucao por sufixo só é segura quando há uma única declaração compatível.
     var nome_curto: texto = backend_nome_curto(nome);
     var candidato: texto = "";
     var quantidade_candidatos: u64 = 0;
@@ -271,10 +273,16 @@ funcao backend_tipo_nomeado(nome: texto) -> texto: {
         };
     };
     se (quantidade_candidatos == 1): {
-        retornar backend_identificador(candidato);
+        retornar candidato;
     };
+    retornar nome;
+};
 
-    retornar backend_identificador(nome);
+funcao backend_tipo_nomeado(nome: texto) -> texto: {
+    var nome_canonico: texto = backend_tipo_nome_canonico(nome);
+    se (nome_canonico == "NebulaResultado"): { retornar "NebulaResultado"; };
+    se (nome_canonico == "NebulaOpcional"): { retornar "NebulaOpcional"; };
+    retornar backend_identificador(nome_canonico);
 };
 
 funcao backend_tipo(tipo: TipoIr) -> texto: {
@@ -685,7 +693,7 @@ funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
                 };
             };
             se (objeto.tipo == TipoExpressaoIr.Variavel e backend_enum_contem(objeto.nome, expressao.nome)): {
-                retornar backend_tipo(objeto.tipo_valor) + "_" + substituir_texto(backend_identificador(expressao.nome), "nb_", "");
+                retornar backend_identificador(backend_tipo_nome_canonico(objeto.nome)) + "_" + substituir_texto(backend_identificador(expressao.nome), "nb_", "");
             };
             se (objeto.tipo_valor.classe == ClasseTipoIr.Ponteiro): {
                 retornar "(" + backend_c_expressao(objeto) + ")->" + backend_identificador(expressao.nome);
@@ -1071,7 +1079,7 @@ funcao backend_emitir_exibicao_tipo(tipo: TipoIr, expressao: texto) -> vazio: {
                 backend_tipos_exibicao = anexar_lista_texto(backend_tipos_exibicao, [tipo.nome]);
             para (declaracao_atual em backend_programa.declaracoes): {
                 se (declaracao_atual.nome == tipo.nome e declaracao_atual.tipo == TipoDeclaracaoIr.Enumeracao): {
-                    var nome_enum: texto = backend_tipo(tipo);
+                    var nome_enum: texto = backend_identificador(backend_tipo_nome_canonico(tipo.nome));
                     backend_linha("switch ((int)(" + expressao + ")) {");
                     backend_nivel = backend_nivel + 1;
                     var indice_enum: u64 = 0;
