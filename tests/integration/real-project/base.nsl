@@ -1,0 +1,7 @@
+nsl visual(tokens): {
+    tokens(base): {
+        primaria: "#3157D5";
+        superficie: "#FFFFFF";
+    };
+    exportar(tokens.base.primaria);
+};
