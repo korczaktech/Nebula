@@ -865,10 +865,9 @@ funcao backend_emitir_runtime() -> vazio: {
         "#else\n" +
         "    values[0] = (uint64_t)(int64_t)-8;\n" +
         "#endif\n" +
-        "    NebulaLista output = {NULL,5,sizeof(uint64_t),5};\n" +
-        "    output.dados = malloc(sizeof(values));\n" +
-        "    if (!output.dados) { output.tamanho=0; output.capacidade=0; return output; }\n" +
-        "    memcpy(output.dados, values, sizeof(values));\n" +
+        "    static uint64_t output_values[5];\n" +
+        "    static NebulaLista output = {output_values,5,sizeof(uint64_t),5};\n" +
+        "    memcpy(output_values, values, sizeof(values));\n" +
         "    return output;\n" +
         "}\n" +
         "static NebulaLista nebula_zenith_graphics_input_poll(void) {\n" +
@@ -916,10 +915,9 @@ funcao backend_emitir_runtime() -> vazio: {
         "#else\n" +
         "    values[0]=2;\n" +
         "#endif\n" +
-        "    NebulaLista output={NULL,8,sizeof(uint64_t),8};\n" +
-        "    output.dados=malloc(sizeof(values));\n" +
-        "    if(!output.dados){output.tamanho=0;output.capacidade=0;return output;}\n" +
-        "    memcpy(output.dados,values,sizeof(values));\n" +
+        "    static uint64_t output_values[8];\n" +
+        "    static NebulaLista output = {output_values,8,sizeof(uint64_t),8};\n" +
+        "    memcpy(output_values, values, sizeof(values));\n" +
         "    return output;\n" +
         "}\n" +
         "static void nebula_zenith_yield(void) {\n" +
