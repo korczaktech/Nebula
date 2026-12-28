@@ -211,7 +211,7 @@ copy_source() {
 while IFS= read -r -d '' source_file; do
   relative="${source_file#"$root"/}"
   copy_source "$relative"
-done < <(find "$root" -type f \\( -name '*.nbx' -o -name '*.nml' -o -name '*.nsl' \\) -not -path "$output_real/*" -not -path '*/.git/*' -print0)
+done < <(find "$root" -type f \( -name '*.nbx' -o -name '*.nml' -o -name '*.nsl' \) -not -path "$output_real/*" -not -path '*/.git/*' -print0)
 copy_source "$entry"
 for f in "${nml_files[@]}"; do copy_source "$f"; done
 for f in "${nsl_files[@]}"; do copy_source "$f"; done
