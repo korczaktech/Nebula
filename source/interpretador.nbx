@@ -1052,9 +1052,7 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
             se (comparar_i128(deslocamento_bytes, "==", indice_convertido.valor)): {
                 retornar valor_caractere(car_atual);
             };
-            var proximo_deslocamento: ResultadoInteiro = operar_i128(
-                deslocamento_bytes, "+", texto_de_u64(tamanho_bytes_car(car_atual))
-            );
+            var proximo_deslocamento: ResultadoInteiro = operar_i128(deslocamento_bytes, "+", texto_de_u64(tamanho_bytes_car(car_atual)));
             se (nao proximo_deslocamento.ok): {
                 definir_erro("Overflow ao calcular indice UTF-8.");
                 retornar valor_vazio();
