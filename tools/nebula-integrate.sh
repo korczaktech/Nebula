@@ -185,17 +185,21 @@ for f in "${nml_files[@]}"; do
   [[ ! -L "$ir_file" ]] || fail PROJ-024 "Artefato de saída não pode ser link simbólico: $ir_file"
   # shellcheck disable=SC2086
   python3 "$script_dir/merge-style-ir-v2.py" --output "$ir_file" $part_list
-  printf '  Validando Style-IR: %s\\n' "$f"
+  printf "  Validando Style-IR: %s\n" "$f"
   run_nml style-check "$f" "$ir_file" || fail ID-002 "Style-IR não corresponde à árvore NML: $f"
-  IFS='|' read -r render_width render_height render_orientation render_density <<< "${viewport_by_nml[$f]}"
+  IFS="|" read -r render_width render_height render_orientation render_density <<< "${viewport_by_nml[$f]}"
   preview_file="$output_real/${f%.nml}.ppm"
   mkdir -p "$(dirname "$preview_file")"
-  printf '  Renderizando preview PPM: %s (%sx%s)\\n' "$f" "$render_width" "$render_height"
+  printf "  Renderizando preview PPM: %s (%sx%s)\n" "$f" "$render_width" "$render_height"
   if ! run_nml render "$f" "$ir_file" "$render_width" "$render_height" > "$preview_file" 2> "$tmp/render.err"; then
     cat "$tmp/render.err" >&2
     fail COMP-007 "Falha na renderização CPU: $f"
   fi
-  if ! grep -q '^P3done
+  if ! grep -q '^P3$' "$preview_file"; then
+    head -n 8 "$preview_file" >&2
+    fail COMP-008 "Renderer NML não produziu PPM válido: $f"
+  fi
+done
 
 printf '[5/5] Compilando lógica Nebula e montando o pacote integrado\n'
 logic_c="$output_real/nebula_logic.c"
