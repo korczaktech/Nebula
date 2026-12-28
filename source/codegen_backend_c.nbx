@@ -903,6 +903,7 @@ funcao backend_emitir_runtime() -> vazio: {
         "        if (!nebula_linux_texture) return -9;\n" +
         "        nebula_linux_surface_width = width;\n" +
         "        nebula_linux_surface_height = height;\n" +
+        "    }\n" +
         "    size_t required_pixels = (size_t)(width * height);\n" +
         "    if (required_pixels > nebula_linux_packed_capacity) {\n" +
         "        if (required_pixels > SIZE_MAX / sizeof(uint32_t)) return -6;\n" +
