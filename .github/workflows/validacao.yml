@@ -510,6 +510,10 @@ jobs:
           grep -nE "NebulaResultado|NebulaOpcional|sucesso|falha|presente|ausente" /tmp/nebula-resultado-opcional.c
           cc -std=c11 -O2 /tmp/nebula-resultado-opcional.c -o /tmp/nebula-resultado-opcional -lm
           timeout 30s /tmp/nebula-resultado-opcional > /tmp/nebula-resultado-opcional-nativo.out
+          echo "Saída esperada do backend C:"
+          cat /tmp/nebula-resultado-opcional-esperado.out
+          echo "Saída nativa do backend C:"
+          cat /tmp/nebula-resultado-opcional-nativo.out
           diff -u /tmp/nebula-resultado-opcional-esperado.out /tmp/nebula-resultado-opcional-nativo.out
 
       - name: Rejeitar payload incompatível em resultado
