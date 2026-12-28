@@ -44,6 +44,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Compilar CLI nativa da NML
         run: bash external/NML/tools/build-cli.sh "$GITHUB_WORKSPACE/build/nml"
+      # Executa a versão atual do launcher NSL para verificar compatibilidade cruzada.
       - name: Validar launcher da NSL
         run: bash external/NSL/tools/nsl-cli.sh --version | grep -q 'NSL 1.0.0'
       - name: Compilar projeto com as três linguagens
