@@ -28,7 +28,7 @@ if [[ "$1" == "emit-c" ]]; then
     if [[ "$1" == "-o" ]]; then output="$2"; shift 2; else shift; fi
   done
   [[ -n "$source_file" && -n "$output" ]] || exit 89
-  printf 'int main(void) { return 0; }\\n' > "$output"
+  printf 'int main(void) { return 0; }\n' > "$output"
   exit 0
 fi
 echo "nebula: comando inesperado $*" >&2
