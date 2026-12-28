@@ -46,9 +46,9 @@ export NEBULA_BIN="$tmp/bin/nebula"
 export NML_BIN="$tmp/bin/nml"
 export NSL_BIN="$tmp/bin/nsl"
 bash "$repo_root/tools/nebula-integrate.sh" "$tmp/project/nebula.project"
-test -s "$tmp/project/build/src__ui__app.nslir"
-grep -q '^NSL-STYLE-IR|2|1|1$' "$tmp/project/build/src__ui__app.nslir"
-grep -q '^N|1|2|' "$tmp/project/build/src__ui__app.nslir"
+test -s "$tmp/project/build/src_ui_app.nslir"
+grep -q '^NSL-STYLE-IR|2|1|1$' "$tmp/project/build/src_ui_app.nslir"
+grep -q '^N|1|2|' "$tmp/project/build/src_ui_app.nslir"
 
 # Rejeita caminho de fonte fora da raiz.
 sed 's#src/ui/app.nml#../outside.nml#' "$tmp/project/nebula.project" > "$tmp/project/invalid.project"
