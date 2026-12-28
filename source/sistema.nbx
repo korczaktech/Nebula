@@ -164,3 +164,8 @@ publico funcao graphics_present(
 publico funcao graphics_info() -> lista_u64: {
     retornar graphics_info();
 };
+
+
+publico funcao graphics_input_poll() -> lista_u64: {
+    retornar graphics_input_poll();
+};
