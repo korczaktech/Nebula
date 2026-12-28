@@ -74,7 +74,7 @@ Ordem dos campos: arquivo NML, arquivo NSL, nome do estilo, nome do elemento NML
 ## Build de integração
 
 O driver `tools/nebula-integrate.sh` coordena os comandos:
-- `nebula check` para a entrada de lógica;
+- `nebula check` e `nebula emit-c` para validar e gerar C da entrada de lógica, seguido de link nativo com `cc`;
 - CLI NML: `elements` e `style-check`;
 - CLI NSL: `check` e `emit-ir-v2`;
 - `tools/merge-style-ir-v2.py` para combinar os resultados em uma Style-IR v2 por documento NML.
@@ -90,7 +90,7 @@ NSL_BIN="/caminho/para/Nebula-Stylish-Language/tools/nsl-cli.sh" \
 bash /caminho/para/Nebula/tools/nebula-integrate.sh nebula.project
 ```
 
-A saída contém um arquivo `.nslir` e um preview `.ppm` por documento NML, preservando a hierarquia relativa dentro do diretório definido por `output=`. Todos os bindings de um mesmo documento devem compartilhar viewport, orientação e densidade. O preview é uma renderização estática de host; não representa ainda um executável interativo nem um event loop de janela. O processo falha sem gerar sucesso se qualquer fonte, binding, versão ou referência for inválida.
+A saída contém um executável nativo de lógica Nebula (`nebula_logic`), seu C gerado, um arquivo `.nslir` e um preview `.ppm` por documento NML, fontes transitivas das três linguagens e um pacote `nebula-integrated.tar.gz`, preservando a hierarquia relativa dentro do diretório definido por `output=`. Todos os bindings de um mesmo documento devem compartilhar viewport, orientação e densidade. O executável `nebula_logic` é o componente de lógica compilado; o preview é uma renderização estática de host. Eles ainda não compartilham um ABI de UI nem um event loop interativo, portanto o pacote é um build integrado e validado, não um único executável gráfico. O processo falha sem gerar sucesso se qualquer fonte, binding, versão ou referência for inválida.
 
 ## Ordem de compilação
 
@@ -118,6 +118,9 @@ A primeira etapa está implementada. O fluxo validado cobre:
 - CLI nativa NML, validação de documentos, exportação de IDs determinísticos e conferência de Style-IR;
 - enumeração e validação do grafo transitivo NSL por `nsl dependencies`;
 - geração Style-IR v2 por binding;
+- renderização CPU PPM por documento NML;
+- compilação da entrada Nebula para um executável nativo de lógica;
+- empacotamento das fontes NBX/NML/NSL, dependências NSL, lógica nativa, Style-IR e previews;
 - combinação de múltiplas saídas, remapeamento de IDs locais e offsets de propriedades;
 - deduplicação de metadados globais e validação de referências;
 - confinamento de fontes, dependências e artefatos à raiz do projeto;
