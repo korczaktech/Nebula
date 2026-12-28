@@ -55,7 +55,7 @@ jobs:
         run: |
           timeout 180s build/nebula-stage2 check testes/interpretador_teste.nbx
           saida_interpretador="$(timeout 60s build/nebula-stage2 run testes/interpretador_teste.nbx 2>&1)"
-          printf '%s\\n' "$saida_interpretador"
+          echo "$saida_interpretador"
           grep -q '^INTERPRETADOR_LISTA_U64_OK
       - name: Construir Stage2 atualizado e validar etapa 1 do gerador binario
         run: |
