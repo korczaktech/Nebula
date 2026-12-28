@@ -1,3 +1,5 @@
+importar utilitarios(codigo);
+
 funcao principal() -> i32: {
-    retornar 0;
+    retornar codigo();
 };
