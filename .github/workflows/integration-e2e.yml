@@ -46,7 +46,7 @@ jobs:
           cc -std=c11 -O3 -flto "$RUNNER_TEMP/nebula-stage2.c" -o "$RUNNER_TEMP/nebula-stage2" -lm
           chmod 0755 "$RUNNER_TEMP/nebula-stage2"
           "$RUNNER_TEMP/nebula-stage2" version
-      - name: Compilar CLI nativa da NML
+      - name: Compilar CLI nativa da NML usando NEBULA explícito
         run: NEBULA="$RUNNER_TEMP/nebula-stage2" bash external/NML/tools/build-cli.sh "$GITHUB_WORKSPACE/build/nml"
       - name: Compilar CLI nativa NSL
         run: NEBULA="$RUNNER_TEMP/nebula-stage2" bash external/NSL/tools/build-native-cli.sh "$GITHUB_WORKSPACE/build/nsl"
