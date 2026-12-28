@@ -86,7 +86,7 @@ Exemplo de execução a partir da raiz do projeto:
 ```sh
 NEBULA_BIN=nebula \
 NML_BIN=/caminho/para/Nebula-Markup-Language/build/nml \
-NSL_BIN="$HOME/.local/bin/nsl" \
+NSL_BIN="/caminho/para/Nebula-Stylish-Language/tools/nsl-cli.sh" \
 bash /caminho/para/Nebula/tools/nebula-integrate.sh nebula.project
 ```
 
