@@ -22,6 +22,7 @@ format=""
 entry=""
 output="build"
 style_ir="2"
+runtime_mode="logic"
 nml_files=()
 nsl_files=()
 nsl_dependency_files=()
@@ -35,7 +36,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   value="${line#*=}"
   [[ -n "$value" ]] || fail PROJ-003 "Valor vazio para '$key'."
   case "$key" in
-    format|entry|style_ir|output)
+    format|entry|style_ir|output|runtime)
       [[ -z "${seen[$key]+x}" ]] || fail PROJ-004 "Chave duplicada: $key"
       seen["$key"]=1
       ;;
@@ -47,6 +48,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     entry) entry="$value" ;;
     style_ir) style_ir="$value" ;;
     output) output="$value" ;;
+    runtime) runtime_mode="$value" ;;
     nml) nml_files+=("$value") ;;
     nsl) nsl_files+=("$value") ;;
     binding) bindings+=("$value") ;;
@@ -56,6 +58,7 @@ done < "$manifest"
 [[ "$format" == "nebula-project-v1" ]] || fail PROJ-006 "Formato ausente ou não suportado."
 [[ -n "$entry" ]] || fail PROJ-007 "A chave entry é obrigatória."
 [[ "$style_ir" == "2" ]] || fail IR-001 "Projetos integrados exigem Style-IR v2."
+[[ "$runtime_mode" == "logic" || "$runtime_mode" == "integrated" ]] || fail PROJ-026 "runtime deve ser logic ou integrated."
 (("${#nml_files[@]}" > 0)) || fail PROJ-008 "Informe ao menos um arquivo nml=."
 (("${#nsl_files[@]}" > 0)) || fail PROJ-009 "Informe ao menos um arquivo nsl=."
 (("${#bindings[@]}" > 0)) || fail PROJ-016 "Informe ao menos um binding= para associar estilos a elementos."
@@ -84,7 +87,45 @@ mkdir -p "$output_candidate"
 output_real="$(realpath -e "$output_candidate")"
 [[ "$output_real" != "$root" && "$output_real" == "$root/"* ]] || fail PROJ-017 "Diretório de saída escapa da raiz."
 tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
+runtime_vendor_files=()
+cleanup() {
+  for vendor_file in "${runtime_vendor_files[@]}"; do rm -f -- "$vendor_file"; done
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+
+if [[ "$runtime_mode" == "integrated" ]]; then
+  NML_SOURCE_DIR="${NML_SOURCE_DIR:-}"
+  NSL_SOURCE_DIR="${NSL_SOURCE_DIR:-}"
+  [[ -n "$NML_SOURCE_DIR" && -d "$NML_SOURCE_DIR" ]] || fail RUNTIME-001 "Defina NML_SOURCE_DIR apontando para o diretório source da NML."
+  [[ -n "$NSL_SOURCE_DIR" && -d "$NSL_SOURCE_DIR" ]] || fail RUNTIME-002 "Defina NSL_SOURCE_DIR apontando para o diretório source da NSL."
+  NML_SOURCE_DIR="$(realpath -e "$NML_SOURCE_DIR")"
+  NSL_SOURCE_DIR="$(realpath -e "$NSL_SOURCE_DIR")"
+  entry_dir="$(realpath -e "$root/$(dirname "$entry")")"
+  install_runtime_module() {
+    local source_file="$1" module_name="$2" target="$entry_dir/$module_name"
+    local source_real
+    [[ -f "$source_file" ]] || fail RUNTIME-003 "Módulo de runtime ausente: $source_file"
+    source_real="$(realpath -e "$source_file")"
+    [[ "$source_real" == "$NML_SOURCE_DIR/"* || "$source_real" == "$NSL_SOURCE_DIR/"* ]] || fail RUNTIME-004 "Módulo de runtime escapa dos diretórios de origem autorizados."
+    [[ ! -e "$target" && ! -L "$target" ]] || fail RUNTIME-005 "Colisão de módulo no projeto: $target"
+    cp "$source_real" "$target"
+    runtime_vendor_files+=("$target")
+  }
+  install_runtime_module "$NML_SOURCE_DIR/main.nbx" "nml_main.nbx"
+  install_runtime_module "$NML_SOURCE_DIR/nml_integrated_runtime.nbx" "nml_integrated_runtime.nbx"
+  shopt -s nullglob
+  nsl_modules=("$NSL_SOURCE_DIR"/*.nbx)
+  shopt -u nullglob
+  (("${#nsl_modules[@]}" > 0)) || fail RUNTIME-006 "Nenhum módulo Nebula foi encontrado em NSL_SOURCE_DIR."
+  for module in "${nsl_modules[@]}"; do
+    module_name="$(basename "$module")"
+    [[ "$module_name" == nsl_*.nbx ]] || continue
+    install_runtime_module "$module" "$module_name"
+  done
+  grep -q 'importar nml_integrated_runtime(' "$root/$entry" || fail RUNTIME-007 "A entrada integrada deve importar nml_integrated_runtime."
+  grep -q 'importar nsl_runtime(' "$root/$entry" || fail RUNTIME-008 "A entrada integrada deve importar nsl_runtime."
+fi
 
 command -v "$NEBULA_BIN" >/dev/null 2>&1 || fail COMP-001 "Nebula não encontrado: $NEBULA_BIN"
 command -v "$NML_BIN" >/dev/null 2>&1 || fail COMP-002 "CLI NML não encontrado. Defina NML_BIN."
@@ -207,8 +248,13 @@ for f in "${nml_files[@]}"; do
 done
 
 printf '[5/5] Compilando lógica Nebula e montando o pacote integrado\n'
-logic_c="$output_real/nebula_logic.c"
-logic_bin="$output_real/nebula_logic"
+if [[ "$runtime_mode" == "integrated" ]]; then
+  logic_c="$output_real/nebula_app.c"
+  logic_bin="$output_real/nebula_app"
+else
+  logic_c="$output_real/nebula_logic.c"
+  logic_bin="$output_real/nebula_logic"
+fi
 (cd "$root" && timeout "$NEBULA_TIMEOUT" "$NEBULA_BIN" emit-c "$entry" -o "$logic_c") || fail COMP-010 "Falha ao gerar C da entrada Nebula."
 timeout "$NEBULA_TIMEOUT" "$CC" -std=c11 -O2 "$logic_c" -o "$logic_bin" -lm || fail COMP-011 "Falha ao compilar o executável de lógica Nebula."
 chmod 0755 "$logic_bin"
