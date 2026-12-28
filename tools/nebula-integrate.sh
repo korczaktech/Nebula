@@ -6,7 +6,10 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 manifest="${1:-nebula.project}"
 [[ -f "$manifest" ]] || fail PROJ-001 "Manifesto não encontrado: $manifest"
 root="$(cd "$(dirname "$manifest")" && pwd -P)"
-manifest="$root/$(basename "$manifest")"\nmanifest_real="$(realpath -e "$manifest")"\n[[ "$manifest_real" == "$root/"* ]] || { printf "NINT-PROJ-022: manifesto escapa da raiz.\\n" >&2; exit 1; }\nmanifest="$manifest_real"
+manifest="$root/$(basename "$manifest")"
+manifest_real="$(realpath -e "$manifest")"
+[[ "$manifest_real" == "$root/"* ]] || fail PROJ-022 "Manifesto escapa da raiz."
+manifest="$manifest_real"
 NEBULA_BIN="${NEBULA_BIN:-nebula}"
 NML_BIN="${NML_BIN:-nml}"
 NSL_BIN="${NSL_BIN:-nsl}"
@@ -70,9 +73,11 @@ for f in "${nml_files[@]}"; do resolve_file "$f" ".nml"; done
 for f in "${nsl_files[@]}"; do resolve_file "$f" ".nsl"; done
 
 [[ "$output" != /* && ! "$output" =~ (^|/)\.\.(/|$) ]] || fail PROJ-017 "Diretório de saída deve permanecer dentro da raiz."
-mkdir -p "$root/$output"
-output_real="$(realpath -e "$root/$output")"
-[[ "$output_real" == "$root/"* ]] || fail PROJ-017 "Diretório de saída escapa da raiz."
+output_candidate="$(realpath -m "$root/$output")"
+[[ "$output_candidate" != "$root" && "$output_candidate" == "$root/"* ]] || fail PROJ-017 "Diretório de saída escapa da raiz."
+mkdir -p "$output_candidate"
+output_real="$(realpath -e "$output_candidate")"
+[[ "$output_real" != "$root" && "$output_real" == "$root/"* ]] || fail PROJ-017 "Diretório de saída escapa da raiz."
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
