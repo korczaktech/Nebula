@@ -38,17 +38,21 @@ jobs:
           ref: main
           path: external/NSL
           submodules: recursive
-      - name: Instalar Nebula
+      - name: Recompilar Stage2 com o backend C atual
         run: |
-          curl -fsSL https://raw.githubusercontent.com/korczaktech/Nebula/main/scripts/install.sh | bash
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          test -x build/nebula-stage2
+          build/nebula-stage2 check source/main.nbx
+          build/nebula-stage2 emit-c source/main.nbx -o "$RUNNER_TEMP/nebula-stage2.c"
+          cc -std=c11 -O3 -flto "$RUNNER_TEMP/nebula-stage2.c" -o "$RUNNER_TEMP/nebula-stage2" -lm
+          chmod 0755 "$RUNNER_TEMP/nebula-stage2"
+          "$RUNNER_TEMP/nebula-stage2" --version
       - name: Compilar CLI nativa da NML
-        run: bash external/NML/tools/build-cli.sh "$GITHUB_WORKSPACE/build/nml"
+        run: NEBULA="$RUNNER_TEMP/nebula-stage2" bash external/NML/tools/build-cli.sh "$GITHUB_WORKSPACE/build/nml"
       - name: Compilar CLI nativa NSL
-        run: NEBULA=nebula bash external/NSL/tools/build-native-cli.sh "$GITHUB_WORKSPACE/build/nsl"
+        run: NEBULA="$RUNNER_TEMP/nebula-stage2" bash external/NSL/tools/build-native-cli.sh "$GITHUB_WORKSPACE/build/nsl"
       - name: Compilar projeto com as três linguagens
         run: |
-          NEBULA_BIN=nebula \
+          NEBULA_BIN="$RUNNER_TEMP/nebula-stage2" \
           NML_BIN="$GITHUB_WORKSPACE/build/nml" \
           NSL_BIN="$GITHUB_WORKSPACE/build/nsl" \
           bash tools/nebula-integrate.sh tests/integration/real-project/nebula.project
