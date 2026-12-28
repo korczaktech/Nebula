@@ -27,14 +27,14 @@ cat > "$tmp/bin/nml" <<'EOF'
 case "$1" in
   elements) printf 'NML-ELEMENT|2|botao|salvar\n' ;;
   style-check) test -s "$3" ;;
-  render) printf 'P3\\n1 1\\n255\\n49 87 213\\n' ;;
+  render) printf 'P3\n1 1\n255\n49 87 213\n' ;;
   *) exit 91 ;;
 esac
 EOF
 cat > "$tmp/bin/nsl" <<'EOF'
 #!/usr/bin/env bash
 case "$1" in
-  dependencies) printf 'NSL-DEPENDENCY|%s\\n' "${FAKE_NSL_DEPENDENCY_PATH:-$PWD/$2}" ;;
+  dependencies) printf 'NSL-DEPENDENCY|%s\n' "${FAKE_NSL_DEPENDENCY_PATH:-$PWD/$2}" ;;
   check) exit 0 ;;
   emit-ir-v2)
     id="$4"
