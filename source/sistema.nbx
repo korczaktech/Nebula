@@ -169,3 +169,8 @@ publico funcao graphics_info() -> lista_u64: {
 publico funcao graphics_input_poll() -> lista_u64: {
     retornar graphics_input_poll();
 };
+
+
+publico funcao graphics_yield() -> vazio: {
+    graphics_yield();
+};
