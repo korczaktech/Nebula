@@ -6,3 +6,4 @@ nsl=base.nsl
 style_ir=2
 output=build
 binding=app.nml|app.nsl|cartao|salvar|texto||-|1280|720|paisagem|1
+binding=app.nml|app.nsl|cartao|rodape|texto||-|1280|720|paisagem|1
