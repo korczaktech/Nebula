@@ -59,6 +59,39 @@ Formato: NINT-GRUPO-NÚMERO, com arquivo, linha, coluna, fase e mensagem.
 
 Erros bloqueiam o build. Propriedades sem mapeamento podem permanecer na IR e gerar avisos, nunca ser descartadas silenciosamente.
 
+## Binding explícito de estilos no manifesto
+
+Cada binding associa um elemento NML a um estilo NSL. O elemento é identificado por seu nome e tag, e o driver obtém o ID determinístico da NML IR; não é necessário copiar IDs numéricos manualmente.
+
+Formato (campos separados por `|`, sem o caractere `|` dentro dos valores):
+
+```ini
+binding=src/ui/app.nml|src/styles/theme.nsl|botao_primario|salvar|botao||escuro|1280|720|paisagem|1
+```
+
+Ordem dos campos: arquivo NML, arquivo NSL, nome do estilo, nome do elemento NML, tag do elemento, referência NSL (vazia ou `-` quando ausente), tema (`-` para o tema padrão), largura, altura, orientação e densidade. O elemento deve existir exatamente uma vez no documento. IDs repetidos em bindings do mesmo documento são rejeitados.
+
+## Build de integração
+
+O driver `tools/nebula-integrate.sh` coordena os comandos:
+- `nebula check` para a entrada de lógica;
+- CLI NML: `elements` e `style-check`;
+- CLI NSL: `check` e `emit-ir-v2`;
+- `tools/merge-style-ir-v2.py` para combinar os resultados em uma Style-IR v2 por documento NML.
+
+Defina `NML_DRIVER` e `NSL_DRIVER` com os caminhos dos entrypoints Nebula, ou configure `NML_BIN` e `NSL_BIN` com executáveis CLI. O CLI NML está disponível pelo entrypoint `source/main.nbx` com `check`, `elements` e `style-check`; o CLI NSL usa `source/nsl_main.nbx` com `check` e `emit-ir-v2`.
+
+Exemplo de execução a partir da raiz do projeto:
+
+```sh
+NEBULA_BIN=nebula \
+NML_DRIVER=/caminho/para/Nebula-Markup-Language/source/main.nbx \
+NSL_DRIVER=/caminho/para/Nebula-Stylish-Language/source/nsl_main.nbx \
+bash /caminho/para/Nebula/tools/nebula-integrate.sh nebula.project
+```
+
+A saída é um arquivo `.nslir` por documento NML, dentro do diretório definido por `output=`. O processo falha sem gerar sucesso se qualquer fonte, binding, versão ou referência for inválida.
+
 ## Ordem de compilação
 
 1. Validar manifesto e confinar caminhos à raiz.
