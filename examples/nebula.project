@@ -6,4 +6,4 @@ nsl=src/styles/theme.nsl
 style_ir=2
 output=build
 # binding=NML|NSL|estilo|nome_elemento|tag|referencia|tema|largura|altura|orientacao|densidade
-binding=src/ui/app.nml|src/styles/theme.nsl|botao_primario|salvar|botao||escuro|1280|720|paisagem|1
+binding=src/ui/app.nml|src/styles/theme.nsl|botao_primario|salvar|botao||escuro|1280|720|paisagem|1000
