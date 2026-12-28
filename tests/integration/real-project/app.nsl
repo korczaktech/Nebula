@@ -1,0 +1,10 @@
+nsl visual(aplicacao): {
+    importar("base.nsl");
+    estilo(cartao): {
+        fundo: @tokens.base.primaria;
+        preenchimento: [12dp, 24dp];
+        raio: 12dp;
+        largura: 120dp;
+        altura: 48dp;
+    };
+};
