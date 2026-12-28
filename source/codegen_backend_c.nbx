@@ -756,9 +756,9 @@ funcao backend_emitir_runtime() -> vazio: {
         "#include <errno.h>\n" +
         "#include <time.h>\n" +
         "#include <math.h>\n" +
-        "#if defined(NEBULA_ENABLE_LINUX_GRAPHICS) && !defined(__ZENITHOS__)\\n" +
-        "#include <SDL2/SDL.h>\\n" +
-        "#endif\\n" +
+        "#if defined(NEBULA_ENABLE_LINUX_GRAPHICS) && !defined(__ZENITHOS__)\n" +
+        "#include <SDL2/SDL.h>\n" +
+        "#endif\n" +
         "static _Thread_local char nebula_mensagem_erro_buffer[4096];\n" +
         "static _Thread_local const char *nebula_mensagem_erro = NULL;\n" +
         "static void nebula_lancar(const char *mensagem) { if (!mensagem) mensagem = \"Erro sem mensagem\"; if (mensagem != nebula_mensagem_erro_buffer) { size_t tamanho = strlen(mensagem); if (tamanho >= sizeof(nebula_mensagem_erro_buffer)) tamanho = sizeof(nebula_mensagem_erro_buffer) - 1; memcpy(nebula_mensagem_erro_buffer, mensagem, tamanho); nebula_mensagem_erro_buffer[tamanho] = 0; } nebula_mensagem_erro = nebula_mensagem_erro_buffer; }\n" +
@@ -781,14 +781,14 @@ funcao backend_emitir_runtime() -> vazio: {
         "#define NEBULA_IVDEP\n" +
         "#define NEBULA_INTERRUPT\n" +
         "#endif\n\n" +
-        "typedef struct { void *dados; size_t tamanho; size_t tamanho_elemento; size_t capacidade; } NebulaLista;\\n" +
-        "#if defined(NEBULA_ENABLE_LINUX_GRAPHICS) && !defined(__ZENITHOS__)\\n" +
-        "static SDL_Window *nebula_linux_window = NULL;\\n" +
-        "static SDL_Renderer *nebula_linux_renderer = NULL;\\n" +
-        "static SDL_Texture *nebula_linux_texture = NULL;\\n" +
-        "static uint64_t nebula_linux_surface_width = 0, nebula_linux_surface_height = 0, nebula_linux_event_sequence = 0;\\n" +
-        "static int nebula_linux_window_closed = 0;\\n" +
-        "#endif\\n" +
+        "typedef struct { void *dados; size_t tamanho; size_t tamanho_elemento; size_t capacidade; } NebulaLista;\n" +
+        "#if defined(NEBULA_ENABLE_LINUX_GRAPHICS) && !defined(__ZENITHOS__)\n" +
+        "static SDL_Window *nebula_linux_window = NULL;\n" +
+        "static SDL_Renderer *nebula_linux_renderer = NULL;\n" +
+        "static SDL_Texture *nebula_linux_texture = NULL;\n" +
+        "static uint64_t nebula_linux_surface_width = 0, nebula_linux_surface_height = 0, nebula_linux_event_sequence = 0;\n" +
+        "static int nebula_linux_window_closed = 0;\n" +
+        "#endif\n" +
         "extern int64_t nebula_nsl_taffy_compute(NebulaLista, double, double, NebulaLista);\n" +
         "extern int64_t nebula_nsl_harfbuzz_shape(NebulaLista, const char *, const char *, double);\n" +
         "extern int64_t nebula_nsl_skia_render_rect(NebulaLista, uint64_t, uint64_t, uint64_t, double, double, double, double);\n" +
@@ -803,33 +803,133 @@ funcao backend_emitir_runtime() -> vazio: {
         "static uint64_t nebula_bit_deslocar_esquerda(uint64_t valor, uint64_t quantidade, uint64_t largura) { if (!largura || largura > 64 || quantidade >= largura) return 0; uint64_t mascara = largura == 64 ? UINT64_MAX : (UINT64_MAX >> (64 - largura)); return (valor << quantidade) & mascara; }\n" +
         "static uint64_t nebula_bit_deslocar_direita(uint64_t valor, uint64_t quantidade, uint64_t largura, bool assinado) { if (!largura || largura > 64 || quantidade >= largura) return 0; uint64_t mascara = largura == 64 ? UINT64_MAX : (UINT64_MAX >> (64 - largura)); valor &= mascara; uint64_t resultado = valor >> quantidade; if (assinado && (valor & (UINT64_C(1) << (largura - 1)))) resultado |= mascara ^ (mascara >> quantidade); return resultado; }\n" +
 
-        "static int64_t nebula_zenith_graphics_present(uint64_t width,uint64_t height,uint64_t stride,uint64_t format,NebulaLista pixels,uint64_t count) { if (!width||!height||width>8192||height>8192||stride<width||stride>16384||format>1||stride>UINT64_MAX/height||count!=stride*height||pixels.tamanho!=count||pixels.tamanho_elemento!=sizeof(uint64_t)||!pixels.dados) return -6; struct NebulaZenithFrameRequest { uint32_t size,version,width,height,stride,pixel_format; uint64_t pixels,pixel_count; } request={40,1,(uint32_t)width,(uint32_t)height,(uint32_t)stride,(uint32_t)format,(uint64_t)(uintptr_t)pixels.dados,count}; _Static_assert(sizeof(struct NebulaZenithFrameRequest)==40, \\"Zenith FrameRequest ABI mismatch\\");\\n" +
-        "#if defined(NEBULA_ENABLE_LINUX_GRAPHICS) && !defined(__ZENITHOS__)\\n" +
-        " if (!nebula_linux_window) { if ((SDL_WasInit(SDL_INIT_VIDEO)&SDL_INIT_VIDEO)==0 && SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS)!=0) return -9; atexit(SDL_Quit); nebula_linux_window=SDL_CreateWindow(\\"NML + NSL Advanced Laboratory\\",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,(int)width,(int)height,SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI); if(!nebula_linux_window) return -9; SDL_SetWindowMinimumSize(nebula_linux_window,480,320); nebula_linux_renderer=SDL_CreateRenderer(nebula_linux_window,-1,SDL_RENDERER_ACCELERATED|SDL_RENDERER_PRESENTVSYNC); if(!nebula_linux_renderer) nebula_linux_renderer=SDL_CreateRenderer(nebula_linux_window,-1,SDL_RENDERER_SOFTWARE); if(!nebula_linux_renderer) return -9; }\\n" +
-        " if(!nebula_linux_texture || nebula_linux_surface_width!=width || nebula_linux_surface_height!=height) { if(nebula_linux_texture) SDL_DestroyTexture(nebula_linux_texture); nebula_linux_texture=SDL_CreateTexture(nebula_linux_renderer,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,(int)width,(int)height); if(!nebula_linux_texture) return -9; nebula_linux_surface_width=width; nebula_linux_surface_height=height; }\\n" +
-        " uint32_t *packed=(uint32_t *)malloc((size_t)count*sizeof(uint32_t)); if(!packed) return -7; const uint64_t *source=(const uint64_t *)pixels.dados; for(uint64_t i=0;i<count;i++) packed[i]=(uint32_t)source[i]; int update=SDL_UpdateTexture(nebula_linux_texture,NULL,packed,(int)(width*sizeof(uint32_t))); free(packed); if(update!=0) return -10; if(SDL_RenderClear(nebula_linux_renderer)!=0) return -10; if(SDL_RenderCopy(nebula_linux_renderer,nebula_linux_texture,NULL,NULL)!=0) return -10; SDL_RenderPresent(nebula_linux_renderer); nebula_linux_window_closed=0; return 0;\\n" +
-        "#elif defined(__ZENITHOS__) && defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))\\n" +
-        " uint64_t result=15; __asm__ volatile(\\"int $0x80\\" : \\"+a\\"(result) : \\"D\\"((uint64_t)(uintptr_t)&request) : \\"rcx\\",\\"r11\\",\\"memory\\"); return (int64_t)result;\\n" +
-        "#else\\n (void)request; return -8;\\n#endif\\n }\\n" +
-
-        "static NebulaLista nebula_zenith_graphics_info(void) { struct NebulaZenithDisplayInfo { uint32_t size,version,width,height,stride,pixel_format; uint64_t reserved; } info={32,1,0,0,0,0,0}; _Static_assert(sizeof(struct NebulaZenithDisplayInfo)==32, \\"Zenith DisplayInfo ABI mismatch\\"); uint64_t values[5]={UINT64_MAX,0,0,0,0};\\n" +
-        "#if defined(NEBULA_ENABLE_LINUX_GRAPHICS) && !defined(__ZENITHOS__)\\n" +
-        " if(nebula_linux_window){int w=0,h=0;SDL_GetWindowSize(nebula_linux_window,&w,&h);values[0]=0;values[1]=(uint64_t)w;values[2]=(uint64_t)h;values[3]=(uint64_t)w;values[4]=1;} else {values[0]=(uint64_t)(int64_t)-8;}\\n" +
-        "#elif defined(__ZENITHOS__) && defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))\\n" +
-        " uint64_t result=16; __asm__ volatile(\\"int $0x80\\" : \\"+a\\"(result) : \\"D\\"((uint64_t)(uintptr_t)&info) : \\"rcx\\",\\"r11\\",\\"memory\\"); values[0]=result; if((int64_t)result==0){values[1]=info.width;values[2]=info.height;values[3]=info.stride;values[4]=info.pixel_format;}\\n" +
-        "#else\\n values[0]=(uint64_t)(int64_t)-8;\\n#endif\\n NebulaLista output={NULL,5,sizeof(uint64_t),5}; output.dados=malloc(sizeof(values)); if(!output.dados){output.tamanho=0;output.capacidade=0;return output;} memcpy(output.dados,values,sizeof(values)); return output; }\\n" +
-
-        "static NebulaLista nebula_zenith_graphics_input_poll(void) { uint64_t values[8]={1,0,0,0,0,0,0,0};\\n" +
-        "#if defined(NEBULA_ENABLE_LINUX_GRAPHICS) && !defined(__ZENITHOS__)\\n" +
-        " if(!nebula_linux_window || nebula_linux_window_closed){values[0]=2;} else { SDL_Event event; int found=0; while(!found && SDL_PollEvent(&event)){ if(event.type==SDL_QUIT || (event.type==SDL_WINDOWEVENT && event.window.event==SDL_WINDOWEVENT_CLOSE)){values[0]=0;values[1]=8;found=1;} else if(event.type==SDL_WINDOWEVENT && event.window.event==SDL_WINDOWEVENT_SIZE_CHANGED){values[0]=0;values[1]=9;values[2]=(uint64_t)(event.window.data1>0?event.window.data1:1);values[3]=(uint64_t)(event.window.data2>0?event.window.data2:1);found=1;} else if(event.type==SDL_WINDOWEVENT && event.window.event==SDL_WINDOWEVENT_FOCUS_GAINED){values[0]=0;values[1]=4;found=1;} else if(event.type==SDL_WINDOWEVENT && event.window.event==SDL_WINDOWEVENT_FOCUS_LOST){values[0]=0;values[1]=5;found=1;} else if(event.type==SDL_MOUSEBUTTONDOWN || event.type==SDL_MOUSEBUTTONUP || event.type==SDL_MOUSEMOTION){int wx=0,wy=0;SDL_GetWindowSize(nebula_linux_window,&wx,&wy);int px=event.type==SDL_MOUSEMOTION?event.motion.x:event.button.x;int py=event.type==SDL_MOUSEMOTION?event.motion.y:event.button.y;values[0]=0;values[1]=event.type==SDL_MOUSEBUTTONDOWN?1:(event.type==SDL_MOUSEBUTTONUP?2:7);values[2]=(uint64_t)(wx>0?((int64_t)px*(int64_t)nebula_linux_surface_width/wx):px);values[3]=(uint64_t)(wy>0?((int64_t)py*(int64_t)nebula_linux_surface_height/wy):py);found=1;} else if(event.type==SDL_KEYDOWN || event.type==SDL_KEYUP){values[0]=0;values[1]=event.type==SDL_KEYDOWN?3:6;values[4]=(uint64_t)event.key.keysym.sym;values[5]=(uint64_t)event.key.keysym.mod;found=1;} } if(found){values[6]=(uint64_t)SDL_GetTicks();values[7]=++nebula_linux_event_sequence;} }\\n" +
-        "#elif defined(__ZENITHOS__) && defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))\\n" +
-        " struct NebulaZenithInputEvent { uint32_t size,version,type,flags,x,y,key_code,modifiers; uint64_t timestamp,sequence; } event={48,1,0,0,0,0,0,0,0,0}; _Static_assert(sizeof(struct NebulaZenithInputEvent)==48, \\"Zenith InputEvent ABI mismatch\\"); uint64_t result=17; __asm__ volatile(\\"int $0x80\\" : \\"+a\\"(result) : \\"D\\"((uint64_t)(uintptr_t)&event) : \\"rcx\\",\\"r11\\",\\"memory\\"); if((int64_t)result==0){values[0]=0;values[1]=event.type;values[2]=event.x;values[3]=event.y;values[4]=event.key_code;values[5]=event.modifiers;values[6]=event.timestamp;values[7]=event.sequence;} else if((int64_t)result==-5){values[0]=1;} else {values[0]=2;}\\n" +
-        "#else\\n values[0]=2;\\n#endif\\n NebulaLista output={NULL,8,sizeof(uint64_t),8}; output.dados=malloc(sizeof(values)); if(!output.dados){output.tamanho=0;output.capacidade=0;return output;} memcpy(output.dados,values,sizeof(values)); return output; }\\n" +
-
-        "static void nebula_zenith_yield(void) {\\n" +
-        "#if defined(NEBULA_ENABLE_LINUX_GRAPHICS) && !defined(__ZENITHOS__)\\n SDL_Delay(1);\\n" +
-        "#elif defined(__ZENITHOS__) && defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))\\n uint64_t result=2; __asm__ volatile(\\"int $0x80\\" : \\"+a\\"(result) : : \\"rcx\\",\\"r11\\",\\"memory\\");\\n" +
-        "#endif\\n }\\n" +
+        "static int64_t nebula_zenith_graphics_present(uint64_t width,uint64_t height,uint64_t stride,uint64_t format,NebulaLista pixels,uint64_t count) {\n" +
+        "    if (!width || !height || width > 8192 || height > 8192 || stride < width || stride > 16384 || format > 1 || stride > UINT64_MAX / height || count != stride * height || pixels.tamanho != count || pixels.tamanho_elemento != sizeof(uint64_t) || !pixels.dados) return -6;\n" +
+        "    struct NebulaZenithFrameRequest { uint32_t size,version,width,height,stride,pixel_format; uint64_t pixels,pixel_count; } request = {40,1,(uint32_t)width,(uint32_t)height,(uint32_t)stride,(uint32_t)format,(uint64_t)(uintptr_t)pixels.dados,count};\n" +
+        "    _Static_assert(sizeof(struct NebulaZenithFrameRequest) == 40, \"Zenith FrameRequest ABI mismatch\");\n" +
+        "#if defined(NEBULA_ENABLE_LINUX_GRAPHICS) && !defined(__ZENITHOS__)\n" +
+        "    if (!nebula_linux_window) {\n" +
+        "        if ((SDL_WasInit(SDL_INIT_VIDEO) & SDL_INIT_VIDEO) == 0 && SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) return -9;\n" +
+        "        atexit(SDL_Quit);\n" +
+        "        nebula_linux_window = SDL_CreateWindow(\"NML + NSL Advanced Laboratory\", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, (int)width, (int)height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);\n" +
+        "        if (!nebula_linux_window) return -9;\n" +
+        "        SDL_SetWindowMinimumSize(nebula_linux_window, 480, 320);\n" +
+        "        nebula_linux_renderer = SDL_CreateRenderer(nebula_linux_window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);\n" +
+        "        if (!nebula_linux_renderer) nebula_linux_renderer = SDL_CreateRenderer(nebula_linux_window, -1, SDL_RENDERER_SOFTWARE);\n" +
+        "        if (!nebula_linux_renderer) return -9;\n" +
+        "    }\n" +
+        "    if (!nebula_linux_texture || nebula_linux_surface_width != width || nebula_linux_surface_height != height) {\n" +
+        "        if (nebula_linux_texture) SDL_DestroyTexture(nebula_linux_texture);\n" +
+        "        nebula_linux_texture = SDL_CreateTexture(nebula_linux_renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, (int)width, (int)height);\n" +
+        "        if (!nebula_linux_texture) return -9;\n" +
+        "        nebula_linux_surface_width = width;\n" +
+        "        nebula_linux_surface_height = height;\n" +
+        "    }\n" +
+        "    uint32_t *packed = (uint32_t *)malloc((size_t)count * sizeof(uint32_t));\n" +
+        "    if (!packed) return -7;\n" +
+        "    const uint64_t *source = (const uint64_t *)pixels.dados;\n" +
+        "    for (uint64_t i = 0; i < count; i++) packed[i] = (uint32_t)source[i];\n" +
+        "    int update = SDL_UpdateTexture(nebula_linux_texture, NULL, packed, (int)(width * sizeof(uint32_t)));\n" +
+        "    free(packed);\n" +
+        "    if (update != 0) return -10;\n" +
+        "    if (SDL_RenderClear(nebula_linux_renderer) != 0) return -10;\n" +
+        "    if (SDL_RenderCopy(nebula_linux_renderer, nebula_linux_texture, NULL, NULL) != 0) return -10;\n" +
+        "    SDL_RenderPresent(nebula_linux_renderer);\n" +
+        "    nebula_linux_window_closed = 0;\n" +
+        "    return 0;\n" +
+        "#elif defined(__ZENITHOS__) && defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))\n" +
+        "    uint64_t result = 15;\n" +
+        "    __asm__ volatile(\"int $0x80\" : \"+a\"(result) : \"D\"((uint64_t)(uintptr_t)&request) : \"rcx\",\"r11\",\"memory\");\n" +
+        "    return (int64_t)result;\n" +
+        "#else\n" +
+        "    (void)request;\n" +
+        "    return -8;\n" +
+        "#endif\n" +
+        "}\n" +
+        "static NebulaLista nebula_zenith_graphics_info(void) {\n" +
+        "    struct NebulaZenithDisplayInfo { uint32_t size,version,width,height,stride,pixel_format; uint64_t reserved; } info = {32,1,0,0,0,0,0};\n" +
+        "    _Static_assert(sizeof(struct NebulaZenithDisplayInfo) == 32, \"Zenith DisplayInfo ABI mismatch\");\n" +
+        "    uint64_t values[5] = {UINT64_MAX,0,0,0,0};\n" +
+        "#if defined(NEBULA_ENABLE_LINUX_GRAPHICS) && !defined(__ZENITHOS__)\n" +
+        "    if (nebula_linux_window) {\n" +
+        "        int width = 0, height = 0;\n" +
+        "        SDL_GetWindowSize(nebula_linux_window, &width, &height);\n" +
+        "        values[0] = 0; values[1] = (uint64_t)width; values[2] = (uint64_t)height;\n" +
+        "        values[3] = (uint64_t)width; values[4] = 1;\n" +
+        "    } else values[0] = (uint64_t)(int64_t)-8;\n" +
+        "#elif defined(__ZENITHOS__) && defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))\n" +
+        "    uint64_t result = 16;\n" +
+        "    __asm__ volatile(\"int $0x80\" : \"+a\"(result) : \"D\"((uint64_t)(uintptr_t)&info) : \"rcx\",\"r11\",\"memory\");\n" +
+        "    values[0] = result;\n" +
+        "    if ((int64_t)result == 0) { values[1]=info.width; values[2]=info.height; values[3]=info.stride; values[4]=info.pixel_format; }\n" +
+        "#else\n" +
+        "    values[0] = (uint64_t)(int64_t)-8;\n" +
+        "#endif\n" +
+        "    NebulaLista output = {NULL,5,sizeof(uint64_t),5};\n" +
+        "    output.dados = malloc(sizeof(values));\n" +
+        "    if (!output.dados) { output.tamanho=0; output.capacidade=0; return output; }\n" +
+        "    memcpy(output.dados, values, sizeof(values));\n" +
+        "    return output;\n" +
+        "}\n" +
+        "static NebulaLista nebula_zenith_graphics_input_poll(void) {\n" +
+        "    uint64_t values[8] = {1,0,0,0,0,0,0,0};\n" +
+        "#if defined(NEBULA_ENABLE_LINUX_GRAPHICS) && !defined(__ZENITHOS__)\n" +
+        "    if (!nebula_linux_window || nebula_linux_window_closed) values[0] = 2;\n" +
+        "    else {\n" +
+        "        SDL_Event event;\n" +
+        "        int found = 0;\n" +
+        "        while (!found && SDL_PollEvent(&event)) {\n" +
+        "            if (event.type == SDL_QUIT || (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_CLOSE)) {\n" +
+        "                values[0]=0; values[1]=8; found=1;\n" +
+        "            } else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {\n" +
+        "                values[0]=0; values[1]=9;\n" +
+        "                values[2]=(uint64_t)(event.window.data1>0?event.window.data1:1);\n" +
+        "                values[3]=(uint64_t)(event.window.data2>0?event.window.data2:1); found=1;\n" +
+        "            } else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) {\n" +
+        "                values[0]=0; values[1]=4; found=1;\n" +
+        "            } else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {\n" +
+        "                values[0]=0; values[1]=5; found=1;\n" +
+        "            } else if (event.type == SDL_MOUSEBUTTONDOWN || event.type == SDL_MOUSEBUTTONUP || event.type == SDL_MOUSEMOTION) {\n" +
+        "                int window_width=0, window_height=0;\n" +
+        "                SDL_GetWindowSize(nebula_linux_window,&window_width,&window_height);\n" +
+        "                int px=event.type==SDL_MOUSEMOTION?event.motion.x:event.button.x;\n" +
+        "                int py=event.type==SDL_MOUSEMOTION?event.motion.y:event.button.y;\n" +
+        "                values[0]=0; values[1]=event.type==SDL_MOUSEBUTTONDOWN?1:(event.type==SDL_MOUSEBUTTONUP?2:7);\n" +
+        "                values[2]=(uint64_t)(window_width>0?((int64_t)px*(int64_t)nebula_linux_surface_width/window_width):px);\n" +
+        "                values[3]=(uint64_t)(window_height>0?((int64_t)py*(int64_t)nebula_linux_surface_height/window_height):py);\n" +
+        "                found=1;\n" +
+        "            } else if (event.type == SDL_KEYDOWN || event.type == SDL_KEYUP) {\n" +
+        "                values[0]=0; values[1]=event.type==SDL_KEYDOWN?3:6;\n" +
+        "                values[4]=(uint64_t)event.key.keysym.sym; values[5]=(uint64_t)event.key.keysym.mod; found=1;\n" +
+        "            }\n" +
+        "        }\n" +
+        "        if (found) { values[6]=(uint64_t)SDL_GetTicks(); values[7]=++nebula_linux_event_sequence; }\n" +
+        "    }\n" +
+        "#elif defined(__ZENITHOS__) && defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))\n" +
+        "    struct NebulaZenithInputEvent { uint32_t size,version,type,flags,x,y,key_code,modifiers; uint64_t timestamp,sequence; } event = {48,1,0,0,0,0,0,0,0,0};\n" +
+        "    _Static_assert(sizeof(struct NebulaZenithInputEvent) == 48, \"Zenith InputEvent ABI mismatch\");\n" +
+        "    uint64_t result=17;\n" +
+        "    __asm__ volatile(\"int $0x80\" : \"+a\"(result) : \"D\"((uint64_t)(uintptr_t)&event) : \"rcx\",\"r11\",\"memory\");\n" +
+        "    if ((int64_t)result == 0) { values[0]=0; values[1]=event.type; values[2]=event.x; values[3]=event.y; values[4]=event.key_code; values[5]=event.modifiers; values[6]=event.timestamp; values[7]=event.sequence; }\n" +
+        "    else if ((int64_t)result == -5) values[0]=1;\n" +
+        "    else values[0]=2;\n" +
+        "#else\n" +
+        "    values[0]=2;\n" +
+        "#endif\n" +
+        "    NebulaLista output={NULL,8,sizeof(uint64_t),8};\n" +
+        "    output.dados=malloc(sizeof(values));\n" +
+        "    if(!output.dados){output.tamanho=0;output.capacidade=0;return output;}\n" +
+        "    memcpy(output.dados,values,sizeof(values));\n" +
+        "    return output;\n" +
+        "}\n" +
+        "static void nebula_zenith_yield(void) {\n" +
+        "#if defined(NEBULA_ENABLE_LINUX_GRAPHICS) && !defined(__ZENITHOS__)\n" +
+        "    SDL_Delay(1);\n" +
+        "#elif defined(__ZENITHOS__) && defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))\n" +
+        "    uint64_t result=2;\n" +
+        "    __asm__ volatile(\"int $0x80\" : \"+a\"(result) : : \"rcx\",\"r11\",\"memory\");\n" +
+        "#endif\n" +
+        "}\n" +
         "static void *nebula_memoria_alocar(uint64_t n, size_t e) { if (n > (uint64_t)SIZE_MAX || (e && n > (uint64_t)SIZE_MAX / e)) return NULL; return malloc((size_t)n * e); }\n" +
         "static void *nebula_memoria_realocar(void *p, uint64_t n, size_t e) { if (n > (uint64_t)SIZE_MAX || (e && n > (uint64_t)SIZE_MAX / e)) return NULL; return realloc(p, (size_t)n * e); }\n" +
         "static void *nebula_ponteiro_alinhar(void *p, size_t a) { if (!p || !a || (a & (a - 1)) != 0) return NULL; uintptr_t v = (uintptr_t)p; if (v > UINTPTR_MAX - (a - 1)) return NULL; return (void *)((v + a - 1) & ~((uintptr_t)a - 1)); }\n" +
