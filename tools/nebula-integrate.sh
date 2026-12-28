@@ -14,6 +14,9 @@ NEBULA_BIN="${NEBULA_BIN:-nebula}"
 NML_BIN="${NML_BIN:-nml}"
 NSL_BIN="${NSL_BIN:-nsl}"
 CC="${CC:-cc}"
+NML_TIMEOUT="${NML_TIMEOUT:-180s}"
+NSL_TIMEOUT="${NSL_TIMEOUT:-180s}"
+NEBULA_TIMEOUT="${NEBULA_TIMEOUT:-300s}"
 
 format=""
 entry=""
@@ -104,7 +107,7 @@ listed() {
 }
 
 printf '[1/5] Analisando entrada Nebula: %s\n' "$entry"
-(cd "$root" && "$NEBULA_BIN" check "$entry")
+(cd "$root" && timeout "$NEBULA_TIMEOUT" "$NEBULA_BIN" check "$entry")
 
 printf '[2/5] Validando fontes NML e coletando IDs determinísticos\n'
 declare -A element_maps=()
@@ -205,8 +208,8 @@ done
 printf '[5/5] Compilando lógica Nebula e montando o pacote integrado\n'
 logic_c="$output_real/nebula_logic.c"
 logic_bin="$output_real/nebula_logic"
-(cd "$root" && "$NEBULA_BIN" emit-c "$entry" -o "$logic_c") || fail COMP-010 "Falha ao gerar C da entrada Nebula."
-"$CC" -std=c11 -O2 "$logic_c" -o "$logic_bin" -lm || fail COMP-011 "Falha ao compilar o executável de lógica Nebula."
+(cd "$root" && timeout "$NEBULA_TIMEOUT" "$NEBULA_BIN" emit-c "$entry" -o "$logic_c") || fail COMP-010 "Falha ao gerar C da entrada Nebula."
+timeout "$NEBULA_TIMEOUT" "$CC" -std=c11 -O2 "$logic_c" -o "$logic_bin" -lm || fail COMP-011 "Falha ao compilar o executável de lógica Nebula."
 chmod 0755 "$logic_bin"
 
 source_root="$output_real/sources"
