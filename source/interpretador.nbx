@@ -1026,42 +1026,6 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         valores_cli_runtime.itens = valores_argumentos;
         retornar valores_cli_runtime;
     };
-    se (nome == "tamanho_bytes_texto"): {
-        se (argumento0.tipo != TipoValorRuntime.Texto): {
-            definir_erro("tamanho_bytes_texto espera um texto.");
-            retornar valor_vazio();
-        };
-        var total_bytes: u64 = 0;
-        para (car_atual em caracteres_texto(argumento0.texto_valor)): {
-            total_bytes = total_bytes + tamanho_bytes_car(car_atual);
-        };
-        retornar valor_inteiro(texto_de_u64(total_bytes));
-    };
-    se (nome == "caractere_em_byte"): {
-        se (argumento0.tipo != TipoValorRuntime.Texto ou argumento1.tipo != TipoValorRuntime.Inteiro): {
-            definir_erro("caractere_em_byte espera texto e indice inteiro.");
-            retornar valor_vazio();
-        };
-        var indice_convertido: ResultadoInteiro = converter_i128(argumento1.inteiro_texto);
-        se (nao indice_convertido.ok ou comparar_i128(indice_convertido.valor, "<", "0")): {
-            definir_erro("Indice de byte invalido.");
-            retornar valor_vazio();
-        };
-        var deslocamento_bytes: texto = "0";
-        para (car_atual em caracteres_texto(argumento0.texto_valor)): {
-            se (comparar_i128(deslocamento_bytes, "==", indice_convertido.valor)): {
-                retornar valor_caractere(car_atual);
-            };
-            var proximo_deslocamento: ResultadoInteiro = operar_i128(deslocamento_bytes, "+", texto_de_u64(tamanho_bytes_car(car_atual)));
-            se (nao proximo_deslocamento.ok): {
-                definir_erro("Overflow ao calcular indice UTF-8.");
-                retornar valor_vazio();
-            };
-            deslocamento_bytes = proximo_deslocamento.valor;
-        };
-        definir_erro("Indice de byte fora dos limites ou no meio de um caractere UTF-8.");
-        retornar valor_vazio();
-    };
     se (nome == "caracteres_texto"): {
         var caracteres: lista_ValorRuntime = [];
         var texto_entrada: ValorRuntime = argumento_em(argumentos, 0);
