@@ -4,11 +4,13 @@ on:
   push:
     paths:
       - "tools/nebula-integrate.sh"
+      - "tools/merge-style-ir-v2.py"
       - "tests/integration/**"
       - ".github/workflows/integration-driver.yml"
   pull_request:
     paths:
       - "tools/nebula-integrate.sh"
+      - "tools/merge-style-ir-v2.py"
       - "tests/integration/**"
       - ".github/workflows/integration-driver.yml"
   workflow_dispatch:
@@ -23,5 +25,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validar sintaxe do driver
         run: bash -n tools/nebula-integrate.sh tests/integration/test-driver.sh
-      - name: Testar manifesto e coordenação
+      - name: Testar manifesto, bindings e coordenacao
         run: bash tests/integration/test-driver.sh
+      - name: Testar combinacao e integridade Style-IR v2
+        run: python3 tests/integration/test_merge_style_ir.py
