@@ -103,7 +103,9 @@ if [[ "$runtime_mode" == "integrated" ]]; then
   NSL_SOURCE_DIR="$(realpath -e "$NSL_SOURCE_DIR")"
   entry_dir="$(realpath -e "$root/$(dirname "$entry")")"
   install_runtime_module() {
-    local source_file="$1" module_name="$2" target="$entry_dir/$module_name"
+    local source_file="$1"
+    local module_name="$2"
+    local target="$entry_dir/$module_name"
     local source_real
     [[ -f "$source_file" ]] || fail RUNTIME-003 "Módulo de runtime ausente: $source_file"
     source_real="$(realpath -e "$source_file")"
