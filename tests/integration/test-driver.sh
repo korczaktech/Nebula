@@ -19,6 +19,18 @@ EOF
 cat > "$tmp/bin/nebula" <<'EOF'
 #!/usr/bin/env bash
 if [[ "$1" == "check" ]]; then exit 0; fi
+if [[ "$1" == "emit-c" ]]; then
+  shift
+  source_file="$1"
+  shift
+  output=""
+  while [[ $# -gt 0 ]]; do
+    if [[ "$1" == "-o" ]]; then output="$2"; shift 2; else shift; fi
+  done
+  [[ -n "$source_file" && -n "$output" ]] || exit 89
+  printf 'int main(void) { return 0; }\\n' > "$output"
+  exit 0
+fi
 echo "nebula: comando inesperado $*" >&2
 exit 90
 EOF
@@ -53,6 +65,14 @@ test -s "$tmp/project/build/src/ui/app.ppm"
 grep -Fxq 'P3' "$tmp/project/build/src/ui/app.ppm"
 grep -q '^NSL-STYLE-IR|2|1|1$' "$tmp/project/build/src/ui/app.nslir"
 grep -q '^N|1|2|' "$tmp/project/build/src/ui/app.nslir"
+test -x "$tmp/project/build/nebula_logic"
+"$tmp/project/build/nebula_logic"
+test -s "$tmp/project/build/nebula_logic.c"
+test -s "$tmp/project/build/nebula-integrated.tar.gz"
+tar -tzf "$tmp/project/build/nebula-integrated.tar.gz" > "$tmp/package-contents.txt"
+grep -Fq './nebula_logic' "$tmp/package-contents.txt"
+grep -Fq './src/ui/app.ppm' "$tmp/package-contents.txt"
+grep -Fq './sources/nebula.project' "$tmp/package-contents.txt"
 
 # Rejeita diretório de saída que atravessa symlink para fora da raiz.
 mkdir -p "$tmp/outside"
