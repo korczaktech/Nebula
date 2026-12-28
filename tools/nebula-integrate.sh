@@ -14,9 +14,11 @@ NSL_DRIVER="${NSL_DRIVER:-}"
 
 format=""
 entry=""
-style_ir=""
+output="build"
+style_ir="2"
 nml_files=()
 nsl_files=()
+bindings=()
 declare -A seen=()
 while IFS= read -r line || [[ -n "$line" ]]; do
   line="${line%$'\r'}"
@@ -30,23 +32,26 @@ while IFS= read -r line || [[ -n "$line" ]]; do
       [[ -z "${seen[$key]+x}" ]] || fail PROJ-004 "Chave duplicada: $key"
       seen["$key"]=1
       ;;
-    nml|nsl) ;;
+    nml|nsl|binding) ;;
     *) fail PROJ-005 "Chave desconhecida: $key" ;;
   esac
   case "$key" in
     format) format="$value" ;;
     entry) entry="$value" ;;
     style_ir) style_ir="$value" ;;
+    output) output="$value" ;;
     nml) nml_files+=("$value") ;;
     nsl) nsl_files+=("$value") ;;
+    binding) bindings+=("$value") ;;
   esac
 done < "$manifest"
 
 [[ "$format" == "nebula-project-v1" ]] || fail PROJ-006 "Formato ausente ou não suportado."
 [[ -n "$entry" ]] || fail PROJ-007 "A chave entry é obrigatória."
-[[ "$style_ir" == "" || "$style_ir" == "2" ]] || fail IR-001 "A integração exige Style-IR v2."
+[[ "$style_ir" == "2" ]] || fail IR-001 "Projetos integrados exigem Style-IR v2."
 (("${#nml_files[@]}" > 0)) || fail PROJ-008 "Informe ao menos um arquivo nml=."
 (("${#nsl_files[@]}" > 0)) || fail PROJ-009 "Informe ao menos um arquivo nsl=."
+(("${#bindings[@]}" > 0)) || fail PROJ-016 "Informe ao menos um binding= para associar estilos a elementos."
 
 declare -A seen_files=()
 resolve_file() {
@@ -58,28 +63,92 @@ resolve_file() {
   local real
   real="$(realpath -e "$root/$rel")"
   [[ "$real" == "$root/"* ]] || fail PROJ-014 "Caminho escapa da raiz: $rel"
-  [[ -z "${seen_files[$real]+x}" ]] || fail PROJ-015 "Arquivo declarado mais de uma vez: $rel"
-  seen_files["$real"]=1
 }
 resolve_file "$entry" ".nbx"
 for f in "${nml_files[@]}"; do resolve_file "$f" ".nml"; done
 for f in "${nsl_files[@]}"; do resolve_file "$f" ".nsl"; done
 
-command -v "$NEBULA_BIN" >/dev/null 2>&1 || fail COMP-001 "Nebula não encontrado: $NEBULA_BIN"
-if [[ -z "$NML_DRIVER" ]]; then command -v "$NML_BIN" >/dev/null 2>&1 || fail COMP-002 "Compilador/driver NML não encontrado: $NML_BIN"; fi
-if [[ -z "$NSL_DRIVER" ]]; then command -v "$NSL_BIN" >/dev/null 2>&1 || fail COMP-003 "Compilador/driver NSL não encontrado: $NSL_BIN"; fi
+mkdir -p "$root/$output"
+output_real="$(realpath -e "$root/$output")"
+[[ "$output_real" == "$root/"* ]] || fail PROJ-017 "Diretório de saída escapa da raiz."
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
 
-printf '[1/3] Verificando Nebula: %s\n' "$entry"
+command -v "$NEBULA_BIN" >/dev/null 2>&1 || fail COMP-001 "Nebula não encontrado: $NEBULA_BIN"
+if [[ -z "$NML_DRIVER" ]]; then command -v "$NML_BIN" >/dev/null 2>&1 || fail COMP-002 "CLI NML não encontrado. Defina NML_DRIVER ou NML_BIN."; fi
+if [[ -z "$NSL_DRIVER" ]]; then command -v "$NSL_BIN" >/dev/null 2>&1 || fail COMP-003 "CLI NSL não encontrado. Defina NSL_DRIVER ou NSL_BIN."; fi
+
+run_nml() {
+  if [[ -n "$NML_DRIVER" ]]; then
+    (cd "$root" && "$NEBULA_BIN" run "$NML_DRIVER" "$@")
+  else
+    (cd "$root" && "$NML_BIN" "$@")
+  fi
+}
+run_nsl() {
+  if [[ -n "$NSL_DRIVER" ]]; then
+    (cd "$root" && "$NEBULA_BIN" run "$NSL_DRIVER" "$@")
+  else
+    (cd "$root" && "$NSL_BIN" "$@")
+  fi
+}
+listed() {
+  local needle="$1"; shift
+  local item
+  for item in "$@"; do [[ "$item" == "$needle" ]] && return 0; done
+  return 1
+}
+
+printf '[1/5] Analisando entrada Nebula: %s\n' "$entry"
 (cd "$root" && "$NEBULA_BIN" check "$entry")
-printf '[2/3] Verificando fontes NML (%d)\n' "${#nml_files[@]}"
+
+printf '[2/5] Validando fontes NML e coletando IDs determinísticos\n'
+declare -A element_maps=()
 for f in "${nml_files[@]}"; do
-  if [[ -n "$NML_DRIVER" ]]; then (cd "$root" && "$NEBULA_BIN" run "$NML_DRIVER" check "$f")
-  else (cd "$root" && "$NML_BIN" check "$f"); fi
+  mapfile_path="$tmp/$(printf '%s' "$f" | tr '/ ' '__').elements"
+  run_nml elements "$f" > "$mapfile_path" || fail COMP-004 "Falha ao analisar/emitir elementos NML: $f"
+  element_maps["$f"]="$mapfile_path"
 done
-printf '[3/3] Verificando fontes NSL (%d)\n' "${#nsl_files[@]}"
+
+printf '[3/5] Validando fontes NSL\n'
 for f in "${nsl_files[@]}"; do
-  if [[ -n "$NSL_DRIVER" ]]; then (cd "$root" && "$NEBULA_BIN" run "$NSL_DRIVER" check "$f")
-  else (cd "$root" && "$NSL_BIN" check "$f"); fi
+  run_nsl check "$f" || fail COMP-005 "Falha na análise semântica NSL: $f"
 done
-printf 'NINT-OK: validação de fontes concluída.\n'
-printf 'A geração/ligação de NML IR e Style-IR v2 permanece no contrato dos drivers de cada linguagem.\n'
+
+declare -A parts_by_nml=()
+binding_index=0
+for binding in "${bindings[@]}"; do
+  IFS='|' read -r nml_file nsl_file style element_name tag reference theme width height orientation density extra <<< "$binding"
+  [[ -z "${extra:-}" && -n "$nml_file" && -n "$nsl_file" && -n "$style" && -n "$element_name" && -n "$tag" && -n "$width" && -n "$height" && -n "$orientation" && -n "$density" ]] || fail PROJ-018 "Binding inválido. Esperado: nml|nsl|estilo|elemento|tag|referencia|-tema|largura|altura|orientacao|densidade."
+  listed "$nml_file" "${nml_files[@]}" || fail PROJ-019 "Binding referencia NML não declarada: $nml_file"
+  listed "$nsl_file" "${nsl_files[@]}" || fail PROJ-020 "Binding referencia NSL não declarada: $nsl_file"
+  [[ "$reference" != "" ]] || reference="-"
+  [[ "$theme" != "" ]] || theme="-"
+
+  matches=()
+  while IFS='|' read -r marker id found_tag found_name; do
+    [[ "$marker" == "NML-ELEMENT" ]] || continue
+    if [[ "$found_name" == "$element_name" && "$found_tag" == "$tag" ]]; then matches+=("$id"); fi
+  done < "${element_maps[$nml_file]}"
+  (("${#matches[@]}" == 1)) || fail ID-001 "Elemento '$element_name' ($tag) deve existir exatamente uma vez em $nml_file; encontrados: ${#matches[@]}."
+  element_id="${matches[0]}"
+  part="$tmp/part-$binding_index.nslir"
+  run_nsl emit-ir-v2 "$nsl_file" "$style" "$element_id" "$tag" "$reference" "$theme" "$width" "$height" "$orientation" "$density" > "$part" || fail COMP-006 "Falha ao gerar Style-IR v2 para $element_name."
+  grep -q '^NSL-STYLE-IR|2|' "$part" || fail IR-002 "NSL não produziu Style-IR v2 para $element_name."
+  parts_by_nml["$nml_file"]="${parts_by_nml[$nml_file]:-} $part"
+  binding_index=$((binding_index + 1))
+done
+
+printf '[4/5] Combinando Style-IR v2 e validando referências\n'
+for f in "${nml_files[@]}"; do
+  part_list="${parts_by_nml[$f]:-}"
+  [[ -n "$part_list" ]] || continue
+  safe_name="$(printf '%s' "$f" | tr '/ ' '__')"
+  ir_file="$output_real/${safe_name%.nml}.nslir"
+  # shellcheck disable=SC2086
+  python3 "$root/tools/merge-style-ir-v2.py" --output "$ir_file" $part_list
+  run_nml style-check "$f" "$ir_file" || fail ID-002 "Style-IR não corresponde à árvore NML: $f"
+done
+
+printf '[5/5] Build de integração concluído.\n'
+printf 'Artefatos Style-IR v2: %s\n' "$output_real"
