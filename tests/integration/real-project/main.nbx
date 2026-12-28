@@ -1,0 +1,3 @@
+funcao principal() -> i32: {
+    retornar 0;
+};
