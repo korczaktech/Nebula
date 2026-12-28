@@ -1,0 +1,8 @@
+format=nebula-project-v1
+entry=main.nbx
+nml=app.nml
+nsl=app.nsl
+nsl=base.nsl
+style_ir=2
+output=build
+binding=app.nml|app.nsl|cartao|salvar|texto||-|1280|720|paisagem|1
