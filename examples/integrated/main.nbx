@@ -21,6 +21,7 @@ importar nml_main(nml_reactive_evento_emitir);
 importar nml_main(nml_reactive_descartar);
 importar nml_main(nml_graphics_superficie_criar);
 importar nml_main(nml_graphics_descartar);
+importar nml_main(nml_graphics_contar_diferencas);
 importar nml_integrated_runtime(NmlIntegratedFrameResult);
 importar nml_integrated_runtime(nml_integrated_frame);
 importar nsl_runtime(NslRuntimeStyleResult);
@@ -86,23 +87,35 @@ publico funcao principal() -> i32: {
         estilo_normal.text, superficie.context, verdadeiro
     );
     se (nao frame_inicial.ok): { retornar 15; };
-    var frame_atualizado: NmlIntegratedFrameResult = nml_integrated_frame(
-        runtime_preparado.instance, frame_inicial.reactive, viewport,
-        estilo_ativo.text, frame_inicial.graphics, verdadeiro
+    var evento_incremental: NmlReactiveResult = nml_reactive_evento_emitir(
+        frame_inicial.reactive, elemento_id, "click", "Salvo incremental"
     );
-    se (nao frame_atualizado.ok): { retornar 16; };
+    se (nao evento_incremental.ok): { retornar 16; };
+    var frame_incremental: NmlIntegratedFrameResult = nml_integrated_frame(
+        runtime_preparado.instance, evento_incremental.context, viewport,
+        estilo_normal.text, frame_inicial.graphics, falso
+    );
+    se (nao frame_incremental.ok): { retornar 17; };
+    se (nml_graphics_contar_diferencas(
+        frame_inicial.graphics.surface, frame_incremental.graphics.surface
+    ) == 0): { retornar 18; };
+    var frame_atualizado: NmlIntegratedFrameResult = nml_integrated_frame(
+        runtime_preparado.instance, frame_incremental.reactive, viewport,
+        estilo_ativo.text, frame_incremental.graphics, verdadeiro
+    );
+    se (nao frame_atualizado.ok): { retornar 19; };
     var leitura: NmlReactiveReadResult = nml_reactive_sinal_ler(
         frame_atualizado.reactive, 1, 0, ""
     );
-    se (nao leitura.ok ou leitura.value != "Salvo"): { retornar 17; };
-    se (frame_atualizado.graphics.surface.generation <= frame_inicial.graphics.surface.generation): {
-        retornar 18;
+    se (nao leitura.ok ou leitura.value != "Salvo incremental"): { retornar 20; };
+    se (frame_atualizado.graphics.surface.generation <= frame_incremental.graphics.surface.generation): {
+        retornar 21;
     };
     var reatividade_descartada: NmlReactiveResult = nml_reactive_descartar(frame_atualizado.reactive);
     var superficie_descartada: NmlGraphicsResult = nml_graphics_descartar(frame_atualizado.graphics);
     var runtime_descartado: NmlRuntimeResult = nml_runtime_descartar(runtime_preparado.instance);
     se (nao reatividade_descartada.ok ou nao superficie_descartada.ok ou
-        nao runtime_descartado.ok): { retornar 19; };
+        nao runtime_descartado.ok): { retornar 22; };
     exibir_linha("NEBULA-NML-NSL-RUNTIME-PASS");
     retornar 0;
 };
