@@ -5,7 +5,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/bin" "$tmp/project/src/ui" "$tmp/project/src/styles"
 printf 'funcao principal() -> i32: { retornar 0; };\n' > "$tmp/project/src/main.nbx"
-printf 'interface app: {};\n' > "$tmp/project/src/ui/app.nml"
+printf 'nml raiz(aplicacao): { botao(salvar): { texto: "Salvar"; }; };\n' > "$tmp/project/src/ui/app.nml"
 printf 'tema escuro: {};\n' > "$tmp/project/src/styles/theme.nsl"
 cat > "$tmp/project/nebula.project" <<'EOF'
 format=nebula-project-v1
@@ -13,25 +13,44 @@ entry=src/main.nbx
 nml=src/ui/app.nml
 nsl=src/styles/theme.nsl
 style_ir=2
+output=build
+binding=src/ui/app.nml|src/styles/theme.nsl|botao_primario|salvar|botao||escuro|1280|720|paisagem|1
 EOF
-for tool in nebula nml nsl; do
-  cat > "$tmp/bin/$tool" <<'EOF'
+cat > "$tmp/bin/nebula" <<'EOF'
 #!/usr/bin/env bash
-printf '%s %s\n' "$(basename "$0")" "$*" >> "$CALL_LOG"
+if [[ "$1" == "check" ]]; then exit 0; fi
+echo "nebula: comando inesperado $*" >&2
+exit 90
 EOF
-  chmod +x "$tmp/bin/$tool"
-done
-export CALL_LOG="$tmp/calls.log"
+cat > "$tmp/bin/nml" <<'EOF'
+#!/usr/bin/env bash
+case "$1" in
+  elements) printf 'NML-ELEMENT|2|botao|salvar\n' ;;
+  style-check) test -s "$3" ;;
+  *) exit 91 ;;
+esac
+EOF
+cat > "$tmp/bin/nsl" <<'EOF'
+#!/usr/bin/env bash
+case "$1" in
+  check) exit 0 ;;
+  emit-ir-v2)
+    id="$4"
+    printf 'NSL-STYLE-IR|2|1|1\nN|1|%s|botao|salvar|0|1\nP|1|cor_fundo|texto|#223344|0|teste|1\nX|END|0\n' "$id"
+    ;;
+  *) exit 92 ;;
+esac
+EOF
+chmod +x "$tmp/bin/"*
 export NEBULA_BIN="$tmp/bin/nebula"
 export NML_BIN="$tmp/bin/nml"
 export NSL_BIN="$tmp/bin/nsl"
 bash "$repo_root/tools/nebula-integrate.sh" "$tmp/project/nebula.project"
-[[ "$(wc -l < "$CALL_LOG")" -eq 3 ]]
-grep -q '^nebula check src/main.nbx$' "$CALL_LOG"
-grep -q '^nml check src/ui/app.nml$' "$CALL_LOG"
-grep -q '^nsl check src/styles/theme.nsl$' "$CALL_LOG"
+test -s "$tmp/project/build/src__ui__app.nslir"
+grep -q '^NSL-STYLE-IR|2|1|1$' "$tmp/project/build/src__ui__app.nslir"
+grep -q '^N|1|2|' "$tmp/project/build/src__ui__app.nslir"
 
-# Rejeita caminho que tenta escapar da raiz.
+# Rejeita caminho de fonte fora da raiz.
 sed 's#src/ui/app.nml#../outside.nml#' "$tmp/project/nebula.project" > "$tmp/project/invalid.project"
 if bash "$repo_root/tools/nebula-integrate.sh" "$tmp/project/invalid.project" >/dev/null 2>&1; then
   echo "ERRO: caminho externo foi aceito" >&2
@@ -44,4 +63,12 @@ if bash "$repo_root/tools/nebula-integrate.sh" "$tmp/project/nebula.project" >/d
   echo "ERRO: chave duplicada foi aceita" >&2
   exit 1
 fi
+
+# Rejeita binding que não aponta para um elemento único.
+sed 's#|salvar|#|inexistente|#' "$tmp/project/nebula.project" > "$tmp/project/invalid-binding.project"
+if bash "$repo_root/tools/nebula-integrate.sh" "$tmp/project/invalid-binding.project" >/dev/null 2>&1; then
+  echo "ERRO: binding sem elemento foi aceito" >&2
+  exit 1
+fi
+
 echo "INTEGRACAO_DRIVER_TESTS_OK"
