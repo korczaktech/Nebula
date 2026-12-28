@@ -63,7 +63,7 @@ jobs:
           exec nebula run source/nsl_main.nbx "${args[@]}"
           EOF
           chmod +x build/nsl
-          build/nsl --version
+          build/nsl --version | grep -q 'NSL 1.0.0'
       - name: Compilar projeto com as três linguagens
         run: |
           NEBULA_BIN=nebula \
