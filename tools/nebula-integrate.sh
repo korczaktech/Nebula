@@ -2,7 +2,8 @@
 set -Eeuo pipefail
 
 fail() { printf 'NINT-%s: %s\n' "$1" "$2" >&2; exit 1; }
-script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"\nmanifest="${1:-nebula.project}"
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+manifest="${1:-nebula.project}"
 [[ -f "$manifest" ]] || fail PROJ-001 "Manifesto não encontrado: $manifest"
 root="$(cd "$(dirname "$manifest")" && pwd -P)"
 manifest="$root/$(basename "$manifest")"
