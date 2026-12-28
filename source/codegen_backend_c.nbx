@@ -239,6 +239,11 @@ funcao backend_nome_curto(nome: texto) -> texto: {
 };
 
 funcao backend_tipo_nome_canonico(nome: texto) -> texto: {
+    var nome_curto_inicial: texto = backend_nome_curto(nome);
+    se (nome_curto_inicial == "NebulaResultado" ou nome_curto_inicial == "NebulaOpcional"): {
+        retornar nome_curto_inicial;
+    };
+
     // Resolve aliases importados para o nome declarado pelo modulo de origem.
     para (declaracao_tipo em backend_programa.declaracoes): {
         se (declaracao_tipo.tipo == TipoDeclaracaoIr.ApelidoTipo e declaracao_tipo.nome == nome): {
