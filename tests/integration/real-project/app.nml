@@ -1,4 +1,8 @@
 nml raiz(aplicacao): {
+    importar(componentes): {
+        arquivo: "components.nml";
+        como: componentes;
+    };
     botao(salvar): {
         texto(rotulo_salvar, texto): "Salvar";
     };
