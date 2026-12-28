@@ -74,7 +74,8 @@ publico funcao principal() -> i32: {
         "theme.nsl", "cartao", elemento_id, "botao", "salvar",
         "-", 640, 480, "paisagem", 1000, ["pressionado"]
     );
-    se (nao estilo_ativo.ok ou estilo_normal.text == estilo_ativo.text): { retornar 13; };
+    se (nao estilo_ativo.ok ou estilo_normal.text == estilo_ativo.text ou
+        estilo_ativo.generation <= estilo_normal.generation): { retornar 13; };
 
     var viewport: NmlLayoutViewport = NmlLayoutViewport(
         width = 640000, height = 480000, density_milli = 1000
