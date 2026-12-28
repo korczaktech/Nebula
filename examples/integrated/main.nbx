@@ -20,6 +20,7 @@ importar nml_main(nml_reactive_handler_registrar);
 importar nml_main(nml_reactive_evento_emitir);
 importar nml_main(nml_reactive_descartar);
 importar nml_main(nml_graphics_superficie_criar);
+importar nml_main(nml_graphics_recurso_registrar);
 importar nml_main(nml_graphics_descartar);
 importar nml_main(nml_graphics_contar_diferencas);
 importar nml_integrated_runtime(NmlIntegratedFrameResult);
@@ -82,9 +83,13 @@ publico funcao principal() -> i32: {
         640, 480, 640000, 480000, "#0B1020"
     );
     se (nao superficie.ok): { retornar 14; };
+    var recurso: NmlGraphicsResult = nml_graphics_recurso_registrar(
+        superficie.context, "pixel-demo", 1, 1, [4294967295]
+    );
+    se (nao recurso.ok): { retornar 23; };
     var frame_inicial: NmlIntegratedFrameResult = nml_integrated_frame(
         runtime_preparado.instance, evento.context, viewport,
-        estilo_normal.text, superficie.context, verdadeiro
+        estilo_normal.text, recurso.context, verdadeiro
     );
     se (nao frame_inicial.ok): { retornar 15; };
     var evento_incremental: NmlReactiveResult = nml_reactive_evento_emitir(
@@ -111,6 +116,13 @@ publico funcao principal() -> i32: {
     se (frame_atualizado.graphics.surface.generation <= frame_incremental.graphics.surface.generation): {
         retornar 21;
     };
+    var recurso_preservado: booleano = falso;
+    para (recurso_grafico em frame_atualizado.graphics.resources): {
+        se (recurso_grafico.id == "pixel-demo" e recurso_grafico.lifecycle == "active"): {
+            recurso_preservado = verdadeiro;
+        };
+    };
+    se (nao recurso_preservado): { retornar 24; };
     var reatividade_descartada: NmlReactiveResult = nml_reactive_descartar(frame_atualizado.reactive);
     var superficie_descartada: NmlGraphicsResult = nml_graphics_descartar(frame_atualizado.graphics);
     var runtime_descartado: NmlRuntimeResult = nml_runtime_descartar(runtime_preparado.instance);
