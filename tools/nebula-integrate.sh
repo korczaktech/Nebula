@@ -13,6 +13,7 @@ manifest="$manifest_real"
 NEBULA_BIN="${NEBULA_BIN:-nebula}"
 NML_BIN="${NML_BIN:-nml}"
 NSL_BIN="${NSL_BIN:-nsl}"
+CC="${CC:-cc}"
 
 format=""
 entry=""
@@ -20,6 +21,7 @@ output="build"
 style_ir="2"
 nml_files=()
 nsl_files=()
+nsl_dependency_files=()
 bindings=()
 declare -A seen=()
 while IFS= read -r line || [[ -n "$line" ]]; do
@@ -82,7 +84,8 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 command -v "$NEBULA_BIN" >/dev/null 2>&1 || fail COMP-001 "Nebula não encontrado: $NEBULA_BIN"
-command -v "$NML_BIN" >/dev/null 2>&1 || fail COMP-002 "CLI NML não encontrado. Defina NML_BIN.";
+command -v "$NML_BIN" >/dev/null 2>&1 || fail COMP-002 "CLI NML não encontrado. Defina NML_BIN."
+command -v "$CC" >/dev/null 2>&1 || fail COMP-009 "Compilador C não encontrado: $CC";
 if [[ "$NSL_BIN" == *.sh ]]; then [[ -f "$NSL_BIN" ]] || fail COMP-003 "Launcher NSL não encontrado: $NSL_BIN"; else command -v "$NSL_BIN" >/dev/null 2>&1 || fail COMP-003 "CLI NSL não encontrado. Defina NSL_BIN."; fi
 
 run_nml() { (cd "$root" && "$NML_BIN" "$@"); }
@@ -128,6 +131,7 @@ for f in "${nsl_files[@]}"; do
     [[ "$dependency" == /* ]] || dependency="$root/$dependency"
     dependency_real="$(realpath -e "$dependency")"
     [[ "$dependency_real" == "$root/"* ]] || fail DEP-002 "Dependência NSL escapa da raiz do projeto: $dependency"
+    nsl_dependency_files+=("$dependency_real")
     dep_count=$((dep_count + 1))
   done < "$dep_file"
   ((dep_count > 0)) || fail DEP-003 "NSL não informou dependências para $f"
@@ -168,6 +172,7 @@ for binding in "${bindings[@]}"; do
   binding_index=$((binding_index + 1))
 done
 
+
 printf '[4/5] Combinando Style-IR v2 e validando referências\n'
 for f in "${nml_files[@]}"; do
   part_list="${parts_by_nml[$f]:-}"
@@ -185,13 +190,53 @@ for f in "${nml_files[@]}"; do
   preview_file="$output_real/${f%.nml}.ppm"
   mkdir -p "$(dirname "$preview_file")"
   run_nml render "$f" "$ir_file" "$render_width" "$render_height" > "$preview_file" || fail COMP-007 "Falha na renderização CPU: $f"
-  grep -q '^P3
+  grep -q '^P3$' "$preview_file" || fail COMP-008 "Renderer NML não produziu PPM válido: $f"
 done
 
-printf '[5/5] Build de integração concluído.\n'
-printf 'Artefatos Style-IR v2 e preview PPM: %s\n' "$output_real"
- "$preview_file" || fail COMP-008 "Renderer NML não produziu PPM válido: $f"
+printf '[5/5] Compilando lógica Nebula e montando o pacote integrado\n'
+logic_c="$output_real/nebula_logic.c"
+logic_bin="$output_real/nebula_logic"
+(cd "$root" && "$NEBULA_BIN" emit-c "$entry" -o "$logic_c") || fail COMP-010 "Falha ao gerar C da entrada Nebula."
+"$CC" -std=c11 -O2 "$logic_c" -o "$logic_bin" -lm || fail COMP-011 "Falha ao compilar o executável de lógica Nebula."
+chmod 0755 "$logic_bin"
+
+source_root="$output_real/sources"
+mkdir -p "$source_root"
+cp "$manifest" "$source_root/nebula.project"
+copy_source() {
+  local relative="$1"
+  mkdir -p "$source_root/$(dirname "$relative")"
+  cp "$root/$relative" "$source_root/$relative"
+}
+copy_source "$entry"
+for f in "${nml_files[@]}"; do copy_source "$f"; done
+for f in "${nsl_files[@]}"; do copy_source "$f"; done
+for dependency in "${nsl_dependency_files[@]}"; do
+  relative="${dependency#"$root"/}"
+  copy_source "$relative"
 done
 
-printf '[5/5] Build de integração concluído.\n'
-printf 'Artefatos Style-IR v2 e preview PPM: %s\n' "$output_real"
+printf '%s\n' "${nml_files[@]}" > "$tmp/nml-files.txt"
+printf '%s\n' "${nsl_files[@]}" > "$tmp/nsl-files.txt"
+python3 - "$output_real/nebula-integrated.json" "$entry" "$tmp/nml-files.txt" "$tmp/nsl-files.txt" <<'PY'
+import json, sys
+from pathlib import Path
+target, entry, nml_file, nsl_file = sys.argv[1:]
+read_list = lambda p: Path(p).read_text(encoding="utf-8").splitlines()
+Path(target).write_text(json.dumps({
+    "format": "NEBULA-NML-NSL",
+    "version": "1.0.0",
+    "nebula": {"entry": entry, "source": "sources/" + entry, "logic_binary": "nebula_logic", "logic_source": "nebula_logic.c"},
+    "nml": read_list(nml_file),
+    "nsl": read_list(nsl_file),
+    "style_ir": [p.replace(".nml", ".nslir") for p in read_list(nml_file)],
+    "previews": [p.replace(".nml", ".ppm") for p in read_list(nml_file)]
+}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+PY
+
+tar -czf "$tmp/nebula-integrated.tar.gz" -C "$output_real" .
+mv "$tmp/nebula-integrated.tar.gz" "$output_real/nebula-integrated.tar.gz"
+printf 'Build integrado concluído.\n'
+printf 'Lógica nativa Nebula: %s\n' "$logic_bin"
+printf 'Style-IR v2 e previews NML: %s\n' "$output_real"
+printf 'Pacote integrado: %s\n' "$output_real/nebula-integrated.tar.gz"
