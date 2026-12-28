@@ -56,6 +56,8 @@ importar runtime_texto(car_para_texto);
 importar runtime_texto(caracteres_texto);
 importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(tamanho_bytes_car);
+importar runtime_texto(tamanho_bytes_texto);
+importar runtime_texto(caractere_em_byte);
 importar runtime_texto(eh_espaco);
 importar runtime_texto(eh_alfabetico);
 importar runtime_texto(eh_digito_ascii);
@@ -1025,6 +1027,53 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         valores_cli_runtime.tipo = TipoValorRuntime.Lista;
         valores_cli_runtime.itens = valores_argumentos;
         retornar valores_cli_runtime;
+    };
+    se (nome == "tamanho_bytes_texto"): {
+        se (argumento0.tipo != TipoValorRuntime.Texto): {
+            definir_erro("tamanho_bytes_texto espera um texto.");
+            retornar valor_vazio();
+        };
+        retornar valor_inteiro(texto_de_u64(tamanho_bytes_texto(argumento0.texto_valor)));
+    };
+    se (nome == "caractere_em_byte"): {
+        se (argumento0.tipo != TipoValorRuntime.Texto ou argumento1.tipo != TipoValorRuntime.Inteiro): {
+            definir_erro("caractere_em_byte espera texto e indice inteiro.");
+            retornar valor_vazio();
+        };
+        var digitos_indice: lista_car = caracteres_texto(argumento1.inteiro_texto);
+        var total_digitos_indice: u64 = tamanho_lista_car(digitos_indice);
+        var indice_byte: u64 = 0;
+        var posicao_digito: u64 = 0;
+        var indice_valido: booleano = total_digitos_indice > 0;
+        enquanto (posicao_digito < total_digitos_indice e indice_valido): {
+            var caractere_digito: car = digitos_indice[posicao_digito];
+            var digito: u64 = 99;
+            combinar caractere_digito: {
+                caso '0': { digito = 0; }; caso '1': { digito = 1; };
+                caso '2': { digito = 2; }; caso '3': { digito = 3; };
+                caso '4': { digito = 4; }; caso '5': { digito = 5; };
+                caso '6': { digito = 6; }; caso '7': { digito = 7; };
+                caso '8': { digito = 8; }; caso '9': { digito = 9; };
+                padrao: { indice_valido = falso; };
+            };
+            se (digito == 99 ou indice_byte > 1844674407370955161 ou
+                (indice_byte == 1844674407370955161 e digito > 5)): {
+                indice_valido = falso;
+            };
+            senao: {
+                indice_byte = indice_byte * 10 + digito;
+            };
+            posicao_digito = posicao_digito + 1;
+        };
+        se (nao indice_valido): {
+            definir_erro("Indice de byte invalido.");
+            retornar valor_vazio();
+        };
+        se (indice_byte >= tamanho_bytes_texto(argumento0.texto_valor)): {
+            definir_erro("Indice de byte fora dos limites.");
+            retornar valor_vazio();
+        };
+        retornar valor_caractere(caractere_em_byte(argumento0.texto_valor, indice_byte));
     };
     se (nome == "caracteres_texto"): {
         var caracteres: lista_ValorRuntime = [];
