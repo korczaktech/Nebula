@@ -51,7 +51,7 @@ funcao principal() -> i32: {
 };
 
 funcao texto_ajuda() -> texto: {
-    retornar "Nebula Compiler 0.2.5\n\n" +
+    retornar "Nebula Compiler 0.2.6\n\n" +
         "Uso:\n" +
         "  nebula tokens <arquivo.nbx>\n" +
         "  nebula parse <arquivo.nbx>\n" +
@@ -274,7 +274,7 @@ funcao comando_versao(argumentos: lista_texto) -> ResultadoExecucao: {
         retornar resultado_execucao_erro("O comando version nao recebe argumentos.");
     };
 
-    exibir_linha("Nebula Compiler 0.2.5");
+    exibir_linha("Nebula Compiler 0.2.6");
     retornar resultado_execucao_sucesso();
 };
 
