@@ -120,7 +120,7 @@ for binding in "${bindings[@]}"; do
   [[ -z "${extra:-}" && -n "$nml_file" && -n "$nsl_file" && -n "$style" && -n "$element_name" && -n "$tag" && -n "$width" && -n "$height" && -n "$orientation" && -n "$density" ]] || fail PROJ-018 "Binding inválido. Esperado: nml|nsl|estilo|elemento|tag|referencia|tema|largura|altura|orientacao|densidade."
   listed "$nml_file" "${nml_files[@]}" || fail PROJ-019 "Binding referencia NML não declarada: $nml_file"
   listed "$nsl_file" "${nsl_files[@]}" || fail PROJ-020 "Binding referencia NSL não declarada: $nsl_file"
-  [[ "$reference" != "" && "$reference" != "-" ]] || reference=""
+  [[ "$reference" != "" ]] || reference="-"
   [[ "$theme" != "" ]] || theme="-"
   [[ "$width" =~ ^[1-9][0-9]*$ && "$height" =~ ^[1-9][0-9]*$ && "$density" =~ ^[1-9][0-9]*$ ]] || fail PROJ-021 "Viewport e densidade devem ser inteiros positivos."
 
