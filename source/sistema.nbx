@@ -247,3 +247,36 @@ publico funcao nsl_skia_gpu_render_rect(
 ) -> i64: {
     retornar nsl_skia_gpu_render_rect(pixels, width, height, argb, left, top, rect_width, rect_height);
 };
+
+
+publico funcao nsl_skia_render_glyphs(
+    pixels: lista_u64,
+    glyphs: lista_NslGlyph,
+    width: u64,
+    height: u64,
+    argb: u64,
+    font_path: texto,
+    pixel_size: d64,
+    origin_x: d64,
+    origin_y: d64
+) -> i64: {
+    retornar nsl_skia_render_glyphs(
+        pixels, glyphs, width, height, argb, font_path, pixel_size, origin_x, origin_y
+    );
+};
+
+publico funcao nsl_skia_gpu_render_glyphs(
+    pixels: lista_u64,
+    glyphs: lista_NslGlyph,
+    width: u64,
+    height: u64,
+    argb: u64,
+    font_path: texto,
+    pixel_size: d64,
+    origin_x: d64,
+    origin_y: d64
+) -> i64: {
+    retornar nsl_skia_gpu_render_glyphs(
+        pixels, glyphs, width, height, argb, font_path, pixel_size, origin_x, origin_y
+    );
+};
