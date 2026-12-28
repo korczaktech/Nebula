@@ -2,20 +2,38 @@ name: Release Nebula
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*"
+    paths:
+      - "source/main.nbx"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
   linux-x86_64:
+    if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release:'))
     name: Build Linux x86_64 baseline
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
       - name: Baixar repositorio
         uses: actions/checkout@v4
+
+      - name: Determinar versao
+        id: versao
+        run: |
+          versao="$(sed -n 's/.*Nebula Compiler \\([0-9][0-9.]*\\).*/\\1/p' source/main.nbx | head -n 1)"
+          test -n "$versao"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            versao_tag="\${GITHUB_REF_NAME#v}"
+            test "$versao_tag" = "$versao"
+          fi
+          echo "valor=$versao" >> "$GITHUB_OUTPUT"
 
       - name: Instalar compilador C e ferramentas
         run: |
@@ -38,9 +56,9 @@ jobs:
             echo "O binario exige um nivel ISA superior ao x86-64-baseline."
             exit 1
           fi
-          versao_esperada="${GITHUB_REF_NAME#v}"
+          versao_esperada="Nebula Compiler \${{ steps.versao.outputs.valor }}"
           versao_obtida="$(/tmp/nebula version)"
-          test "$versao_obtida" = "Nebula Compiler $versao_esperada"
+          test "$versao_obtida" = "$versao_esperada"
 
       - name: Executar testes de CLI e runtime
         run: bash testes/validacao_cli.sh /tmp/nebula
@@ -57,6 +75,8 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v\${{ steps.versao.outputs.valor }}
+          target_commitish: \${{ github.sha }}
           generate_release_notes: true
           files: |
             dist/nebula-linux-x86_64.tar.gz
