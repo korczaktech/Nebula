@@ -5,7 +5,8 @@ import argparse
 from pathlib import Path
 
 BASE = {"N": 7, "P": 8}
-SPECIAL = {"C", "D", "T", "R", "L", "Y", "A", "S", "B", "F", "M", "Q"}\nSPECIAL_FIELDS = {"C": 4, "D": 5, "T": 6, "R": 4, "L": 5, "Y": 5, "A": 5, "S": 6, "B": 6, "F": 4, "M": 5, "Q": 5}
+SPECIAL = {"C", "D", "T", "R", "L", "Y", "A", "S", "B", "F", "M", "Q"}
+SPECIAL_FIELDS = {"C": 4, "D": 5, "T": 6, "R": 4, "L": 5, "Y": 5, "A": 5, "S": 6, "B": 6, "F": 4, "M": 5, "Q": 5}
 
 def parse(path: Path):
     lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line]
