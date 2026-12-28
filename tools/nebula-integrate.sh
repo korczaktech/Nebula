@@ -77,7 +77,8 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 command -v "$NEBULA_BIN" >/dev/null 2>&1 || fail COMP-001 "Nebula não encontrado: $NEBULA_BIN"
-command -v "$NML_BIN" >/dev/null 2>&1 || fail COMP-002 "CLI NML não encontrado. Defina NML_BIN.";\ncommand -v "$NSL_BIN" >/dev/null 2>&1 || fail COMP-003 "CLI NSL não encontrado. Defina NSL_BIN."
+command -v "$NML_BIN" >/dev/null 2>&1 || fail COMP-002 "CLI NML não encontrado. Defina NML_BIN.";
+command -v "$NSL_BIN" >/dev/null 2>&1 || fail COMP-003 "CLI NSL não encontrado. Defina NSL_BIN."
 
 run_nml() { (cd "$root" && "$NML_BIN" "$@"); }
 run_nsl() { (cd "$root" && "$NSL_BIN" "$@"); }
