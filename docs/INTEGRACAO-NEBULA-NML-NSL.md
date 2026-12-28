@@ -127,3 +127,34 @@ A primeira etapa está implementada. O fluxo validado cobre:
 - teste ponta a ponta com duas instâncias de componentes NML e dois bindings NSL.
 
 A validação automatizada está distribuída entre os workflows de integração do Nebula, CLI/imports da NML e CI do NSL. O orquestrador é um driver de host no repositório Nebula porque o runtime atual ainda não expõe uma API pública para iniciar processos externos. Essa limitação não impede o build integrado; a execução unificada do runtime pertence à Etapa 2.
+
+## Runtime integrado — Etapa 2
+
+O manifesto aceita `runtime=logic` (padrão, compatível com projetos da Etapa 1) ou `runtime=integrated`. No modo integrado, o driver injeta temporariamente os módulos públicos NML e NSL ao lado do arquivo de entrada, valida os imports, compila toda a árvore de módulos Nebula para C e gera um único executável `nebula_app`. Os módulos externos são removidos da árvore de trabalho ao terminar; as cópias usadas no build permanecem no pacote de fontes.
+
+O modo integrado exige:
+- `NML_SOURCE_DIR`: diretório `source` do repositório NML;
+- `NSL_SOURCE_DIR`: diretório `source` do repositório NSL;
+- entrada Nebula importando `nml_integrated_runtime` e `nsl_runtime`.
+
+A NML é copiada como módulo `nml_main.nbx` para não colidir com o `main.nbx` do projeto. A NSL fornece `nsl_runtime.nbx` e seus módulos transitivos. O executável usa as APIs públicas das linguagens; não há protocolo de texto intermediário nem segundo layout engine em tempo de execução.
+
+Exemplo:
+
+```sh
+NML_SOURCE_DIR=/caminho/Nebula-Markup-Language/source \
+NSL_SOURCE_DIR=/caminho/Nebula-Stylish-Language/source \
+NEBULA_BIN=nebula \
+NML_BIN=/caminho/Nebula-Markup-Language/build/nml \
+NSL_BIN=/caminho/Nebula-Stylish-Language/tools/nsl-cli.sh \
+bash tools/nebula-integrate.sh examples/integrated/nebula.project
+
+cd examples/integrated
+./build/nebula_app
+```
+
+O módulo `nsl_runtime_emitir_style_ir_v2` recompila a cascata para o viewport, tema e estados ativos. O host Nebula entrega a IR atualizada a `nml_integrated_frame`; a NML processa eventos e Signals, aplica as propriedades reativas, recalcula o layout e renderiza no contexto gráfico compartilhado. Alterações somente reativas podem usar redraw incremental; alterações de estado/tema/viewport solicitam redraw completo. O backend de referência do fluxo é a superfície de software NML, sem HTML, CSS ou navegador.
+
+A demonstração executável está em `examples/integrated/`. Ela dispara um evento de botão, atualiza um Signal, aplica o valor à propriedade visual, gera duas Style-IR v2 (normal e pressionado), renderiza dois frames e descarta os recursos. O workflow de integração NML compila e executa a mesma demonstração como teste ponta a ponta.
+
+O executável integrado é iniciado a partir da raiz do projeto para que caminhos relativos de documentos e recursos permaneçam estáveis. Captura de teclado/mouse e apresentação em janela continuam sendo adaptadores do host da plataforma; a Etapa 2 fornece o ciclo comum de execução, evento, estilo, layout e frame.
