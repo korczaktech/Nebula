@@ -83,10 +83,10 @@ trap 'rm -rf "$tmp"' EXIT
 
 command -v "$NEBULA_BIN" >/dev/null 2>&1 || fail COMP-001 "Nebula não encontrado: $NEBULA_BIN"
 command -v "$NML_BIN" >/dev/null 2>&1 || fail COMP-002 "CLI NML não encontrado. Defina NML_BIN.";
-command -v "$NSL_BIN" >/dev/null 2>&1 || fail COMP-003 "CLI NSL não encontrado. Defina NSL_BIN."
+if [[ "$NSL_BIN" == *.sh ]]; then [[ -f "$NSL_BIN" ]] || fail COMP-003 "Launcher NSL não encontrado: $NSL_BIN"; else command -v "$NSL_BIN" >/dev/null 2>&1 || fail COMP-003 "CLI NSL não encontrado. Defina NSL_BIN."; fi
 
 run_nml() { (cd "$root" && "$NML_BIN" "$@"); }
-run_nsl() { (cd "$root" && "$NSL_BIN" "$@"); }
+run_nsl() {\n  if [[ "$NSL_BIN" == *.sh ]]; then (cd "$root" && bash "$NSL_BIN" "$@");\n  else (cd "$root" && "$NSL_BIN" "$@"); fi\n}
 listed() {
   local needle="$1"; shift
   local item
