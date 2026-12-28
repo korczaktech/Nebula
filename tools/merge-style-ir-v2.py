@@ -80,6 +80,7 @@ def merge(inputs: list[Path]) -> str:
     used_elements = set()
     next_node_id = 1
     property_offset = 0
+    global_special_seen = set()
     for path in inputs:
         nodes, props, special = parse(path)
         remap = {}
