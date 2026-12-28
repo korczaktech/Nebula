@@ -139,8 +139,12 @@ printf '[4/5] Combinando Style-IR v2 e validando referências\n'
 for f in "${nml_files[@]}"; do
   part_list="${parts_by_nml[$f]:-}"
   [[ -n "$part_list" ]] || continue
-  safe_name="$(printf '%s' "$f" | tr '/ ' '__')"
-  ir_file="$output_real/${safe_name%.nml}.nslir"
+  ir_relative="${f%.nml}.nslir"
+  ir_file="$output_real/$ir_relative"
+  mkdir -p "$(dirname "$ir_file")"
+  ir_parent="$(realpath -e "$(dirname "$ir_file")")"
+  [[ "$ir_parent" == "$output_real" || "$ir_parent" == "$output_real/"* ]] || fail PROJ-023 "Caminho do artefato escapa do diretório de saída."
+  [[ ! -L "$ir_file" ]] || fail PROJ-024 "Artefato de saída não pode ser link simbólico: $ir_file"
   # shellcheck disable=SC2086
   python3 "$script_dir/merge-style-ir-v2.py" --output "$ir_file" $part_list
   run_nml style-check "$f" "$ir_file" || fail ID-002 "Style-IR não corresponde à árvore NML: $f"
