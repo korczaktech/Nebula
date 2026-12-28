@@ -1128,10 +1128,10 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
             definir_erro("anexar_valor_lista_u64 espera uma lista e um inteiro sem sinal.");
             retornar valor_vazio();
         };
-        var lista_anexada: ValorRuntime = valor_vazio();
-        lista_anexada.tipo = TipoValorRuntime.Lista;
-        lista_anexada.itens = anexar_lista_valor_runtime(argumento0.itens, [argumento1]);
-        retornar lista_anexada;
+        var resultado_anexo: ValorRuntime = valor_vazio();
+        resultado_anexo.tipo = TipoValorRuntime.Lista;
+        resultado_anexo.itens = anexar_lista_valor_runtime(argumento0.itens, [argumento1]);
+        retornar resultado_anexo;
     };
     se (nome == "comeca_com"): {
         retornar valor_booleano(comeca_com(argumento0.texto_valor, argumento1.texto_valor));
