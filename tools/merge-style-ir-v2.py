@@ -66,7 +66,7 @@ def parse(path: Path):
         if len(record) != SPECIAL_FIELDS[kind]:
             raise ValueError(f"{path}: quantidade de campos inválida no registro {kind}")
         node_id, property_index = int(record[1]), int(record[2])
-        if (node_id == 0) != (property_index == 0):
+        if node_id == 0 and property_index != 0:
             raise ValueError(f"{path}: referência especializada reservada deve ser 0|0")
         if node_id != 0:
             if node_id not in node_ids or property_index >= len(props):
