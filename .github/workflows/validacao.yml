@@ -509,11 +509,18 @@ jobs:
           timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_resultado_opcional_valido.nbx -o /tmp/nebula-resultado-opcional.c
           grep -nE "NebulaResultado|NebulaOpcional|sucesso|falha|presente|ausente" /tmp/nebula-resultado-opcional.c
           cc -std=c11 -O2 /tmp/nebula-resultado-opcional.c -o /tmp/nebula-resultado-opcional -lm
-          timeout 30s /tmp/nebula-resultado-opcional > /tmp/nebula-resultado-opcional-nativo.out
-          echo "Saída esperada do backend C:"
-          cat /tmp/nebula-resultado-opcional-esperado.out
-          echo "Saída nativa do backend C:"
-          cat /tmp/nebula-resultado-opcional-nativo.out
+          set +e
+          timeout 30s /tmp/nebula-resultado-opcional > /tmp/nebula-resultado-opcional-nativo.out 2> /tmp/nebula-resultado-opcional-nativo.err
+          status_opcional=$?
+          set -e
+          echo "Status do executável de resultado opcional: $status_opcional"
+          echo "Saída esperada:"
+          od -An -tx1c /tmp/nebula-resultado-opcional-esperado.out
+          echo "Saída nativa:"
+          od -An -tx1c /tmp/nebula-resultado-opcional-nativo.out
+          echo "Stderr nativo:"
+          cat /tmp/nebula-resultado-opcional-nativo.err
+          test "$status_opcional" -eq 0
           diff -u /tmp/nebula-resultado-opcional-esperado.out /tmp/nebula-resultado-opcional-nativo.out
 
       - name: Rejeitar payload incompatível em resultado
