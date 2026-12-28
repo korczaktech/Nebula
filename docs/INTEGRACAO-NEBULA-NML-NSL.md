@@ -79,14 +79,14 @@ O driver `tools/nebula-integrate.sh` coordena os comandos:
 - CLI NSL: `check` e `emit-ir-v2`;
 - `tools/merge-style-ir-v2.py` para combinar os resultados em uma Style-IR v2 por documento NML.
 
-Defina `NML_DRIVER` e `NSL_DRIVER` com os caminhos dos entrypoints Nebula, ou configure `NML_BIN` e `NSL_BIN` com executáveis CLI. O CLI NML está disponível pelo entrypoint `source/main.nbx` com `check`, `elements` e `style-check`; o CLI NSL usa `source/nsl_main.nbx` com `check` e `emit-ir-v2`.
+O CLI NML deve ser compilado como executável nativo com `bash tools/build-cli.sh` no repositório NML (o interpretador Nebula ainda não é adequado para esse caminho de CLI recursivo). O CLI NSL é instalado pelo instalador oficial do repositório NSL. Configure `NML_BIN` e `NSL_BIN` com os caminhos dos executáveis. O CLI NML oferece `check`, `elements` e `style-check`; o CLI NSL oferece `check` e `emit-ir-v2`.
 
 Exemplo de execução a partir da raiz do projeto:
 
 ```sh
 NEBULA_BIN=nebula \
-NML_DRIVER=/caminho/para/Nebula-Markup-Language/source/main.nbx \
-NSL_DRIVER=/caminho/para/Nebula-Stylish-Language/source/nsl_main.nbx \
+NML_BIN=/caminho/para/Nebula-Markup-Language/build/nml \
+NSL_BIN="$HOME/.local/bin/nsl" \
 bash /caminho/para/Nebula/tools/nebula-integrate.sh nebula.project
 ```
 
