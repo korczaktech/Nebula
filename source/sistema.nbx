@@ -174,3 +174,76 @@ publico funcao graphics_input_poll() -> lista_u64: {
 publico funcao graphics_yield() -> vazio: {
     graphics_yield();
 };
+
+
+/* ABI para motores nativos de interface usados pela NSL. */
+publico estrutura NslTaffyNode: {
+    id: u64,
+    parent_index: i64,
+    display: u64,
+    direction: u64,
+    width: d64,
+    height: d64,
+    gap: d64;
+};
+
+publico estrutura NslTaffyLayout: {
+    id: u64,
+    x: d64,
+    y: d64,
+    width: d64,
+    height: d64;
+};
+
+publico estrutura NslGlyph: {
+    glyph_id: u64,
+    cluster: u64,
+    x_advance: i64,
+    y_advance: i64,
+    x_offset: i64,
+    y_offset: i64;
+};
+
+publico funcao nsl_taffy_compute(
+    nodes: lista_NslTaffyNode,
+    available_width: d64,
+    available_height: d64,
+    layouts: lista_NslTaffyLayout
+) -> i64: {
+    retornar nsl_taffy_compute(nodes, available_width, available_height, layouts);
+};
+
+publico funcao nsl_harfbuzz_shape(
+    glyphs: lista_NslGlyph,
+    font_path: texto,
+    utf8_text: texto,
+    pixel_size: d64
+) -> i64: {
+    retornar nsl_harfbuzz_shape(glyphs, font_path, utf8_text, pixel_size);
+};
+
+publico funcao nsl_skia_render_rect(
+    pixels: lista_u64,
+    width: u64,
+    height: u64,
+    argb: u64,
+    left: d64,
+    top: d64,
+    rect_width: d64,
+    rect_height: d64
+) -> i64: {
+    retornar nsl_skia_render_rect(pixels, width, height, argb, left, top, rect_width, rect_height);
+};
+
+publico funcao nsl_skia_gpu_render_rect(
+    pixels: lista_u64,
+    width: u64,
+    height: u64,
+    argb: u64,
+    left: d64,
+    top: d64,
+    rect_width: d64,
+    rect_height: d64
+) -> i64: {
+    retornar nsl_skia_gpu_render_rect(pixels, width, height, argb, left, top, rect_width, rect_height);
+};
