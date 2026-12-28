@@ -153,7 +153,6 @@ for binding in "${bindings[@]}"; do
   (("${#matches[@]}" == 1)) || fail ID-001 "Elemento '$element_name' ($tag) deve existir exatamente uma vez em $nml_file; encontrados: ${#matches[@]}."
   element_id="${matches[0]}"
   part="$tmp/part-$binding_index.nslir"
-  printf "NINT-TRACE: style=%s element_id=%s tag=%s reference=%s theme=%s viewport=%sx%s orientation=%s density=%s source=%s\n" "$style" "$element_id" "$tag" "$reference" "$theme" "$width" "$height" "$orientation" "$density" "$nsl_file" >&2
   if ! run_nsl emit-ir-v2 "$nsl_file" "$style" "$element_id" "$tag" "$reference" "$theme" "$width" "$height" "$orientation" "$density" > "$part" 2>&1; then
     cat "$part" >&2
     fail COMP-006 "Falha ao gerar Style-IR v2 para $element_name."
