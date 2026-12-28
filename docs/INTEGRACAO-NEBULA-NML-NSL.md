@@ -79,7 +79,7 @@ O driver `tools/nebula-integrate.sh` coordena os comandos:
 - CLI NSL: `check` e `emit-ir-v2`;
 - `tools/merge-style-ir-v2.py` para combinar os resultados em uma Style-IR v2 por documento NML.
 
-O CLI NML deve ser compilado como executável nativo com `bash tools/build-cli.sh` no repositório NML (o interpretador Nebula ainda não é adequado para esse caminho de CLI recursivo). O CLI NSL pode ser instalado pelo instalador oficial ou executado pelo launcher de desenvolvimento `tools/nsl-cli.sh` do repositório NSL. Configure `NML_BIN` e `NSL_BIN` com os caminhos dos executáveis; para o launcher `.sh`, o driver o invoca via Bash. O CLI NML oferece `check`, `elements` e `style-check`; o CLI NSL oferece `check` e `emit-ir-v2`.
+O CLI NML deve ser compilado como executável nativo com `bash tools/build-cli.sh` no repositório NML (o interpretador Nebula ainda não é adequado para esse caminho de CLI recursivo). O CLI NSL pode ser instalado pelo instalador oficial ou executado pelo launcher de desenvolvimento `tools/nsl-cli.sh` do repositório NSL. Configure `NML_BIN` e `NSL_BIN` com os caminhos dos executáveis; para o launcher `.sh`, o driver o invoca via Bash. O CLI NML oferece `check`, `elements`, `style-check` e `render`; `render` rasteriza a árvore NML + Style-IR v2 por CPU e emite PPM P3 em stdout. O CLI NSL oferece `check`, `dependencies` e `emit-ir-v2`.
 
 Exemplo de execução a partir da raiz do projeto:
 
@@ -90,7 +90,7 @@ NSL_BIN="/caminho/para/Nebula-Stylish-Language/tools/nsl-cli.sh" \
 bash /caminho/para/Nebula/tools/nebula-integrate.sh nebula.project
 ```
 
-A saída é um arquivo `.nslir` por documento NML, preservando sua hierarquia relativa dentro do diretório definido por `output=`. O processo falha sem gerar sucesso se qualquer fonte, binding, versão ou referência for inválida.
+A saída contém um arquivo `.nslir` e um preview `.ppm` por documento NML, preservando a hierarquia relativa dentro do diretório definido por `output=`. Todos os bindings de um mesmo documento devem compartilhar viewport, orientação e densidade. O preview é uma renderização estática de host; não representa ainda um executável interativo nem um event loop de janela. O processo falha sem gerar sucesso se qualquer fonte, binding, versão ou referência for inválida.
 
 ## Ordem de compilação
 
