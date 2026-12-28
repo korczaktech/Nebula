@@ -51,6 +51,535 @@ jobs:
           echo "VALIDANDO_BACKEND_C11"
           timeout 300s build/nebula-stage2 check source/codegen_backend_c.nbx
 
+      - name: Testar intrinsecos do interpretador
+        run: |
+          timeout 180s build/nebula-stage2 check testes/interpretador_teste.nbx
+          saida_interpretador="$(timeout 60s build/nebula-stage2 run testes/interpretador_teste.nbx 2>&1)"
+          printf '%s\\n' "$saida_interpretador"
+          grep -q '^INTERPRETADOR_LISTA_U64_OK
+      - name: Construir Stage2 atualizado e validar etapa 1 do gerador binario
+        run: |
+          timeout 300s build/nebula-stage2 emit-c source/main.nbx -o /tmp/nebula-stage2.c
+          cc -std=c11 -O2 /tmp/nebula-stage2.c -o /tmp/nebula-stage2 -lm
+          timeout 300s /tmp/nebula-stage2 check source/binario/main.nbx
+          timeout 300s /tmp/nebula-stage2 check source/binario/testes_etapa1.nbx
+          timeout 300s /tmp/nebula-stage2 check source/codegen_binario.nbx
+          timeout 300s /tmp/nebula-stage2 check source/codegen_binario_teste.nbx
+          timeout 180s /tmp/nebula-stage2 run source/binario/testes_etapa1.nbx
+          timeout 180s /tmp/nebula-stage2 run source/codegen_binario_teste.nbx
+
+      - name: Verificar aprovacao e rejeicao semantica
+        run: |
+          timeout 180s build/nebula-stage2 check testes/semantica_contextual_valida.nbx
+          if timeout 180s build/nebula-stage2 check testes/semantica_contextual_invalida.nbx; then
+            echo "O Stage2 aceitou um programa semanticamente invalido."
+            exit 1
+          fi
+
+      - name: Verificar declaracoes globais e locais
+        run: |
+          timeout 180s /tmp/nebula-stage2 check testes/semantica_variavel_topo_valida.nbx
+          if timeout 180s /tmp/nebula-stage2 check testes/semantica_variavel_topo_duplicada.nbx; then
+            echo "O Stage2 aceitou variaveis globais duplicadas."
+            exit 1
+          fi
+          if timeout 180s /tmp/nebula-stage2 check testes/semantica_variavel_local_duplicada.nbx; then
+            echo "O Stage2 aceitou variaveis locais duplicadas."
+            exit 1
+          fi
+
+      - name: Compilar programa Nebula com o backend C11
+        run: |
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_backend_c_cli.nbx -o /tmp/nebula-teste.c
+          test -s /tmp/nebula-teste.c
+          cc -std=c11 -O2 /tmp/nebula-teste.c -o /tmp/nebula-teste -lm
+          saida="$(NEBULA_PGO_FILE=/tmp/nebula-teste.pgo timeout 30s /tmp/nebula-teste)"
+          printf '%s\\n' "$saida"
+          test "$saida" = "cli_emit_c_ok"
+          grep -n "nebula_pgo" /tmp/nebula-teste.c
+          if test -f /tmp/nebula-teste.pgo; then cat /tmp/nebula-teste.pgo; fi
+          grep -q "^NEBULA-PGO-1$" /tmp/nebula-teste.pgo
+          awk -F'|' '$1 == "principal" && $2 == 1 && $4 == 1 { ok = 1 } END { exit !ok }' /tmp/nebula-teste.pgo
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_inline.nbx -o /tmp/nebula-pgo-inline-base.c
+          cc -std=c11 -O2 /tmp/nebula-pgo-inline-base.c -o /tmp/nebula-pgo-inline-base -lm
+          NEBULA_PGO_FILE=/tmp/nebula-pgo-inline.pgo timeout 30s /tmp/nebula-pgo-inline-base > /tmp/nebula-pgo-inline-saida.txt
+          cp /tmp/nebula-pgo-inline-saida.txt /tmp/nebula-pgo-inline-saida-uma.txt
+          NEBULA_PGO_FILE=/tmp/nebula-pgo-inline.pgo timeout 30s /tmp/nebula-pgo-inline-base >> /tmp/nebula-pgo-inline-saida.txt
+          set -e
+          awk -F'|' '$1 == "somar" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 16 && amostras == 16) }' /tmp/nebula-pgo-inline.pgo
+          awk -F'|' '$1 == "transformar" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 16 && amostras == 16) }' /tmp/nebula-pgo-inline.pgo
+          awk -F'|' '$1 == "transformar_local" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 16 && amostras == 16) }' /tmp/nebula-pgo-inline.pgo
+          awk -F'|' '$1 ~ /#call[0-9]+#escolher$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          awk -F'|' '$1 ~ /#call[0-9]+#classificar$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          awk -F'|' '$1 ~ /#call[0-9]+#categoria$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          awk -F'|' '$1 ~ /#call[0-9]+#emitir_repeticoes$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          awk -F'|' '$1 ~ /^principal#call[0-9]+#recursiva$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          awk -F'|' '$1 ~ /^principal#call[0-9]+#mutar_copia$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          awk -F'|' '$1 ~ /^principal#call[0-9]+#somar_ate$/ { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          awk -F'|' '$1 == "principal#se1#verdadeiro" { execucoes += $2; amostras += $4 } END { exit !(execucoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          awk -F'|' '$1 == "principal#loop1#iteracoes" { iteracoes += $2; amostras += $4 } END { exit !(iteracoes == 40 && amostras == 40) }' /tmp/nebula-pgo-inline.pgo
+          cp /tmp/nebula-pgo-inline.pgo .nebula.pgo
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_inline.nbx -o /tmp/nebula-pgo-inline-otimizado.c
+          grep -q 'NEBULA_HOT' /tmp/nebula-pgo-inline-otimizado.c
+          grep -q 'NEBULA_EXPECT(nb_ramo, 1)' /tmp/nebula-pgo-inline-otimizado.c
+          grep -q 'NEBULA_COLD' /tmp/nebula-pgo-inline-otimizado.c
+          rm -f .nebula.pgo
+          quantidade_chamadas="$(grep -o "nb_somar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
+          test "$quantidade_chamadas" -eq 10
+          quantidade_transformar="$(grep -o "nb_transformar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
+          test "$quantidade_transformar" -eq 10
+          quantidade_transformar_local="$(grep -o "nb_transformar_local(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
+          test "$quantidade_transformar_local" -eq 10
+          quantidade_escolher="$(grep -o "nb_escolher(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
+          test "$quantidade_escolher" -eq 2
+          quantidade_classificar="$(grep -o "nb_classificar(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
+          test "$quantidade_classificar" -eq 2
+          quantidade_categoria="$(grep -o "nb_categoria(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
+          test "$quantidade_categoria" -eq 2
+          quantidade_emitir_repeticoes="$(grep -o "nb_emitir_repeticoes(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
+          test "$quantidade_emitir_repeticoes" -eq 2
+          quantidade_recursiva="$(grep -o "nb_recursiva(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
+          test "$quantidade_recursiva" -eq 4
+          quantidade_mutar_copia="$(grep -o "nb_mutar_copia(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
+          test "$quantidade_mutar_copia" -eq 3
+          quantidade_somar_ate="$(grep -o "nb_somar_ate(" /tmp/nebula-pgo-inline-otimizado.c | wc -l)"
+          test "$quantidade_somar_ate" -eq 2
+          cc -std=c11 -O2 /tmp/nebula-pgo-inline-otimizado.c -o /tmp/nebula-pgo-inline-otimizado -lm
+          timeout 30s /tmp/nebula-pgo-inline-otimizado > /tmp/nebula-pgo-inline-otimizado-saida.txt
+          cmp /tmp/nebula-pgo-inline-saida-uma.txt /tmp/nebula-pgo-inline-otimizado-saida.txt
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_stack_promocao.nbx -o /tmp/nebula-stack-promocao.c
+          grep -q '(int32_t\[\]){10, 20, 30}' /tmp/nebula-stack-promocao.c
+          grep -q '(int32_t\[\]){7, 8, 9}' /tmp/nebula-stack-promocao.c
+          grep -q 'nebula_lista_criar(sizeof(int32_t), 2' /tmp/nebula-stack-promocao.c
+          cc -std=c11 -O2 /tmp/nebula-stack-promocao.c -o /tmp/nebula-stack-promocao -lm
+          saida_stack="$(timeout 30s /tmp/nebula-stack-promocao)"
+          test "$saida_stack" = "$(printf '20\n9\n4')"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_drop_lista.nbx -o /tmp/nebula-drop-lista.c
+          test "$(grep -o 'free(nb_argumentos.dados)' /tmp/nebula-drop-lista.c | wc -l)" -eq 2
+          cc -std=c11 -O2 /tmp/nebula-drop-lista.c -o /tmp/nebula-drop-lista -lm
+          saida_drop="$(timeout 30s /tmp/nebula-drop-lista hello)"
+          test "$saida_drop" = "hello"
+          set +e
+          timeout 30s /tmp/nebula-drop-lista sair
+          codigo_drop="$?"
+          set -e
+          test "$codigo_drop" -eq 7
+          rm -f .nebula.pgo
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_simd_loop.nbx -o /tmp/nebula-simd.c
+          grep -q 'NEBULA_IVDEP' /tmp/nebula-simd.c
+          grep -q 'for (; ((nb_indice) < (8)); ++nb_indice)' /tmp/nebula-simd.c
+          grep -q 'restrict' /tmp/nebula-simd.c
+          grep -q '(int32_t\[\]){1, 2, 3, 4, 5, 6, 7, 8}' /tmp/nebula-simd.c
+          cc -std=c11 -O3 -march=native -fopt-info-vec-optimized=/tmp/nebula-simd.log /tmp/nebula-simd.c -o /tmp/nebula-simd -lm
+          cat /tmp/nebula-simd.log || true
+          rm -f /tmp/nebula-simd.pgo
+          saida_simd="$(NEBULA_PGO_FILE=/tmp/nebula-simd.pgo timeout 30s /tmp/nebula-simd)"
+          printf '%s\\n' "$saida_simd"
+          awk -F'|' '$1 == "principal#loop1#iteracoes" && $2 == 8 && $4 == 8 { ok = 1 } END { exit !ok }' /tmp/nebula-simd.pgo
+          grep -q 'loop vectorized' /tmp/nebula-simd.log
+          test "$saida_simd" = "$(printf '2\n9')"
+
+      - name: Testar Fase 2 Etapa 2 — bitwise, uniao e apelido de tipo
+        run: |
+          timeout 180s /tmp/nebula-stage2 check testes/etapa2_bitwise_uniao_alias.nbx
+          for arquivo in testes/etapa2_bitwise_invalido.nbx testes/etapa2_deslocamento_invalido.nbx testes/etapa2_uniao_invalida.nbx testes/etapa2_apelido_invalido.nbx; do
+            echo "VALIDANDO_CASO_OWNERSHIP=$arquivo"
+          echo "VALIDANDO_CASO_OWNERSHIP=$arquivo"
+          if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
+              echo "O compilador aceitou um caso invalido da Etapa 2: $arquivo"
+              exit 1
+            fi
+          done
+          timeout 300s /tmp/nebula-stage2 emit-c testes/etapa2_bitwise_uniao_alias.nbx -o /tmp/nebula-etapa2.c
+          grep -q 'typedef union nb_ValorCompartilhado' /tmp/nebula-etapa2.c
+          grep -q 'typedef uint32_t nb_Contador' /tmp/nebula-etapa2.c
+          grep -q 'nebula_bit_deslocar_esquerda' /tmp/nebula-etapa2.c
+          grep -q 'nebula_bit_deslocar_direita' /tmp/nebula-etapa2.c
+          cc -std=c11 -O2 /tmp/nebula-etapa2.c -o /tmp/nebula-etapa2 -lm
+          saida_nativa="$(timeout 30s /tmp/nebula-etapa2)"
+          saida_esperada="$(printf '8\n14\n6\n48\n3\n-13\n1\n255\n7\n42')"
+          test "$saida_nativa" = "$saida_esperada"
+          saida_interpretada="$(timeout 30s /tmp/nebula-stage2 run testes/etapa2_bitwise_uniao_alias.nbx)"
+          test "$saida_interpretada" = "$saida_esperada"
+
+      - name: Testar Fase 2 Etapa 3 — hardware e baixo nivel
+        run: |
+          timeout 180s /tmp/nebula-stage2 check testes/etapa3_hardware.nbx
+          for arquivo in testes/etapa3_assembly_fora_bloco.nbx testes/etapa3_interrupcao_invalida.nbx testes/etapa3_interrupcao_retorno_invalido.nbx testes/etapa3_volatil_invalido.nbx testes/etapa3_chamada_interrupcao_invalida.nbx; do
+            echo "VALIDANDO_CASO_OWNERSHIP=$arquivo"
+            echo "VALIDANDO_CASO_OWNERSHIP=$arquivo"
+            if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
+              echo "O compilador aceitou um caso invalido da Etapa 3: $arquivo"
+              exit 1
+            fi
+          done
+          timeout 300s /tmp/nebula-stage2 emit-c testes/etapa3_hardware.nbx -o /tmp/nebula-etapa3.c
+          grep -q 'volatile uint32_t' /tmp/nebula-etapa3.c
+          grep -q 'NEBULA_INTERRUPT void nb_manipulador' /tmp/nebula-etapa3.c
+          grep -q '__asm__ __volatile__' /tmp/nebula-etapa3.c
+          cc -std=c11 -O2 /tmp/nebula-etapa3.c -o /tmp/nebula-etapa3 -lm
+          saida_etapa3="$(timeout 30s /tmp/nebula-etapa3)"
+          test "$saida_etapa3" = "1"
+          if timeout 30s /tmp/nebula-stage2 run testes/etapa3_hardware.nbx; then
+            echo "O interpretador executou recursos de hardware nativo."
+            exit 1
+          fi
+
+      - name: Testar Fase 2 Etapa 4 — generics e sem runtime
+        run: |
+          timeout 180s /tmp/nebula-stage2 check testes/etapa4_genericos.nbx
+          for arquivo in testes/etapa4_genericos_invalidos.nbx testes/etapa4_genericos_tipos_incompativeis.nbx testes/etapa4_genericos_operacao_invalida.nbx testes/etapa4_sem_runtime_io_invalido.nbx testes/etapa4_sem_runtime_alocacao_invalida.nbx; do
+            if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
+              echo "O compilador aceitou um caso invalido da Etapa 4: $arquivo"
+              exit 1
+            fi
+          done
+          saida_genericos_interpretada="$(timeout 30s /tmp/nebula-stage2 run testes/etapa4_genericos.nbx)"
+          test "$saida_genericos_interpretada" = "$(printf '42\n1000000000001\n7\n42\nverdadeiro')"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/etapa4_genericos.nbx -o /tmp/nebula-etapa4-genericos.c
+          grep -q '#define nb_identidade(nb_valor)' /tmp/nebula-etapa4-genericos.c
+          grep -q '#define nb_primeiro(nb_valor, nb_ignorado)' /tmp/nebula-etapa4-genericos.c
+          cc -std=c11 -O2 /tmp/nebula-etapa4-genericos.c -o /tmp/nebula-etapa4-genericos -lm
+          saida_genericos_nativa="$(timeout 30s /tmp/nebula-etapa4-genericos)"
+          test "$saida_genericos_nativa" = "$saida_genericos_interpretada"
+          timeout 180s /tmp/nebula-stage2 check testes/etapa4_sem_runtime_minimo.nbx
+          timeout 300s /tmp/nebula-stage2 emit-c testes/etapa4_sem_runtime_minimo.nbx -o /tmp/nebula-etapa4-sem-runtime-minimo.c
+          cc -std=c11 -O2 -ffreestanding -fno-stack-protector -fno-pie -fno-builtin -nostdlib -no-pie -Wl,-e,_start /tmp/nebula-etapa4-sem-runtime-minimo.c -o /tmp/nebula-etapa4-sem-runtime-minimo
+          timeout 30s /tmp/nebula-etapa4-sem-runtime-minimo
+          for recurso in generico memoria interrupcao; do
+            timeout 180s /tmp/nebula-stage2 check "testes/etapa4_sem_runtime_$recurso.nbx"
+            timeout 300s /tmp/nebula-stage2 emit-c "testes/etapa4_sem_runtime_$recurso.nbx" -o "/tmp/nebula-etapa4-sem-runtime-$recurso.c"
+            cc -std=c11 -O2 -ffreestanding -fno-stack-protector -fno-pie -fno-builtin -nostdlib -no-pie -Wl,-e,_start "/tmp/nebula-etapa4-sem-runtime-$recurso.c" -o "/tmp/nebula-etapa4-sem-runtime-$recurso"
+            nm -u "/tmp/nebula-etapa4-sem-runtime-$recurso" > "/tmp/nebula-etapa4-sem-runtime-$recurso-undefined.txt"
+            test ! -s "/tmp/nebula-etapa4-sem-runtime-$recurso-undefined.txt"
+            timeout 30s "/tmp/nebula-etapa4-sem-runtime-$recurso"
+          done
+          timeout 180s /tmp/nebula-stage2 check testes/etapa4_sem_runtime.nbx
+          timeout 300s /tmp/nebula-stage2 emit-c testes/etapa4_sem_runtime.nbx -o /tmp/nebula-etapa4-sem-runtime.c
+          grep -q '__attribute__((naked,noreturn)) void _start' /tmp/nebula-etapa4-sem-runtime.c
+          grep -q '__asm__ __volatile__' /tmp/nebula-etapa4-sem-runtime.c
+          grep -q 'NEBULA_INTERRUPT void nb_manipulador' /tmp/nebula-etapa4-sem-runtime.c
+          grep -q '#define nb_identidade(nb_valor)' /tmp/nebula-etapa4-sem-runtime.c
+          if grep -Eq 'nebula_pgo|#include <stdio.h>|malloc\(|atexit\(|int main\(' /tmp/nebula-etapa4-sem-runtime.c; then
+            echo "O modo sem_runtime emitiu dependencia do runtime convencional."
+            exit 1
+          fi
+          cc -std=c11 -O2 -ffreestanding -fno-stack-protector -fno-pie -fno-builtin -nostdlib -no-pie -Wl,-e,_start /tmp/nebula-etapa4-sem-runtime.c -o /tmp/nebula-etapa4-sem-runtime
+          nm -u /tmp/nebula-etapa4-sem-runtime > /tmp/nebula-etapa4-sem-runtime-undefined.txt
+          test ! -s /tmp/nebula-etapa4-sem-runtime-undefined.txt
+          set +e
+          timeout 30s /tmp/nebula-etapa4-sem-runtime
+          status_sem_runtime=$?
+          set -e
+          echo "STATUS_SEM_RUNTIME=$status_sem_runtime"
+          test "$status_sem_runtime" -eq 0
+
+      - name: Testar memoria e ponteiros no backend C11
+        run: |
+          timeout 180s /tmp/nebula-stage2 check testes/ponteiros_memoria.nbx
+          timeout 300s /tmp/nebula-stage2 emit-c testes/ponteiros_memoria.nbx -o /tmp/nebula-ponteiros.c
+          cc -std=c11 -O2 /tmp/nebula-ponteiros.c -o /tmp/nebula-ponteiros -lm
+          saida_memoria="$(timeout 30s /tmp/nebula-ponteiros)"
+          test "$saida_memoria" = "$(printf '20\n30\n0\n2\n4\n0')"
+          if timeout 180s /tmp/nebula-stage2 check testes/ponteiros_memoria_invalidos.nbx; then
+            echo "O compilador aceitou operacoes invalidas de ponteiro."
+            exit 1
+          fi
+          if timeout 180s /tmp/nebula-stage2 run testes/ponteiros_memoria.nbx; then
+            echo "O interpretador executou memoria nativa sem suporte."
+            exit 1
+          fi
+
+      - name: Testar Fase 3 Etapa 1 — classes, metodos e interfaces
+        run: |
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa1_objetos.nbx
+          for arquivo in testes/fase3_etapa1_objetos_invalidos.nbx testes/fase3_etapa1_novo_invalido.nbx testes/fase3_etapa1_construtor_incompleto.nbx testes/fase3_etapa1_interface_assinatura_invalida.nbx testes/fase3_etapa1_interface_como_valor_invalido.nbx testes/fase3_etapa1_metodo_inexistente.nbx; do
+            if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
+              echo "O compilador aceitou um caso invalido da Etapa 1: $arquivo"
+              exit 1
+            fi
+          done
+          saida_objetos_interpretada="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa1_objetos.nbx)"
+          test "$saida_objetos_interpretada" = "$(printf '7\n12\n9\n9')"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa1_objetos.nbx -o /tmp/nebula-fase3-etapa1.c
+          cc -std=c11 -O2 /tmp/nebula-fase3-etapa1.c -o /tmp/nebula-fase3-etapa1 -lm
+          saida_objetos_nativa="$(timeout 30s /tmp/nebula-fase3-etapa1)"
+          test "$saida_objetos_nativa" = "$saida_objetos_interpretada"
+
+      - name: Testar Fase 3 Etapa 2 — ownership e Borrow Checker
+        run: |
+          echo "VALIDANDO_BORROW_CHECKER"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_ownership_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_ownership_trigger.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_ponteiro_nulo_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_emprestimo_escopo_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_lifetime_compartilhado_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_transferencia_funcao_escopo_valida.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_transferencia_ponteiro_nulo_valida.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_mover_ponteiro_nulo_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_consumir_recurso_funcao_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_emprestimo_mutavel_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_emprestimo_mutavel_escopo_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_mover_referencia_mutavel_valido.nbx
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa2_mover_referencia_mutavel_valido.nbx -o /tmp/nebula-mover-referencia.c
+          cc -std=c11 -O2 /tmp/nebula-mover-referencia.c -o /tmp/nebula-mover-referencia -lm
+          saida_mover_referencia="$(timeout 30s /tmp/nebula-mover-referencia)"
+          test "$saida_mover_referencia" = "20"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_emprestimos_compartilhados_validos.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_copiar_referencia_compartilhada_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_transferencia_escopo_valida.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_retorno_posse_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_transferencia_funcao_valida.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_alocar_em_parametro_proprietario_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_retorno_alocar_valido.nbx
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa2_alocar_em_parametro_proprietario_valido.nbx -o /tmp/nebula-alocar-parametro.c
+          cc -std=c11 -O2 /tmp/nebula-alocar-parametro.c -o /tmp/nebula-alocar-parametro -lm
+          timeout 30s /tmp/nebula-alocar-parametro
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_devolver_posse_funcao_valido.nbx
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa2_devolver_posse_funcao_valido.nbx -o /tmp/nebula-devolver-posse.c
+          cc -std=c11 -O2 /tmp/nebula-devolver-posse.c -o /tmp/nebula-devolver-posse -lm
+          timeout 30s /tmp/nebula-devolver-posse
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa2_transferencia_funcao_valida.nbx -o /tmp/nebula-transferencia-funcao.c
+          cc -std=c11 -O2 /tmp/nebula-transferencia-funcao.c -o /tmp/nebula-transferencia-funcao -lm
+          timeout 30s /tmp/nebula-transferencia-funcao
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_clonar_estrutura_sem_ponteiro_valida.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_campo_ponteiro_nulo_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_clonar_lista_primitiva_valida.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_mover_valor_em_estrutura_valido.nbx
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa2_clonar_lista_primitiva_valida.nbx -o /tmp/nebula-clonar-lista.c
+          cc -std=c11 -O2 /tmp/nebula-clonar-lista.c -o /tmp/nebula-clonar-lista -lm
+          saida_clonar_lista="$(timeout 30s /tmp/nebula-clonar-lista)"
+          test "$saida_clonar_lista" = "2"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_endereco_bruto_valido.nbx
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa2_endereco_bruto_valido.nbx -o /tmp/nebula-endereco-bruto.c
+          cc -std=c11 -O2 /tmp/nebula-endereco-bruto.c -o /tmp/nebula-endereco-bruto -lm
+          saida_endereco_bruto="$(timeout 30s /tmp/nebula-endereco-bruto)"
+          test "$saida_endereco_bruto" = "20"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa2_retorno_posse_valido.nbx -o /tmp/nebula-retorno-posse.c
+          cc -std=c11 -O2 /tmp/nebula-retorno-posse.c -o /tmp/nebula-retorno-posse -lm
+          timeout 30s /tmp/nebula-retorno-posse
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa2_emprestimo_mutavel_valido.nbx -o /tmp/nebula-emprestimo-mutavel.c
+          cc -std=c11 -O2 /tmp/nebula-emprestimo-mutavel.c -o /tmp/nebula-emprestimo-mutavel -lm
+          saida_emprestimo_mutavel="$(timeout 30s /tmp/nebula-emprestimo-mutavel)"
+          test "$saida_emprestimo_mutavel" = "20"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa2_ownership_valido.nbx -o /tmp/nebula-ownership.c
+          cc -std=c11 -O2 /tmp/nebula-ownership.c -o /tmp/nebula-ownership -lm
+          saida_ownership="$(timeout 30s /tmp/nebula-ownership)"
+          test "$saida_ownership" = "10"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_destrutor_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa2_transferencia_recurso_valida.nbx
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa2_transferencia_recurso_valida.nbx -o /tmp/nebula-transferencia-recurso.c
+          cc -std=c11 -O2 /tmp/nebula-transferencia-recurso.c -o /tmp/nebula-transferencia-recurso -lm
+          timeout 30s /tmp/nebula-transferencia-recurso
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa2_destrutor_valido.nbx -o /tmp/nebula-destrutor.c
+          cc -std=c11 -O2 /tmp/nebula-destrutor.c -o /tmp/nebula-destrutor -lm
+          timeout 30s /tmp/nebula-destrutor
+          for arquivo in testes/fase3_etapa2_uso_apos_mover_invalido.nbx testes/fase3_etapa2_mover_emprestado_invalido.nbx testes/fase3_etapa2_mutacao_emprestado_invalida.nbx testes/fase3_etapa2_destruicao_dupla_invalida.nbx testes/fase3_etapa2_uso_apos_destrutor_invalido.nbx testes/fase3_etapa2_destrutor_nao_proprietario_invalido.nbx testes/fase3_etapa2_clonar_ponteiro_invalido.nbx testes/fase3_etapa2_mutacao_por_referencia_invalida.nbx testes/fase3_etapa2_mutacao_campo_emprestado_invalida.nbx testes/fase3_etapa2_emprestimo_mutavel_compartilhado_invalido.nbx testes/fase3_etapa2_emprestimo_compartilhado_mutavel_invalido.nbx testes/fase3_etapa2_leitura_durante_emprestimo_mutavel_invalida.nbx testes/fase3_etapa2_alias_emprestimo_mutacao_invalida.nbx testes/fase3_etapa2_retorno_referencia_invalido.nbx testes/fase3_etapa2_ponteiro_endereco_escape_invalido.nbx testes/fase3_etapa2_recurso_sem_destrutor_invalido.nbx  testes/fase3_etapa2_copiar_referencia_mutavel_invalido.nbx testes/fase3_etapa2_chamada_sem_mover_invalida.nbx testes/fase3_etapa2_parametro_ponteiro_vazado_invalido.nbx testes/fase3_etapa2_copiar_proprietario_ponteiro_invalido.nbx testes/fase3_etapa2_sobrescrever_proprietario_invalido.nbx testes/fase3_etapa2_realocar_emprestado_invalido.nbx testes/fase3_etapa2_realocar_com_alias_bruto_invalido.nbx testes/fase3_etapa2_referencia_escapa_bloco_invalida.nbx testes/fase3_etapa2_endereco_escapa_bloco_invalido.nbx testes/fase3_etapa2_clonar_estrutura_com_ponteiro_invalida.nbx testes/fase3_etapa2_armazenar_posse_em_estrutura_invalido.nbx testes/fase3_etapa2_armazenar_ponteiro_em_campo_invalido.nbx testes/fase3_etapa2_armazenar_ponteiro_em_lista_invalido.nbx testes/fase3_etapa2_alocar_descartado_invalido.nbx testes/fase3_etapa2_mover_ponteiro_descartado_invalido.nbx testes/fase3_etapa2_realocar_descartado_invalido.nbx; do
+            if timeout 180s /tmp/nebula-stage2 check "$arquivo"; then
+              echo "O Borrow Checker aceitou um programa com erro de ownership: $arquivo"
+              exit 1
+            fi
+          done
+
+      - name: Testar Fase 3 Etapa 3 — tratamento de erros
+        run: |
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_retorno_com_propagar_capturado_valido.nbx
+          saida_retorno_propagar="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_retorno_com_propagar_capturado_valido.nbx)"
+          test "$saida_retorno_propagar" = "9"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_retorno_com_propagar_capturado_valido.nbx -o /tmp/nebula-retorno-propagar.c
+          cc -std=c11 -O2 /tmp/nebula-retorno-propagar.c -o /tmp/nebula-retorno-propagar -lm
+          saida_retorno_propagar_nativa="$(timeout 30s /tmp/nebula-retorno-propagar)"
+          test "$saida_retorno_propagar_nativa" = "$saida_retorno_propagar"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_atribuicao_com_propagar_preserva_valor_valido.nbx
+          saida_atribuicao_propagar="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_atribuicao_com_propagar_preserva_valor_valido.nbx)"
+          test "$saida_atribuicao_propagar" = "$(printf '7\nfalha na atribuicao')"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_atribuicao_com_propagar_preserva_valor_valido.nbx -o /tmp/nebula-atribuicao-propagar.c
+          cc -std=c11 -O2 /tmp/nebula-atribuicao-propagar.c -o /tmp/nebula-atribuicao-propagar -lm
+          saida_atribuicao_propagar_nativa="$(timeout 30s /tmp/nebula-atribuicao-propagar)"
+          test "$saida_atribuicao_propagar_nativa" = "$saida_atribuicao_propagar"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_preserva_locais_apos_lancar_valido.nbx
+          saida_locais_erro="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_preserva_locais_apos_lancar_valido.nbx)"
+          test "$saida_locais_erro" = "$(printf '7\nfalha depois da alteracao')"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_preserva_locais_apos_lancar_valido.nbx -o /tmp/nebula-locais-erro.c
+          cc -std=c11 -O2 /tmp/nebula-locais-erro.c -o /tmp/nebula-locais-erro -lm
+          saida_locais_erro_nativa="$(timeout 30s /tmp/nebula-locais-erro)"
+          test "$saida_locais_erro_nativa" = "$saida_locais_erro"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_propagacao_entre_funcoes_valido.nbx
+          saida_propagacao_funcoes="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_propagacao_entre_funcoes_valido.nbx)"
+          test "$saida_propagacao_funcoes" = "erro vindo da funcao"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_propagacao_entre_funcoes_valido.nbx -o /tmp/nebula-propagacao-funcoes.c
+          cc -std=c11 -O2 /tmp/nebula-propagacao-funcoes.c -o /tmp/nebula-propagacao-funcoes -lm
+          saida_propagacao_funcoes_nativa="$(timeout 30s /tmp/nebula-propagacao-funcoes)"
+          test "$saida_propagacao_funcoes_nativa" = "$saida_propagacao_funcoes"
+          if timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_erro_nao_capturado_runtime_invalido.nbx; then
+            echo "O interpretador aceitou erro nao capturado"
+            exit 1
+          fi
+          test ! -s /tmp/nebula-resultado-variante.out
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_erro_nao_capturado_runtime_invalido.nbx -o /tmp/nebula-erro-nao-capturado.c
+          cc -std=c11 -O2 /tmp/nebula-erro-nao-capturado.c -o /tmp/nebula-erro-nao-capturado -lm
+          if timeout 30s /tmp/nebula-erro-nao-capturado; then
+            echo "O backend C aceitou erro nao capturado"
+            exit 1
+          fi
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_tentar_capturar_valido.nbx
+          saida_erro_interpretada="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_tentar_capturar_valido.nbx)"
+          test "$saida_erro_interpretada" = "42"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_tentar_capturar_valido.nbx -o /tmp/nebula-erros.c
+          cc -std=c11 -O2 /tmp/nebula-erros.c -o /tmp/nebula-erros -lm
+          saida_erro_nativa="$(timeout 30s /tmp/nebula-erros)"
+          test "$saida_erro_nativa" = "$saida_erro_interpretada"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_tentar_sem_erro_valido.nbx
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_retorno_dentro_tentar_valido.nbx
+          saida_retorno_tentar="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_retorno_dentro_tentar_valido.nbx)"
+          test "$saida_retorno_tentar" = "$(printf 'handler liberado\n5')"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_retorno_dentro_tentar_valido.nbx -o /tmp/nebula-retorno-tentar.c
+          cc -std=c11 -O2 /tmp/nebula-retorno-tentar.c -o /tmp/nebula-retorno-tentar -lm
+          saida_retorno_tentar_nativa="$(timeout 30s /tmp/nebula-retorno-tentar)"
+          test "$saida_retorno_tentar_nativa" = "$saida_retorno_tentar"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_parar_dentro_tentar_valido.nbx
+          saida_parar_tentar="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_parar_dentro_tentar_valido.nbx)"
+          test "$saida_parar_tentar" = "$(printf 'loop liberou handler\n1')"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_parar_dentro_tentar_valido.nbx -o /tmp/nebula-parar-tentar.c
+          cc -std=c11 -O2 /tmp/nebula-parar-tentar.c -o /tmp/nebula-parar-tentar -lm
+          saida_parar_tentar_nativa="$(timeout 30s /tmp/nebula-parar-tentar)"
+          test "$saida_parar_tentar_nativa" = "$saida_parar_tentar"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_erros_aninhados_valido.nbx
+          saida_erros_aninhados="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_erros_aninhados_valido.nbx)"
+          test "$saida_erros_aninhados" = "erro interno"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_erros_aninhados_valido.nbx -o /tmp/nebula-erros-aninhados.c
+          cc -std=c11 -O2 /tmp/nebula-erros-aninhados.c -o /tmp/nebula-erros-aninhados -lm
+          saida_erros_aninhados_nativa="$(timeout 30s /tmp/nebula-erros-aninhados)"
+          test "$saida_erros_aninhados_nativa" = "$saida_erros_aninhados"
+
+          saida_sem_erro="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_tentar_sem_erro_valido.nbx)"
+          test "$saida_sem_erro" = "7"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_converter_erro_decimal_valido.nbx
+          saida_converter_erro_decimal="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_converter_erro_decimal_valido.nbx)"
+          test "$saida_converter_erro_decimal" = "404.125"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_converter_erro_decimal_valido.nbx -o /tmp/nebula-converter-erro-decimal.c
+          cc -std=c11 -O2 /tmp/nebula-converter-erro-decimal.c -o /tmp/nebula-converter-erro-decimal -lm
+          saida_converter_erro_decimal_nativa="$(timeout 30s /tmp/nebula-converter-erro-decimal)"
+          test "$saida_converter_erro_decimal_nativa" = "$saida_converter_erro_decimal"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_converter_erro_unsigned_valido.nbx
+          saida_converter_erro_unsigned="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_converter_erro_unsigned_valido.nbx)"
+          test "$saida_converter_erro_unsigned" = "404"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_converter_erro_unsigned_valido.nbx -o /tmp/nebula-converter-erro-unsigned.c
+          cc -std=c11 -O2 /tmp/nebula-converter-erro-unsigned.c -o /tmp/nebula-converter-erro-unsigned -lm
+          saida_converter_erro_unsigned_nativa="$(timeout 30s /tmp/nebula-converter-erro-unsigned)"
+          test "$saida_converter_erro_unsigned_nativa" = "$saida_converter_erro_unsigned"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_converter_erro_valido.nbx
+          saida_converter_erro="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_converter_erro_valido.nbx)"
+          test "$saida_converter_erro" = "404"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_converter_erro_valido.nbx -o /tmp/nebula-converter-erro.c
+          cc -std=c11 -O2 /tmp/nebula-converter-erro.c -o /tmp/nebula-converter-erro -lm
+          saida_converter_erro_nativa="$(timeout 30s /tmp/nebula-converter-erro)"
+          test "$saida_converter_erro_nativa" = "$saida_converter_erro"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_propagar_resultado_valido.nbx
+          saida_propagar="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_propagar_resultado_valido.nbx)"
+          test "$saida_propagar" = "$(printf '13\nfalha propagada')"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_propagar_resultado_valido.nbx -o /tmp/nebula-propagar.c
+          cc -std=c11 -O2 /tmp/nebula-propagar.c -o /tmp/nebula-propagar -lm
+          saida_propagar_nativa="$(timeout 30s /tmp/nebula-propagar)"
+          test "$saida_propagar_nativa" = "$saida_propagar"
+          for arquivo in testes/fase3_etapa3_opcional_sem_valor_runtime_invalido.nbx testes/fase3_etapa3_resultado_variante_incorreta_runtime_invalido.nbx; do
+            if timeout 30s /tmp/nebula-stage2 run "$arquivo"; then
+              echo "O interpretador aceitou acesso a payload indisponivel: $arquivo"
+              exit 1
+            fi
+          done
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_opcional_sem_valor_runtime_invalido.nbx -o /tmp/nebula-opcional-vazio.c
+          cc -std=c11 -O2 /tmp/nebula-opcional-vazio.c -o /tmp/nebula-opcional-vazio -lm
+          if timeout 30s /tmp/nebula-opcional-vazio >/tmp/nebula-opcional-vazio.out 2>/dev/null; then
+            echo "O backend C aceitou acesso a opcional sem valor"
+            exit 1
+          fi
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_resultado_variante_incorreta_runtime_invalido.nbx -o /tmp/nebula-resultado-variante.c
+          cc -std=c11 -O2 /tmp/nebula-resultado-variante.c -o /tmp/nebula-resultado-variante -lm
+          test ! -s /tmp/nebula-opcional-vazio.out
+          if timeout 30s /tmp/nebula-resultado-variante >/tmp/nebula-resultado-variante.out 2>/dev/null; then
+            echo "O backend C aceitou acesso a payload da variante errada"
+            exit 1
+          fi
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_resultado_payload_estrutura_valido.nbx
+          saida_resultado_estrutura="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_resultado_payload_estrutura_valido.nbx)"
+          test "$saida_resultado_estrutura" = "$(printf '7\n9')"
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_resultado_payload_estrutura_valido.nbx -o /tmp/nebula-resultado-estrutura.c
+          cc -std=c11 -O2 /tmp/nebula-resultado-estrutura.c -o /tmp/nebula-resultado-estrutura -lm
+          saida_resultado_estrutura_nativa="$(timeout 30s /tmp/nebula-resultado-estrutura)"
+          test "$saida_resultado_estrutura_nativa" = "$saida_resultado_estrutura"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_resultado_opcional_valido.nbx
+          timeout 180s /tmp/nebula-stage2 run testes/fase3_etapa3_resultado_opcional_valido.nbx > /tmp/nebula-resultado-opcional-interprete.out
+          printf '42\\nfalhou\\npresente\\nnada\\n' > /tmp/nebula-resultado-opcional-esperado.out
+          diff -u /tmp/nebula-resultado-opcional-esperado.out /tmp/nebula-resultado-opcional-interprete.out
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_resultado_opcional_valido.nbx -o /tmp/nebula-resultado-opcional.c
+          grep -nE "NebulaResultado|NebulaOpcional|sucesso|falha|presente|ausente" /tmp/nebula-resultado-opcional.c
+          cc -std=c11 -O2 /tmp/nebula-resultado-opcional.c -o /tmp/nebula-resultado-opcional -lm
+          : > /tmp/nebula-resultado-opcional-nativo.out
+          : > /tmp/nebula-resultado-opcional-nativo.err
+          if timeout 30s /tmp/nebula-resultado-opcional > /tmp/nebula-resultado-opcional-nativo.out 2> /tmp/nebula-resultado-opcional-nativo.err; then
+            status_opcional=0
+          else
+            status_opcional=$?
+          fi
+          echo "Status do executável de resultado opcional: $status_opcional"
+          echo "Saída esperada:"
+          od -An -tx1c /tmp/nebula-resultado-opcional-esperado.out
+          echo "Saída nativa:"
+          od -An -tx1c /tmp/nebula-resultado-opcional-nativo.out
+          echo "Stderr nativo:"
+          cat /tmp/nebula-resultado-opcional-nativo.err
+          test "$status_opcional" -eq 0
+          diff -u /tmp/nebula-resultado-opcional-esperado.out /tmp/nebula-resultado-opcional-nativo.out
+
+      - name: Rejeitar payload incompatível em resultado
+        run: if timeout 180s build/nebula-stage2 check testes/fase3_etapa3_resultado_payload_invalido.nbx; then exit 1; fi
+
+      - name: Rejeitar payload incompatível em opcional
+        run: if timeout 180s build/nebula-stage2 check testes/fase3_etapa3_opcional_payload_invalido.nbx; then exit 1; fi
+
+      - name: Rejeitar aridade inválida de resultado
+        run: if timeout 180s build/nebula-stage2 check testes/fase3_etapa3_resultado_arity_invalida.nbx; then exit 1; fi
+
+      - name: Rejeitar propagar com tipo inválido
+        run: if timeout 180s build/nebula-stage2 check testes/fase3_etapa3_propagar_tipo_invalido.nbx; then exit 1; fi
+
+      - name: Rejeitar converter_erro com tipo inválido
+        run: if timeout 180s build/nebula-stage2 check testes/fase3_etapa3_converter_erro_tipo_invalido.nbx; then exit 1; fi
+
+      - name: Rejeitar lancar com payload não textual
+        run: if timeout 180s build/nebula-stage2 check testes/fase3_etapa3_lancar_tipo_invalido.nbx; then exit 1; fi
+
+      - name: Rejeitar variável de captura fora do escopo
+        run: if timeout 180s build/nebula-stage2 check testes/fase3_etapa3_captura_escopo_invalido.nbx; then exit 1; fi
+
+      - name: Testar analises da etapa 1 do gerador binario
+        run: |
+          timeout 180s build/nebula-stage2 run source/binario/testes_etapa1.nbx
+
+      - name: Coletar arquivos do teste de resultado opcional
+        if: always()
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/nebula-result-debug"
+          for file in /tmp/nebula-resultado-opcional.c /tmp/nebula-resultado-opcional-esperado.out /tmp/nebula-resultado-opcional-nativo.out /tmp/nebula-resultado-opcional-nativo.err; do
+            if [[ -f "$file" ]]; then
+              cp "$file" "$GITHUB_WORKSPACE/nebula-result-debug/"
+              echo "Arquivo de diagnóstico: $file"
+              od -An -tx1c "$file" | head -n 20
+            else
+              echo "Arquivo ausente: $file"
+            fi
+          done
+      - name: Publicar diagnóstico do teste de resultado opcional
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nebula-resultado-opcional-debug
+          path: |
+            nebula-result-debug/*
+          if-no-files-found: ignore
+ <<< "$saida_interpretador"
+
       - name: Construir Stage2 atualizado e validar etapa 1 do gerador binario
         run: |
           timeout 300s build/nebula-stage2 emit-c source/main.nbx -o /tmp/nebula-stage2.c
