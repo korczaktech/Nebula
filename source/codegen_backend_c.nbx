@@ -864,6 +864,8 @@ funcao backend_emitir_runtime() -> vazio: {
         "static SDL_Renderer *nebula_linux_renderer = NULL;\n" +
         "static SDL_Texture *nebula_linux_texture = NULL;\n" +
         "static uint64_t nebula_linux_surface_width = 0, nebula_linux_surface_height = 0, nebula_linux_event_sequence = 0;\n" +
+        "static uint32_t *nebula_linux_packed_pixels = NULL;\\n" +
+        "static size_t nebula_linux_packed_capacity = 0;\\n" +
         "static int nebula_linux_window_closed = 0;\n" +
         "#endif\n" +
         "extern int64_t nebula_nsl_taffy_compute(NebulaLista, double, double, NebulaLista);\n" +
@@ -900,14 +902,19 @@ funcao backend_emitir_runtime() -> vazio: {
         "        nebula_linux_texture = SDL_CreateTexture(nebula_linux_renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, (int)width, (int)height);\n" +
         "        if (!nebula_linux_texture) return -9;\n" +
         "        nebula_linux_surface_width = width;\n" +
-        "        nebula_linux_surface_height = height;\n" +
-        "    }\n" +
-        "    if (width > SIZE_MAX / height || width * height > SIZE_MAX / sizeof(uint32_t)) return -6;\n" +
-        "    uint32_t *packed = (uint32_t *)malloc((size_t)(width * height) * sizeof(uint32_t));\n" +
-        "    if (!packed) return -7;\n" +
-        "    const uint64_t *source = (const uint64_t *)pixels.dados;\n" +
-        "    for (uint64_t y = 0; y < height; y++) for (uint64_t x = 0; x < width; x++) packed[y * width + x] = (uint32_t)source[y * stride + x];\n" +
-        "    int update = SDL_UpdateTexture(nebula_linux_texture, NULL, packed, (int)(width * sizeof(uint32_t)));\n" +
+        "        nebula_linux_surface_height = height;\n"         "    size_t required_pixels = (size_t)(width * height);\\n" +
+        "    if (required_pixels > nebula_linux_packed_capacity) {\\n" +
+        "        if (required_pixels > SIZE_MAX / sizeof(uint32_t)) return -6;\\n" +
+        "        uint32_t *resized_pixels = (uint32_t *)realloc(nebula_linux_packed_pixels, required_pixels * sizeof(uint32_t));\\n" +
+        "        if (!resized_pixels) return -7;\\n" +
+        "        nebula_linux_packed_pixels = resized_pixels;\\n" +
+        "        nebula_linux_packed_capacity = required_pixels;\\n" +
+        "    }\\n" +
+        "    uint32_t *packed = nebula_linux_packed_pixels;\\n" +
+        "    const uint64_t *source = (const uint64_t *)pixels.dados;\\n" +
+        "    for (uint64_t y = 0; y < height; y++) for (uint64_t x = 0; x < width; x++) packed[y * width + x] = (uint32_t)source[y * stride + x];\\n" +
+        "    int update = SDL_UpdateTexture(nebula_linux_texture, NULL, packed, (int)(width * sizeof(uint32_t)));\\n" +
+te = SDL_UpdateTexture(nebula_linux_texture, NULL, packed, (int)(width * sizeof(uint32_t)));\n" +
         "    free(packed);\n" +
         "    if (update != 0) return -10;\n" +
         "    if (SDL_RenderClear(nebula_linux_renderer) != 0) return -10;\n" +
