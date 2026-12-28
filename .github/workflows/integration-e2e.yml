@@ -44,25 +44,17 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Compilar CLI nativa da NML
         run: bash external/NML/tools/build-cli.sh "$GITHUB_WORKSPACE/build/nml"
-      - name: Preparar launcher da NSL
-        run: |
-          mkdir -p build
-          cat > build/nsl <<'EOF'
-          #!/usr/bin/env bash
-          set -Eeuo pipefail
-          exec nebula run "$GITHUB_WORKSPACE/external/NSL/source/nsl_main.nbx" "$@"
-          EOF
-          chmod +x build/nsl
-          build/nsl --version | grep -q 'NSL 1.0.0'
+      - name: Validar launcher da NSL
+        run: bash external/NSL/tools/nsl-cli.sh --version | grep -q 'NSL 1.0.0'
       - name: Compilar projeto com as três linguagens
         run: |
           NEBULA_BIN=nebula \
           NML_BIN="$GITHUB_WORKSPACE/build/nml" \
-          NSL_BIN="$GITHUB_WORKSPACE/build/nsl" \
+          NSL_BIN="$GITHUB_WORKSPACE/external/NSL/tools/nsl-cli.sh" \
           bash tools/nebula-integrate.sh tests/integration/real-project/nebula.project
       - name: Verificar artefato Style-IR v2
         run: |
           test -s tests/integration/real-project/build/app.nslir
           grep -q '^NSL-STYLE-IR|2|2|' tests/integration/real-project/build/app.nslir
-          build/nsl inspect-ir tests/integration/real-project/build/app.nslir | tee /tmp/integrated-style-ir.txt
+          bash external/NSL/tools/nsl-cli.sh inspect-ir tests/integration/real-project/build/app.nslir | tee /tmp/integrated-style-ir.txt
           grep -q 'Nós: 2' /tmp/integrated-style-ir.txt
