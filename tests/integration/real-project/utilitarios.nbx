@@ -1,0 +1,3 @@
+publico funcao codigo() -> i32: {
+    retornar 0;
+};
