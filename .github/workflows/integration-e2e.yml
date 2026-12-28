@@ -45,7 +45,7 @@ jobs:
           build/nebula-stage2 emit-c source/main.nbx -o "$RUNNER_TEMP/nebula-stage2.c"
           cc -std=c11 -O3 -flto "$RUNNER_TEMP/nebula-stage2.c" -o "$RUNNER_TEMP/nebula-stage2" -lm
           chmod 0755 "$RUNNER_TEMP/nebula-stage2"
-          "$RUNNER_TEMP/nebula-stage2" --version
+          "$RUNNER_TEMP/nebula-stage2" version
       - name: Compilar CLI nativa da NML
         run: NEBULA="$RUNNER_TEMP/nebula-stage2" bash external/NML/tools/build-cli.sh "$GITHUB_WORKSPACE/build/nml"
       - name: Compilar CLI nativa NSL
