@@ -36,7 +36,8 @@ class MergeStyleIRTests(unittest.TestCase):
             self.assertIn("N|2|20|label|title|1|1", output)
             self.assertIn("P|2|color|texto|white|0|b|2", output)
             self.assertIn("Y|2|1|font_size|12", output)
-            self.assertEqual(output[-1], "X|END|2")
+            self.assertEqual(output.count("T|0|0|0|base.primaria|#3157D5"), 1)
+            self.assertEqual(output[-1], "X|END|3")
 
     def test_rejects_duplicate_element_ids(self):
         with tempfile.TemporaryDirectory() as directory:
