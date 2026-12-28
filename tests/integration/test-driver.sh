@@ -33,7 +33,7 @@ EOF
 cat > "$tmp/bin/nsl" <<'EOF'
 #!/usr/bin/env bash
 case "$1" in
-  dependencies) printf 'NSL-DEPENDENCY|%s/%s\\n' "$PWD" "$2" ;;
+  dependencies) printf 'NSL-DEPENDENCY|%s\\n' "${FAKE_NSL_DEPENDENCY_PATH:-$PWD/$2}" ;;
   check) exit 0 ;;
   emit-ir-v2)
     id="$4"
@@ -79,6 +79,13 @@ fi
 printf '\nentry=src/main.nbx\n' >> "$tmp/project/nebula.project"
 if bash "$repo_root/tools/nebula-integrate.sh" "$tmp/project/nebula.project" >/dev/null 2>&1; then
   echo "ERRO: chave duplicada foi aceita" >&2
+  exit 1
+fi
+
+# Rejeita dependência NSL resolvida fora da raiz do projeto.
+touch "$tmp/outside/external.nsl"
+if FAKE_NSL_DEPENDENCY_PATH="$tmp/outside/external.nsl" bash "$repo_root/tools/nebula-integrate.sh" "$tmp/project/nebula.project" >/dev/null 2>&1; then
+  echo "ERRO: dependência NSL externa foi aceita" >&2
   exit 1
 fi
 
