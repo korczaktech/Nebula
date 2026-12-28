@@ -1326,8 +1326,19 @@ funcao backend_emitir_prototipos() -> vazio: {
     backend_linha("");
 };
 
+funcao backend_expressao_tem_lista(expressao: ExpressaoIr) -> booleano: {
+    se (expressao.tipo == TipoExpressaoIr.Lista): { retornar verdadeiro; };
+    para (filho em expressao.filhos): {
+        se (backend_expressao_tem_lista(filho)): { retornar verdadeiro; };
+    };
+    para (campo em expressao.campos): {
+        se (backend_expressao_tem_lista(campo.valor)): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
+
 funcao backend_global_lista_dinamica(declaracao: DeclaracaoIr) -> booleano: {
-    retornar declaracao.valor.tipo == TipoExpressaoIr.Lista;
+    retornar backend_expressao_tem_lista(declaracao.valor);
 };
 
 funcao backend_emitir_globais() -> vazio: {
