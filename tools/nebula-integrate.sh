@@ -281,15 +281,17 @@ done
 
 printf '%s\n' "${nml_files[@]}" > "$tmp/nml-files.txt"
 printf '%s\n' "${nsl_files[@]}" > "$tmp/nsl-files.txt"
-python3 - "$output_real/nebula-integrated.json" "$entry" "$tmp/nml-files.txt" "$tmp/nsl-files.txt" <<'PY'
+logic_binary="$(basename "$logic_bin")"
+logic_source="$(basename "$logic_c")"
+python3 - "$output_real/nebula-integrated.json" "$entry" "$tmp/nml-files.txt" "$tmp/nsl-files.txt" "$runtime_mode" "$logic_binary" "$logic_source" <<'PY'
 import json, sys
 from pathlib import Path
-target, entry, nml_file, nsl_file = sys.argv[1:]
+target, entry, nml_file, nsl_file, runtime_mode, logic_binary, logic_source = sys.argv[1:]
 read_list = lambda p: Path(p).read_text(encoding="utf-8").splitlines()
 Path(target).write_text(json.dumps({
     "format": "NEBULA-NML-NSL",
     "version": "1.0.0",
-    "nebula": {"entry": entry, "source": "sources/" + entry, "logic_binary": "nebula_logic", "logic_source": "nebula_logic.c"},
+    "nebula": {"entry": entry, "source": "sources/" + entry, "runtime": runtime_mode, "logic_binary": logic_binary, "logic_source": logic_source},
     "nml": read_list(nml_file),
     "nsl": read_list(nsl_file),
     "style_ir": [p.replace(".nml", ".nslir") for p in read_list(nml_file)],
@@ -301,6 +303,10 @@ rm -f "$output_real/nebula-integrated.tar.gz"
 tar -czf "$tmp/nebula-integrated.tar.gz" -C "$output_real" .
 mv "$tmp/nebula-integrated.tar.gz" "$output_real/nebula-integrated.tar.gz"
 printf 'Build integrado concluído.\n'
-printf 'Lógica nativa Nebula: %s\n' "$logic_bin"
+if [[ "$runtime_mode" == "integrated" ]]; then
+  printf 'Aplicação nativa integrada Nebula + NML + NSL: %s\n' "$logic_bin"
+else
+  printf 'Lógica nativa Nebula: %s\n' "$logic_bin"
+fi
 printf 'Style-IR v2 e previews NML: %s\n' "$output_real"
 printf 'Pacote integrado: %s\n' "$output_real/nebula-integrated.tar.gz"
