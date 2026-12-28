@@ -1,7 +1,6 @@
 format=nebula-project-v1
 entry=main.nbx
 nml=app.nml
-nml=components.nml
 nsl=app.nsl
 nsl=base.nsl
 style_ir=2
