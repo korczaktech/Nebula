@@ -23,6 +23,7 @@ Obrigatórias:
 Opcionais:
 - style_ir=2
 - output=build
+- runtime=logic (padrão) ou integrated
 
 Caminhos são relativos à raiz do manifesto. Caminhos absolutos, componentes .., caminhos vazios, duplicatas de chaves escalares e extensões divergentes são erros. A resolução final deve permanecer dentro da raiz.
 
