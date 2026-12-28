@@ -1,0 +1,14 @@
+nsl visual(aplicacao): {
+    estilo(cartao): {
+        fundo: "#3157D5";
+        cor_texto: "#FFFFFF";
+        preenchimento: 12dp;
+        raio: 8dp;
+        largura: 160dp;
+        altura: 48dp;
+    };
+    regra(botao, salvar): {
+        estado(normal): { fundo: "#3157D5"; };
+        estado(pressionado): { fundo: "#173078"; };
+    };
+};
