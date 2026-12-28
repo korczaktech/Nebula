@@ -1,0 +1,108 @@
+importar sistema(exibir_linha);
+importar nml_main(NmlResult);
+importar nml_main(NmlIRDocument);
+importar nml_main(NmlRuntimeResult);
+importar nml_main(NmlReactiveResult);
+importar nml_main(NmlReactiveReadResult);
+importar nml_main(NmlLayoutViewport);
+importar nml_main(NmlGraphicsResult);
+importar nml_main(nml_analisar_arquivo);
+importar nml_main(nml_ir_compilar_resultado);
+importar nml_main(nml_runtime_criar);
+importar nml_main(nml_runtime_preparar);
+importar nml_main(nml_runtime_descartar);
+importar nml_main(nml_reactive_contexto_criar);
+importar nml_main(nml_reactive_sinal_criar);
+importar nml_main(nml_reactive_sinal_ler);
+importar nml_main(nml_reactive_propriedade_registrar);
+importar nml_main(nml_reactive_dependencia_adicionar);
+importar nml_main(nml_reactive_handler_registrar);
+importar nml_main(nml_reactive_evento_emitir);
+importar nml_main(nml_reactive_descartar);
+importar nml_main(nml_graphics_superficie_criar);
+importar nml_main(nml_graphics_descartar);
+importar nml_integrated_runtime(NmlIntegratedFrameResult);
+importar nml_integrated_runtime(nml_integrated_frame);
+importar nsl_runtime(NslRuntimeStyleResult);
+importar nsl_runtime(nsl_runtime_emitir_style_ir_v2);
+
+publico funcao principal() -> i32: {
+    var documento: NmlResult = nml_analisar_arquivo("app.nml", ".");
+    se (nao documento.ok): { retornar 1; };
+    var ir: NmlIRDocument = nml_ir_compilar_resultado(documento);
+    se (nao ir.ok): { retornar 2; };
+    var runtime_criado: NmlRuntimeResult = nml_runtime_criar(ir, "nebula-integrated-app");
+    se (nao runtime_criado.ok): { retornar 3; };
+    var runtime_preparado: NmlRuntimeResult = nml_runtime_preparar(runtime_criado.instance);
+    se (nao runtime_preparado.ok): { retornar 4; };
+    var elemento_id: u64 = 0;
+    para (elemento em runtime_preparado.instance.elements): {
+        se (elemento.name == "salvar" e elemento.tag == "botao"): { elemento_id = elemento.id; };
+    };
+    se (elemento_id == 0): { retornar 5; };
+    var reatividade: NmlReactiveResult = nml_reactive_contexto_criar(runtime_preparado.instance);
+    se (nao reatividade.ok): { retornar 6; };
+    var sinal: NmlReactiveResult = nml_reactive_sinal_criar(
+        reatividade.context, 1, "resultado", "Pendente"
+    );
+    se (nao sinal.ok): { retornar 7; };
+    var propriedade: NmlReactiveResult = nml_reactive_propriedade_registrar(
+        sinal.context, elemento_id, "texto", "Salvar"
+    );
+    se (nao propriedade.ok): { retornar 8; };
+    var dependencia: NmlReactiveResult = nml_reactive_dependencia_adicionar(
+        propriedade.context, 1, 0, elemento_id, "texto"
+    );
+    se (nao dependencia.ok): { retornar 9; };
+    var handler: NmlReactiveResult = nml_reactive_handler_registrar(
+        dependencia.context, elemento_id, "click", "usar_payload", 1, ""
+    );
+    se (nao handler.ok): { retornar 10; };
+    var evento: NmlReactiveResult = nml_reactive_evento_emitir(
+        handler.context, elemento_id, "click", "Salvo"
+    );
+    se (nao evento.ok): { retornar 11; };
+
+    var estilo_normal: NslRuntimeStyleResult = nsl_runtime_emitir_style_ir_v2(
+        "theme.nsl", "cartao", elemento_id, "botao", "salvar",
+        "-", 640, 480, "paisagem", 1000, ["normal"]
+    );
+    se (nao estilo_normal.ok): { retornar 12; };
+    var estilo_ativo: NslRuntimeStyleResult = nsl_runtime_emitir_style_ir_v2(
+        "theme.nsl", "cartao", elemento_id, "botao", "salvar",
+        "-", 640, 480, "paisagem", 1000, ["pressionado"]
+    );
+    se (nao estilo_ativo.ok ou estilo_normal.text == estilo_ativo.text): { retornar 13; };
+
+    var viewport: NmlLayoutViewport = NmlLayoutViewport(
+        width = 640000, height = 480000, density_milli = 1000
+    );
+    var superficie: NmlGraphicsResult = nml_graphics_superficie_criar(
+        640, 480, 640000, 480000, "#0B1020"
+    );
+    se (nao superficie.ok): { retornar 14; };
+    var frame_inicial: NmlIntegratedFrameResult = nml_integrated_frame(
+        runtime_preparado.instance, evento.context, viewport,
+        estilo_normal.text, superficie.context, verdadeiro
+    );
+    se (nao frame_inicial.ok): { retornar 15; };
+    var frame_atualizado: NmlIntegratedFrameResult = nml_integrated_frame(
+        runtime_preparado.instance, frame_inicial.reactive, viewport,
+        estilo_ativo.text, frame_inicial.graphics, verdadeiro
+    );
+    se (nao frame_atualizado.ok): { retornar 16; };
+    var leitura: NmlReactiveReadResult = nml_reactive_sinal_ler(
+        frame_atualizado.reactive, 1, 0, ""
+    );
+    se (nao leitura.ok ou leitura.value != "Salvo"): { retornar 17; };
+    se (frame_atualizado.graphics.surface.generation <= frame_inicial.graphics.surface.generation): {
+        retornar 18;
+    };
+    var reatividade_descartada: NmlReactiveResult = nml_reactive_descartar(frame_atualizado.reactive);
+    var superficie_descartada: NmlGraphicsResult = nml_graphics_descartar(frame_atualizado.graphics);
+    var runtime_descartado: NmlRuntimeResult = nml_runtime_descartar(runtime_preparado.instance);
+    se (nao reatividade_descartada.ok ou nao superficie_descartada.ok ou
+        nao runtime_descartado.ok): { retornar 19; };
+    exibir_linha("NEBULA-NML-NSL-RUNTIME-PASS");
+    retornar 0;
+};
