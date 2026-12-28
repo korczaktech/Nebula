@@ -126,4 +126,28 @@ if bash "$repo_root/tools/nebula-integrate.sh" "$tmp/project/invalid-binding.pro
   exit 1
 fi
 
+
+# Runtime integrado: injeta os módulos NML/NSL, compila um único binário e limpa a árvore do projeto.
+mkdir -p "$tmp/nml-source" "$tmp/nsl-source"
+printf 'publico funcao nml_stub() -> i32: { retornar 0; };\\n' > "$tmp/nml-source/main.nbx"
+printf 'importar nml_main(nml_stub);\\npublico estrutura NmlIntegratedFrameResult: {};\\n' > "$tmp/nml-source/nml_integrated_runtime.nbx"
+printf 'publico estrutura NslRuntimeStyleResult: {};\\n' > "$tmp/nsl-source/nsl_runtime.nbx"
+printf 'publico estrutura NslStub: {};\\n' > "$tmp/nsl-source/nsl_ast.nbx"
+printf 'importar nml_integrated_runtime(NmlIntegratedFrameResult);\\nimportar nsl_runtime(NslRuntimeStyleResult);\\nfuncao principal() -> i32: { retornar 0; };\\n' > "$tmp/project/src/integrated.nbx"
+sed 's#entry=src/main.nbx#entry=src/integrated.nbx#' "$tmp/project/nebula.project" | sed '/^output=/a runtime=integrated' > "$tmp/project/integrated.project"
+NML_SOURCE_DIR="$tmp/nml-source" NSL_SOURCE_DIR="$tmp/nsl-source" \
+  bash "$repo_root/tools/nebula-integrate.sh" "$tmp/project/integrated.project"
+test -x "$tmp/project/build/nebula_app"
+"$tmp/project/build/nebula_app"
+test -s "$tmp/project/build/nebula_app.c"
+test ! -e "$tmp/project/src/nml_main.nbx"
+test ! -e "$tmp/project/src/nml_integrated_runtime.nbx"
+test ! -e "$tmp/project/src/nsl_runtime.nbx"
+grep -q '"runtime": "integrated"' "$tmp/project/build/nebula-integrated.json"
+tar -tzf "$tmp/project/build/nebula-integrated.tar.gz" > "$tmp/integrated-package-contents.txt"
+grep -Fq './nebula_app' "$tmp/integrated-package-contents.txt"
+grep -Fq './sources/src/nml_main.nbx' "$tmp/integrated-package-contents.txt"
+grep -Fq './sources/src/nml_integrated_runtime.nbx' "$tmp/integrated-package-contents.txt"
+grep -Fq './sources/src/nsl_runtime.nbx' "$tmp/integrated-package-contents.txt"
+
 echo "INTEGRACAO_DRIVER_TESTS_OK"
