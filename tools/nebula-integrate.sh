@@ -132,8 +132,11 @@ for binding in "${bindings[@]}"; do
   (("${#matches[@]}" == 1)) || fail ID-001 "Elemento '$element_name' ($tag) deve existir exatamente uma vez em $nml_file; encontrados: ${#matches[@]}."
   element_id="${matches[0]}"
   part="$tmp/part-$binding_index.nslir"
-  run_nsl emit-ir-v2 "$nsl_file" "$style" "$element_id" "$tag" "$reference" "$theme" "$width" "$height" "$orientation" "$density" > "$part" || fail COMP-006 "Falha ao gerar Style-IR v2 para $element_name."
-  grep -q '^NSL-STYLE-IR|2|' "$part" || fail IR-002 "NSL não produziu Style-IR v2 para $element_name."
+  if ! run_nsl emit-ir-v2 "$nsl_file" "$style" "$element_id" "$tag" "$reference" "$theme" "$width" "$height" "$orientation" "$density" > "$part" 2>&1; then
+    cat "$part" >&2
+    fail COMP-006 "Falha ao gerar Style-IR v2 para $element_name."
+  fi
+  grep -q '^NSL-STYLE-IR|2|' "$part" || { cat "$part" >&2; fail IR-002 "NSL não produziu Style-IR v2 para $element_name."; }
   parts_by_nml["$nml_file"]="${parts_by_nml[$nml_file]:-} $part"
   binding_index=$((binding_index + 1))
 done
