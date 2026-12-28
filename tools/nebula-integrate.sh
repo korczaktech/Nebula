@@ -166,7 +166,7 @@ for binding in "${bindings[@]}"; do
   fi
   viewport_by_nml["$nml_file"]="$viewport_key"
   part="$tmp/part-$binding_index.nslir"
-  printf '  Compilando binding NSL %s -> %s (%s/%s)\\n' "$nsl_file" "$element_id" "$tag" "$element_name"
+  printf '%s\\n' "  Compilando binding NSL $nsl_file -> $element_id ($tag/$element_name)"
   if ! run_nsl emit-ir-v2 "$nsl_file" "$style" "$element_id" "$tag" "$reference" "$theme" "$width" "$height" "$orientation" "$density" > "$part" 2>&1; then
     cat "$part" >&2
     fail COMP-006 "Falha ao gerar Style-IR v2 para $element_name."
