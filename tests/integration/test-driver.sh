@@ -27,6 +27,7 @@ cat > "$tmp/bin/nml" <<'EOF'
 case "$1" in
   elements) printf 'NML-ELEMENT|2|botao|salvar\n' ;;
   style-check) test -s "$3" ;;
+  render) printf 'P3\\n1 1\\n255\\n49 87 213\\n' ;;
   *) exit 91 ;;
 esac
 EOF
@@ -48,6 +49,8 @@ export NML_BIN="$tmp/bin/nml"
 export NSL_BIN="$tmp/bin/nsl"
 bash "$repo_root/tools/nebula-integrate.sh" "$tmp/project/nebula.project"
 test -s "$tmp/project/build/src/ui/app.nslir"
+test -s "$tmp/project/build/src/ui/app.ppm"
+grep -Fxq 'P3' "$tmp/project/build/src/ui/app.ppm"
 grep -q '^NSL-STYLE-IR|2|1|1$' "$tmp/project/build/src/ui/app.nslir"
 grep -q '^N|1|2|' "$tmp/project/build/src/ui/app.nslir"
 
