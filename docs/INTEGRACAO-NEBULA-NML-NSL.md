@@ -110,3 +110,17 @@ O runtime/CLI atual do Nebula expõe leitura e escrita de arquivos e compilaçã
 ## Compatibilidade
 
 Mudanças incompatíveis exigem nova versão major do manifesto/contrato e testes nos três repositórios. O contrato NSL-NML existente continua sendo a autoridade para serialização Style-IR; este documento define as regras do projeto composto.
+
+## Status da Etapa 1 — Concluída
+
+A primeira etapa está implementada. O fluxo validado cobre:
+- manifesto `nebula.project` e resolução de imports Nebula;
+- CLI nativa NML, validação de documentos, exportação de IDs determinísticos e conferência de Style-IR;
+- enumeração e validação do grafo transitivo NSL por `nsl dependencies`;
+- geração Style-IR v2 por binding;
+- combinação de múltiplas saídas, remapeamento de IDs locais e offsets de propriedades;
+- deduplicação de metadados globais e validação de referências;
+- confinamento de fontes, dependências e artefatos à raiz do projeto;
+- teste ponta a ponta com duas instâncias de componentes NML e dois bindings NSL.
+
+A validação automatizada está distribuída entre os workflows de integração do Nebula, CLI/imports da NML e CI do NSL. O orquestrador é um driver de host no repositório Nebula porque o runtime atual ainda não expõe uma API pública para iniciar processos externos. Essa limitação não impede o build integrado; a execução unificada do runtime pertence à Etapa 2.
