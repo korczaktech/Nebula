@@ -134,17 +134,26 @@ printf 'importar nml_main(nml_stub);\\npublico estrutura NmlIntegratedFrameResul
 printf 'publico estrutura NslRuntimeStyleResult: {};\\n' > "$tmp/nsl-source/nsl_runtime.nbx"
 printf 'publico estrutura NslStub: {};\\n' > "$tmp/nsl-source/nsl_ast.nbx"
 printf 'importar nml_integrated_runtime(NmlIntegratedFrameResult);\\nimportar nsl_runtime(NslRuntimeStyleResult);\\nfuncao principal() -> i32: { retornar 0; };\\n' > "$tmp/project/src/integrated.nbx"
-sed 's#entry=src/main.nbx#entry=src/integrated.nbx#' "$tmp/project/nebula.project" | sed '/^output=/a runtime=integrated' > "$tmp/project/integrated.project"
+cat > "$tmp/project/integrated.project" <<'EOF'
+format=nebula-project-v1
+entry=src/integrated.nbx
+nml=src/ui/app.nml
+nsl=src/styles/theme.nsl
+style_ir=2
+output=build-integrated
+runtime=integrated
+binding=src/ui/app.nml|src/styles/theme.nsl|botao_primario|salvar|botao||escuro|1280|720|paisagem|1
+EOF
 NML_SOURCE_DIR="$tmp/nml-source" NSL_SOURCE_DIR="$tmp/nsl-source" \
   bash "$repo_root/tools/nebula-integrate.sh" "$tmp/project/integrated.project"
-test -x "$tmp/project/build/nebula_app"
-"$tmp/project/build/nebula_app"
-test -s "$tmp/project/build/nebula_app.c"
+test -x "$tmp/project/build-integrated/nebula_app"
+"$tmp/project/build-integrated/nebula_app"
+test -s "$tmp/project/build-integrated/nebula_app.c"
 test ! -e "$tmp/project/src/nml_main.nbx"
 test ! -e "$tmp/project/src/nml_integrated_runtime.nbx"
 test ! -e "$tmp/project/src/nsl_runtime.nbx"
-grep -q '"runtime": "integrated"' "$tmp/project/build/nebula-integrated.json"
-tar -tzf "$tmp/project/build/nebula-integrated.tar.gz" > "$tmp/integrated-package-contents.txt"
+grep -q '"runtime": "integrated"' "$tmp/project/build-integrated/nebula-integrated.json"
+tar -tzf "$tmp/project/build-integrated/nebula-integrated.tar.gz" > "$tmp/integrated-package-contents.txt"
 grep -Fq './nebula_app' "$tmp/integrated-package-contents.txt"
 grep -Fq './sources/src/nml_main.nbx' "$tmp/integrated-package-contents.txt"
 grep -Fq './sources/src/nml_integrated_runtime.nbx' "$tmp/integrated-package-contents.txt"
