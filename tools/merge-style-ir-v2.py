@@ -5,7 +5,7 @@ import argparse
 from pathlib import Path
 
 BASE = {"N": 7, "P": 8}
-SPECIAL = {"C", "D", "T", "R", "L", "Y", "A", "S", "B", "F", "M", "Q"}
+SPECIAL = {"C", "D", "T", "R", "L", "Y", "A", "S", "B", "F", "M", "Q"}\nSPECIAL_FIELDS = {"C": 4, "D": 5, "T": 6, "R": 4, "L": 5, "Y": 5, "A": 5, "S": 6, "B": 6, "F": 4, "M": 5, "Q": 5}
 
 def parse(path: Path):
     lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line]
@@ -45,6 +45,33 @@ def parse(path: Path):
     ids = [int(n[2]) for n in nodes]
     if any(value == 0 for value in ids) or len(ids) != len(set(ids)):
         raise ValueError(f"{path}: element_id nulo ou duplicado")
+    node_ids = {int(n[1]) for n in nodes}
+    property_owner = {}
+    for node in nodes:
+        node_id, start, count = int(node[1]), int(node[5]), int(node[6])
+        if start > len(props) or count > len(props) - start:
+            raise ValueError(f"{path}: faixa de propriedades fora dos limites")
+        for index in range(start, start + count):
+            if index in property_owner:
+                raise ValueError(f"{path}: faixas de propriedades sobrepostas")
+            property_owner[index] = node_id
+    if set(property_owner) != set(range(len(props))):
+        raise ValueError(f"{path}: propriedades fora das faixas declaradas")
+    for index, prop in enumerate(props):
+        if int(prop[1]) not in node_ids or property_owner[index] != int(prop[1]):
+            raise ValueError(f"{path}: propriedade sem nó proprietário válido")
+    for record in special:
+        kind = record[0]
+        if len(record) != SPECIAL_FIELDS[kind]:
+            raise ValueError(f"{path}: quantidade de campos inválida no registro {kind}")
+        node_id, property_index = int(record[1]), int(record[2])
+        if (node_id == 0) != (property_index == 0):
+            raise ValueError(f"{path}: referência especializada reservada deve ser 0|0")
+        if node_id != 0:
+            if node_id not in node_ids or property_index >= len(props):
+                raise ValueError(f"{path}: registro especializado aponta para nó/propriedade inexistente")
+            if property_owner[property_index] != node_id:
+                raise ValueError(f"{path}: registro especializado não pertence ao nó/propriedade")
     return nodes, props, special
 
 def merge(inputs: list[Path]) -> str:
