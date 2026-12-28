@@ -1,0 +1,8 @@
+format=nebula-project-v1
+entry=main.nbx
+nml=app.nml
+nsl=theme.nsl
+style_ir=2
+runtime=integrated
+output=build
+binding=app.nml|theme.nsl|cartao|salvar|botao|salvar|-|640|480|paisagem|1000
