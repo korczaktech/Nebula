@@ -141,4 +141,21 @@ saida_memoria="$(timeout 30s "$temporario/memoria_ponteiros_nativo")"
 [[ "$saida_memoria" == "$(printf '20\n30\n4')" ]] || falhar "saida incorreta em memoria_ponteiros_nativo: [$saida_memoria]"
 passar "backend C executa ponteiros, alocacao, realocacao, liberacao, tamanho e alinhamento"
 
+cat > "$temporario/lista_global_aninhada.nbx" <<'NBX'
+estrutura DadosGlobais: {
+    valores: lista_u64;
+};
+global constante tabela_global: lista_u64 = [0, 304, 607, 911];
+global constante dados_globais: DadosGlobais = DadosGlobais(valores = [10, 20, 30]);
+funcao principal(): {
+    exibir(tabela_global[2]);
+    exibir(dados_globais.valores[1]);
+};
+NBX
+timeout 30s "$compilador" emit-c "$temporario/lista_global_aninhada.nbx" -o "$temporario/lista_global_aninhada.c" >/dev/null 2>&1 || falhar "emit-c falhou em lista_global_aninhada"
+cc -std=c11 -O2 "$temporario/lista_global_aninhada.c" -o "$temporario/lista_global_aninhada" -lm || falhar "C gerado para lista_global_aninhada nao compilou"
+saida_lista_global="$(timeout 30s "$temporario/lista_global_aninhada")"
+[[ "$saida_lista_global" == "$(printf '607\\n20')" ]] || falhar "saida incorreta em lista_global_aninhada: [$saida_lista_global]"
+passar "backend C inicializa listas globais aninhadas fora de inicializadores estaticos"
+
 printf 'TOTAL_TESTES_OK=%s\n' "$total"
