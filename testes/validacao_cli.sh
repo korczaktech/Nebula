@@ -155,7 +155,7 @@ NBX
 timeout 30s "$compilador" emit-c "$temporario/lista_global_aninhada.nbx" -o "$temporario/lista_global_aninhada.c" >/dev/null 2>&1 || falhar "emit-c falhou em lista_global_aninhada"
 cc -std=c11 -O2 "$temporario/lista_global_aninhada.c" -o "$temporario/lista_global_aninhada" -lm || falhar "C gerado para lista_global_aninhada nao compilou"
 saida_lista_global="$(timeout 30s "$temporario/lista_global_aninhada")"
-[[ "$saida_lista_global" == "$(printf '607\\n20')" ]] || falhar "saida incorreta em lista_global_aninhada: [$saida_lista_global]"
+[[ "$saida_lista_global" == "$(printf '607\n20')" ]] || falhar "saida incorreta em lista_global_aninhada: [$saida_lista_global]"
 passar "backend C inicializa listas globais aninhadas fora de inicializadores estaticos"
 
 printf 'TOTAL_TESTES_OK=%s\n' "$total"
