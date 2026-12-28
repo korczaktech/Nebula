@@ -101,7 +101,7 @@ printf '[2/5] Validando fontes NML e coletando IDs determinísticos\n'
 declare -A element_maps=()
 for f in "${nml_files[@]}"; do
   mapfile_path="$tmp/$(printf '%s' "$f" | tr '/ ' '__').elements"
-  if ! run_nml elements "$f" > "$mapfile_path"; then
+  if ! run_nml elements "$f" > "$mapfile_path" 2>&1; then
     cat "$mapfile_path" >&2
     fail COMP-004 "Falha ao analisar/emitir elementos NML: $f"
   fi
