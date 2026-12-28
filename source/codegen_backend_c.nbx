@@ -40,6 +40,11 @@ funcao anexar_lista_texto(valores: lista_texto, novos: lista_texto) -> lista_tex
 };
 
 
+estrutura BackendTipoCanonicoCache: {
+    nome: texto,
+    canonico: texto;
+};
+
 publico estrutura ResultadoBackendC: {
     ok: booleano,
     codigo: texto,
@@ -47,6 +52,7 @@ publico estrutura ResultadoBackendC: {
 };
 
 global variavel backend_programa: ProgramaIr = programa_ir_vazio();
+global variavel backend_tipos_canonicos_cache: lista_BackendTipoCanonicoCache = [];
 global variavel backend_saida: texto = "";
 global variavel backend_nivel: u64 = 0;
 global variavel backend_contador: u64 = 0;
@@ -60,6 +66,7 @@ global variavel backend_tem_erros: booleano = falso;
 
 funcao backend_limpar_estado() -> vazio: {
     backend_programa = programa_ir_vazio();
+    backend_tipos_canonicos_cache = [];
     se (backend_saida != ""): {
         texto_liberar_mutavel(backend_saida);
     };
@@ -238,19 +245,32 @@ funcao backend_nome_curto(nome: texto) -> texto: {
     retornar resultado;
 };
 
+funcao backend_tipo_cache_registrar(nome: texto, canonico: texto) -> texto: {
+    backend_tipos_canonicos_cache = backend_tipos_canonicos_cache + [
+        BackendTipoCanonicoCache(nome = nome, canonico = canonico)
+    ];
+    retornar canonico;
+};
+
 funcao backend_tipo_nome_canonico(nome: texto) -> texto: {
+    para (entrada_cache em backend_tipos_canonicos_cache): {
+        se (entrada_cache.nome == nome): { retornar entrada_cache.canonico; };
+    };
+
     var nome_curto_inicial: texto = backend_nome_curto(nome);
     se (nome_curto_inicial == "NebulaResultado" ou nome_curto_inicial == "NebulaOpcional"): {
-        retornar nome_curto_inicial;
+        retornar backend_tipo_cache_registrar(nome, nome_curto_inicial);
     };
 
     // Resolve aliases importados para o nome declarado pelo modulo de origem.
     para (declaracao_tipo em backend_programa.declaracoes): {
         se (declaracao_tipo.tipo == TipoDeclaracaoIr.ApelidoTipo e declaracao_tipo.nome == nome): {
             se (declaracao_tipo.tipo_valor.classe == ClasseTipoIr.Nomeado): {
-                retornar backend_tipo_nome_canonico(declaracao_tipo.tipo_valor.nome);
+                retornar backend_tipo_cache_registrar(
+                    nome, backend_tipo_nome_canonico(declaracao_tipo.tipo_valor.nome)
+                );
             };
-            retornar nome;
+            retornar backend_tipo_cache_registrar(nome, nome);
         };
     };
 
@@ -258,7 +278,7 @@ funcao backend_tipo_nome_canonico(nome: texto) -> texto: {
         se ((declaracao_tipo.tipo == TipoDeclaracaoIr.Estrutura ou
             declaracao_tipo.tipo == TipoDeclaracaoIr.Uniao ou
             declaracao_tipo.tipo == TipoDeclaracaoIr.Enumeracao) e declaracao_tipo.nome == nome): {
-            retornar declaracao_tipo.nome;
+            retornar backend_tipo_cache_registrar(nome, declaracao_tipo.nome);
         };
     };
 
@@ -278,9 +298,9 @@ funcao backend_tipo_nome_canonico(nome: texto) -> texto: {
         };
     };
     se (quantidade_candidatos == 1): {
-        retornar candidato;
+        retornar backend_tipo_cache_registrar(nome, candidato);
     };
-    retornar nome;
+    retornar backend_tipo_cache_registrar(nome, nome);
 };
 
 funcao backend_tipo_nomeado(nome: texto) -> texto: {
