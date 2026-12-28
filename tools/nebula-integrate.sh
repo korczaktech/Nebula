@@ -185,7 +185,12 @@ for f in "${nml_files[@]}"; do
   preview_file="$output_real/${f%.nml}.ppm"
   mkdir -p "$(dirname "$preview_file")"
   run_nml render "$f" "$ir_file" "$render_width" "$render_height" > "$preview_file" || fail COMP-007 "Falha na renderização CPU: $f"
-  grep -q '^P3 "$preview_file" || fail COMP-008 "Renderer NML não produziu PPM válido: $f"
+  grep -q '^P3
+done
+
+printf '[5/5] Build de integração concluído.\n'
+printf 'Artefatos Style-IR v2 e preview PPM: %s\n' "$output_real"
+ "$preview_file" || fail COMP-008 "Renderer NML não produziu PPM válido: $f"
 done
 
 printf '[5/5] Build de integração concluído.\n'
