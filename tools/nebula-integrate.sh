@@ -1,16 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-usage() {
-  cat <<'EOF'
-Uso: bash tools/nebula-integrate.sh [caminho/nebula.project]
-Variáveis:
-  NEBULA_BIN  executável Nebula (padrão: nebula)
-  NML_BIN     executável/driver NML (padrão: nml)
-  NSL_BIN     executável/driver NSL (padrão: nsl)
-EOF
-}
-
 fail() { printf 'NINT-%s: %s\n' "$1" "$2" >&2; exit 1; }
 manifest="${1:-nebula.project}"
 [[ -f "$manifest" ]] || fail PROJ-001 "Manifesto não encontrado: $manifest"
@@ -22,12 +12,10 @@ NSL_BIN="${NSL_BIN:-nsl}"
 
 format=""
 entry=""
-output="build"
 style_ir=""
 nml_files=()
 nsl_files=()
 declare -A seen=()
-
 while IFS= read -r line || [[ -n "$line" ]]; do
   line="${line%$'\r'}"
   [[ -z "${line//[[:space:]]/}" || "$line" =~ ^[[:space:]]*# ]] && continue
@@ -47,7 +35,6 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     format) format="$value" ;;
     entry) entry="$value" ;;
     style_ir) style_ir="$value" ;;
-    output) output="$value" ;;
     nml) nml_files+=("$value") ;;
     nsl) nsl_files+=("$value") ;;
   esac
@@ -61,13 +48,13 @@ done < "$manifest"
 
 resolve_file() {
   local rel="$1" ext="$2"
-  [[ "$rel" != /* && "$rel" != *".."* ]] || fail PROJ-010 "Caminho deve ser relativo e não pode conter '..': $rel"
+  [[ "$rel" != /* && ! "$rel" =~ (^|/)\.\.(/|$) ]] || fail PROJ-010 "Caminho deve ser relativo e não pode conter '..': $rel"
   [[ "$rel" != *$'\n'* && "$rel" != *$'\r'* ]] || fail PROJ-011 "Caminho contém quebra de linha."
   [[ "$rel" == *"$ext" ]] || fail PROJ-012 "Extensão esperada $ext: $rel"
   [[ -f "$root/$rel" ]] || fail PROJ-013 "Arquivo não encontrado: $rel"
-  local parent
-  parent="$(cd "$(dirname "$root/$rel")" && pwd -P)"
-  [[ "$parent/" == "$root/"* ]] || fail PROJ-014 "Caminho escapa da raiz: $rel"
+  local real
+  real="$(realpath -e "$root/$rel")"
+  [[ "$real" == "$root/"* ]] || fail PROJ-014 "Caminho escapa da raiz: $rel"
 }
 resolve_file "$entry" ".nbx"
 for f in "${nml_files[@]}"; do resolve_file "$f" ".nml"; done
