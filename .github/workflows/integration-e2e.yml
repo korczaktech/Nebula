@@ -7,6 +7,7 @@ on:
       - "tools/merge-style-ir-v2.py"
       - "docs/INTEGRACAO-NEBULA-NML-NSL.md"
       - "tests/integration/real-project/**"
+      - "examples/integrated/**"
       - ".github/workflows/integration-e2e.yml"
   pull_request:
     paths:
@@ -68,6 +69,19 @@ jobs:
           NML_BIN="$GITHUB_WORKSPACE/build/nml" \
           NSL_BIN="$GITHUB_WORKSPACE/build/nsl" \
           bash tools/nebula-integrate.sh tests/integration/real-project/nebula.project
+      - name: Compilar e executar aplicação com runtime integrado único
+        run: |
+          NML_SOURCE_DIR="$GITHUB_WORKSPACE/external/NML/source" \
+          NSL_SOURCE_DIR="$GITHUB_WORKSPACE/external/NSL/source" \
+          NEBULA_BIN="$RUNNER_TEMP/nebula-stage2" \
+          NML_BIN="$GITHUB_WORKSPACE/build/nml" \
+          NSL_BIN="$GITHUB_WORKSPACE/build/nsl" \
+          bash tools/nebula-integrate.sh examples/integrated/nebula.project
+          cd examples/integrated
+          ./build/nebula_app | tee "$RUNNER_TEMP/integrated-app.log"
+          grep -Fxq "NEBULA-NML-NSL-RUNTIME-PASS" "$RUNNER_TEMP/integrated-app.log"
+          test -x build/nebula_app
+          test -s build/nebula-integrated.tar.gz
       - name: Verificar artefato Style-IR v2
         run: |
           test -s tests/integration/real-project/build/app.nslir
