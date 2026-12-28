@@ -685,7 +685,7 @@ funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
                 };
             };
             se (objeto.tipo == TipoExpressaoIr.Variavel e backend_enum_contem(objeto.nome, expressao.nome)): {
-                retornar backend_identificador(objeto.nome) + "_" + substituir_texto(backend_identificador(expressao.nome), "nb_", "");
+                retornar backend_tipo(objeto.tipo_valor) + "_" + substituir_texto(backend_identificador(expressao.nome), "nb_", "");
             };
             se (objeto.tipo_valor.classe == ClasseTipoIr.Ponteiro): {
                 retornar "(" + backend_c_expressao(objeto) + ")->" + backend_identificador(expressao.nome);
@@ -731,7 +731,7 @@ funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
                 campos = campos + "." + backend_identificador(campo_atual.nome) + " = " + backend_c_expressao(campo_atual.valor);
                 indice = indice + 1;
             };
-            retornar "(" + backend_identificador(expressao.nome) + "){ " + campos + " }";
+            retornar "(" + backend_tipo(expressao.tipo_valor) + "){ " + campos + " }";
         };
         caso TipoExpressaoIr.LerArquivo: {
             retornar "nebula_ler_arquivo(" + backend_c_expressao(expressao.filhos[0]) + ")";
@@ -1071,7 +1071,7 @@ funcao backend_emitir_exibicao_tipo(tipo: TipoIr, expressao: texto) -> vazio: {
                 backend_tipos_exibicao = anexar_lista_texto(backend_tipos_exibicao, [tipo.nome]);
             para (declaracao_atual em backend_programa.declaracoes): {
                 se (declaracao_atual.nome == tipo.nome e declaracao_atual.tipo == TipoDeclaracaoIr.Enumeracao): {
-                    var nome_enum: texto = backend_identificador(tipo.nome);
+                    var nome_enum: texto = backend_tipo(tipo);
                     backend_linha("switch ((int)(" + expressao + ")) {");
                     backend_nivel = backend_nivel + 1;
                     var indice_enum: u64 = 0;
