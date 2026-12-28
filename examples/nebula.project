@@ -1,0 +1,7 @@
+# Manifesto de exemplo
+format=nebula-project-v1
+entry=src/main.nbx
+nml=src/ui/app.nml
+nsl=src/styles/theme.nsl
+style_ir=2
+output=build
