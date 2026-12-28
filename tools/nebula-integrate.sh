@@ -185,12 +185,74 @@ for f in "${nml_files[@]}"; do
   [[ ! -L "$ir_file" ]] || fail PROJ-024 "Artefato de saída não pode ser link simbólico: $ir_file"
   # shellcheck disable=SC2086
   python3 "$script_dir/merge-style-ir-v2.py" --output "$ir_file" $part_list
+  printf '  Validando Style-IR: %s\\n' "$f"
   run_nml style-check "$f" "$ir_file" || fail ID-002 "Style-IR não corresponde à árvore NML: $f"
   IFS='|' read -r render_width render_height render_orientation render_density <<< "${viewport_by_nml[$f]}"
   preview_file="$output_real/${f%.nml}.ppm"
   mkdir -p "$(dirname "$preview_file")"
-  run_nml render "$f" "$ir_file" "$render_width" "$render_height" > "$preview_file" || fail COMP-007 "Falha na renderização CPU: $f"
-  grep -q '^P3$' "$preview_file" || fail COMP-008 "Renderer NML não produziu PPM válido: $f"
+  printf '  Renderizando preview PPM: %s (%sx%s)\\n' "$f" "$render_width" "$render_height"
+  if ! run_nml render "$f" "$ir_file" "$render_width" "$render_height" > "$preview_file" 2> "$tmp/render.err"; then
+    cat "$tmp/render.err" >&2
+    fail COMP-007 "Falha na renderização CPU: $f"
+  fi
+  if ! grep -q '^P3done
+
+printf '[5/5] Compilando lógica Nebula e montando o pacote integrado\n'
+logic_c="$output_real/nebula_logic.c"
+logic_bin="$output_real/nebula_logic"
+(cd "$root" && "$NEBULA_BIN" emit-c "$entry" -o "$logic_c") || fail COMP-010 "Falha ao gerar C da entrada Nebula."
+"$CC" -std=c11 -O2 "$logic_c" -o "$logic_bin" -lm || fail COMP-011 "Falha ao compilar o executável de lógica Nebula."
+chmod 0755 "$logic_bin"
+
+source_root="$output_real/sources"
+mkdir -p "$source_root"
+cp "$manifest" "$source_root/nebula.project"
+copy_source() {
+  local relative="$1"
+  mkdir -p "$source_root/$(dirname "$relative")"
+  cp "$root/$relative" "$source_root/$relative"
+}
+while IFS= read -r -d '' source_file; do
+  relative="${source_file#"$root"/}"
+  copy_source "$relative"
+done < <(find "$root" -type f \( -name '*.nbx' -o -name '*.nml' -o -name '*.nsl' \) -not -path "$output_real/*" -not -path '*/.git/*' -print0)
+copy_source "$entry"
+for f in "${nml_files[@]}"; do copy_source "$f"; done
+for f in "${nsl_files[@]}"; do copy_source "$f"; done
+for dependency in "${nsl_dependency_files[@]}"; do
+  relative="${dependency#"$root"/}"
+  copy_source "$relative"
+done
+
+printf '%s\n' "${nml_files[@]}" > "$tmp/nml-files.txt"
+printf '%s\n' "${nsl_files[@]}" > "$tmp/nsl-files.txt"
+python3 - "$output_real/nebula-integrated.json" "$entry" "$tmp/nml-files.txt" "$tmp/nsl-files.txt" <<'PY'
+import json, sys
+from pathlib import Path
+target, entry, nml_file, nsl_file = sys.argv[1:]
+read_list = lambda p: Path(p).read_text(encoding="utf-8").splitlines()
+Path(target).write_text(json.dumps({
+    "format": "NEBULA-NML-NSL",
+    "version": "1.0.0",
+    "nebula": {"entry": entry, "source": "sources/" + entry, "logic_binary": "nebula_logic", "logic_source": "nebula_logic.c"},
+    "nml": read_list(nml_file),
+    "nsl": read_list(nsl_file),
+    "style_ir": [p.replace(".nml", ".nslir") for p in read_list(nml_file)],
+    "previews": [p.replace(".nml", ".ppm") for p in read_list(nml_file)]
+}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+PY
+
+rm -f "$output_real/nebula-integrated.tar.gz"
+tar -czf "$tmp/nebula-integrated.tar.gz" -C "$output_real" .
+mv "$tmp/nebula-integrated.tar.gz" "$output_real/nebula-integrated.tar.gz"
+printf 'Build integrado concluído.\n'
+printf 'Lógica nativa Nebula: %s\n' "$logic_bin"
+printf 'Style-IR v2 e previews NML: %s\n' "$output_real"
+printf 'Pacote integrado: %s\n' "$output_real/nebula-integrated.tar.gz"
+ "$preview_file"; then
+    head -n 8 "$preview_file" >&2
+    fail COMP-008 "Renderer NML não produziu PPM válido: $f"
+  fi
 done
 
 printf '[5/5] Compilando lógica Nebula e montando o pacote integrado\n'
