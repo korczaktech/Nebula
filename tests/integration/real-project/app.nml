@@ -1,16 +1,8 @@
 nml raiz(aplicacao): {
-    importar(componentes): {
-        arquivo: "components.nml";
-        como: componentes;
+    botao(salvar): {
+        texto(rotulo_salvar, texto): "Salvar";
     };
-    janela(principal): {
-        titulo: "Integração Nebula";
-        largura: 800dp;
-        botao(salvar): {
-            texto(rotulo_salvar, texto): "Salvar";
-        };
-        botao(rodape): {
-            texto(rotulo_rodape, texto): "Rodapé";
-        };
+    botao(rodape): {
+        texto(rotulo_rodape, texto): "Rodapé";
     };
 };
