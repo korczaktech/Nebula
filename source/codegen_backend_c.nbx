@@ -890,7 +890,7 @@ funcao backend_emitir_runtime() -> vazio: {
         "            } else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {\n" +
         "                values[0]=0; values[1]=5; found=1;\n" +
         "            } else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_EXPOSED) {\n" +
-        "                values[0]=0; values[1]=10; found=1;\n" +
+        "                SDL_RenderClear(nebula_linux_renderer); SDL_RenderCopy(nebula_linux_renderer,nebula_linux_texture,NULL,NULL); SDL_RenderPresent(nebula_linux_renderer);\n" +
         "            } else if (event.type == SDL_MOUSEBUTTONDOWN || event.type == SDL_MOUSEBUTTONUP || event.type == SDL_MOUSEMOTION) {\n" +
         "                int window_width=0, window_height=0;\n" +
         "                SDL_GetWindowSize(nebula_linux_window,&window_width,&window_height);\n" +
