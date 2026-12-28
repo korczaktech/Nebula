@@ -6,7 +6,11 @@ nml raiz(aplicacao): {
     janela(principal): {
         titulo: "Integração Nebula";
         largura: 800dp;
-        texto(salvar, expressao): { @componentes.exportado };
-        texto(rodape, texto): "Rodapé";
+        botao(salvar): {
+            texto(rotulo_salvar, texto): { @componentes.exportado };
+        };
+        botao(rodape): {
+            texto(rotulo_rodape, texto): "Rodapé";
+        };
     };
 };
