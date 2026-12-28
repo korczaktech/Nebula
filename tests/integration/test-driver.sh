@@ -50,6 +50,23 @@ test -s "$tmp/project/build/src/ui/app.nslir"
 grep -q '^NSL-STYLE-IR|2|1|1$' "$tmp/project/build/src/ui/app.nslir"
 grep -q '^N|1|2|' "$tmp/project/build/src/ui/app.nslir"
 
+# Rejeita diretório de saída que atravessa symlink para fora da raiz.
+mkdir -p "$tmp/outside"
+ln -s "$tmp/outside" "$tmp/project/escape"
+sed 's#output=build#output=escape/subdir#' "$tmp/project/nebula.project" > "$tmp/project/invalid-output.project"
+if bash "$repo_root/tools/nebula-integrate.sh" "$tmp/project/invalid-output.project" >/dev/null 2>&1; then
+  echo "ERRO: diretório de saída externo foi aceito" >&2
+  exit 1
+fi
+
+# Rejeita manifesto cujo destino real está fora da raiz.
+cp "$tmp/project/nebula.project" "$tmp/outside/external.project"
+ln -s "$tmp/outside/external.project" "$tmp/project/external.project"
+if bash "$repo_root/tools/nebula-integrate.sh" "$tmp/project/external.project" >/dev/null 2>&1; then
+  echo "ERRO: manifesto externo foi aceito" >&2
+  exit 1
+fi
+
 # Rejeita caminho de fonte fora da raiz.
 sed 's#src/ui/app.nml#../outside.nml#' "$tmp/project/nebula.project" > "$tmp/project/invalid.project"
 if bash "$repo_root/tools/nebula-integrate.sh" "$tmp/project/invalid.project" >/dev/null 2>&1; then
