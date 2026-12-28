@@ -90,7 +90,7 @@ NSL_BIN="$HOME/.local/bin/nsl" \
 bash /caminho/para/Nebula/tools/nebula-integrate.sh nebula.project
 ```
 
-A saída é um arquivo `.nslir` por documento NML, dentro do diretório definido por `output=`. O processo falha sem gerar sucesso se qualquer fonte, binding, versão ou referência for inválida.
+A saída é um arquivo `.nslir` por documento NML, preservando sua hierarquia relativa dentro do diretório definido por `output=`. O processo falha sem gerar sucesso se qualquer fonte, binding, versão ou referência for inválida.
 
 ## Ordem de compilação
 
