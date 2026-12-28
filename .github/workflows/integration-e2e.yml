@@ -60,3 +60,12 @@ jobs:
           grep -q '^NSL-STYLE-IR|2|2|' tests/integration/real-project/build/app.nslir
           bash "$GITHUB_WORKSPACE/build/nsl" inspect-ir tests/integration/real-project/build/app.nslir | tee /tmp/integrated-style-ir.txt
           grep -q 'Nós: 2' /tmp/integrated-style-ir.txt
+          test -x tests/integration/real-project/build/nebula_logic
+          tests/integration/real-project/build/nebula_logic
+          test -s tests/integration/real-project/build/nebula_logic.c
+          test -s tests/integration/real-project/build/nebula-integrated.tar.gz
+          tar -tzf tests/integration/real-project/build/nebula-integrated.tar.gz > /tmp/nebula-package.txt
+          grep -Fq './sources/main.nbx' /tmp/nebula-package.txt
+          grep -Fq './sources/utilitarios.nbx' /tmp/nebula-package.txt
+          grep -Fq './sources/base.nsl' /tmp/nebula-package.txt
+          grep -Fq './sources/components.nml' /tmp/nebula-package.txt
