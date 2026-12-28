@@ -91,12 +91,12 @@ command -v "$NML_BIN" >/dev/null 2>&1 || fail COMP-002 "CLI NML não encontrado.
 command -v "$CC" >/dev/null 2>&1 || fail COMP-009 "Compilador C não encontrado: $CC";
 if [[ "$NSL_BIN" == *.sh ]]; then [[ -f "$NSL_BIN" ]] || fail COMP-003 "Launcher NSL não encontrado: $NSL_BIN"; else command -v "$NSL_BIN" >/dev/null 2>&1 || fail COMP-003 "CLI NSL não encontrado. Defina NSL_BIN."; fi
 
-run_nml() { (cd "$root" && "$NML_BIN" "$@"); }
+run_nml() { (cd "$root" && timeout "$NML_TIMEOUT" "$NML_BIN" "$@"); }
 run_nsl() {
   if [[ "$NSL_BIN" == *.sh ]]; then
-    (cd "$root" && bash "$NSL_BIN" "$@")
+    (cd "$root" && timeout "$NSL_TIMEOUT" bash "$NSL_BIN" "$@")
   else
-    (cd "$root" && "$NSL_BIN" "$@")
+    (cd "$root" && timeout "$NSL_TIMEOUT" "$NSL_BIN" "$@")
   fi
 }
 listed() {
@@ -166,6 +166,7 @@ for binding in "${bindings[@]}"; do
   fi
   viewport_by_nml["$nml_file"]="$viewport_key"
   part="$tmp/part-$binding_index.nslir"
+  printf '  Compilando binding NSL %s -> %s (%s/%s)\\n' "$nsl_file" "$element_id" "$tag" "$element_name"
   if ! run_nsl emit-ir-v2 "$nsl_file" "$style" "$element_id" "$tag" "$reference" "$theme" "$width" "$height" "$orientation" "$density" > "$part" 2>&1; then
     cat "$part" >&2
     fail COMP-006 "Falha ao gerar Style-IR v2 para $element_name."
