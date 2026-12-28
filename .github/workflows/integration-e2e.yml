@@ -50,6 +50,13 @@ jobs:
         run: NEBULA="$RUNNER_TEMP/nebula-stage2" bash external/NML/tools/build-cli.sh "$GITHUB_WORKSPACE/build/nml"
       - name: Compilar CLI nativa NSL
         run: NEBULA="$RUNNER_TEMP/nebula-stage2" bash external/NSL/tools/build-native-cli.sh "$GITHUB_WORKSPACE/build/nsl"
+      - name: Confirmar que importações NML não são elementos visuais
+        run: |
+          "$GITHUB_WORKSPACE/build/nml" elements tests/integration/real-project/app.nml > "$RUNNER_TEMP/nml-elements.txt"
+          if grep -q '|importar|' "$RUNNER_TEMP/nml-elements.txt"; then
+            echo "Diretiva importar foi exposta como elemento visual." >&2
+            exit 1
+          fi
       - name: Compilar projeto com as três linguagens
         run: |
           NEBULA_BIN="$RUNNER_TEMP/nebula-stage2" \
@@ -59,8 +66,8 @@ jobs:
       - name: Verificar artefato Style-IR v2
         run: |
           test -s tests/integration/real-project/build/app.nslir
-          test -s tests/integration/real-project/build/src/ui/app.ppm
-          grep -Fxq "P3" tests/integration/real-project/build/src/ui/app.ppm
+          test -s tests/integration/real-project/build/app.ppm
+          grep -Fxq "P3" tests/integration/real-project/build/app.ppm
           grep -q '^NSL-STYLE-IR|2|2|' tests/integration/real-project/build/app.nslir
           bash "$GITHUB_WORKSPACE/build/nsl" inspect-ir tests/integration/real-project/build/app.nslir | tee /tmp/integrated-style-ir.txt
           grep -q 'Nós: 2' /tmp/integrated-style-ir.txt
