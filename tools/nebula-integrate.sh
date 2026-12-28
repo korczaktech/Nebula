@@ -208,6 +208,10 @@ copy_source() {
   mkdir -p "$source_root/$(dirname "$relative")"
   cp "$root/$relative" "$source_root/$relative"
 }
+while IFS= read -r -d '' source_file; do
+  relative="${source_file#"$root"/}"
+  copy_source "$relative"
+done < <(find "$root" -type f \\( -name '*.nbx' -o -name '*.nml' -o -name '*.nsl' \\) -not -path "$output_real/*" -not -path '*/.git/*' -print0)
 copy_source "$entry"
 for f in "${nml_files[@]}"; do copy_source "$f"; done
 for f in "${nsl_files[@]}"; do copy_source "$f"; done
@@ -234,6 +238,7 @@ Path(target).write_text(json.dumps({
 }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 PY
 
+rm -f "$output_real/nebula-integrated.tar.gz"
 tar -czf "$tmp/nebula-integrated.tar.gz" -C "$output_real" .
 mv "$tmp/nebula-integrated.tar.gz" "$output_real/nebula-integrated.tar.gz"
 printf 'Build integrado concluído.\n'
