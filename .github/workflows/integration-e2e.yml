@@ -73,5 +73,6 @@ jobs:
       - name: Verificar artefato Style-IR v2
         run: |
           test -s tests/integration/real-project/build/app.nslir
-          grep -q '^NSL-STYLE-IR|2|' tests/integration/real-project/build/app.nslir
-          build/nsl inspect-ir tests/integration/real-project/build/app.nslir
+          grep -q '^NSL-STYLE-IR|2|2|' tests/integration/real-project/build/app.nslir
+          build/nsl inspect-ir tests/integration/real-project/build/app.nslir | tee /tmp/integrated-style-ir.txt
+          grep -q 'Nós: 2' /tmp/integrated-style-ir.txt
