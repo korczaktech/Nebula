@@ -10,8 +10,6 @@ manifest="$root/$(basename "$manifest")"
 NEBULA_BIN="${NEBULA_BIN:-nebula}"
 NML_BIN="${NML_BIN:-nml}"
 NSL_BIN="${NSL_BIN:-nsl}"
-NML_DRIVER="${NML_DRIVER:-}"
-NSL_DRIVER="${NSL_DRIVER:-}"
 
 format=""
 entry=""
@@ -79,23 +77,10 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 command -v "$NEBULA_BIN" >/dev/null 2>&1 || fail COMP-001 "Nebula não encontrado: $NEBULA_BIN"
-if [[ -z "$NML_DRIVER" ]]; then command -v "$NML_BIN" >/dev/null 2>&1 || fail COMP-002 "CLI NML não encontrado. Defina NML_DRIVER ou NML_BIN."; fi
-if [[ -z "$NSL_DRIVER" ]]; then command -v "$NSL_BIN" >/dev/null 2>&1 || fail COMP-003 "CLI NSL não encontrado. Defina NSL_DRIVER ou NSL_BIN."; fi
+command -v "$NML_BIN" >/dev/null 2>&1 || fail COMP-002 "CLI NML não encontrado. Defina NML_BIN.";\ncommand -v "$NSL_BIN" >/dev/null 2>&1 || fail COMP-003 "CLI NSL não encontrado. Defina NSL_BIN."
 
-run_nml() {
-  if [[ -n "$NML_DRIVER" ]]; then
-    (cd "$root" && "$NEBULA_BIN" run "$NML_DRIVER" "$@")
-  else
-    (cd "$root" && "$NML_BIN" "$@")
-  fi
-}
-run_nsl() {
-  if [[ -n "$NSL_DRIVER" ]]; then
-    (cd "$root" && "$NEBULA_BIN" run "$NSL_DRIVER" "$@")
-  else
-    (cd "$root" && "$NSL_BIN" "$@")
-  fi
-}
+run_nml() { (cd "$root" && "$NML_BIN" "$@"); }
+run_nsl() { (cd "$root" && "$NSL_BIN" "$@"); }
 listed() {
   local needle="$1"; shift
   local item
