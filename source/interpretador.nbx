@@ -966,7 +966,14 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
     var argumento0: ValorRuntime = argumento_em(argumentos, 0);
     var argumento1: ValorRuntime = argumento_em(argumentos, 1);
     var argumento2: ValorRuntime = argumento_em(argumentos, 2);
-    se (nome == "converter_erro"): {
+    se (nome == "converter_u64"): {
+        se (argumento0.tipo != TipoValorRuntime.Inteiro): {
+            definir_erro("'converter_u64' exige um valor inteiro.");
+            retornar valor_vazio();
+        };
+        retornar argumento0;
+    };
+    se (nome == "converter_erro"):
         se (argumento0.tipo != TipoValorRuntime.Resultado): {
             definir_erro("'converter_erro' exige um valor resultado.");
             retornar valor_vazio();
