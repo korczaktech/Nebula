@@ -1313,3 +1313,15 @@ Este documento poderá ser considerado especificação sintática da Fase 1 quan
 - A gramática puder ser implementada sem precisar inferir decisões ausentes.
 
 **Atenção:** preencher este documento define a linguagem. A implementação do compilador deve seguir a especificação aprovada, e não o contrário.
+
+
+## Conversão explícita de inteiros sem sinal
+
+A função intrínseca `converter_u64(valor)` converte valores inteiros sem sinal de até 64 bits para `u64`. Ela aceita `u8`, `u16`, `u32` e `u64`; valores com sinal e tipos mais largos são rejeitados na análise semântica. No interpretador, a conversão preserva o valor inteiro; no backend C, gera uma conversão explícita para `uint64_t`.
+
+Exemplo:
+
+```nebula
+var pixel: u32 = 4294967295;
+var pixel_abi: u64 = converter_u64(pixel);
+```
