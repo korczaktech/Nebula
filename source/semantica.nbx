@@ -1200,7 +1200,7 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             };
             retornar tipo_inteiro(falso, 64);
         };
-        se (nome_chamada == "converter_erro"):
+        se (nome_chamada == "converter_erro"): {
             se (semantica_tamanho_expressoes(expressao.filhos) != 2 ou expressao.filhos[1].tipo != TipoExpressao.Identificador): {
                 semantica_erro("ERR012", "'converter_erro' exige um identificador de resultado.", expressao.intervalo);
                 retornar tipo_simples(ClasseTipo.Vazio);
