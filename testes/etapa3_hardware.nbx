@@ -10,5 +10,8 @@ funcao principal(): {
         assembly("nop");
         registrador = registrador + 1;
     };
-    exibir(1);
+    var teste_u32: u32 = 7;
+    var teste_u64: u64 = converter_u64(teste_u32);
+    se (teste_u64 != 7): { exibir(0); };
+    senao: { exibir(1); };
 };
