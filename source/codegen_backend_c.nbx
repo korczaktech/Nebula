@@ -591,6 +591,9 @@ funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
                 indice = indice + 1;
             };
             var nome_runtime: texto = backend_nome_curto(expressao.nome);
+            se (nome_runtime == "converter_u64"): {
+                retornar "((uint64_t)(" + backend_c_expressao(expressao.filhos[0]) + "))";
+            };
             se (nome_runtime == "converter_erro"): {
                 var origem_converter: texto = backend_c_expressao(expressao.filhos[0]);
                 retornar "((" + origem_converter + ").ok ? " + origem_converter + " : ((NebulaResultado){ .ok = false, .valor = nebula_valor_converter_texto((" + origem_converter + ").valor) }))";
