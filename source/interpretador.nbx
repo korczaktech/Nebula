@@ -973,7 +973,7 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         };
         retornar argumento0;
     };
-    se (nome == "converter_erro"):
+    se (nome == "converter_erro"): {
         se (argumento0.tipo != TipoValorRuntime.Resultado): {
             definir_erro("'converter_erro' exige um valor resultado.");
             retornar valor_vazio();
