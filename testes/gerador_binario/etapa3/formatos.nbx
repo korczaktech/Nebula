@@ -61,9 +61,9 @@ publico funcao principal() -> i32: {
 
  var secoes: ResultadoSecoes = secoes_criar_padrao(codigo, [65], [1, 2], 8);
  se (nao secoes.ok ou tamanho_lista(secoes.secoes) != 4): { retornar 9; };
- var elf_multi: ResultadoElf64 = elf64_gerar_secoes_x64(secoes.secoes, 0x400120, 0x400000);
+ var elf_multi: ResultadoElf64 = elf64_gerar_secoes_x64(secoes.secoes, 0x401000, 0x400000);
  se (nao elf_multi.ok ou elf_multi.bytes[56] != 4): { retornar 10; };
- var elf_multi_arm: ResultadoElf64 = elf64_gerar_secoes_arm64(secoes.secoes, 0x400120, 0x400000);
+ var elf_multi_arm: ResultadoElf64 = elf64_gerar_secoes_arm64(secoes.secoes, 0x401000, 0x400000);
  se (nao elf_multi_arm.ok ou elf_multi_arm.bytes[18] != 183): { retornar 11; };
  var pe_multi: ResultadoPe64 = pe64_gerar_secoes_x64(secoes.secoes, 0x1000);
  se (nao pe_multi.ok ou pe_multi.bytes[134] != 4): { retornar 12; };
