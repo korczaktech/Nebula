@@ -10,17 +10,17 @@ funcao texto_de_u64(valor: u64) -> texto: {
  retornar texto_de_u64(valor / 10) + debug_digito(valor % 10);
 };
 
-publico estrutura LinhaDebug: { arquivo: texto, funcao: texto, linha: u64, coluna: u64, offset_codigo: u64; };
+publico estrutura LinhaDebug: { arquivo: texto, nome_funcao: texto, linha: u64, coluna: u64, offset_codigo: u64; };
 publico estrutura TabelaDebug: { linhas: lista_LinhaDebug, produtor: texto, arquitetura: texto; };
 publico estrutura ResultadoDebug: { ok: booleano, dados: texto, quantidade: u64, erro: texto; };
 
 publico funcao debug_novo(produtor: texto, arquitetura: texto) -> TabelaDebug: {
  retornar TabelaDebug(linhas = [], produtor = produtor, arquitetura = arquitetura);
 };
-publico funcao debug_adicionar_linha(tabela: TabelaDebug, arquivo: texto, funcao: texto, linha: u64, coluna: u64, offset: u64) -> TabelaDebug: {
+publico funcao debug_adicionar_linha(tabela: TabelaDebug, arquivo: texto, nome_funcao: texto, linha: u64, coluna: u64, offset: u64) -> TabelaDebug: {
  var r: TabelaDebug = tabela;
- se (arquivo == "" ou funcao == "" ou linha == 0): { retornar r; };
- r.linhas = r.linhas + [LinhaDebug(arquivo = arquivo, funcao = funcao, linha = linha, coluna = coluna, offset_codigo = offset)];
+ se (arquivo == "" ou nome_funcao == "" ou linha == 0): { retornar r; };
+ r.linhas = r.linhas + [LinhaDebug(arquivo = arquivo, nome_funcao = funcao, linha = linha, coluna = coluna, offset_codigo = offset)];
  retornar r;
 };
 publico funcao debug_quantidade_linhas(tabela: TabelaDebug) -> u64: {
@@ -31,14 +31,14 @@ publico funcao debug_serializar_mapa(tabela: TabelaDebug) -> texto: {
  s = s + "produtor|" + tabela.produtor + "\n";
  s = s + "arquitetura|" + tabela.arquitetura + "\n";
  para (linha em tabela.linhas): {
-  s = s + linha.arquivo + "|" + linha.funcao + "|" + texto_de_u64(linha.linha) + "|" + texto_de_u64(linha.coluna) + "|" + texto_de_u64(linha.offset_codigo) + "\n";
+  s = s + linha.arquivo + "|" + linha.nome_funcao + "|" + texto_de_u64(linha.linha) + "|" + texto_de_u64(linha.coluna) + "|" + texto_de_u64(linha.offset_codigo) + "\n";
  };
  retornar s;
 };
 publico funcao debug_validar(tabela: TabelaDebug) -> booleano: {
  var i: u64 = 0;
  enquanto (i < tamanho_lista(tabela.linhas)): {
-  se (tabela.linhas[i].arquivo == "" ou tabela.linhas[i].funcao == "" ou tabela.linhas[i].linha == 0): { retornar falso; };
+  se (tabela.linhas[i].arquivo == "" ou tabela.linhas[i].nome_funcao == "" ou tabela.linhas[i].linha == 0): { retornar falso; };
   se (i > 0 e tabela.linhas[i].offset_codigo < tabela.linhas[i - 1].offset_codigo): { retornar falso; };
   i = i + 1;
  };
