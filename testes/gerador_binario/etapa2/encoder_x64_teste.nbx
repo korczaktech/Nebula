@@ -8,10 +8,10 @@ funcao principal(): {
  InstrucaoMaquina(opcode = OpcodeMaquina.Ret, destino = 0, origem = 0, fonte2 = 0, imediato = 0, largura = 64)];
  var r: ResultadoCodificacaoX64 = x64_codificar(codigo);
  var invalido: ResultadoCodificacaoX64 = x64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.MovRegImediato, destino = 16, origem = 0, fonte2 = 0, imediato = 1, largura = 64)]);
- se (r.ok e r.bytes[0] == 72 e r.bytes[1] == 184 and r.bytes[10] == 72 and r.bytes[11] == 1 and
-     r.bytes[12] == 200 and r.bytes[13] == 65 and r.bytes[14] == 176 and r.bytes[15] == 127 and
-     r.bytes[16] == 102 and r.bytes[17] == 65 and r.bytes[18] == 185 and r.bytes[19] == 52 and
-     r.bytes[20] == 18 and r.bytes[21] == 195 and nao invalido.ok): {
+ se (r.ok e r.bytes[0] == 72 e r.bytes[1] == 184 e r.bytes[10] == 72 e r.bytes[11] == 1 and
+     r.bytes[12] == 200 e r.bytes[13] == 65 e r.bytes[14] == 176 e r.bytes[15] == 127 and
+     r.bytes[16] == 102 e r.bytes[17] == 65 e r.bytes[18] == 185 e r.bytes[19] == 52 and
+     r.bytes[20] == 18 e r.bytes[21] == 195 e nao invalido.ok): {
   exibir("ETAPA2_X64_OK");
  } senao: { exibir("ETAPA2_X64_FALHOU"); };
 };
