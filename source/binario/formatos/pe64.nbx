@@ -7,6 +7,7 @@ publico estrutura ResultadoPe64: { ok: booleano, bytes: lista_u64, erro: texto; 
 publico funcao pe64_gerar_executavel(codigo: lista_u64, entry: u64) -> ResultadoPe64: {
  se (tamanho_lista(codigo) == 0): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "PE64 exige secao .text"); };
  var raw: u64 = ((tamanho_lista(codigo) + 511) / 512) * 512;
+ var image_size: u64 = ((tamanho_lista(codigo) + 4095) / 4096 + 1) * 4096;
  var b: lista_u64 = [(77), (90)];
  b = pe_zeros(b, 58); b = pe_u32(b, 128); b = pe_zeros(b, 64);
  b = pe_u8(b, 80); b = pe_u8(b, 69); b = pe_u16(b, 0);
@@ -18,7 +19,7 @@ publico funcao pe64_gerar_executavel(codigo: lista_u64, entry: u64) -> Resultado
  b = pe_u64(b, 0x140000000); b = pe_u32(b, 0x1000); b = pe_u32(b, 0x200);
  b = pe_u16(b, 6); b = pe_u16(b, 0); b = pe_u16(b, 0); b = pe_u16(b, 0);
  b = pe_u16(b, 6); b = pe_u16(b, 0);
- b = pe_u32(b, 0); b = pe_u32(b, 0x2000); b = pe_u32(b, 0x200);
+ b = pe_u32(b, 0); b = pe_u32(b, image_size); b = pe_u32(b, 0x200);
  b = pe_u32(b, 0); b = pe_u16(b, 3); b = pe_u16(b, 0x8160);
  b = pe_u64(b, 1048576); b = pe_u64(b, 4096); b = pe_u64(b, 1048576); b = pe_u64(b, 4096);
  b = pe_u32(b, 0); b = pe_u32(b, 16); b = pe_zeros(b, 128);
