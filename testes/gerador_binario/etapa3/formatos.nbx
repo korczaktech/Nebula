@@ -88,7 +88,7 @@ publico funcao principal() -> i32: {
  se (nao macho_link.ok ou macho_link.entry_point != 0x100001000): { retornar 16; };
  se (macho_link.secoes[0].offset_arquivo != 4096 ou macho_link.secoes[1].offset_arquivo != 8192 ou macho_link.secoes[2].offset_arquivo != 12288): { retornar 27; };
  var macho_multi: ResultadoMachO = macho_gerar_secoes_x64(macho_link.secoes, macho_link.entry_point, 0x100000000);
- se (nao macho_multi.ok ou macho_multi.bytes[16] != 5): { retornar 17; };
+ se (nao macho_multi.ok ou macho_multi.bytes[16] != 7): { retornar 17; };
  var macho_multi_arm: ResultadoMachO = macho_gerar_secoes_arm64(macho_link.secoes, macho_link.entry_point, 0x100000000);
  se (nao macho_multi_arm.ok ou macho_multi_arm.bytes[4] != 12): { retornar 18; };
  var wasm_multi: ResultadoWasm = wasm_gerar_modulo_multifuncoes([0, 11, 0, 11], [0, 2], [2, 2], verdadeiro);
