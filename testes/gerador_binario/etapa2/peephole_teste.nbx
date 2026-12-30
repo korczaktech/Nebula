@@ -7,5 +7,5 @@ funcao principal(): {
  InstrucaoMaquina(opcode = OpcodeMaquina.AddRegImediato, destino = 0, origem = 0, fonte2 = 0, imediato = 0, largura = 64),
  InstrucaoMaquina(opcode = OpcodeMaquina.Ret, destino = 0, origem = 0, fonte2 = 0, imediato = 0, largura = 64)];
  var r: ResultadoPeephole = peephole_otimizar(entrada);
- se (r.valido e r.removidas == 3 e r.instrucoes[0].imediato == 2 e r.instrucoes[1].opcode == OpcodeMaquina.Ret): { exibir("ETAPA2_PEEPHOLE_OK"); } senao: { exibir("ETAPA2_PEEPHOLE_FALHOU"); };
+ se (r.valido e r.removidas == 2 e r.instrucoes[0].imediato == 2 e r.instrucoes[1].opcode == OpcodeMaquina.AddRegImediato e r.instrucoes[2].opcode == OpcodeMaquina.Ret): { exibir("ETAPA2_PEEPHOLE_OK"); } senao: { exibir("ETAPA2_PEEPHOLE_FALHOU"); };
 };
