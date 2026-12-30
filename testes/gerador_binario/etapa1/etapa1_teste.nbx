@@ -1,0 +1,174 @@
+importar ast(OperadorBinario);
+importar ast(OperadorUnario);
+importar ast(intervalo_vazio);
+importar codegen_ir(ClasseTipoIr);
+importar codegen_ir(TipoExpressaoIr);
+importar codegen_ir(TipoIr);
+importar codegen_ir(ExpressaoIr);
+importar codegen_ir(expressao_ir_vazia);
+importar selecao(ArquiteturaMaquina);
+importar selecao(OperacaoMaquina);
+importar selecao(ClasseOperandoMaquina);
+importar selecao(ClasseInstrucaoMaquina);
+importar selecao(PedidoInstrucaoMaquina);
+importar selecao(InstrucaoSelecionada);
+importar selecao(selecao_instrucoes);
+importar selecao(selecao_operacao_binaria);
+importar selecao(selecao_pedido_binario);
+importar selecao(selecao_pedido_unario);
+importar abi(ConvencaoChamada);
+importar abi(ClasseParametroAbi);
+importar abi(ParametroAbi);
+importar abi(PlanoChamadaAbi);
+importar abi(abi_planejar_chamada);
+importar abi(abi_registradores_preservados);
+importar abi(abi_registradores_volateis);
+importar registradores(ClasseRegistrador);
+importar registradores(IntervaloVidaRegistrador);
+importar registradores(NoInterferenciaRegistrador);
+importar registradores(ResultadoAlocacaoRegistradores);
+importar registradores(registradores_alocar_linear);
+importar registradores(registradores_alocar_grafo);
+importar syscalls(SistemaOperacionalAlvo);
+importar syscalls(OperacaoSyscall);
+importar syscalls(DescritorSyscall);
+importar syscalls(syscall_planejar);
+importar syscalls(syscall_validar_quantidade);
+importar freestanding(ContratoFreestanding);
+importar freestanding(ResultadoFreestanding);
+importar freestanding(freestanding_validar);
+importar assembly(BlocoAssembly);
+importar assembly(ResultadoAssembly);
+importar assembly(assembly_validar);
+
+publico funcao principal() -> i32: {
+    var pedido: PedidoInstrucaoMaquina = PedidoInstrucaoMaquina(operacao = OperacaoMaquina.Soma, arquitetura = ArquiteturaMaquina.X86_64, classe = ClasseOperandoMaquina.Inteiro, largura = 64, sinalizado = verdadeiro, imediato = falso);
+    var selecionada: InstrucaoSelecionada = selecao_instrucoes(pedido);
+    se (nao selecionada.valida ou selecionada.mnemonico != "add" ou nao selecionada.altera_flags): { retornar 1; };
+    pedido.arquitetura = ArquiteturaMaquina.ARM64;
+    pedido.operacao = OperacaoMaquina.Divisao;
+    se (selecao_instrucoes(pedido).mnemonico != "sdiv"): { retornar 2; };
+    pedido.largura = 128;
+    se (selecao_instrucoes(pedido).valida): { retornar 3; };
+    pedido.arquitetura = ArquiteturaMaquina.X86_64;
+    pedido.largura = 64;
+    pedido.operacao = OperacaoMaquina.Menor;
+    pedido.classe = ClasseOperandoMaquina.Inteiro;
+    pedido.sinalizado = falso;
+    se (selecao_instrucoes(pedido).condicao_flags != "b"): { retornar 29; };
+    pedido.sinalizado = verdadeiro;
+    se (selecao_instrucoes(pedido).condicao_flags != "l"): { retornar 30; };
+    pedido.classe = ClasseOperandoMaquina.Decimal;
+    se (selecao_instrucoes(pedido).condicao_flags != "np+b"): { retornar 31; };
+    pedido.arquitetura = ArquiteturaMaquina.ARM64;
+    se (selecao_instrucoes(pedido).condicao_flags != "mi"): { retornar 32; };
+    se (selecao_operacao_binaria(OperadorBinario.MaiorOuIgual) != OperacaoMaquina.MaiorIgual): { retornar 23; };
+
+    var expressao_ir: ExpressaoIr = expressao_ir_vazia(intervalo_vazio());
+    expressao_ir.tipo = TipoExpressaoIr.Binaria;
+    expressao_ir.tipo_valor = TipoIr(classe = ClasseTipoIr.Inteiro, sinalizado = falso, largura = 32, nome = "", elementos = []);
+    expressao_ir.operador_binario = OperadorBinario.BitE;
+    var pedido_ir: PedidoInstrucaoMaquina = selecao_pedido_binario(expressao_ir, ArquiteturaMaquina.X86_64);
+    se (pedido_ir.operacao != OperacaoMaquina.BitAnd ou pedido_ir.largura != 32): { retornar 24; };
+    pedido = selecao_pedido_unario(expressao_ir, ArquiteturaMaquina.X86_64);
+    se (pedido.operacao != OperacaoMaquina.Mover): { retornar 25; };
+    expressao_ir.operador_unario = OperadorUnario.Nao;
+    pedido = selecao_pedido_unario(expressao_ir, ArquiteturaMaquina.X86_64);
+    se (pedido.operacao != OperacaoMaquina.LogicoNao): { retornar 26; };
+    pedido = PedidoInstrucaoMaquina(operacao = OperacaoMaquina.LogicoE, arquitetura = ArquiteturaMaquina.X86_64, classe = ClasseOperandoMaquina.Booleano, largura = 8, sinalizado = falso, imediato = falso);
+    selecionada = selecao_instrucoes(pedido);
+    se (selecionada.classe != ClasseInstrucaoMaquina.Controle ou selecionada.mnemonico != "short_circuit_and"): { retornar 27; };
+    pedido.classe = ClasseOperandoMaquina.Decimal;
+    pedido.operacao = OperacaoMaquina.Soma;
+    pedido.largura = 64;
+    se (selecao_instrucoes(pedido).mnemonico != "addsd"): { retornar 28; };
+
+    var parametros: lista_ParametroAbi = [
+        ParametroAbi(nome = "a", classe = ClasseParametroAbi.Inteiro, largura = 64),
+        ParametroAbi(nome = "b", classe = ClasseParametroAbi.Decimal, largura = 64),
+        ParametroAbi(nome = "c", classe = ClasseParametroAbi.Inteiro, largura = 32),
+        ParametroAbi(nome = "d", classe = ClasseParametroAbi.Inteiro, largura = 64),
+        ParametroAbi(nome = "e", classe = ClasseParametroAbi.Inteiro, largura = 64),
+        ParametroAbi(nome = "f", classe = ClasseParametroAbi.Inteiro, largura = 64),
+        ParametroAbi(nome = "g", classe = ClasseParametroAbi.Inteiro, largura = 64)
+    ];
+    var sysv: PlanoChamadaAbi = abi_planejar_chamada(ConvencaoChamada.SystemV_AMD64, parametros);
+    se (nao sysv.valido ou sysv.parametros[0].registrador != "rdi" ou sysv.parametros[1].registrador != "xmm0" ou nao sysv.parametros[6].na_pilha ou sysv.red_zone_bytes != 128): { retornar 4; };
+    var win: PlanoChamadaAbi = abi_planejar_chamada(ConvencaoChamada.Win64, parametros);
+    se (win.parametros[0].registrador != "rcx" ou win.parametros[1].registrador != "xmm1" ou nao win.parametros[4].na_pilha ou win.area_sombra != 32 ou win.red_zone_bytes != 0): { retornar 5; };
+    var arm: PlanoChamadaAbi = abi_planejar_chamada(ConvencaoChamada.AAPCS64, parametros);
+    se (arm.parametros[0].registrador != "x0" ou arm.parametros[1].registrador != "v0" ou arm.parametros[6].registrador != "x5"): { retornar 6; };
+    se (abi_registradores_preservados(ConvencaoChamada.AAPCS64)[0] != "x19" ou abi_registradores_volateis(ConvencaoChamada.Win64)[0] != "rax"): { retornar 7; };
+
+    var intervalos: lista_IntervaloVidaRegistrador = [
+        IntervaloVidaRegistrador(nome = "a", inicio = 0, fim = 4, classe = ClasseRegistrador.Geral, custo_derramamento = 10, atravessa_chamada = falso),
+        IntervaloVidaRegistrador(nome = "b", inicio = 1, fim = 3, classe = ClasseRegistrador.Geral, custo_derramamento = 10, atravessa_chamada = falso),
+        IntervaloVidaRegistrador(nome = "c", inicio = 5, fim = 8, classe = ClasseRegistrador.Geral, custo_derramamento = 10, atravessa_chamada = falso)
+    ];
+    var linear: ResultadoAlocacaoRegistradores = registradores_alocar_linear(intervalos, ArquiteturaMaquina.X86_64);
+    se (nao linear.valido ou linear.quantidade_alocada != 3 ou linear.alocacoes[0].registrador == linear.alocacoes[1].registrador): { retornar 8; };
+    se (linear.alocacoes[0].registrador != linear.alocacoes[2].registrador): { retornar 9; };
+    var saturados: lista_IntervaloVidaRegistrador = [
+        IntervaloVidaRegistrador(nome = "longo1", inicio = 0, fim = 100, classe = ClasseRegistrador.Geral, custo_derramamento = 1, atravessa_chamada = falso),
+        IntervaloVidaRegistrador(nome = "longo2", inicio = 0, fim = 90, classe = ClasseRegistrador.Geral, custo_derramamento = 2, atravessa_chamada = falso),
+        IntervaloVidaRegistrador(nome = "longo3", inicio = 0, fim = 80, classe = ClasseRegistrador.Geral, custo_derramamento = 3, atravessa_chamada = falso),
+        IntervaloVidaRegistrador(nome = "longo4", inicio = 0, fim = 70, classe = ClasseRegistrador.Geral, custo_derramamento = 4, atravessa_chamada = falso),
+        IntervaloVidaRegistrador(nome = "longo5", inicio = 0, fim = 60, classe = ClasseRegistrador.Geral, custo_derramamento = 5, atravessa_chamada = falso),
+        IntervaloVidaRegistrador(nome = "longo6", inicio = 0, fim = 50, classe = ClasseRegistrador.Geral, custo_derramamento = 6, atravessa_chamada = falso),
+        IntervaloVidaRegistrador(nome = "longo7", inicio = 0, fim = 40, classe = ClasseRegistrador.Geral, custo_derramamento = 7, atravessa_chamada = falso),
+        IntervaloVidaRegistrador(nome = "longo8", inicio = 0, fim = 30, classe = ClasseRegistrador.Geral, custo_derramamento = 8, atravessa_chamada = falso),
+        IntervaloVidaRegistrador(nome = "longo9", inicio = 0, fim = 20, classe = ClasseRegistrador.Geral, custo_derramamento = 9, atravessa_chamada = falso),
+        IntervaloVidaRegistrador(nome = "curto", inicio = 0, fim = 5, classe = ClasseRegistrador.Geral, custo_derramamento = 50, atravessa_chamada = falso)
+    ];
+    var resultado_saturado: ResultadoAlocacaoRegistradores = registradores_alocar_linear(saturados, ArquiteturaMaquina.X86_64);
+    se (resultado_saturado.quantidade_derramada != 1 ou nao resultado_saturado.alocacoes[0].derramado ou resultado_saturado.alocacoes[9].registrador != "rax"): { retornar 35; };
+    var atravessa: lista_IntervaloVidaRegistrador = [
+        IntervaloVidaRegistrador(nome = "sobrevive_chamada", inicio = 0, fim = 20, classe = ClasseRegistrador.Geral, custo_derramamento = 50, atravessa_chamada = verdadeiro)
+    ];
+    var preservado: ResultadoAlocacaoRegistradores = registradores_alocar_linear(atravessa, ArquiteturaMaquina.X86_64);
+    se (preservado.alocacoes[0].registrador != "rbx"): { retornar 20; };
+    var decimal_chamada: lista_IntervaloVidaRegistrador = [
+        IntervaloVidaRegistrador(nome = "decimal_chamada", inicio = 0, fim = 20, classe = ClasseRegistrador.Decimal, custo_derramamento = 1, atravessa_chamada = verdadeiro)
+    ];
+    se (registradores_alocar_linear(decimal_chamada, ArquiteturaMaquina.X86_64).quantidade_derramada != 1): { retornar 21; };
+
+    var grafo: lista_NoInterferenciaRegistrador = [
+        NoInterferenciaRegistrador(nome = "a", vizinhos = ["b"], classe = ClasseRegistrador.Geral, custo_derramamento = 10, atravessa_chamada = falso),
+        NoInterferenciaRegistrador(nome = "b", vizinhos = [], classe = ClasseRegistrador.Geral, custo_derramamento = 10, atravessa_chamada = falso),
+        NoInterferenciaRegistrador(nome = "c", vizinhos = ["b"], classe = ClasseRegistrador.Geral, custo_derramamento = 10, atravessa_chamada = falso)
+    ];
+    var coloracao: ResultadoAlocacaoRegistradores = registradores_alocar_grafo(grafo, ArquiteturaMaquina.ARM64);
+    se (nao coloracao.valido ou coloracao.quantidade_alocada != 3): { retornar 10; };
+    se (coloracao.alocacoes[0].registrador == coloracao.alocacoes[2].registrador ou coloracao.alocacoes[1].registrador == coloracao.alocacoes[2].registrador): { retornar 11; };
+    var grafo_invalido: lista_NoInterferenciaRegistrador = [
+        NoInterferenciaRegistrador(nome = "a", vizinhos = ["ausente"], classe = ClasseRegistrador.Geral, custo_derramamento = 1, atravessa_chamada = falso)
+    ];
+    se (registradores_alocar_grafo(grafo_invalido, ArquiteturaMaquina.X86_64).valido): { retornar 22; };
+
+    var write_x64: DescritorSyscall = syscall_planejar(SistemaOperacionalAlvo.Linux, ArquiteturaMaquina.X86_64, OperacaoSyscall.Escrever);
+    se (nao write_x64.suportado ou write_x64.numero != 1 ou write_x64.registrador_numero != "rax" ou nao syscall_validar_quantidade(write_x64, 3) ou syscall_validar_quantidade(write_x64, 2)): { retornar 12; };
+    se (syscall_planejar(SistemaOperacionalAlvo.Linux, ArquiteturaMaquina.X86_64, OperacaoSyscall.Ler).numero != 0 ou syscall_planejar(SistemaOperacionalAlvo.Linux, ArquiteturaMaquina.X86_64, OperacaoSyscall.Abrir).numero != 257 ou syscall_planejar(SistemaOperacionalAlvo.Linux, ArquiteturaMaquina.X86_64, OperacaoSyscall.Fechar).numero != 3 ou syscall_planejar(SistemaOperacionalAlvo.Linux, ArquiteturaMaquina.X86_64, OperacaoSyscall.MapearMemoria).numero != 9 ou syscall_planejar(SistemaOperacionalAlvo.Linux, ArquiteturaMaquina.X86_64, OperacaoSyscall.DesmapearMemoria).numero != 11): { retornar 33; };
+    se (syscall_planejar(SistemaOperacionalAlvo.Linux, ArquiteturaMaquina.ARM64, OperacaoSyscall.Ler).numero != 63 ou syscall_planejar(SistemaOperacionalAlvo.Linux, ArquiteturaMaquina.ARM64, OperacaoSyscall.Escrever).numero != 64 ou syscall_planejar(SistemaOperacionalAlvo.Linux, ArquiteturaMaquina.ARM64, OperacaoSyscall.Abrir).numero != 56 ou syscall_planejar(SistemaOperacionalAlvo.Linux, ArquiteturaMaquina.ARM64, OperacaoSyscall.Fechar).numero != 57 ou syscall_planejar(SistemaOperacionalAlvo.Linux, ArquiteturaMaquina.ARM64, OperacaoSyscall.MapearMemoria).numero != 222 ou syscall_planejar(SistemaOperacionalAlvo.Linux, ArquiteturaMaquina.ARM64, OperacaoSyscall.DesmapearMemoria).numero != 215): { retornar 34; };
+    var exit_arm: DescritorSyscall = syscall_planejar(SistemaOperacionalAlvo.Linux, ArquiteturaMaquina.ARM64, OperacaoSyscall.Sair);
+    se (exit_arm.numero != 93 ou exit_arm.instrucao_trap != "svc #0"): { retornar 13; };
+    var nao_suportada: DescritorSyscall = syscall_planejar(SistemaOperacionalAlvo.Windows, ArquiteturaMaquina.X86_64, OperacaoSyscall.Ler);
+    se (nao_suportada.suportado ou nao_suportada.usa_libc): { retornar 14; };
+    se (syscall_planejar(SistemaOperacionalAlvo.MacOS, ArquiteturaMaquina.ARM64, OperacaoSyscall.Ler).suportado): { retornar 36; };
+
+    var contrato: ContratoFreestanding = ContratoFreestanding(arquitetura = ArquiteturaMaquina.X86_64, ponto_entrada = "_start", usa_runtime_nebula = falso, importa_libc = falso, usa_tls = falso, possui_inicializador_global = falso, possui_panic_runtime = falso, usa_alocador_padrao = falso);
+    var resultado_freestanding: ResultadoFreestanding = freestanding_validar(contrato);
+    se (nao resultado_freestanding.valido): { retornar 15; };
+    contrato.importa_libc = verdadeiro;
+    se (freestanding_validar(contrato).valido): { retornar 16; };
+    contrato.importa_libc = falso;
+    contrato.ponto_entrada = "";
+    se (freestanding_validar(contrato).valido): { retornar 37; };
+    var asm: BlocoAssembly = BlocoAssembly(arquitetura = ArquiteturaMaquina.X86_64, codigo = "syscall", operandos_entrada = 3, operandos_saida = 1, clobbers = ["rax", "rcx", "r11", "memory"], volatil = verdadeiro, pode_sair = falso);
+    var resultado_asm: ResultadoAssembly = assembly_validar(asm);
+    se (nao resultado_asm.valido): { retornar 17; };
+    asm.clobbers = ["rsp"];
+    se (assembly_validar(asm).valido): { retornar 18; };
+    asm.clobbers = ["rax", "rax"];
+    se (assembly_validar(asm).valido): { retornar 38; };
+    retornar 0;
+};

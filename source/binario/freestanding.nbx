@@ -1,0 +1,21 @@
+importar selecao(ArquiteturaMaquina);
+publico estrutura ContratoFreestanding: {
+    arquitetura: ArquiteturaMaquina, ponto_entrada: texto, usa_runtime_nebula: booleano,
+    importa_libc: booleano, usa_tls: booleano, possui_inicializador_global: booleano,
+    possui_panic_runtime: booleano, usa_alocador_padrao: booleano;
+};
+publico estrutura ResultadoFreestanding: { valido: booleano, ponto_entrada: texto, dependencias_proibidas: lista_texto, motivo: texto; };
+
+funcao freestanding_quantidade(valores: lista_texto) -> u64: { var total: u64 = 0; para (valor em valores): { total = total + 1; }; retornar total; };
+
+publico funcao freestanding_validar(contrato: ContratoFreestanding) -> ResultadoFreestanding: {
+    var proibidas: lista_texto = [];
+    se (contrato.ponto_entrada == ""): { proibidas = proibidas + ["ponto de entrada ausente"]; };
+    se (contrato.usa_runtime_nebula): { proibidas = proibidas + ["runtime Nebula"]; };
+    se (contrato.importa_libc): { proibidas = proibidas + ["libc"]; };
+    se (contrato.usa_tls): { proibidas = proibidas + ["TLS"]; };
+    se (contrato.possui_inicializador_global): { proibidas = proibidas + ["inicializador global dinamico"]; };
+    se (contrato.possui_panic_runtime): { proibidas = proibidas + ["panic runtime"]; };
+    se (contrato.usa_alocador_padrao): { proibidas = proibidas + ["alocador padrao"]; };
+    retornar ResultadoFreestanding(valido = freestanding_quantidade(proibidas) == 0, ponto_entrada = contrato.ponto_entrada, dependencias_proibidas = proibidas, motivo = "freestanding exige ponto de entrada explicito e nenhuma dependencia de runtime, libc, TLS ou inicializacao dinamica");
+};
