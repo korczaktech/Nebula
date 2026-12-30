@@ -14,7 +14,7 @@ funcao principal(): {
   InstrucaoSimd(operacao = OperacaoSimd.Somar, destino = 0, fonte1 = 1, fonte2 = 2, largura = 128),
   InstrucaoSimd(operacao = OperacaoSimd.Multiplicar, destino = 0, fonte1 = 1, fonte2 = 2, largura = 128),
   InstrucaoSimd(operacao = OperacaoSimd.Mover, destino = 0, fonte1 = 1, fonte2 = 0, largura = 128)], falso);
- se (sse.ok e sse.bytes[0] == 15 e sse.bytes[1] == 16 e sse.bytes[4] == 88 e sse.bytes[7] == 89 and nao sse_invalido.ok e
+ se (sse.ok e sse.bytes[0] == 15 e sse.bytes[1] == 16 e sse.bytes[4] == 88 e sse.bytes[7] == 89 e nao sse_invalido.ok e
      avx.ok e avx.bytes[0] == 196 e avx.bytes[2] == 124 e avx.bytes[3] == 16 e avx.bytes[8] == 88 e avx.bytes[13] == 89 e
      nao avx_bloqueado.ok e neon.ok e neon.bytes[1] == 212 e neon.bytes[5] == 220 e neon.bytes[9] == 28): {
   exibir("ETAPA2_SIMD_OK");
