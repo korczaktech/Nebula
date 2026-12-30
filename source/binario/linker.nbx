@@ -51,7 +51,6 @@ publico funcao linker_validar_simbolos(simbolos: lista_SimboloLink, secoes: list
    se (nao s.definido): { retornar falso; };
    var si: u64 = linker_buscar_secao(secoes, s.secao);
    se (si == tamanho_lista(secoes) ou s.offset >= secoes[si].tamanho_virtual): { retornar falso; };
-   se (secoes[si].tipo == TipoSecaoBinaria.Bss e s.tipo == TipoSimboloLink.Global): { retornar falso; };
   };
   var j: u64 = i + 1;
   enquanto (j < tamanho_lista(simbolos)): {
@@ -111,6 +110,9 @@ publico funcao linker_aplicar_relocacoes(secoes: lista_SecaoBinaria, simbolos: l
   var base: u64 = 0; var relativo: booleano = falso;
   se (reloc.tipo == TipoRelocacaoLink.Relativa): {
    relativo = verdadeiro;
+   se (r[sec].endereco_virtual > 18446744073709551615 - reloc.offset - reloc.largura): {
+    retornar ResultadoLinkagem(ok = falso, secoes = secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "overflow no endereco base da relocacao relativa");
+   };
    base = r[sec].endereco_virtual + reloc.offset + reloc.largura;
   };
   var fixup: FixupBinario = FixupBinario(rotulo = "__reloc", offset_campo = reloc.offset, offset_base = base, largura = reloc.largura, relativo = relativo, addend = reloc.addend, resolvido = falso, erro = "");
@@ -158,5 +160,8 @@ publico funcao linker_linkar(secoes_entrada: lista_SecaoBinaria, simbolos: lista
   retornar ResultadoLinkagem(ok = falso, secoes = relocado.secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "entry point fora de uma secao executavel");
  };
  var tamanho: u64 = secoes_tamanho_arquivo(relocado.secoes, base_arquivo);
+ se (tamanho == 18446744073709551615): {
+  retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "overflow no tamanho da imagem vinculada");
+ };
  retornar ResultadoLinkagem(ok = verdadeiro, secoes = relocado.secoes, imagem = linker_montar_imagem(relocado.secoes, tamanho), tamanho = tamanho, entry_point = resolvidos[ei].offset, erro = "");
 };
