@@ -151,7 +151,7 @@ publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maq
    se (pe_contar_bytes(b) > raw_offsets[i]): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "offset raw PE64 inconsistente"); };
    b = pe_zeros(b, raw_offsets[i] - pe_contar_bytes(b));
    b = b + secoes[i].bytes;
-   b = pe_zeros(b, raw_sizes[i] - tamanho_lista(secoes[i].bytes));
+   b = pe_zeros(b, raw_sizes[i] - pe_contar_bytes(secoes[i].bytes));
   };
   i = i + 1;
  };
