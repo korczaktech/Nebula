@@ -9,7 +9,8 @@ funcao principal(): {
  InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranchCond, destino = 0, origem = 0, fonte2 = 0, imediato = 18446744073709551612, largura = 64)];
  var r: ResultadoCodificacaoARM64 = arm64_codificar(codigo);
  var fora_alcance: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranch, destino = 0, origem = 0, fonte2 = 0, imediato = 134217728, largura = 64)]);
- var desalinhado: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranch, destino = 0, origem = 0, fonte2 = 0, imediato = 2, largura = 64)]);\n var condicao_invalida: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranchCond, destino = 0, origem = 15, fonte2 = 0, imediato = 4, largura = 64)]);
+ var desalinhado: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranch, destino = 0, origem = 0, fonte2 = 0, imediato = 2, largura = 64)]);
+ var condicao_invalida: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranchCond, destino = 0, origem = 15, fonte2 = 0, imediato = 4, largura = 64)]);
  se (r.ok e r.bytes[0] == 1 e r.bytes[1] == 0 e r.bytes[2] == 0 e r.bytes[3] == 20 e
      r.bytes[4] == 64 e r.bytes[5] == 0 e r.bytes[6] == 0 e r.bytes[7] == 84 e
      r.bytes[8] == 128 e r.bytes[9] == 70 e r.bytes[10] == 162 e r.bytes[11] == 210 e
