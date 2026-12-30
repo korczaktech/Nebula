@@ -391,10 +391,10 @@ funcao codegen_inline_perfil_execucoes_chamada(perfil: lista_RegistroPerfilEntra
         var execucoes_chamada: u64 = codegen_inline_perfil_execucoes(perfil, expressao.pgo_nome);
         se (execucoes_chamada > 0): { retornar execucoes_chamada; };
     };
-    se (codegen_inline_perfil_quantidade(perfil) <= 32): {
-        retornar codegen_inline_perfil_execucoes(perfil, expressao.nome);
-    };
-    retornar 0;
+    // Perfis grandes tambem podem fornecer contagem agregada por funcao.
+    // Quando nao existe amostra especifica do call-site, usa-se a contagem
+    // da funcao-alvo para decidir hot inlining.
+    retornar codegen_inline_perfil_execucoes(perfil, expressao.nome);
 };
 
 funcao codegen_inline_perfil_custo_medio(perfil: lista_RegistroPerfilEntrada, nome: texto) -> u64: {
