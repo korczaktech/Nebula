@@ -58,7 +58,7 @@ funcao arm64_codificar_uma(i: InstrucaoMaquina, b: BufferBinario) -> BufferBinar
   retornar arm64_emitir(r, base + campo);
  };
  se (i.opcode == OpcodeMaquina.ArmBranchCond): {
-  se (i.imediato % 4 != 0 ou i.origem > 14): { retornar arm64_falhar(r, "B.cond: deslocamento/condicao invalida"); };
+  se (i.imediato % 4 != 0 ou i.origem > 15): { retornar arm64_falhar(r, "B.cond: deslocamento/condicao invalida"); };
   se (i.imediato > 1048572 e i.imediato < 18446744073708503040): { retornar arm64_falhar(r, "B.cond: deslocamento fora do alcance signed de 19 bits"); };
   campo = (i.imediato / 4) % 524288;
   retornar arm64_emitir(r, 1409286144 + (campo * 32) + i.origem);
