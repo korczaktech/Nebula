@@ -97,11 +97,11 @@ publico funcao principal() -> i32: {
     pedido = codegen_binario_pedido_unario(expressao_ir, ArquiteturaMaquina.X86_64);
     se (pedido.operacao != OperacaoMaquina.Mover): { retornar 25; };
     expressao_ir.tipo_valor = TipoIr(classe = ClasseTipoIr.Volatil, sinalizado = falso, largura = 32, nome = "", elementos = [TipoIr(classe = ClasseTipoIr.Inteiro, sinalizado = falso, largura = 32, nome = "", elementos = [])]);
-    pedido_ir = selecao_pedido_binario(expressao_ir, ArquiteturaMaquina.X86_64);
+    pedido_ir = codegen_binario_pedido_binario(expressao_ir, ArquiteturaMaquina.X86_64);
     se (pedido_ir.classe != ClasseOperandoMaquina.Inteiro): { retornar 43; };
     expressao_ir.tipo_valor = TipoIr(classe = ClasseTipoIr.Inteiro, sinalizado = falso, largura = 32, nome = "", elementos = []);
     expressao_ir.operador_unario = OperadorUnario.Nao;
-    pedido = selecao_pedido_unario(expressao_ir, ArquiteturaMaquina.X86_64);
+    pedido = codegen_binario_pedido_unario(expressao_ir, ArquiteturaMaquina.X86_64);
     se (pedido.operacao != OperacaoMaquina.LogicoNao): { retornar 26; };
     pedido = PedidoInstrucaoMaquina(operacao = OperacaoMaquina.LogicoE, arquitetura = ArquiteturaMaquina.X86_64, classe = ClasseOperandoMaquina.Booleano, largura = 8, sinalizado = falso, imediato = falso);
     selecionada = selecao_instrucoes(pedido);
