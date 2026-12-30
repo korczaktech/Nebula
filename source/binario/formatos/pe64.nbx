@@ -56,8 +56,10 @@ funcao pe_caracteristicas(secao: SecaoBinaria) -> u64: {
  se ((secao.flags & 4) != 0): { flags = flags | 0x40000000; };
  se ((secao.flags & 2) != 0): { flags = flags | 0x80000000; };
  se ((secao.flags & 1) != 0): { flags = flags | 0x20000000 | 0x20; }
- senao se (secao.tipo == TipoSecaoBinaria.Bss): { flags = flags | 0x80; }
- senao: { flags = flags | 0x40; };
+ senao: {
+  se (secao.tipo == TipoSecaoBinaria.Bss): { flags = flags | 0x80; }
+  senao: { flags = flags | 0x40; };
+ };
  se (secao.tipo == TipoSecaoBinaria.DadosSomenteLeitura): { flags = 0x40000040; };
  retornar flags;
 };
