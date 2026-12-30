@@ -152,7 +152,7 @@ publico funcao linker_aplicar_relocacoes(secoes: lista_SecaoBinaria, simbolos: l
    retornar ResultadoLinkagem(ok = falso, secoes = secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "simbolo externo ou indefinido: " + reloc.simbolo);
   };
   var sec: u64 = linker_buscar_secao(r, reloc.secao);
-  se (sec == linker_contar_simbolos(r)): { retornar ResultadoLinkagem(ok = falso, secoes = secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "secao de relocacao inexistente: " + reloc.secao); };
+  se (sec == linker_contar_secoes(r)): { retornar ResultadoLinkagem(ok = falso, secoes = secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "secao de relocacao inexistente: " + reloc.secao); };
   var base: u64 = 0; var relativo: booleano = falso;
   se (reloc.tipo == TipoRelocacaoLink.Relativa): {
    relativo = verdadeiro;
