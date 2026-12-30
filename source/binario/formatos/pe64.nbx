@@ -67,7 +67,7 @@ funcao pe_secoes_raw_sizes(secoes: lista_SecaoBinaria) -> lista_u64: {
  retornar r;
 };
 publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maquina: u64) -> ResultadoPe64: {
- se (nao secoes_validar(secoes) ou tamanho_lista(secoes) == 0 ou tamanho_lista(secoes) > 96 or entry_rva > 4294967295): {
+ se (nao secoes_validar(secoes) ou tamanho_lista(secoes) == 0 ou tamanho_lista(secoes) > 96 ou entry_rva > 4294967295): {
   retornar ResultadoPe64(ok = falso, bytes = [], erro = "tabela de secoes ou entry point PE64 invalido");
  };
  var raw_sizes: lista_u64 = pe_secoes_raw_sizes(secoes);
@@ -78,7 +78,7 @@ publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maq
  var entry_ok: booleano = falso; var i: u64 = 0;
  enquanto (i < tamanho_lista(secoes)): {
   var s: SecaoBinaria = secoes[i];
-  se (s.alinhamento > 4096 ou s.tamanho_virtual > 4294967295 or tamanho_lista(s.bytes) > 4294967295): {
+  se (s.alinhamento > 4096 ou s.tamanho_virtual > 4294967295 ou tamanho_lista(s.bytes) > 4294967295): {
    retornar ResultadoPe64(ok = falso, bytes = [], erro = "secao PE64 excede limites de alinhamento ou tamanho");
   };
   virtual_cursor = pe_ceil_alinhar(virtual_cursor, 4096);
