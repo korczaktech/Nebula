@@ -18,6 +18,14 @@ funcao principal(): {
  var halfword_invalido: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmMovZ, destino = 5, origem = 2, fonte2 = 0, imediato = 4660, largura = 32)]);
  var imediato_invalido: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmAddRegImediato, destino = 3, origem = 4, fonte2 = 0, imediato = 4096, largura = 32)]);
  var r: ResultadoCodificacaoARM64 = arm64_codificar(codigo);
+ se (nao r.ok): { exibir("DBG_R_INVALIDO"); };
+ se (r.ok e nao (r.bytes[0] == 33 e r.bytes[1] == 0 e r.bytes[2] == 0 e r.bytes[3] == 212 e r.bytes[4] == 160 e r.bytes[5] == 121 e r.bytes[6] == 181 e r.bytes[7] == 242)): { exibir("DBG_1"); };
+ se (r.ok e nao (r.bytes[8] == 225 e r.bytes[9] == 3 e r.bytes[10] == 2 e r.bytes[11] == 170 e r.bytes[12] == 32 e r.bytes[13] == 0 e r.bytes[14] == 2 e r.bytes[15] == 203 e r.bytes[16] == 131 e r.bytes[17] == 20 e r.bytes[18] == 0 e r.bytes[19] == 145 e r.bytes[20] == 131 e r.bytes[21] == 20 e r.bytes[22] == 0 e r.bytes[23] == 209)): { exibir("DBG_2"); };
+ se (r.ok e nao (r.bytes[24] == 32 e r.bytes[25] == 0 e r.bytes[26] == 2 e r.bytes[27] == 202 e r.bytes[28] == 32 e r.bytes[29] == 0 e r.bytes[30] == 2 e r.bytes[31] == 138 e r.bytes[32] == 32 e r.bytes[33] == 0 e r.bytes[34] == 2 e r.bytes[35] == 170 e r.bytes[36] == 63 e r.bytes[37] == 0 e r.bytes[38] == 2 e r.bytes[39] == 235)): { exibir("DBG_3"); };
+ se (r.ok e nao (r.bytes[40] == 32 e r.bytes[41] == 0 e r.bytes[42] == 2 e r.bytes[43] == 11 e r.bytes[44] == 131 e r.bytes[45] == 252 e r.bytes[46] == 63 e r.bytes[47] == 17)): { exibir("DBG_4"); };
+ se (r.ok e nao (r.bytes[48] == 133 e r.bytes[49] == 70 e r.bytes[50] == 162 e r.bytes[51] == 82 e r.bytes[52] == 166 e r.bytes[53] == 121 e r.bytes[54] == 181 e r.bytes[55] == 114)): { exibir("DBG_5"); };
+ se (imediato_invalido.ok): { exibir("DBG_IMEDIATO_ACEITO"); };
+ se (halfword_invalido.ok): { exibir("DBG_HALFWORD_ACEITO"); };
  se (r.ok e
      r.bytes[0] == 33 e r.bytes[1] == 0 e r.bytes[2] == 0 e r.bytes[3] == 212 e
      r.bytes[4] == 160 e r.bytes[5] == 121 e r.bytes[6] == 181 e r.bytes[7] == 242 e
