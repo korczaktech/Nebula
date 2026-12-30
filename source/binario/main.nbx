@@ -59,6 +59,12 @@ importar vetorizacao(FatoLoopSimd);
 importar vetorizacao(PlanoSimd);
 importar vetorizacao(simd_planejar);
 
+publico apelido_tipo ArquiteturaMaquinaBinario = ArquiteturaMaquina;
+publico apelido_tipo OperacaoMaquinaBinario = OperacaoMaquina;
+publico apelido_tipo ClasseOperandoMaquinaBinario = ClasseOperandoMaquina;
+publico apelido_tipo PedidoInstrucaoMaquinaBinario = PedidoInstrucaoMaquina;
+publico apelido_tipo InstrucaoSelecionadaBinario = InstrucaoSelecionada;
+
 publico estrutura RegistroPerfilEntrada: { nome: texto, execucoes: u64, custo_total: u64, amostras: u64; };
 
 publico sinonimo EstadoPosseEntradaEtapa1: { Disponivel, EmprestadoImutavel, EmprestadoMutavel, Movido, Destruido, };
