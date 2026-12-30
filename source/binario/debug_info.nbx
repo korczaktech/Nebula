@@ -1,4 +1,3 @@
-importar sistema(tamanho_lista);
 importar secoes(SecaoBinaria);
 importar secoes(TipoSecaoBinaria);
 importar secoes(secoes_buscar);
@@ -14,6 +13,19 @@ funcao texto_de_u64(valor: u64) -> texto: {
 publico estrutura LinhaDebug: { arquivo: texto, nome_funcao: texto, linha: u64, coluna: u64, offset_codigo: u64; };
 publico estrutura TabelaDebug: { linhas: lista_LinhaDebug, produtor: texto, arquitetura: texto; };
 publico estrutura ResultadoDebug: { ok: booleano, dados: texto, quantidade: u64, erro: texto; };
+
+publico funcao debug_contar_linhas(valores: lista_LinhaDebug) -> u64: {
+ var total: u64 = 0;
+ para (valor em valores): { total = total + 1; };
+ retornar total;
+};
+
+publico funcao debug_contar_secoes(valores: lista_SecaoBinaria) -> u64: {
+ var total: u64 = 0;
+ para (valor em valores): { total = total + 1; };
+ retornar total;
+};
+
 
 publico funcao debug_novo(produtor: texto, arquitetura: texto) -> TabelaDebug: {
  retornar TabelaDebug(linhas = [], produtor = produtor, arquitetura = arquitetura);
@@ -38,7 +50,7 @@ publico funcao debug_serializar_mapa(tabela: TabelaDebug) -> texto: {
 };
 publico funcao debug_validar(tabela: TabelaDebug) -> booleano: {
  var i: u64 = 0;
- enquanto (i < tamanho_lista(tabela.linhas)): {
+ enquanto (i < debug_contar_linhas(tabela.linhas)): {
   se (tabela.linhas[i].arquivo == "" ou tabela.linhas[i].nome_funcao == "" ou tabela.linhas[i].linha == 0): { retornar falso; };
   se (i > 0 e tabela.linhas[i].offset_codigo < tabela.linhas[i - 1].offset_codigo): { retornar falso; };
   i = i + 1;
@@ -52,7 +64,7 @@ publico funcao debug_gerar_mapa(tabela: TabelaDebug) -> ResultadoDebug: {
 
 publico funcao debug_relocar_para_link(tabela: TabelaDebug, secoes: lista_SecaoBinaria) -> ResultadoDebug: {
  var indice: u64 = secoes_buscar(secoes, ".text");
- se (indice == tamanho_lista(secoes)): {
+ se (indice == debug_contar_secoes(secoes)): {
   retornar ResultadoDebug(ok = falso, dados = "", quantidade = 0, erro = "secao .text ausente no resultado da linkagem");
  };
  var secao: SecaoBinaria = secoes[indice];
@@ -61,7 +73,7 @@ publico funcao debug_relocar_para_link(tabela: TabelaDebug, secoes: lista_SecaoB
  };
  var r: TabelaDebug = tabela;
  var i: u64 = 0;
- enquanto (i < tamanho_lista(r.linhas)): {
+ enquanto (i < debug_contar_linhas(r.linhas)): {
   se (r.linhas[i].offset_codigo >= secao.tamanho_virtual): {
    retornar ResultadoDebug(ok = falso, dados = "", quantidade = 0, erro = "linha de debug fora da secao .text");
   };
