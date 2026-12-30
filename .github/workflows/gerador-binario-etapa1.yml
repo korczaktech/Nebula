@@ -6,6 +6,7 @@ on:
       - fase4/etapa-1-instrucoes
     paths:
       - "source/binario/**"
+      - "source/projeto.nbx"
       - "source/codegen_binario.nbx"
       - "source/codegen_binario_teste.nbx"
       - "testes/gerador_binario/etapa1/**"
