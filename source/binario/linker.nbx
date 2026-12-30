@@ -1,7 +1,6 @@
 importar patch(RotuloBinario);
 importar patch(FixupBinario);
 importar patch(ResultadoPatch);
-importar patch(patch_definir_rotulo);
 importar patch(patch_aplicar_todos);
 importar secoes(SecaoBinaria);
 importar secoes(TipoSecaoBinaria);
@@ -17,6 +16,32 @@ publico estrutura ResultadoLinkagem: { ok: booleano, secoes: lista_SecaoBinaria,
 
 publico funcao linker_buscar_simbolo(simbolos: lista_SimboloLink, nome: texto) -> u64: {
  var i: u64 = 0; enquanto (i < tamanho_lista(simbolos)): { se (simbolos[i].nome == nome): { retornar i; }; i = i + 1; }; retornar tamanho_lista(simbolos);
+};
+publico funcao linker_validar_simbolos(simbolos: lista_SimboloLink, secoes: lista_SecaoBinaria) -> booleano: {
+ var i: u64 = 0;
+ enquanto (i < tamanho_lista(simbolos)): {
+  var s: SimboloLink = simbolos[i];
+  se (s.nome == ""): { retornar falso; };
+  var j: u64 = i + 1;
+  enquanto (j < tamanho_lista(simbolos)): { se (simbolos[j].nome == s.nome): { retornar falso; }; j = j + 1; };
+  se (s.tipo != TipoSimboloLink.Externo e s.definido): {
+   var encontrado: booleano = falso;
+   para (secao em secoes): { se (secao.nome == s.secao e s.offset <= secao.tamanho_virtual): { encontrado = verdadeiro; }; };
+   se (nao encontrado): { retornar falso; };
+  };
+  i = i + 1;
+ };
+ retornar verdadeiro;
+};
+publico funcao linker_validar_relocacoes(relocacoes: lista_RelocacaoLink, secoes: lista_SecaoBinaria, simbolos: lista_SimboloLink) -> booleano: {
+ para (r em relocacoes): {
+  se (r.largura != 1 e r.largura != 2 e r.largura != 4 e r.largura != 8): { retornar falso; };
+  se (linker_buscar_simbolo(simbolos, r.simbolo) == tamanho_lista(simbolos)): { retornar falso; };
+  var secao_encontrada: booleano = falso;
+  para (secao em secoes): { se (secao.nome == r.secao e r.offset + r.largura <= tamanho_lista(secao.bytes)): { secao_encontrada = verdadeiro; }; };
+  se (nao secao_encontrada): { retornar falso; };
+ };
+ retornar verdadeiro;
 };
 publico funcao linker_resolver_simbolos(simbolos: lista_SimboloLink, secoes: lista_SecaoBinaria) -> lista_SimboloLink: {
  var r: lista_SimboloLink = simbolos;
@@ -60,6 +85,8 @@ publico funcao linker_montar_imagem(secoes: lista_SecaoBinaria, tamanho: u64) ->
 };
 publico funcao linker_linkar(secoes_entrada: lista_SecaoBinaria, simbolos: lista_SimboloLink, relocacoes: lista_RelocacaoLink, entry_symbol: texto, base_arquivo: u64, base_virtual: u64) -> ResultadoLinkagem: {
  se (nao secoes_validar(secoes_entrada)): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "secoes invalidas"); };
+ se (nao linker_validar_simbolos(simbolos, secoes_entrada)): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "tabela de simbolos invalida ou duplicada"); };
+ se (nao linker_validar_relocacoes(relocacoes, secoes_entrada, simbolos)): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "tabela de relocacoes invalida"); };
  var secoes: lista_SecaoBinaria = secoes_calcular_offsets(secoes_entrada, base_arquivo, base_virtual);
  var resolvidos: lista_SimboloLink = linker_resolver_simbolos(simbolos, secoes);
  var relocado: ResultadoLinkagem = linker_aplicar_relocacoes(secoes, resolvidos, relocacoes);
