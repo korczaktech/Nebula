@@ -18,7 +18,6 @@ funcao principal(): {
  var halfword_invalido: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmMovZ, destino = 5, origem = 2, fonte2 = 0, imediato = 4660, largura = 32)]);
  var imediato_invalido: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmAddRegImediato, destino = 3, origem = 4, fonte2 = 0, imediato = 4096, largura = 32)]);
  var r: ResultadoCodificacaoARM64 = arm64_codificar(codigo);
- exibir(r.bytes[24]); exibir(r.bytes[25]); exibir(r.bytes[26]); exibir(r.bytes[27]); exibir(r.bytes[28]); exibir(r.bytes[29]); exibir(r.bytes[30]); exibir(r.bytes[31]); exibir(r.bytes[32]); exibir(r.bytes[33]); exibir(r.bytes[34]); exibir(r.bytes[35]); exibir(r.bytes[36]); exibir(r.bytes[37]); exibir(r.bytes[38]); exibir(r.bytes[39]);
  se (r.ok e
      r.bytes[0] == 33 e r.bytes[1] == 0 e r.bytes[2] == 0 e r.bytes[3] == 212 e
      r.bytes[4] == 160 e r.bytes[5] == 121 e r.bytes[6] == 181 e r.bytes[7] == 242 e
