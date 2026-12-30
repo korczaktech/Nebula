@@ -58,7 +58,7 @@ publico funcao principal() -> i32: {
  ];
  var link: ResultadoLinkagem = linker_linkar(secoes, simbolos, relocacoes, "_start", 0, 0x400000);
  se (nao link.ok ou link.tamanho != 8 ou link.entry_point != 0x400006): { retornar 9; };
- se (link.imagem[0] != 6 ou link.imagem[1] != 0 ou link.imagem[2] != 64 or link.imagem[3] != 0): { retornar 10; };
+ se (link.imagem[0] != 6 ou link.imagem[1] != 0 ou link.imagem[2] != 64 ou link.imagem[3] != 0): { retornar 10; };
  se (link.imagem[4] != 254 ou link.imagem[5] != 255 ou link.imagem[6] != 255 ou link.imagem[7] != 255): { retornar 11; };
  var sem_externo: ResultadoLinkagem = linker_linkar(secoes, [SimboloLink(nome = "_start", secao = ".text", offset = 6, tipo = TipoSimboloLink.Global, definido = verdadeiro), SimboloLink(nome = "missing", secao = "", offset = 0, tipo = TipoSimboloLink.Externo, definido = falso)], [], "_start", 0, 0x400000);
  se (sem_externo.ok): { retornar 12; };
