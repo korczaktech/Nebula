@@ -1,0 +1,74 @@
+importar patch(RotuloBinario);
+importar patch(FixupBinario);
+importar patch(ResultadoPatch);
+importar patch(patch_definir_rotulo);
+importar patch(patch_aplicar_todos);
+importar secoes(SecaoBinaria);
+importar secoes(secoes_calcular_offsets);
+importar secoes(secoes_validar);
+importar secoes(secoes_tamanho_arquivo);
+
+publico sinonimo TipoSimboloLink: { Local, Global, Externo, };
+publico sinonimo TipoRelocacaoLink: { Absoluta, Relativa, };
+publico estrutura SimboloLink: { nome: texto, secao: texto, offset: u64, tipo: TipoSimboloLink, definido: booleano; };
+publico estrutura RelocacaoLink: { secao: texto, simbolo: texto, offset: u64, largura: u64, tipo: TipoRelocacaoLink, addend: i64; };
+publico estrutura ResultadoLinkagem: { ok: booleano, secoes: lista_SecaoBinaria, imagem: lista_u8, tamanho: u64, entry_point: u64, erro: texto; };
+
+publico funcao linker_buscar_simbolo(simbolos: lista_SimboloLink, nome: texto) -> u64: {
+ var i: u64 = 0; enquanto (i < tamanho_lista(simbolos)): { se (simbolos[i].nome == nome): { retornar i; }; i = i + 1; }; retornar tamanho_lista(simbolos);
+};
+publico funcao linker_resolver_simbolos(simbolos: lista_SimboloLink, secoes: lista_SecaoBinaria) -> lista_SimboloLink: {
+ var r: lista_SimboloLink = simbolos;
+ para (simbolo in r): {
+  se (simbolo.tipo != TipoSimboloLink.Externo e simbolo.definido): {
+   var i: u64 = 0; enquanto (i < tamanho_lista(secoes)): {
+    se (secoes[i].nome == simbolo.secao): { var atual: SimboloLink = simbolo; atual.offset = secoes[i].endereco_virtual + simbolo.offset; r[linker_buscar_simbolo(r, simbolo.nome)] = atual; };
+    i = i + 1;
+   };
+  };
+ };
+ retornar r;
+};
+publico funcao linker_aplicar_relocacoes(secoes: lista_SecaoBinaria, simbolos: lista_SimboloLink, relocacoes: lista_RelocacaoLink) -> ResultadoLinkagem: {
+ var r: lista_SecaoBinaria = secoes;
+ para (reloc in relocacoes): {
+  var si: u64 = linker_buscar_simbolo(simbolos, reloc.simbolo);
+  se (si == tamanho_lista(simbolos) ou nao simbolos[si].definido ou simbolos[si].tipo == TipoSimboloLink.Externo): { retornar ResultadoLinkagem(ok = falso, secoes = r, imagem = [], tamanho = 0, entry_point = 0, erro = "simbolo externo ou indefinido: " + reloc.simbolo); };
+  var sec: u64 = 0; enquanto (sec < tamanho_lista(r) e r[sec].nome != reloc.secao): { sec = sec + 1; };
+  se (sec == tamanho_lista(r)): { retornar ResultadoLinkagem(ok = falso, secoes = r, imagem = [], tamanho = 0, entry_point = 0, erro = "secao de relocacao inexistente: " + reloc.secao); };
+  var valor: u64 = simbolos[si].offset;
+  se (reloc.tipo == TipoRelocacaoLink.Relativa): { valor = valor - (r[sec].endereco_virtual + reloc.offset); };
+  var bytes: lista_u8 = r[sec].bytes;
+  se (reloc.largura == 1): { bytes = patch_aplicar_todos(bytes, [RotuloBinario(nome = "__reloc", offset = valor, definido = verdadeiro)], [FixupBinario(rotulo = "__reloc", offset_campo = reloc.offset, offset_base = 0, largura = 1, relativo = falso, addend = reloc.addend, resolvido = verdadeiro, erro = "")]).bytes; }
+  senao: {
+   se (reloc.largura == 2): { bytes = patch_aplicar_todos(bytes, [RotuloBinario(nome = "__reloc", offset = valor, definido = verdadeiro)], [FixupBinario(rotulo = "__reloc", offset_campo = reloc.offset, offset_base = 0, largura = 2, relativo = falso, addend = reloc.addend, resolvido = verdadeiro, erro = "")]).bytes; }
+   senao: {
+    se (reloc.largura == 4): { bytes = patch_aplicar_todos(bytes, [RotuloBinario(nome = "__reloc", offset = valor, definido = verdadeiro)], [FixupBinario(rotulo = "__reloc", offset_campo = reloc.offset, offset_base = 0, largura = 4, relativo = falso, addend = reloc.addend, resolvido = verdadeiro, erro = "")]).bytes; }
+    senao: { se (reloc.largura == 8): { bytes = patch_aplicar_todos(bytes, [RotuloBinario(nome = "__reloc", offset = valor, definido = verdadeiro)], [FixupBinario(rotulo = "__reloc", offset_campo = reloc.offset, offset_base = 0, largura = 8, relativo = falso, addend = reloc.addend, resolvido = verdadeiro, erro = "")]).bytes; } senao: { retornar ResultadoLinkagem(ok = falso, secoes = r, imagem = [], tamanho = 0, entry_point = 0, erro = "largura de relocacao nao suportada"); }; };
+   };
+  };
+  var s: SecaoBinaria = r[sec]; s.bytes = bytes; r[sec] = s;
+ };
+ retornar ResultadoLinkagem(ok = verdadeiro, secoes = r, imagem = [], tamanho = 0, entry_point = 0, erro = "");
+};
+publico funcao linker_montar_imagem(secoes: lista_SecaoBinaria, tamanho: u64) -> lista_u8: {
+ var imagem: lista_u8 = []; var i: u64 = 0;
+ enquanto (i < tamanho): { imagem = imagem + [converter_u8(0)]; i = i + 1; };
+ para (s in secoes): {
+  se (s.tipo != TipoSecaoBinaria.Bss): {
+   var j: u64 = 0; enquanto (j < tamanho_lista(s.bytes) e s.offset_arquivo + j < tamanho): { imagem[s.offset_arquivo + j] = s.bytes[j]; j = j + 1; };
+  };
+ };
+ retornar imagem;
+};
+publico funcao linker_linkar(secoes_entrada: lista_SecaoBinaria, simbolos: lista_SimboloLink, relocacoes: lista_RelocacaoLink, entry_symbol: texto, base_arquivo: u64, base_virtual: u64) -> ResultadoLinkagem: {
+ se (nao secoes_validar(secoes_entrada)): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "secoes invalidas"); };
+ var secoes: lista_SecaoBinaria = secoes_calcular_offsets(secoes_entrada, base_arquivo, base_virtual);
+ var resolvidos: lista_SimboloLink = linker_resolver_simbolos(simbolos, secoes);
+ var relocado: ResultadoLinkagem = linker_aplicar_relocacoes(secoes, resolvidos, relocacoes);
+ se (nao relocado.ok): { retornar relocado; };
+ var ei: u64 = linker_buscar_simbolo(resolvidos, entry_symbol);
+ se (ei == tamanho_lista(resolvidos) ou nao resolvidos[ei].definido): { retornar ResultadoLinkagem(ok = falso, secoes = relocado.secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "entry point nao encontrado: " + entry_symbol); };
+ var tamanho: u64 = secoes_tamanho_arquivo(relocado.secoes, base_arquivo);
+ retornar ResultadoLinkagem(ok = verdadeiro, secoes = relocado.secoes, imagem = linker_montar_imagem(relocado.secoes, tamanho), tamanho = tamanho, entry_point = resolvidos[ei].offset, erro = "");
+};
