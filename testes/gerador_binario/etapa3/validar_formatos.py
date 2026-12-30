@@ -117,7 +117,7 @@ def validate_macho(data, machine):
             sectname = data[cursor + 72:cursor + 88].rstrip(b"\x00")
             section_segname = data[cursor + 88:cursor + 104].rstrip(b"\x00")
             section_addr, section_size, section_offset, section_align, reloff, nreloc, section_flags, reserved1, reserved2, reserved3 = struct.unpack_from("<QQIIIIIIII", data, cursor + 104)
-            require(section_segname == segname, "segname da secao Mach-O nao corresponde ao segmento")
+            require(section_segname == segname, f"segname da secao Mach-O nao corresponde ao segmento: {section_segname!r} != {segname!r}")
             require(section_addr >= vmaddr and section_addr + section_size <= vmaddr + vmsize, "endereco da secao Mach-O fora do segmento")
             require(section_align <= 12, "alinhamento da secao Mach-O invalido")
             if section_flags & 0xFF == 1:
