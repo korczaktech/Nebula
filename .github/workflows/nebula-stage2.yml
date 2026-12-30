@@ -71,7 +71,7 @@ jobs:
 
       - name: Executar testes do linker e formatos binarios - Etapa 3
         run: |
-          NEBULA_BIN="$GITHUB_WORKSPACE/build/nebula-stage2" \
+          NEBULA_BIN="/tmp/nebula-stage2" \
           sh testes/gerador_binario/etapa3/validar.sh
 
       - name: Stage2 recompilado gera e executa outro programa
