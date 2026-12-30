@@ -1502,7 +1502,9 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
         caso TipoInstrucao.Atribuicao: {
             var alvo: Expressao = instrucao_atual.atribuicao.alvo;
             var valor: ValorRuntime = avaliar(instrucao_atual.atribuicao.valor);
-            atribuir_expressao(alvo, valor);
+            se (interpretador_erro == ""): {
+                atribuir_expressao(alvo, valor);
+            };
         };
         caso TipoInstrucao.Retorno: {
             se (instrucao_atual.retorno.tem_valor): { interpretador_retorno = avaliar(instrucao_atual.retorno.valor); };
