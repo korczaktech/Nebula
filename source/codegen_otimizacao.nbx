@@ -380,12 +380,21 @@ funcao codegen_inline_perfil_execucoes(perfil: lista_RegistroPerfilEntrada, nome
     retornar 0;
 };
 
+funcao codegen_inline_perfil_quantidade(perfil: lista_RegistroPerfilEntrada) -> u64: {
+    var total: u64 = 0;
+    para (registro em perfil): { total = total + 1; };
+    retornar total;
+};
+
 funcao codegen_inline_perfil_execucoes_chamada(perfil: lista_RegistroPerfilEntrada, expressao: ExpressaoIr) -> u64: {
     se (expressao.pgo_nome != ""): {
         var execucoes_chamada: u64 = codegen_inline_perfil_execucoes(perfil, expressao.pgo_nome);
         se (execucoes_chamada > 0): { retornar execucoes_chamada; };
     };
-    retornar codegen_inline_perfil_execucoes(perfil, expressao.nome);
+    se (codegen_inline_perfil_quantidade(perfil) <= 32): {
+        retornar codegen_inline_perfil_execucoes(perfil, expressao.nome);
+    };
+    retornar 0;
 };
 
 funcao codegen_inline_perfil_custo_medio(perfil: lista_RegistroPerfilEntrada, nome: texto) -> u64: {
