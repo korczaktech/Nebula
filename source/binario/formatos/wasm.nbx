@@ -1,3 +1,4 @@
+importar sistema(tamanho_lista);
 funcao wasm_byte(b: lista_u64, v: u64) -> lista_u64: { retornar b + [(v % 256)]; };
 funcao wasm_leb(b: lista_u64, valor: u64) -> lista_u64: {
  var r: lista_u64 = b; var v: u64 = valor;
