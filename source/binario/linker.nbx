@@ -113,7 +113,7 @@ publico funcao linker_aplicar_relocacoes(secoes: lista_SecaoBinaria, simbolos: l
    relativo = verdadeiro;
    base = r[sec].endereco_virtual + reloc.offset + reloc.largura;
   };
-  var fixup: FixupBinario = FixupBinario(rotulo = "__reloc", offset_campo = reloc.offset, offset_base = base, largura = reloc.largura, relativo = relativo, addend = reloc.addend, resolvido = verdadeiro, erro = "");
+  var fixup: FixupBinario = FixupBinario(rotulo = "__reloc", offset_campo = reloc.offset, offset_base = base, largura = reloc.largura, relativo = relativo, addend = reloc.addend, resolvido = falso, erro = "");
   var patch_resultado: ResultadoPatch = patch_aplicar_todos(r[sec].bytes, [RotuloBinario(nome = "__reloc", offset = simbolos[si].offset, definido = verdadeiro)], [fixup]);
   se (nao patch_resultado.ok): { retornar ResultadoLinkagem(ok = falso, secoes = secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "relocacao " + reloc.simbolo + ": " + patch_resultado.erro); };
   var s: SecaoBinaria = r[sec]; s.bytes = patch_resultado.bytes; r[sec] = s;
