@@ -27,10 +27,8 @@ jobs:
       - name: Baixar repositorio
         uses: actions/checkout@v4
 
-      - name: Instalar compilador C
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes build-essential
+      - name: Verificar compilador C pre-instalado
+        run: cc --version
 
       - name: Validar bootstrap Stage2
         run: |
