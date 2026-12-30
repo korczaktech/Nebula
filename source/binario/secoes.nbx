@@ -59,7 +59,7 @@ publico funcao secoes_adicionar(secoes: lista_SecaoBinaria, nome: texto, tipo: T
 };
 publico funcao secoes_calcular_offsets_com_minimo(secoes: lista_SecaoBinaria, base_arquivo: u64, base_virtual: u64, alinhamento_minimo: u64) -> lista_SecaoBinaria: {
  se (nao secoes_alinhamento_valido(alinhamento_minimo)): { retornar []; };
- var r: lista_SecaoBinaria = secoes; var arquivo: u64 = base_arquivo; var virtual: u64 = base_virtual; var i: u64 = 0;
+ var r: lista_SecaoBinaria = []; para (secao in secoes): { r = r + [secao]; }; var arquivo: u64 = base_arquivo; var virtual: u64 = base_virtual; var i: u64 = 0;
  enquanto (i < secoes_contar_secoes(r)): {
   var s: SecaoBinaria = r[i];
   var alinhamento: u64 = s.alinhamento;
