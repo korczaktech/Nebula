@@ -27,6 +27,7 @@ importar linker(ResultadoLinkagem);
 importar linker(linker_linkar_com_alinhamento);
 importar sistema(ResultadoExecucao);
 importar sistema(escrever_arquivo);
+importar sistema(arquivo_existe_no_sistema);
 
 
 funcao hex_digito(valor: u64) -> texto: {
@@ -99,18 +100,18 @@ publico funcao principal() -> i32: {
  var wasm_corpos_sobrepostos: ResultadoWasm = wasm_gerar_modulo_multifuncoes([0, 11, 11], [0, 1], [2, 2], verdadeiro);
  se (wasm_corpos_sobrepostos.ok): { retornar 38; };
  var gravacao: ResultadoExecucao = escrever_arquivo("/tmp/nebula-etapa3-elf64-x64.hex", bytes_para_hex(elf_multi.bytes));
- se (nao gravacao.ok): { retornar 30; };
+ se (nao gravacao.ok ou nao arquivo_existe_no_sistema("/tmp/nebula-etapa3-elf64-x64.hex")): { retornar 30; };
  gravacao = escrever_arquivo("/tmp/nebula-etapa3-elf64-arm64.hex", bytes_para_hex(elf_multi_arm.bytes));
- se (nao gravacao.ok): { retornar 31; };
+ se (nao gravacao.ok ou nao arquivo_existe_no_sistema("/tmp/nebula-etapa3-elf64-arm64.hex")): { retornar 31; };
  gravacao = escrever_arquivo("/tmp/nebula-etapa3-pe64-x64.hex", bytes_para_hex(pe_multi.bytes));
- se (nao gravacao.ok): { retornar 32; };
+ se (nao gravacao.ok ou nao arquivo_existe_no_sistema("/tmp/nebula-etapa3-pe64-x64.hex")): { retornar 32; };
  gravacao = escrever_arquivo("/tmp/nebula-etapa3-pe64-arm64.hex", bytes_para_hex(pe_multi_arm.bytes));
- se (nao gravacao.ok): { retornar 33; };
+ se (nao gravacao.ok ou nao arquivo_existe_no_sistema("/tmp/nebula-etapa3-pe64-arm64.hex")): { retornar 33; };
  gravacao = escrever_arquivo("/tmp/nebula-etapa3-macho-x64.hex", bytes_para_hex(macho_multi.bytes));
- se (nao gravacao.ok): { retornar 34; };
+ se (nao gravacao.ok ou nao arquivo_existe_no_sistema("/tmp/nebula-etapa3-macho-x64.hex")): { retornar 34; };
  gravacao = escrever_arquivo("/tmp/nebula-etapa3-macho-arm64.hex", bytes_para_hex(macho_multi_arm.bytes));
- se (nao gravacao.ok): { retornar 35; };
+ se (nao gravacao.ok ou nao arquivo_existe_no_sistema("/tmp/nebula-etapa3-macho-arm64.hex")): { retornar 35; };
  gravacao = escrever_arquivo("/tmp/nebula-etapa3-wasm.hex", bytes_para_hex(wasm_multi.bytes));
- se (nao gravacao.ok): { retornar 36; };
+ se (nao gravacao.ok ou nao arquivo_existe_no_sistema("/tmp/nebula-etapa3-wasm.hex")): { retornar 36; };
  retornar 0;
 };
