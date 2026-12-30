@@ -25,7 +25,7 @@ O runner copia temporariamente os harnesses para os diretorios dos modulos impor
 
 ## Contratos
 
-Para integrar linkagem e formato, use `linker_linkar_com_alinhamento`: ELF recebe `base_arquivo = 64 + 56 * quantidade_de_secoes`, PE recebe o `SizeOfHeaders` calculado e Mach-O recebe `32 + 152 * quantidade_de_secoes + 24`; os tres usam alinhamento minimo de 4096 bytes. Os enderecos de entrada retornados pelo linker devem ser passados ao empacotador correspondente (no PE, convertidos em RVA subtraindo `ImageBase`).
+Para integrar linkagem e formato, use `linker_linkar_com_alinhamento`: ELF recebe `elf64_inicio_secoes(quantidade_de_secoes)`, PE recebe `pe64_tamanho_cabecalhos(quantidade_de_secoes)` e Mach-O recebe `macho_inicio_secoes(quantidade_de_secoes)`; os tres usam alinhamento minimo de 4096 bytes. Os enderecos de entrada retornados pelo linker devem ser passados ao empacotador correspondente (no PE, convertidos em RVA subtraindo `ImageBase`).
 
 Os formatos recebem bytes ja emitidos pelo backend anterior. A representacao intermediaria e `lista_u64`, com cada elemento limitado a 0..255. A Etapa 3 nao seleciona nem codifica instrucoes x86_64/ARM64; isso pertence a etapa de codificacao de maquina.
 
