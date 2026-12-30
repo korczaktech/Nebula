@@ -1,12 +1,12 @@
 importar selecao(ArquiteturaMaquina);
 publico estrutura BlocoAssembly: {
     arquitetura: ArquiteturaMaquina, codigo: texto, operandos_entrada: u64,
-    operandos_saida: u64, clobbers: lista_texto, volatil: booleano, pode_sair: booleano;
+    operandos_saida: u64, clobbers: lista_texto, eh_volatil: booleano, pode_sair: booleano;
 };
 publico estrutura ResultadoAssembly: {
     valido: booleano, arquitetura: ArquiteturaMaquina, codigo: texto,
     operandos_entrada: u64, operandos_saida: u64, clobbers: lista_texto,
-    volatil: booleano, pode_sair: booleano, motivo: texto;
+    eh_volatil: booleano, pode_sair: booleano, motivo: texto;
 };
 
 funcao assembly_lista_contem(valores: lista_texto, alvo: texto) -> booleano: {
@@ -34,5 +34,5 @@ publico funcao assembly_validar(bloco: BlocoAssembly) -> ResultadoAssembly: {
         vistos = vistos + [clobber];
     };
     se (bloco.codigo == ""): { valido = falso; motivo = "codigo assembly vazio"; };
-    retornar ResultadoAssembly(valido = valido, arquitetura = bloco.arquitetura, codigo = bloco.codigo, operandos_entrada = bloco.operandos_entrada, operandos_saida = bloco.operandos_saida, clobbers = bloco.clobbers, volatil = bloco.volatil, pode_sair = bloco.pode_sair, motivo = motivo);
+    retornar ResultadoAssembly(valido = valido, arquitetura = bloco.arquitetura, codigo = bloco.codigo, operandos_entrada = bloco.operandos_entrada, operandos_saida = bloco.operandos_saida, clobbers = bloco.clobbers, eh_volatil = bloco.eh_volatil, pode_sair = bloco.pode_sair, motivo = motivo);
 };
