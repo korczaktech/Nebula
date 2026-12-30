@@ -23,5 +23,5 @@ funcao principal(): {
      avx_alto.ok e avx_alto.bytes[0] == 196 e avx_alto.bytes[1] == 65 e avx_alto.bytes[2] == 48 e avx_alto.bytes[3] == 88 e avx_alto.bytes[4] == 194 e
      nao avx_bloqueado.ok e neon.ok e neon.bytes[1] == 212 e neon.bytes[5] == 220 e neon.bytes[9] == 28 e neon.bytes[12] == 223 e neon.bytes[13] == 215 e neon.bytes[14] == 61 e neon.bytes[15] == 78): {
   exibir("ETAPA2_SIMD_OK");
- } senao: { exibir("ETAPA2_SIMD_FALHOU"); };
+ }; senao: { exibir("ETAPA2_SIMD_FALHOU"); };
 };
