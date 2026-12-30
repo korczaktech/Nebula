@@ -18,5 +18,5 @@ funcao principal(): {
  var u32_invalido: BufferBinario = buffer_anexar_u32(b, 4294967296);
  var patch_valor_invalido: BufferBinario = buffer_patch_u32(b, 0, 4294967296);
  var bytes_invalidos: BufferBinario = buffer_anexar_bytes(b, [1, 256]);
- se (ok_endian e ok_patch e ok_u8 e ok_bytes e tamanho_ok e limpar_ok e nao patch_invalido.valido e nao byte_invalido.valido e nao u16_invalido.valido e nao u32_invalido.valido e nao patch_valor_invalido.valido e nao bytes_invalidos.valido): { exibir("ETAPA2_BUFFER_OK"); } senao: { exibir("ETAPA2_BUFFER_FALHOU"); };
+ se (ok_endian e ok_patch e ok_u8 e ok_bytes e tamanho_ok e limpar_ok e nao patch_invalido.valido e nao byte_invalido.valido e nao u16_invalido.valido e nao u32_invalido.valido e nao patch_valor_invalido.valido e nao bytes_invalidos.valido): { exibir("ETAPA2_BUFFER_OK"); }; senao: { exibir("ETAPA2_BUFFER_FALHOU"); };
 };
