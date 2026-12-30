@@ -16,7 +16,7 @@ O runner copia temporariamente os harnesses para os diretorios dos modulos impor
 
 - `patch.nbx`: rotulos, placeholders, fixups e patching Little Endian de 1, 2, 4 e 8 bytes; valida largura, limites, addends, overflow, deslocamento relativo com intervalo assinado e aplicacao atomica em lote.
 - `secoes.nbx`: secoes nomeadas, BSS, bytes, alinhamento, offsets de arquivo e memoria virtual, deteccao de duplicidade, overflow e sobreposicao.
-- `linker.nbx`: simbolos locais/globais/externos, resolucao de externos por definicao global unica, relocacoes absolutas e PC-relative, layout, verificacao do entry point executavel e montagem da imagem final.
+- `linker.nbx`: simbolos locais/globais/externos, resolucao de externos por definicao global unica, relocacoes absolutas e PC-relative, layout configuravel por alinhamento minimo (incluindo pagina de 4 KiB), verificacao do entry point executavel e montagem da imagem final.
 - `formatos/elf64.nbx`: ELF64 ET_EXEC x86_64/AArch64, com um PT_LOAD por secao, flags de permissao, BSS e entry point.
 - `formatos/pe64.nbx`: PE32+ x86_64/ARM64, com DOS/COFF/Optional Header, tabela de secoes, alinhamento de arquivo/memoria, .text/.rodata/.data/.bss e entry point.
 - `formatos/macho.nbx`: Mach-O 64-bit x86_64/ARM64, com LC_SEGMENT_64, estruturas section_64, segmentos/secoes padrao e LC_MAIN.
@@ -24,6 +24,8 @@ O runner copia temporariamente os harnesses para os diretorios dos modulos impor
 - `debug_info.nbx`: mapa textual versionado de linhas/funcoes e conversao de offsets de `.text` para enderecos virtuais finais apos a linkagem.
 
 ## Contratos
+
+Para integrar linkagem e formato, use `linker_linkar_com_alinhamento`: ELF recebe `base_arquivo = 64 + 56 * quantidade_de_secoes`, PE recebe o `SizeOfHeaders` calculado e Mach-O recebe `32 + 152 * quantidade_de_secoes + 24`; os tres usam alinhamento minimo de 4096 bytes. Os enderecos de entrada retornados pelo linker devem ser passados ao empacotador correspondente (no PE, convertidos em RVA subtraindo `ImageBase`).
 
 Os formatos recebem bytes ja emitidos pelo backend anterior. A representacao intermediaria e `lista_u64`, com cada elemento limitado a 0..255. A Etapa 3 nao seleciona nem codifica instrucoes x86_64/ARM64; isso pertence a etapa de codificacao de maquina.
 
