@@ -54,10 +54,10 @@ funcao pe_ceil_alinhar(valor: u64, alinhamento: u64) -> u64: {
 publico funcao pe64_tamanho_cabecalhos(quantidade: u64) -> u64: { retornar pe_ceil_alinhar(392 + quantidade * 40, 512); };
 funcao pe_caracteristicas(secao: SecaoBinaria) -> u64: {
  var flags: u64 = 0;
- se ((secao.flags & 4) != 0): { flags = flags | 1073741824; };
- se ((secao.flags & 2) != 0): { flags = flags | 2147483648; };
- se ((secao.flags & 1) != 0): { flags = flags | 536870912 | 32; }; senao: {
-  se (secao.tipo == TipoSecaoBinaria.Bss): { flags = flags | 128; }; senao: { flags = flags | 64; };
+ se ((secao.flags / 4) % 2 != 0): { flags = flags + 1073741824; };
+ se ((secao.flags / 2) % 2 != 0): { flags = flags + 2147483648; };
+ se (secao.flags % 2 != 0): { flags = flags + 536870912 + 32; }; senao: {
+  se (secao.tipo == TipoSecaoBinaria.Bss): { flags = flags + 128; }; senao: { flags = flags + 64; };
  };
  se (secao.tipo == TipoSecaoBinaria.DadosSomenteLeitura): { flags = 1073741888; };
  retornar flags;
@@ -90,11 +90,11 @@ publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maq
     raw_cursor = pe_ceil_alinhar(raw_cursor, 4096);
     se (raw_cursor == 18446744073709551615 ou raw_cursor > 4294967295): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "overflow no alinhamento raw PE64"); };
     raw_offsets = raw_offsets + [raw_cursor];
-    se ((s.flags & 1) != 0): { size_code = size_code + raw_sizes[i]; }; senao: { size_data = size_data + raw_sizes[i]; };
+    se (s.flags % 2 != 0): { size_code = size_code + raw_sizes[i]; }; senao: { size_data = size_data + raw_sizes[i]; };
     raw_cursor = raw_cursor + raw_sizes[i];
    };
   };
-  se (entry_rva >= virtual_cursor e entry_rva - virtual_cursor < s.tamanho_virtual e (s.flags & 1) != 0): { entry_ok = verdadeiro; };
+  se (entry_rva >= virtual_cursor e entry_rva - virtual_cursor < s.tamanho_virtual e s.flags % 2 != 0): { entry_ok = verdadeiro; };
   var tamanho_virtual_alinhado: u64 = pe_ceil_alinhar(s.tamanho_virtual, 4096);
   se (virtual_cursor == 18446744073709551615 ou tamanho_virtual_alinhado == 18446744073709551615 ou virtual_cursor > 4294967295 - tamanho_virtual_alinhado): {
    retornar ResultadoPe64(ok = falso, bytes = [], erro = "overflow no layout virtual PE64");
