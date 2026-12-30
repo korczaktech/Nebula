@@ -12,7 +12,7 @@ importar secoes(secoes_tamanho_arquivo);
 publico sinonimo TipoSimboloLink: { Local, Global, Externo, };
 publico sinonimo TipoRelocacaoLink: { Absoluta, Relativa, };
 publico estrutura SimboloLink: { nome: texto, secao: texto, offset: u64, tipo: TipoSimboloLink, definido: booleano; };
-publico estrutura RelocacaoLink: { secao: texto, simbolo: texto, offset: u64, largura: u64, tipo: TipoRelocacaoLink, addend: i64; };
+publico estrutura RelocacaoLink: { secao: texto, simbolo: texto, offset: u64, largura: u64, tipo: TipoRelocacaoLink, addend: u64; };
 publico estrutura ResultadoLinkagem: { ok: booleano, secoes: lista_SecaoBinaria, imagem: lista_u64, tamanho: u64, entry_point: u64, erro: texto; };
 
 publico funcao linker_buscar_simbolo(simbolos: lista_SimboloLink, nome: texto) -> u64: {
