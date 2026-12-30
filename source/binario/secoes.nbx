@@ -138,9 +138,9 @@ publico funcao secoes_validar_layout(secoes: lista_SecaoBinaria) -> booleano: {
  };
  retornar verdadeiro;
 };
-publico funcao secoes_criar_padrao(texto: lista_u64, rodata: lista_u64, dados: lista_u64, tamanho_bss: u64) -> ResultadoSecoes: {
+publico funcao secoes_criar_padrao(bytes_texto: lista_u64, rodata: lista_u64, dados: lista_u64, tamanho_bss: u64) -> ResultadoSecoes: {
  var r: lista_SecaoBinaria = [];
- var a: ResultadoSecoes = secoes_adicionar(r, ".text", TipoSecaoBinaria.Texto, texto, tamanho_lista(texto), 16, 5);
+ var a: ResultadoSecoes = secoes_adicionar(r, ".text", TipoSecaoBinaria.Texto, bytes_texto, tamanho_lista(bytes_texto), 16, 5);
  se (nao a.ok): { retornar a; }; r = a.secoes;
  var b: ResultadoSecoes = secoes_adicionar(r, ".rodata", TipoSecaoBinaria.DadosSomenteLeitura, rodata, tamanho_lista(rodata), 8, 4);
  se (nao b.ok): { retornar b; }; r = b.secoes;
