@@ -1,6 +1,7 @@
 importar secoes(SecaoBinaria);
 importar secoes(TipoSecaoBinaria);
 importar secoes(secoes_validar);
+importar sistema(tamanho_lista);
 funcao mo_u8(b: lista_u64, v: u64) -> lista_u64: { retornar b + [(v % 256)]; };
 funcao mo_u32(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = mo_u8(b, v); r = mo_u8(r, v / 256); r = mo_u8(r, v / 65536); retornar mo_u8(r, v / 4294967296); };
 funcao mo_u64(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = mo_u32(b, v); retornar mo_u32(r, v / 4294967296); };
