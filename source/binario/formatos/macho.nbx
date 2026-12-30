@@ -51,13 +51,16 @@ publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
  se (nao secoes_validar(secoes) ou tamanho_lista(secoes) == 0 ou tamanho_lista(secoes) > 128): {
   retornar ResultadoMachO(ok = falso, bytes = [], erro = "tabela de segmentos Mach-O invalida");
  };
+ se (base % 4096 != 0 ou secoes[0].nome != ".text" ou (secoes[0].flags & 1) == 0): {
+  retornar ResultadoMachO(ok = falso, bytes = [], erro = "Mach-O exige base alinhada e .text executavel como primeira secao");
+ };
  var offsets: lista_u64 = []; var cursor: u64 = 32 + tamanho_lista(secoes) * 72 + 24;
  var entry_ok: booleano = falso; var i: u64 = 0;
  enquanto (i < tamanho_lista(secoes)): {
   var s: SecaoBinaria = secoes[i];
   var nome: lista_u64 = mo_nome_segmento(s.nome);
   se (tamanho_lista(nome) != 16): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "nome de secao Mach-O nao suportado: " + s.nome); };
-  cursor = mo_alinhar(cursor, s.alinhamento);
+  var alinhamento: u64 = s.alinhamento; se (alinhamento < 4096): { alinhamento = 4096; };\n  cursor = mo_alinhar(cursor, alinhamento);
   offsets = offsets + [cursor];
   se (entry >= base + cursor and entry < base + cursor + s.tamanho_virtual and (s.flags & 1) != 0): { entry_ok = verdadeiro; };
   var reservado: u64 = s.tamanho_virtual;
@@ -75,11 +78,18 @@ publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
   var s: SecaoBinaria = secoes[i];
   var nome: lista_u64 = mo_nome_segmento(s.nome);
   b = mo_u32(b, 0x19); b = mo_u32(b, 72); b = b + nome;
-  b = mo_u64(b, base + offsets[i]);
-  b = mo_u64(b, s.tamanho_virtual);
-  b = mo_u64(b, offsets[i]);
-  se (s.tipo == TipoSecaoBinaria.Bss): { b = mo_u64(b, 0); }
-  senao: { b = mo_u64(b, tamanho_lista(s.bytes)); };
+  se (i == 0): {
+   b = mo_u64(b, base);
+   b = mo_u64(b, offsets[i] + s.tamanho_virtual);
+   b = mo_u64(b, 0);
+   b = mo_u64(b, offsets[i] + tamanho_lista(s.bytes));
+  } senao: {
+   b = mo_u64(b, base + offsets[i]);
+   b = mo_u64(b, s.tamanho_virtual);
+   b = mo_u64(b, offsets[i]);
+   se (s.tipo == TipoSecaoBinaria.Bss): { b = mo_u64(b, 0); }
+   senao: { b = mo_u64(b, tamanho_lista(s.bytes)); };
+  };
   var prot: u64 = mo_protecao(s);
   b = mo_u32(b, prot); b = mo_u32(b, prot);
   b = mo_u32(b, 0); b = mo_u32(b, 0);
