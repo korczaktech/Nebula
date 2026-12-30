@@ -1,3 +1,4 @@
+importar sistema(tamanho_lista);
 publico sinonimo TipoSecaoBinaria: { Texto, DadosSomenteLeitura, Dados, Bss, Metadados, };
 publico estrutura SecaoBinaria: { nome: texto, tipo: TipoSecaoBinaria, bytes: lista_u64, tamanho_virtual: u64, alinhamento: u64, flags: u64, offset_arquivo: u64, endereco_virtual: u64; };
 publico estrutura ResultadoSecoes: { secoes: lista_SecaoBinaria, ok: booleano, erro: texto; };
