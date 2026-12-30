@@ -127,7 +127,7 @@ publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
   b = mo_u32(b, 1); b = mo_u32(b, 0);
   var nome_secao: lista_u64 = mo_nome_secao_macho(s.nome);
   se (macho_contar_bytes(nome_secao) != 16): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "nome de secao Mach-O invalido"); };
-  b = b + nome_secao + nome;
+  b = b + nome + nome_secao;
   b = mo_u64(b, base + offsets[i]);
   b = mo_u64(b, s.tamanho_virtual);
   se (s.tipo == TipoSecaoBinaria.Bss): { b = mo_u32(b, 0); }; senao: { b = mo_u32(b, offsets[i]); };
