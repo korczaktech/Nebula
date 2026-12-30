@@ -75,7 +75,7 @@ publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
   var alinhamento: u64 = s.alinhamento; se (alinhamento < 4096): { alinhamento = 4096; };
   cursor = mo_alinhar(cursor, alinhamento);
   offsets = offsets + [cursor];
-  se (entry >= base + cursor and entry < base + cursor + s.tamanho_virtual and (s.flags & 1) != 0): { entry_ok = verdadeiro; };
+  se (entry >= base + cursor e entry - (base + cursor) < s.tamanho_virtual e (s.flags & 1) != 0): { entry_ok = verdadeiro; };
   var reservado: u64 = s.tamanho_virtual;
   se (tamanho_lista(s.bytes) > reservado): { reservado = tamanho_lista(s.bytes); };
   cursor = cursor + reservado;
