@@ -1,0 +1,38 @@
+importar selecao(ArquiteturaMaquina);
+importar selecao(OperacaoMaquina);
+importar selecao(PedidoInstrucaoMaquina);
+importar selecao(InstrucaoSelecionada);
+importar selecao(selecao_instrucoes);
+importar abi(ConvencaoChamada);
+importar abi(ParametroAbi);
+importar abi(PlanoChamadaAbi);
+importar abi(abi_planejar_chamada);
+importar registradores(IntervaloVidaRegistrador);
+importar registradores(NoInterferenciaRegistrador);
+importar registradores(ResultadoAlocacaoRegistradores);
+importar registradores(registradores_alocar_linear);
+importar registradores(registradores_alocar_grafo);
+importar registradores(registradores_offset_espill);
+importar registradores(registradores_bytes_espill);
+importar syscalls(SistemaOperacionalAlvo);
+importar syscalls(OperacaoSyscall);
+importar syscalls(DescritorSyscall);
+importar syscalls(syscall_planejar);
+importar freestanding(ContratoFreestanding);
+importar freestanding(ResultadoFreestanding);
+importar freestanding(freestanding_validar);
+importar freestanding(freestanding_validar_importacoes);
+importar assembly(BlocoAssembly);
+importar assembly(ResultadoAssembly);
+importar assembly(assembly_validar);
+
+publico funcao etapa1_selecionar(pedido: PedidoInstrucaoMaquina) -> InstrucaoSelecionada: { retornar selecao_instrucoes(pedido); };
+publico funcao etapa1_planejar_chamada(convencao: ConvencaoChamada, parametros: lista_ParametroAbi) -> PlanoChamadaAbi: { retornar abi_planejar_chamada(convencao, parametros); };
+publico funcao etapa1_alocar_linear(intervalos: lista_IntervaloVidaRegistrador, arquitetura: ArquiteturaMaquina) -> ResultadoAlocacaoRegistradores: { retornar registradores_alocar_linear(intervalos, arquitetura); };
+publico funcao etapa1_alocar_grafo(nos: lista_NoInterferenciaRegistrador, arquitetura: ArquiteturaMaquina) -> ResultadoAlocacaoRegistradores: { retornar registradores_alocar_grafo(nos, arquitetura); };
+publico funcao etapa1_planejar_syscall(sistema: SistemaOperacionalAlvo, arquitetura: ArquiteturaMaquina, operacao: OperacaoSyscall) -> DescritorSyscall: { retornar syscall_planejar(sistema, arquitetura, operacao); };
+publico funcao etapa1_validar_freestanding(contrato: ContratoFreestanding) -> ResultadoFreestanding: { retornar freestanding_validar(contrato); };
+publico funcao etapa1_validar_assembly(bloco: BlocoAssembly) -> ResultadoAssembly: { retornar assembly_validar(bloco); };
+
+publico funcao etapa1_validar_importacoes_freestanding(contrato: ContratoFreestanding, importacoes: lista_texto) -> ResultadoFreestanding: { retornar freestanding_validar_importacoes(contrato, importacoes); };
+

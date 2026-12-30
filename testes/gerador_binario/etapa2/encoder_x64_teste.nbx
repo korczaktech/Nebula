@@ -1,0 +1,17 @@
+importar buffer(InstrucaoMaquina); importar buffer(OpcodeMaquina); importar encoder_x64(ResultadoCodificacaoX64); importar encoder_x64(x64_codificar);
+funcao principal(): {
+ var codigo: lista_InstrucaoMaquina = [
+ InstrucaoMaquina(opcode = OpcodeMaquina.MovRegImediato, destino = 0, origem = 0, fonte2 = 0, imediato = 1, largura = 64),
+ InstrucaoMaquina(opcode = OpcodeMaquina.AddRegReg, destino = 0, origem = 1, fonte2 = 0, imediato = 0, largura = 64),
+ InstrucaoMaquina(opcode = OpcodeMaquina.MovRegImediato, destino = 8, origem = 0, fonte2 = 0, imediato = 127, largura = 8),
+ InstrucaoMaquina(opcode = OpcodeMaquina.MovRegImediato, destino = 9, origem = 0, fonte2 = 0, imediato = 4660, largura = 16),
+ InstrucaoMaquina(opcode = OpcodeMaquina.Ret, destino = 0, origem = 0, fonte2 = 0, imediato = 0, largura = 64)];
+ var r: ResultadoCodificacaoX64 = x64_codificar(codigo);
+ var invalido: ResultadoCodificacaoX64 = x64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.MovRegImediato, destino = 16, origem = 0, fonte2 = 0, imediato = 1, largura = 64)]);
+ se (r.ok e r.bytes[0] == 72 e r.bytes[1] == 184 e r.bytes[10] == 72 e r.bytes[11] == 1 e
+     r.bytes[12] == 200 e r.bytes[13] == 65 e r.bytes[14] == 176 e r.bytes[15] == 127 e
+     r.bytes[16] == 102 e r.bytes[17] == 65 e r.bytes[18] == 185 e r.bytes[19] == 52 e
+     r.bytes[20] == 18 e r.bytes[21] == 195 e nao invalido.ok): {
+  exibir("ETAPA2_X64_OK");
+ }; senao: { exibir("ETAPA2_X64_FALHOU"); };
+};

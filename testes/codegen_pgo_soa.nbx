@@ -1,0 +1,67 @@
+estrutura Ponto: {
+    frio: i32,
+    quente: i32;
+};
+
+funcao marcador_auxiliar(nivel: i32) -> i32: {
+    se (nivel == 0): { retornar 0; };
+    retornar marcador_auxiliar(nivel - 1);
+};
+
+funcao marcador() -> i32: {
+    retornar marcador_auxiliar(0);
+};
+
+funcao somar_pontos() -> i32: {
+    variavel pontos: lista_Ponto = [
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2),
+        Ponto(frio = 1, quente = 2)
+    ];
+    variavel marca: i32 = marcador();
+    variavel indice: i32 = 0;
+    variavel total: i32 = 0;
+    enquanto (indice < 32): {
+        total = total + pontos[indice].quente;
+        indice = indice + 1;
+    };
+    retornar total - 64 + marca + pontos[0].quente - 2;
+};
+
+funcao principal() -> i32: {
+    variavel indice: i32 = 0;
+    enquanto (indice < 1000): {
+        variavel resultado: i32 = somar_pontos();
+        indice = indice + 1;
+    };
+    retornar 0;
+};

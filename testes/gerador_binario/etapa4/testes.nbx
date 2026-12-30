@@ -1,0 +1,203 @@
+importar perfil(PerfilExecucao);
+importar perfil(RegistroPerfil);
+importar perfil(perfil_vazio);
+importar perfil(perfil_registrar_lote);
+importar perfil(perfil_validar);
+importar perfil(perfil_serializar);
+importar perfil(perfil_execucoes);
+importar perfil(perfil_mesclar_validado);
+importar perfil(ResultadoPerfilMesclado);
+importar perfil(pgo_decidir_desvirtualizacao_confiavel);
+importar perfil(FatoAlvoVirtual);
+importar perfil(ClasseCalor);
+importar perfil(perfil_classificar);
+importar perfil(pgo_decidir_inlining);
+importar perfil(pgo_planejar_desvirtualizacao);
+importar layout(EstatisticaCampo);
+importar layout(LimitesLayout);
+importar layout(PlanoLayout);
+importar layout(EstrategiaLayout);
+importar layout(layout_planejar_com_limites);
+importar layout(layout_plano_seguro);
+importar layout(layout_validar_campos);
+importar layout(layout_planejar_com_pgo);
+importar layout(layout_materializar_descritor_soa);
+importar layout(DescritorSoA);
+importar memoria(FatoEscape);
+importar memoria(PlanoDrop);
+importar memoria(PlanoArena);
+importar memoria(memoria_planejar_stack_segura);
+importar memoria(memoria_planejar_stack_com_ownership);
+importar memoria(memoria_planejar_drop);
+importar memoria(memoria_drop_ordem_valida);
+importar memoria(memoria_planejar_arena);
+importar memoria(memoria_validar_arena);
+importar memoria(memoria_planejar_ciclo_vida);
+importar memoria(memoria_validar_ciclo_vida);
+importar memoria(PlanoCicloVida);
+importar ownership(RecursoPosse);
+importar ownership(EstadoPosse);
+importar ownership(ResultadoPosse);
+importar ownership(posse_recurso_novo);
+importar ownership(posse_emprestar_imutavel);
+importar ownership(posse_encerrar_emprestimo);
+importar ownership(posse_pode_emprestar_mutavel);
+importar ownership(posse_pode_mutar);
+importar ownership(posse_validar_conjunto);
+importar vetorizacao(FatoLoopSimd);
+importar vetorizacao(simd_planejar_com_limites);
+importar vetorizacao(simd_planejar_com_ownership);
+importar raio_x(AmostraRaioX);
+importar raio_x(MapaRaioX);
+importar raio_x(RegistroRaioX);
+importar raio_x(CalorRaioX);
+importar raio_x(MemoriaRaioX);
+importar raio_x(raiox_gerar_mapa);
+importar raio_x(raiox_serializar);
+importar raio_x(raiox_quantidade);
+importar raio_x(raiox_agregar_amostras);
+importar raio_x(raiox_gerar_mapa_agregado);
+importar raio_x(raiox_validar_mapa);
+importar raio_x(raiox_heatmap_textual);
+
+publico funcao principal() -> i32: {
+    var perfil: PerfilExecucao = perfil_vazio();
+    perfil = perfil_registrar_lote(perfil, "loop_quente", 10, 4);
+    se (perfil.total_execucoes != 10): { retornar 1; };
+    se (nao perfil_validar(perfil).valido): { retornar 2; };
+
+    var duplicado: PerfilExecucao = PerfilExecucao(
+        registros = [
+            RegistroPerfil(nome = "duplicada", execucoes = 1, custo_total = 2, amostras = 1),
+            RegistroPerfil(nome = "duplicada", execucoes = 1, custo_total = 2, amostras = 1)
+        ],
+        total_execucoes = 2
+    );
+    se (perfil_validar(duplicado).valido): { retornar 3; };
+
+    var campos: lista_EstatisticaCampo = [
+        EstatisticaCampo(nome = "x", leituras = 100, escritas = 0, sequencial = verdadeiro),
+        EstatisticaCampo(nome = "y", leituras = 100, escritas = 0, sequencial = verdadeiro)
+    ];
+    var limites: LimitesLayout = LimitesLayout(minimo_registros = 100, maximo_campos = 8, maximo_bytes = 4096, limiar_acessos = 100);
+    var layout_pequeno: PlanoLayout = layout_planejar_com_limites("Ponto", campos, 10, 8, limites);
+    se (layout_pequeno.estrategia != EstrategiaLayout.PreservarPorIncerteza): { retornar 4; };
+    var layout_soA: PlanoLayout = layout_planejar_com_limites("Ponto", campos, 1000, 8, limites);
+    se (layout_soA.estrategia != EstrategiaLayout.ConverterSoA ou nao layout_plano_seguro(layout_soA)): { retornar 5; };
+    var layout_orcamento: PlanoLayout = layout_planejar_com_limites("Ponto", campos, 1000, 8, LimitesLayout(minimo_registros = 1, maximo_campos = 8, maximo_bytes = 8, limiar_acessos = 100));
+    se (layout_orcamento.estrategia != EstrategiaLayout.PreservarPorIncerteza): { retornar 6; };
+
+    var fato: FatoEscape = FatoEscape(nome = "temporario", tamanho_conhecido = verdadeiro, tamanho_bytes = 32, retorna_referencia = falso, armazenado_globalmente = falso, passado_a_chamada_desconhecida = falso, usado_apos_escopo = falso, exige_destrutor = verdadeiro);
+    se (memoria_planejar_stack_segura(fato, falso).pode_promover_stack): { retornar 7; };
+    se (nao memoria_planejar_stack_segura(fato, verdadeiro).pode_promover_stack): { retornar 8; };
+    fato.usado_apos_escopo = verdadeiro;
+    se (memoria_planejar_stack_segura(fato, verdadeiro).pode_promover_stack): { retornar 9; };
+    var drop: PlanoDrop = memoria_planejar_drop(["recurso_a", "recurso_b", "recurso_c"]);
+    se (nao memoria_drop_ordem_valida(drop, ["recurso_a", "recurso_b", "recurso_c"])): { retornar 10; };
+    var fatos_arena: lista_FatoEscape = [
+        FatoEscape(nome = "a", tamanho_conhecido = verdadeiro, tamanho_bytes = 16, retorna_referencia = falso, armazenado_globalmente = falso, passado_a_chamada_desconhecida = falso, usado_apos_escopo = falso, exige_destrutor = verdadeiro),
+        FatoEscape(nome = "b", tamanho_conhecido = verdadeiro, tamanho_bytes = 16, retorna_referencia = falso, armazenado_globalmente = falso, passado_a_chamada_desconhecida = falso, usado_apos_escopo = falso, exige_destrutor = verdadeiro)
+    ];
+    var arena: PlanoArena = memoria_planejar_arena(1, fatos_arena, 32);
+    se (nao memoria_validar_arena(arena, 32)): { retornar 11; };
+    var fatos_arena_duplicados: lista_FatoEscape = [
+        FatoEscape(nome = "repetido", tamanho_conhecido = verdadeiro, tamanho_bytes = 8, retorna_referencia = falso, armazenado_globalmente = falso, passado_a_chamada_desconhecida = falso, usado_apos_escopo = falso, exige_destrutor = falso),
+        FatoEscape(nome = "repetido", tamanho_conhecido = verdadeiro, tamanho_bytes = 8, retorna_referencia = falso, armazenado_globalmente = falso, passado_a_chamada_desconhecida = falso, usado_apos_escopo = falso, exige_destrutor = falso)
+    ];
+    se (memoria_planejar_arena(1, fatos_arena_duplicados, 32).pode_usar_arena): { retornar 49; };
+    se (memoria_validar_arena(arena, 16)): { retornar 12; };
+    var fatos_arena_invalidos: lista_FatoEscape = [
+        FatoEscape(nome = "escapa", tamanho_conhecido = verdadeiro, tamanho_bytes = 8, retorna_referencia = falso, armazenado_globalmente = falso, passado_a_chamada_desconhecida = falso, usado_apos_escopo = verdadeiro, exige_destrutor = falso)
+    ];
+    se (memoria_planejar_arena(1, fatos_arena_invalidos, 64).pode_usar_arena): { retornar 26; };
+
+    var recurso: RecursoPosse = posse_recurso_novo("buffer", verdadeiro, 1);
+    se (nao posse_pode_mutar(recurso) ou nao posse_pode_emprestar_mutavel(recurso)): { retornar 13; };
+    var emprestimo: ResultadoPosse = posse_emprestar_imutavel(recurso);
+    se (nao emprestimo.valido ou posse_pode_mutar(emprestimo.recurso) ou posse_pode_emprestar_mutavel(emprestimo.recurso)): { retornar 14; };
+    var liberado: ResultadoPosse = posse_encerrar_emprestimo(emprestimo.recurso, falso);
+    se (nao liberado.valido ou nao posse_pode_mutar(liberado.recurso)): { retornar 15; };
+    se (nao posse_validar_conjunto([liberado.recurso]).valido): { retornar 16; };
+    var posse_inconsistente: RecursoPosse = RecursoPosse(nome = "inconsistente", estado = EstadoPosse.Disponivel, mutavel = verdadeiro, emprestimos_ativos = 1, emprestimo_mutavel_ativo = falso, escopo = 1, ultimo_uso = 0);
+    se (posse_emprestar_imutavel(posse_inconsistente).valido): { retornar 27; };
+
+    var loop: FatoLoopSimd = FatoLoopSimd(nome = "soma", iteracoes_estimadas = 4096, operacoes_por_iteracao = 2, dependencias_entre_iteracoes = falso, alias_desconhecido = falso, acesso_contiguo = verdadeiro, largura_simd = 4, ownership_comprovado = verdadeiro);
+    se (nao simd_planejar_com_limites(loop, 32, 8, verdadeiro).vetorizar): { retornar 17; };
+    se (simd_planejar_com_limites(loop, 32, 2, verdadeiro).vetorizar): { retornar 18; };
+    se (simd_planejar_com_limites(loop, 32, 8, falso).vetorizar): { retornar 19; };
+    loop.ownership_comprovado = falso;
+    se (simd_planejar_com_limites(loop, 32, 8, verdadeiro).vetorizar): { retornar 20; };
+
+    var amostras: lista_AmostraRaioX = [
+        AmostraRaioX(linha = 10, amostras_cpu = 900, custo_memoria = 700, alocacoes = 0, cache_misses = 3, alocacao_zero = verdadeiro, pgo_vetorizou = verdadeiro, ownership_comprovado = verdadeiro),
+        AmostraRaioX(linha = 20, amostras_cpu = 5, custo_memoria = 2, alocacoes = 4, cache_misses = 0, alocacao_zero = falso, pgo_vetorizou = falso, ownership_comprovado = falso)
+    ];
+    var mapa: MapaRaioX = raiox_gerar_mapa("programa.nbx", amostras, 10, 500, 10, 500);
+    se (raiox_quantidade(mapa) != 2 ou mapa.linhas_quentes != 1 ou mapa.linhas_frias != 1 ou mapa.linhas_com_cache_miss != 1): { retornar 21; };
+    se (mapa.registros[0].calor != CalorRaioX.Quente ou mapa.registros[0].memoria != MemoriaRaioX.Alta): { retornar 22; };
+    se (nao mapa.registros[0].alocacao_zero ou nao mapa.registros[0].vetorizado): { retornar 23; };
+    se (mapa.registros[1].alocacao_zero ou mapa.registros[1].vetorizado): { retornar 24; };
+    se (raiox_serializar(mapa) == ""): { retornar 25; };
+    var amostra_zero_inconsistente: lista_AmostraRaioX = [
+        AmostraRaioX(linha = 30, amostras_cpu = 20, custo_memoria = 10, alocacoes = 2, cache_misses = 0, alocacao_zero = verdadeiro, pgo_vetorizou = falso, ownership_comprovado = verdadeiro)
+    ];
+    var mapa_zero_inconsistente: MapaRaioX = raiox_gerar_mapa("programa.nbx", amostra_zero_inconsistente, 1, 100, 1, 100);
+    se (mapa_zero_inconsistente.registros[0].alocacao_zero): { retornar 28; };
+    se (perfil_classificar(perfil, "loop_quente", 10, 2) != ClasseCalor.Quente): { retornar 29; };
+    var perfil_stress: PerfilExecucao = perfil_registrar_lote(perfil, "stress", 100000, 1);
+    se (perfil_execucoes(perfil_stress, "stress") != 100000 ou perfil_stress.registros[1].custo_total != 100000): { retornar 46; };
+    var perfil_nome_ruim: PerfilExecucao = perfil_registrar_lote(perfil, "funcao|quebrada", 1, 1);
+    se (perfil_validar(perfil_nome_ruim).valido): { retornar 47; };
+    se (perfil_serializar(perfil_nome_ruim) != ""): { retornar 48; };
+    se (nao pgo_decidir_inlining("loop_quente", ClasseCalor.Quente, 4, 8, 16).permitida): { retornar 30; };
+    se (nao pgo_planejar_desvirtualizacao("chamada", "alvo", 1, verdadeiro).permitida): { retornar 31; };
+
+    var perfil_layout: PerfilExecucao = perfil_registrar_lote(perfil, "Ponto", 1000, 1);
+    var layout_pgo: PlanoLayout = layout_planejar_com_pgo("Ponto", campos, perfil_layout, "Ponto", 8, LimitesLayout(minimo_registros = 100, maximo_campos = 8, maximo_bytes = 16384, limiar_acessos = 100));
+    se (layout_pgo.estrategia != EstrategiaLayout.ConverterSoA): { retornar 45; };
+    var mesclagem: ResultadoPerfilMesclado = perfil_mesclar_validado(perfil, perfil);
+    se (nao mesclagem.valido ou mesclagem.perfil.total_execucoes != 20): { retornar 32; };
+    var alvo_virtual: FatoAlvoVirtual = FatoAlvoVirtual(chamada = "metodo", alvo = "A.executar", chamadas_alvo = 90, chamadas_totais = 100, quantidade_alvos = 2, guardas_suportadas = verdadeiro);
+    se (nao pgo_decidir_desvirtualizacao_confiavel(alvo_virtual).permitida): { retornar 33; };
+    alvo_virtual.chamadas_alvo = 40;
+    se (pgo_decidir_desvirtualizacao_confiavel(alvo_virtual).permitida): { retornar 34; };
+    alvo_virtual.chamadas_alvo = 100;
+    alvo_virtual.chamadas_totais = 100;
+    alvo_virtual.quantidade_alvos = 1;
+    alvo_virtual.guardas_suportadas = falso;
+    se (pgo_decidir_desvirtualizacao_confiavel(alvo_virtual).permitida): { retornar 43; };
+
+    var campos_invalidos: lista_EstatisticaCampo = [
+        EstatisticaCampo(nome = "x", leituras = 10, escritas = 0, sequencial = verdadeiro),
+        EstatisticaCampo(nome = "x", leituras = 10, escritas = 0, sequencial = verdadeiro)
+    ];
+    se (layout_validar_campos(campos_invalidos).valido): { retornar 35; };
+    var descritor_soa: DescritorSoA = layout_materializar_descritor_soa(layout_soA, campos);
+    se (nao descritor_soa.valido ou descritor_soa.colunas[0].nome != "x" ou descritor_soa.colunas[1].nome != "y"): { retornar 36; };
+
+    var ciclo_vida: PlanoCicloVida = memoria_planejar_ciclo_vida(1, fatos_arena, 32);
+    se (nao memoria_validar_ciclo_vida(ciclo_vida, fatos_arena, 32) ou nao ciclo_vida.liberar_arena_apos_drop): { retornar 37; };
+    se (ciclo_vida.drop.nomes[0] != "b" ou ciclo_vida.drop.nomes[1] != "a"): { retornar 42; };
+
+    var fato_stack_bc: FatoEscape = FatoEscape(nome = "stack_bc", tamanho_conhecido = verdadeiro, tamanho_bytes = 24, retorna_referencia = falso, armazenado_globalmente = falso, passado_a_chamada_desconhecida = falso, usado_apos_escopo = falso, exige_destrutor = falso);
+    se (nao memoria_planejar_stack_com_ownership(fato_stack_bc, verdadeiro).pode_promover_stack): { retornar 44; };
+    loop.ownership_comprovado = verdadeiro;
+    se (nao simd_planejar_com_ownership(loop, 32, 8, verdadeiro, verdadeiro).vetorizar): { retornar 39; };
+    se (simd_planejar_com_ownership(loop, 32, 8, verdadeiro, falso).vetorizar): { retornar 51; };
+    se (memoria_planejar_stack_com_ownership(fato_stack_bc, falso).pode_promover_stack): { retornar 52; };
+
+    var amostras_agregadas: lista_AmostraRaioX = raiox_agregar_amostras([
+        AmostraRaioX(linha = 40, amostras_cpu = 20, custo_memoria = 10, alocacoes = 0, cache_misses = 1, alocacao_zero = verdadeiro, pgo_vetorizou = verdadeiro, ownership_comprovado = verdadeiro),
+        AmostraRaioX(linha = 40, amostras_cpu = 30, custo_memoria = 15, alocacoes = 0, cache_misses = 2, alocacao_zero = verdadeiro, pgo_vetorizou = verdadeiro, ownership_comprovado = verdadeiro)
+    ]);
+    se (raiox_quantidade(raiox_gerar_mapa_agregado("programa.nbx", amostras_agregadas, 1, 40, 1, 20)) != 1): { retornar 40; };
+    var mapa_agregado: MapaRaioX = raiox_gerar_mapa_agregado("programa.nbx", [
+        AmostraRaioX(linha = 40, amostras_cpu = 20, custo_memoria = 10, alocacoes = 0, cache_misses = 1, alocacao_zero = verdadeiro, pgo_vetorizou = verdadeiro, ownership_comprovado = verdadeiro),
+        AmostraRaioX(linha = 40, amostras_cpu = 30, custo_memoria = 15, alocacoes = 0, cache_misses = 2, alocacao_zero = verdadeiro, pgo_vetorizou = verdadeiro, ownership_comprovado = verdadeiro)
+    ], 1, 40, 1, 20);
+    se (nao raiox_validar_mapa(mapa_agregado) ou raiox_heatmap_textual(mapa_agregado) == "" ou raiox_serializar(mapa_agregado) == ""): { retornar 41; };
+    var registro_repetido: RegistroRaioX = mapa_agregado.registros[0];
+    var mapa_duplicado: MapaRaioX = MapaRaioX(arquivo = "programa.nbx", registros = [registro_repetido, registro_repetido], linhas_quentes = 2, linhas_frias = 0, linhas_com_cache_miss = 2);
+    se (raiox_validar_mapa(mapa_duplicado)): { retornar 50; };
+    retornar 0;
+};

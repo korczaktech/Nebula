@@ -1,3 +1,4 @@
+
 publico estrutura FatoEscape: { nome: texto, tamanho_conhecido: booleano, tamanho_bytes: u64, retorna_referencia: booleano, armazenado_globalmente: booleano, passado_a_chamada_desconhecida: booleano, usado_apos_escopo: booleano, exige_destrutor: booleano; };
 publico estrutura PlanoAlocacao: { nome: texto, pode_promover_stack: booleano, exige_drop: booleano, tamanho_bytes: u64, motivo: texto; };
 publico estrutura PlanoDrop: { nomes: lista_texto, ordem_reversa: booleano; };
@@ -17,7 +18,91 @@ funcao memoria_inverter_nomes(nomes: lista_texto) -> lista_texto: {
 };
 publico funcao memoria_planejar_drop(nomes: lista_texto) -> PlanoDrop: { retornar PlanoDrop(nomes = memoria_inverter_nomes(nomes), ordem_reversa = verdadeiro); };
 publico funcao memoria_planejar_arena(escopo: u64, fatos: lista_FatoEscape, limite: u64) -> PlanoArena: {
- var nomes: lista_texto = []; var total: u64 = 0; var valido: booleano = verdadeiro;
- para (f em fatos): { var elegivel: booleano = nao f.retorna_referencia e nao f.armazenado_globalmente e nao f.passado_a_chamada_desconhecida e nao f.usado_apos_escopo e f.tamanho_conhecido; se (elegivel): { nomes = nomes + [f.nome]; total = total + f.tamanho_bytes; }; se (nao elegivel): { valido = falso; }; };
- retornar PlanoArena(escopo = escopo, recursos = nomes, tamanho_total = total, pode_usar_arena = valido e total <= limite);
+ var nomes: lista_texto = [];
+ var total: u64 = 0;
+ var valido: booleano = verdadeiro;
+ var quantidade: u64 = 0;
+ para (f em fatos): {
+    quantidade = quantidade + 1;
+    var elegivel: booleano = f.nome != "" e nao f.retorna_referencia e nao f.armazenado_globalmente e nao f.passado_a_chamada_desconhecida e nao f.usado_apos_escopo e f.tamanho_conhecido;
+    se (elegivel): {
+        para (nome_existente em nomes): { se (nome_existente == f.nome): { valido = falso; }; };
+        nomes = nomes + [f.nome];
+        se (total > limite): { valido = falso; };
+        senao: {
+            se (f.tamanho_bytes > limite - total): { valido = falso; };
+            senao: { total = total + f.tamanho_bytes; };
+        };
+    }; senao: { valido = falso; };
+ };
+ retornar PlanoArena(escopo = escopo, recursos = nomes, tamanho_total = total, pode_usar_arena = valido e quantidade > 0 e total > 0 e total <= limite);
+};
+publico funcao memoria_planejar_stack_segura(f: FatoEscape, ownership_comprovado: booleano) -> PlanoAlocacao: {
+    se (nao ownership_comprovado): {
+        retornar PlanoAlocacao(nome = f.nome, pode_promover_stack = falso, exige_drop = f.exige_destrutor, tamanho_bytes = f.tamanho_bytes, motivo = "ownership nao comprovou ciclo de vida exclusivo");
+    };
+    retornar memoria_analisar_escape(f);
+};
+publico funcao memoria_validar_arena(plano: PlanoArena, limite: u64) -> booleano: {
+    se (nao plano.pode_usar_arena ou plano.tamanho_total == 0 ou plano.tamanho_total > limite): { retornar falso; };
+    var quantidade: u64 = 0;
+    para (nome em plano.recursos): {
+        se (nome == ""): { retornar falso; };
+        quantidade = quantidade + 1;
+    };
+    se (quantidade == 0): { retornar falso; };
+    var indice: u64 = 0;
+    para (nome em plano.recursos): {
+        var outro_indice: u64 = 0;
+        para (outro em plano.recursos): {
+            se (outro_indice > indice e nome == outro): { retornar falso; };
+            outro_indice = outro_indice + 1;
+        };
+        indice = indice + 1;
+    };
+    retornar verdadeiro;
+};
+publico funcao memoria_drop_ordem_valida(plano: PlanoDrop, originais: lista_texto) -> booleano: {
+    var total: u64 = 0;
+    var quantidade_plano: u64 = 0;
+    para (nome em originais): { total = total + 1; };
+    para (nome_plano em plano.nomes): { quantidade_plano = quantidade_plano + 1; };
+    se (nao plano.ordem_reversa ou quantidade_plano != total): { retornar falso; };
+    var i: u64 = 0;
+    enquanto (i < total): {
+        se (plano.nomes[i] != originais[total - 1 - i]): { retornar falso; };
+        i = i + 1;
+    };
+    retornar verdadeiro;
+};
+
+publico estrutura PlanoCicloVida: {
+    arena: PlanoArena,
+    drop: PlanoDrop,
+    liberar_arena_apos_drop: booleano,
+    valido: booleano,
+    motivo: texto;
+};
+
+publico funcao memoria_planejar_ciclo_vida(escopo: u64, fatos: lista_FatoEscape, limite: u64) -> PlanoCicloVida: {
+    var arena: PlanoArena = memoria_planejar_arena(escopo, fatos, limite);
+    var nomes_drop: lista_texto = [];
+    para (f em fatos): {
+        se (f.exige_destrutor): { nomes_drop = nomes_drop + [f.nome]; };
+    };
+    var drop: PlanoDrop = memoria_planejar_drop(nomes_drop);
+    se (nao memoria_validar_arena(arena, limite)): {
+        retornar PlanoCicloVida(arena = arena, drop = drop, liberar_arena_apos_drop = falso, valido = falso, motivo = "arena invalida; ciclo de vida manual necessario");
+    };
+    retornar PlanoCicloVida(arena = arena, drop = drop, liberar_arena_apos_drop = verdadeiro, valido = verdadeiro, motivo = "executar Drop em ordem reversa antes de liberar a arena");
+};
+
+publico funcao memoria_validar_ciclo_vida(plano: PlanoCicloVida, fatos: lista_FatoEscape, limite: u64) -> booleano: {
+    var nomes_originais: lista_texto = [];
+    para (f em fatos): { se (f.exige_destrutor): { nomes_originais = nomes_originais + [f.nome]; }; };
+    retornar plano.valido e plano.liberar_arena_apos_drop e memoria_validar_arena(plano.arena, limite) e memoria_drop_ordem_valida(plano.drop, nomes_originais);
+};
+
+publico funcao memoria_planejar_stack_com_ownership(fato: FatoEscape, ownership_comprovado: booleano) -> PlanoAlocacao: {
+    retornar memoria_planejar_stack_segura(fato, ownership_comprovado);
 };

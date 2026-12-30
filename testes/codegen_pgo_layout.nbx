@@ -1,0 +1,20 @@
+estrutura Dados: {
+    frio: i32,
+    quente: i32;
+};
+
+funcao ler_dados(dados: Dados) -> i32: {
+    retornar dados.frio + dados.quente + dados.quente + dados.quente;
+};
+
+funcao principal() -> i32: {
+    variavel dados: Dados = Dados(frio = 1, quente = 2);
+    variavel indice: i32 = 0;
+    variavel total: i32 = 0;
+    enquanto (indice < 1000): {
+        total = total + ler_dados(dados);
+        indice = indice + 1;
+    };
+    exibir(total);
+    retornar 0;
+};

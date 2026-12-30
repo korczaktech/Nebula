@@ -1,0 +1,11 @@
+publico funcao caracteres_texto(valor: texto) -> lista_car: {
+    retornar caracteres_texto(valor);
+};
+
+publico funcao tamanho_lista_car(valores: lista_car) -> u64: {
+    retornar tamanho_lista_car(valores);
+};
+
+publico funcao car_para_texto(valor: car) -> texto: {
+    retornar car_para_texto(valor);
+};

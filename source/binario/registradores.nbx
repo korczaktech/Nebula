@@ -1,0 +1,175 @@
+importar selecao(ArquiteturaMaquina);
+publico sinonimo ClasseRegistrador: { Geral, Decimal, };
+publico estrutura IntervaloVidaRegistrador: { nome: texto, inicio: u64, fim: u64, classe: ClasseRegistrador, custo_derramamento: u64, atravessa_chamada: booleano; };
+publico estrutura NoInterferenciaRegistrador: { nome: texto, vizinhos: lista_texto, classe: ClasseRegistrador, custo_derramamento: u64, atravessa_chamada: booleano; };
+publico estrutura AlocacaoRegistrador: { nome: texto, registrador: texto, derramado: booleano, slot_espill: u64, motivo: texto; };
+publico estrutura ResultadoAlocacaoRegistradores: { alocacoes: lista_AlocacaoRegistrador, quantidade_derramada: u64, quantidade_alocada: u64, valido: booleano, algoritmo: texto, motivo: texto; };
+
+funcao registradores_quantidade_intervalos(valores: lista_IntervaloVidaRegistrador) -> u64: { var total: u64 = 0; para (valor em valores): { total = total + 1; }; retornar total; };
+funcao registradores_quantidade_nos(valores: lista_NoInterferenciaRegistrador) -> u64: { var total: u64 = 0; para (valor em valores): { total = total + 1; }; retornar total; };
+funcao registradores_quantidade_textos(valores: lista_texto) -> u64: { var total: u64 = 0; para (valor em valores): { total = total + 1; }; retornar total; };
+funcao registradores_lista_contem(valores: lista_texto, procurado: texto) -> booleano: { para (valor em valores): { se (valor == procurado): { retornar verdadeiro; }; }; retornar falso; };
+
+funcao registradores_candidatos(arquitetura: ArquiteturaMaquina, classe: ClasseRegistrador, atravessa_chamada: booleano) -> lista_texto: {
+    se (classe == ClasseRegistrador.Decimal): {
+        se (arquitetura == ArquiteturaMaquina.X86_64): { se (atravessa_chamada): { retornar []; }; retornar ["xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7", "xmm8", "xmm9", "xmm10", "xmm11", "xmm12", "xmm13", "xmm14", "xmm15"]; };
+        se (atravessa_chamada): { retornar ["v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15"]; };
+        retornar ["v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25", "v26", "v27", "v28", "v29", "v30", "v31"];
+    };
+    se (atravessa_chamada): {
+        se (arquitetura == ArquiteturaMaquina.X86_64): { retornar ["rbx", "r12", "r13", "r14", "r15"]; };
+        retornar ["x19", "x20", "x21", "x22", "x23", "x24", "x25", "x26", "x27", "x28"];
+    };
+    se (arquitetura == ArquiteturaMaquina.X86_64): { retornar ["rax", "rcx", "rdx", "rsi", "rdi", "r8", "r9", "r10", "r11"]; };
+    retornar ["x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x9", "x10", "x11", "x12", "x13", "x14", "x15"];
+};
+
+funcao registradores_intervalos_ordenar(intervalos: lista_IntervaloVidaRegistrador) -> lista_IntervaloVidaRegistrador: {
+    var ordenados: lista_IntervaloVidaRegistrador = intervalos;
+    var total: u64 = registradores_quantidade_intervalos(ordenados);
+    var i: u64 = 0;
+    enquanto (i < total): {
+        var menor: u64 = i;
+        var j: u64 = i + 1;
+        enquanto (j < total): { se (ordenados[j].inicio < ordenados[menor].inicio): { menor = j; }; j = j + 1; };
+        se (menor != i): { var temporario: IntervaloVidaRegistrador = ordenados[i]; ordenados[i] = ordenados[menor]; ordenados[menor] = temporario; };
+        i = i + 1;
+    };
+    retornar ordenados;
+};
+
+funcao registradores_indice_alocacao(alocacoes: lista_AlocacaoRegistrador, nome: texto) -> u64: {
+    var indice: u64 = 0;
+    para (alocacao em alocacoes): { se (alocacao.nome == nome): { retornar indice; }; indice = indice + 1; };
+    retornar indice;
+};
+funcao registradores_registro_ativo(registradores_ativos: lista_texto, registro: texto) -> booleano: {
+    para (ativo em registradores_ativos): { se (ativo == registro): { retornar verdadeiro; }; };
+    retornar falso;
+};
+
+publico funcao registradores_alocar_linear(intervalos: lista_IntervaloVidaRegistrador, arquitetura: ArquiteturaMaquina) -> ResultadoAlocacaoRegistradores: {
+    var ordenados: lista_IntervaloVidaRegistrador = registradores_intervalos_ordenar(intervalos);
+    var ativos: lista_IntervaloVidaRegistrador = [];
+    var registradores_ativos: lista_texto = [];
+    var alocacoes: lista_AlocacaoRegistrador = [];
+    var nomes_vistos: lista_texto = [];
+    var derramadas: u64 = 0;
+    var alocadas: u64 = 0;
+    var slot: u64 = 0;
+    var valido: booleano = verdadeiro;
+    para (intervalo em ordenados): {
+        se (intervalo.nome == "" ou intervalo.fim < intervalo.inicio ou registradores_lista_contem(nomes_vistos, intervalo.nome)): { valido = falso; };
+        nomes_vistos = nomes_vistos + [intervalo.nome];
+        var ativos_novos: lista_IntervaloVidaRegistrador = [];
+        var regs_novos: lista_texto = [];
+        var indice_ativo: u64 = 0;
+        para (ativo em ativos): {
+            se (ativo.fim >= intervalo.inicio): { ativos_novos = ativos_novos + [ativo]; regs_novos = regs_novos + [registradores_ativos[indice_ativo]]; };
+            indice_ativo = indice_ativo + 1;
+        };
+        ativos = ativos_novos;
+        registradores_ativos = regs_novos;
+        var candidatos: lista_texto = registradores_candidatos(arquitetura, intervalo.classe, intervalo.atravessa_chamada);
+        var escolhido: texto = "";
+        para (candidato em candidatos): { se (escolhido == "" e nao registradores_registro_ativo(registradores_ativos, candidato)): { escolhido = candidato; }; };
+        se (escolhido != ""): {
+            alocacoes = alocacoes + [AlocacaoRegistrador(nome = intervalo.nome, registrador = escolhido, derramado = falso, slot_espill = 0, motivo = "registrador livre no intervalo ativo")];
+            ativos = ativos + [intervalo]; registradores_ativos = registradores_ativos + [escolhido]; alocadas = alocadas + 1;
+        }; senao: {
+            var maior_fim: u64 = 0;
+            var menor_custo: u64 = 18446744073709551615;
+            var indice_maior: u64 = registradores_quantidade_intervalos(ativos);
+            var indice: u64 = 0;
+            para (ativo em ativos): { se (ativo.classe == intervalo.classe e registradores_lista_contem(candidatos, registradores_ativos[indice]) e (ativo.fim > maior_fim ou (ativo.fim == maior_fim e ativo.custo_derramamento < menor_custo))): { maior_fim = ativo.fim; menor_custo = ativo.custo_derramamento; indice_maior = indice; }; indice = indice + 1; };
+            se (indice_maior < registradores_quantidade_intervalos(ativos) e maior_fim > intervalo.fim): {
+                var vitima: IntervaloVidaRegistrador = ativos[indice_maior];
+                var registro_vitima: texto = registradores_ativos[indice_maior];
+                var indice_alocacao: u64 = registradores_indice_alocacao(alocacoes, vitima.nome);
+                alocacoes[indice_alocacao] = AlocacaoRegistrador(nome = vitima.nome, registrador = "", derramado = verdadeiro, slot_espill = slot, motivo = "intervalo longo substituido por intervalo mais curto");
+                slot = slot + 1; derramadas = derramadas + 1; alocadas = alocadas - 1;
+                ativos[indice_maior] = intervalo; registradores_ativos[indice_maior] = registro_vitima;
+                alocacoes = alocacoes + [AlocacaoRegistrador(nome = intervalo.nome, registrador = registro_vitima, derramado = falso, slot_espill = 0, motivo = "substituiu intervalo ativo de maior fim")];
+                alocadas = alocadas + 1;
+            }; senao: {
+                alocacoes = alocacoes + [AlocacaoRegistrador(nome = intervalo.nome, registrador = "", derramado = verdadeiro, slot_espill = slot, motivo = "sem registrador livre; intervalo atual derramado")];
+                slot = slot + 1; derramadas = derramadas + 1;
+            };
+        };
+    };
+    retornar ResultadoAlocacaoRegistradores(alocacoes = alocacoes, quantidade_derramada = derramadas, quantidade_alocada = alocadas, valido = valido, algoritmo = "linear_scan", motivo = "ordena intervalos, expira valores mortos e substitui o ativo de maior fim quando reduz derramamentos");
+};
+
+funcao registradores_grau(no: NoInterferenciaRegistrador) -> u64: { var total: u64 = 0; para (vizinho em no.vizinhos): { se (vizinho != no.nome): { total = total + 1; }; }; retornar total; };
+funcao registradores_nos_ordenar(nos: lista_NoInterferenciaRegistrador) -> lista_NoInterferenciaRegistrador: {
+    var ordenados: lista_NoInterferenciaRegistrador = nos;
+    var total: u64 = registradores_quantidade_nos(ordenados);
+    var i: u64 = 0;
+    enquanto (i < total): {
+        var maior: u64 = i; var j: u64 = i + 1;
+        enquanto (j < total): { se (registradores_grau(ordenados[j]) > registradores_grau(ordenados[maior]) ou (registradores_grau(ordenados[j]) == registradores_grau(ordenados[maior]) e ordenados[j].custo_derramamento > ordenados[maior].custo_derramamento)): { maior = j; }; j = j + 1; };
+        se (maior != i): { var temporario: NoInterferenciaRegistrador = ordenados[i]; ordenados[i] = ordenados[maior]; ordenados[maior] = temporario; };
+        i = i + 1;
+    };
+    retornar ordenados;
+};
+funcao registradores_buscar_alocacao(alocacoes: lista_AlocacaoRegistrador, nome: texto) -> texto: {
+    para (alocacao em alocacoes): { se (alocacao.nome == nome e nao alocacao.derramado): { retornar alocacao.registrador; }; };
+    retornar "";
+};
+funcao registradores_aresta(nos: lista_NoInterferenciaRegistrador, a: texto, b: texto) -> booleano: {
+    para (no em nos): {
+        se (no.nome == a): { para (vizinho em no.vizinhos): { se (vizinho == b): { retornar verdadeiro; }; }; };
+        se (no.nome == b): { para (vizinho em no.vizinhos): { se (vizinho == a): { retornar verdadeiro; }; }; };
+    };
+    retornar falso;
+};
+
+publico funcao registradores_alocar_grafo(nos: lista_NoInterferenciaRegistrador, arquitetura: ArquiteturaMaquina) -> ResultadoAlocacaoRegistradores: {
+    var ordenados: lista_NoInterferenciaRegistrador = registradores_nos_ordenar(nos);
+    var alocacoes: lista_AlocacaoRegistrador = [];
+    var derramadas: u64 = 0; var alocadas: u64 = 0; var slot: u64 = 0; var valido: booleano = verdadeiro;
+    para (no em ordenados): {
+        se (no.nome == ""): { valido = falso; };
+        var indice_no: u64 = 0;
+        para (outro em nos): {
+            se (outro.nome == no.nome): { indice_no = indice_no + 1; };
+        };
+        se (indice_no != 1): { valido = falso; };
+        para (vizinho em no.vizinhos): {
+            var encontrado: booleano = falso;
+            para (candidato_no em nos): { se (candidato_no.nome == vizinho): { encontrado = verdadeiro; }; };
+            se (nao encontrado ou vizinho == no.nome): { valido = falso; };
+        };
+        var candidatos: lista_texto = registradores_candidatos(arquitetura, no.classe, no.atravessa_chamada);
+        var escolhido: texto = "";
+        para (candidato em candidatos): {
+            var conflito: booleano = falso;
+            para (alocacao em alocacoes): {
+                se (nao alocacao.derramado e alocacao.registrador == candidato e registradores_aresta(nos, no.nome, alocacao.nome)): { conflito = verdadeiro; };
+            };
+            se (nao conflito e escolhido == ""): { escolhido = candidato; };
+        };
+        se (escolhido == ""): {
+            alocacoes = alocacoes + [AlocacaoRegistrador(nome = no.nome, registrador = "", derramado = verdadeiro, slot_espill = slot, motivo = "grafo sem cor disponivel; valor derramado")];
+            slot = slot + 1; derramadas = derramadas + 1;
+        }; senao: {
+            alocacoes = alocacoes + [AlocacaoRegistrador(nome = no.nome, registrador = escolhido, derramado = falso, slot_espill = 0, motivo = "cor livre para todos os vizinhos interferentes")];
+            alocadas = alocadas + 1;
+        };
+    };
+    retornar ResultadoAlocacaoRegistradores(alocacoes = alocacoes, quantidade_derramada = derramadas, quantidade_alocada = alocadas, valido = valido, algoritmo = "graph_coloring_guloso", motivo = "coloracao por maior grau; arestas consideradas nos dois sentidos; intervalos entre chamadas usam apenas registradores preservados");
+};
+
+publico funcao registradores_offset_espill(resultado: ResultadoAlocacaoRegistradores, nome: texto) -> u64: {
+    para (alocacao em resultado.alocacoes): {
+        se (alocacao.nome == nome e alocacao.derramado): { retornar alocacao.slot_espill * 8; };
+    };
+    retornar 18446744073709551615;
+};
+
+publico funcao registradores_bytes_espill(resultado: ResultadoAlocacaoRegistradores) -> u64: {
+    var bytes: u64 = resultado.quantidade_derramada * 8;
+    se (bytes % 16 != 0): { bytes = bytes + (16 - (bytes % 16)); };
+    retornar bytes;
+};

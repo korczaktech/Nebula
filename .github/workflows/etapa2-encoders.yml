@@ -1,0 +1,50 @@
+name: Nebula Fase 4 - Etapa 2 Encoders
+
+on:
+  push:
+    branches:
+      - "fase4/etapa-2-encoders"
+    paths:
+      - "source/**"
+      - "testes/gerador_binario/etapa2/**"
+      - "build/nebula-stage2"
+      - ".github/workflows/etapa2-encoders.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nebula-fase4-etapa2-encoders
+  cancel-in-progress: true
+
+jobs:
+  testes-encoders:
+    name: Compilar Stage2 e executar testes dos encoders
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Verificar compilador C pre-instalado
+        run: cc --version
+
+      - name: Validar bootstrap Stage2
+        run: |
+          test -x build/nebula-stage2
+          build/nebula-stage2 --version
+
+      - name: Compilar Stage2 a partir do codigo-fonte
+        run: |
+          ulimit -v 6291456
+          timeout 300s build/nebula-stage2 emit-c source/main.nbx -o /tmp/nebula-stage2.c
+          test -s /tmp/nebula-stage2.c
+          cc -std=c11 -O2 /tmp/nebula-stage2.c -o /tmp/nebula-stage2 -lm
+          test -x /tmp/nebula-stage2
+          /tmp/nebula-stage2 --version
+
+      - name: Executar os 10 testes automatizados da Etapa 2
+        run: |
+          bash -n testes/gerador_binario/etapa2/executar.sh
+          bash testes/gerador_binario/etapa2/executar.sh /tmp/nebula-stage2

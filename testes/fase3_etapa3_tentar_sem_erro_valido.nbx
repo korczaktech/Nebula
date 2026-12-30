@@ -7,5 +7,5 @@ funcao principal() -> i32: {
         resultado = 99;
     };
     exibir(resultado);
-    retornar resultado;
+    retornar 0;
 };

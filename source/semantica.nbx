@@ -1392,7 +1392,14 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
         para (parametro_tipo em busca_funcao.simbolo.parametros): {
             se (indice_argumento < total_argumentos): {
                 var argumento: Expressao = argumentos[indice_argumento];
-                se (nao semantica_expressao_compativel(parametro_tipo, argumento)): {
+                var argumento_compativel: booleano = semantica_expressao_compativel(parametro_tipo, argumento);
+                se (nao argumento_compativel e nome_chamada == "tamanho_lista" e parametro_tipo.classe == ClasseTipo.Lista): {
+                    var tipo_argumento_lista: Tipo = semantica_tipo_expressao(argumento);
+                    se (tipo_argumento_lista.classe == ClasseTipo.Lista): {
+                        argumento_compativel = verdadeiro;
+                    };
+                };
+                se (nao argumento_compativel): {
                     semantica_erro("SEM066", "Argumento incompativel na chamada de '" + nome_chamada + "'.", argumento.intervalo);
                 };
             };

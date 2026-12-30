@@ -1,0 +1,222 @@
+publico sinonimo ArquiteturaMaquina: { X86_64, ARM64, };
+publico sinonimo OperacaoMaquina: {
+    Soma, Subtracao, Multiplicacao, Divisao, Modulo,
+    Igual, Diferente, Menor, Maior, MenorIgual, MaiorIgual,
+    LogicoE, LogicoOu, LogicoNao, BitAnd, BitOr, BitXor, BitNao, Negacao,
+    Endereco, Desreferenciar, DeslocarEsquerda, DeslocarDireita,
+    Mover, Carregar, Armazenar, Saltar, SaltarSeZero, Chamar, Retornar, Syscall, Converter,
+};
+publico sinonimo ClasseOperandoMaquina: { Inteiro, Decimal, Endereco, Booleano, Invalido, };
+publico sinonimo ClasseInstrucaoMaquina: { Aritmetica, Comparacao, Movimento, Memoria, Controle, Chamada, Sistema, Conversao, Invalida, };
+publico estrutura PedidoInstrucaoMaquina: { operacao: OperacaoMaquina, arquitetura: ArquiteturaMaquina, classe: ClasseOperandoMaquina, largura: u64, sinalizado: booleano, imediato: booleano; };
+publico estrutura InstrucaoSelecionada: {
+    arquitetura: ArquiteturaMaquina, mnemonico: texto, mnemonico_auxiliar: texto, classe: ClasseInstrucaoMaquina, largura: u64, operandos: u64,
+    forma_operando: texto, condicao_flags: texto, usa_flags: booleano, altera_flags: booleano,
+    registradores_implicitos_entrada: lista_texto, registradores_implicitos_saida: lista_texto,
+    requer_extensao: texto, valida: booleano, motivo: texto;
+};
+
+funcao selecao_mnemonico_x64(p: PedidoInstrucaoMaquina) -> texto: {
+    se (p.classe == ClasseOperandoMaquina.Decimal): {
+        combinar p.operacao: {
+            caso OperacaoMaquina.Soma: { se (p.largura == 32): { retornar "addss"; }; retornar "addsd"; };
+            caso OperacaoMaquina.Subtracao: { se (p.largura == 32): { retornar "subss"; }; retornar "subsd"; };
+            caso OperacaoMaquina.Multiplicacao: { se (p.largura == 32): { retornar "mulss"; }; retornar "mulsd"; };
+            caso OperacaoMaquina.Divisao: { se (p.largura == 32): { retornar "divss"; }; retornar "divsd"; };
+            caso OperacaoMaquina.Igual: { se (p.largura == 32): { retornar "ucomiss"; }; retornar "ucomisd"; };
+            caso OperacaoMaquina.Diferente: { se (p.largura == 32): { retornar "ucomiss"; }; retornar "ucomisd"; };
+            caso OperacaoMaquina.Menor: { se (p.largura == 32): { retornar "ucomiss"; }; retornar "ucomisd"; };
+            caso OperacaoMaquina.Maior: { se (p.largura == 32): { retornar "ucomiss"; }; retornar "ucomisd"; };
+            caso OperacaoMaquina.MenorIgual: { se (p.largura == 32): { retornar "ucomiss"; }; retornar "ucomisd"; };
+            caso OperacaoMaquina.MaiorIgual: { se (p.largura == 32): { retornar "ucomiss"; }; retornar "ucomisd"; };
+            caso OperacaoMaquina.Mover: { se (p.largura == 32): { retornar "movss"; }; retornar "movsd"; };
+            caso OperacaoMaquina.Carregar: { se (p.largura == 32): { retornar "movss"; }; retornar "movsd"; };
+            caso OperacaoMaquina.Armazenar: { se (p.largura == 32): { retornar "movss"; }; retornar "movsd"; };
+            caso OperacaoMaquina.Converter: { se (p.largura == 32): { retornar "cvtsi2ss"; }; retornar "cvtsi2sd"; };
+            padrao: { retornar ""; };
+        };
+    };
+    combinar p.operacao: {
+        caso OperacaoMaquina.Soma: { retornar "add"; }; caso OperacaoMaquina.Subtracao: { retornar "sub"; };
+        caso OperacaoMaquina.Multiplicacao: { retornar "imul"; };
+        caso OperacaoMaquina.Divisao: { se (p.sinalizado): { retornar "idiv"; }; retornar "div"; };
+        caso OperacaoMaquina.Modulo: { se (p.sinalizado): { retornar "idiv"; }; retornar "div"; };
+        caso OperacaoMaquina.Igual: { retornar "cmp"; }; caso OperacaoMaquina.Diferente: { retornar "cmp"; };
+        caso OperacaoMaquina.Menor: { retornar "cmp"; }; caso OperacaoMaquina.Maior: { retornar "cmp"; };
+        caso OperacaoMaquina.MenorIgual: { retornar "cmp"; }; caso OperacaoMaquina.MaiorIgual: { retornar "cmp"; };
+        caso OperacaoMaquina.LogicoE: { retornar "short_circuit_and"; }; caso OperacaoMaquina.LogicoOu: { retornar "short_circuit_or"; }; caso OperacaoMaquina.LogicoNao: { retornar "test"; };
+        caso OperacaoMaquina.BitAnd: { retornar "and"; }; caso OperacaoMaquina.BitOr: { retornar "or"; };
+        caso OperacaoMaquina.BitXor: { retornar "xor"; }; caso OperacaoMaquina.BitNao: { retornar "not"; };
+        caso OperacaoMaquina.Negacao: { retornar "neg"; }; caso OperacaoMaquina.Endereco: { retornar "lea"; };
+        caso OperacaoMaquina.Desreferenciar: { retornar "mov"; };
+        caso OperacaoMaquina.DeslocarEsquerda: { retornar "shl"; };
+        caso OperacaoMaquina.DeslocarDireita: { se (p.sinalizado): { retornar "sar"; }; retornar "shr"; };
+        caso OperacaoMaquina.Mover: { retornar "mov"; }; caso OperacaoMaquina.Carregar: { retornar "mov"; };
+        caso OperacaoMaquina.Armazenar: { retornar "mov"; }; caso OperacaoMaquina.Saltar: { retornar "jmp"; };
+        caso OperacaoMaquina.SaltarSeZero: { retornar "jz"; }; caso OperacaoMaquina.Chamar: { retornar "call"; };
+        caso OperacaoMaquina.Retornar: { retornar "ret"; }; caso OperacaoMaquina.Syscall: { retornar "syscall"; };
+        caso OperacaoMaquina.Converter: { retornar "mov"; };
+    };
+};
+
+funcao selecao_mnemonico_arm64(p: PedidoInstrucaoMaquina) -> texto: {
+    se (p.classe == ClasseOperandoMaquina.Decimal): {
+        combinar p.operacao: {
+            caso OperacaoMaquina.Soma: { retornar "fadd"; }; caso OperacaoMaquina.Subtracao: { retornar "fsub"; };
+            caso OperacaoMaquina.Multiplicacao: { retornar "fmul"; }; caso OperacaoMaquina.Divisao: { retornar "fdiv"; };
+            caso OperacaoMaquina.Igual: { retornar "fcmp"; }; caso OperacaoMaquina.Diferente: { retornar "fcmp"; };
+            caso OperacaoMaquina.Menor: { retornar "fcmp"; }; caso OperacaoMaquina.Maior: { retornar "fcmp"; };
+            caso OperacaoMaquina.MenorIgual: { retornar "fcmp"; }; caso OperacaoMaquina.MaiorIgual: { retornar "fcmp"; };
+            caso OperacaoMaquina.Mover: { retornar "fmov"; }; caso OperacaoMaquina.Carregar: { retornar "ldr"; };
+            caso OperacaoMaquina.Armazenar: { retornar "str"; }; caso OperacaoMaquina.Converter: { retornar "scvtf"; };
+            padrao: { retornar ""; };
+        };
+    };
+    combinar p.operacao: {
+        caso OperacaoMaquina.Soma: { retornar "add"; }; caso OperacaoMaquina.Subtracao: { retornar "sub"; };
+        caso OperacaoMaquina.Multiplicacao: { retornar "mul"; };
+        caso OperacaoMaquina.Divisao: { se (p.sinalizado): { retornar "sdiv"; }; retornar "udiv"; };
+        caso OperacaoMaquina.Modulo: { se (p.sinalizado): { retornar "sdiv"; }; retornar "udiv"; };
+        caso OperacaoMaquina.Igual: { retornar "cmp"; }; caso OperacaoMaquina.Diferente: { retornar "cmp"; };
+        caso OperacaoMaquina.Menor: { retornar "cmp"; }; caso OperacaoMaquina.Maior: { retornar "cmp"; };
+        caso OperacaoMaquina.MenorIgual: { retornar "cmp"; }; caso OperacaoMaquina.MaiorIgual: { retornar "cmp"; };
+        caso OperacaoMaquina.LogicoE: { retornar "short_circuit_and"; }; caso OperacaoMaquina.LogicoOu: { retornar "short_circuit_or"; }; caso OperacaoMaquina.LogicoNao: { retornar "cmp"; };
+        caso OperacaoMaquina.BitAnd: { retornar "and"; }; caso OperacaoMaquina.BitOr: { retornar "orr"; };
+        caso OperacaoMaquina.BitXor: { retornar "eor"; }; caso OperacaoMaquina.BitNao: { retornar "mvn"; };
+        caso OperacaoMaquina.Negacao: { retornar "neg"; }; caso OperacaoMaquina.Endereco: { retornar "add"; };
+        caso OperacaoMaquina.Desreferenciar: { retornar "ldr"; };
+        caso OperacaoMaquina.DeslocarEsquerda: { retornar "lsl"; };
+        caso OperacaoMaquina.DeslocarDireita: { se (p.sinalizado): { retornar "asr"; }; retornar "lsr"; };
+        caso OperacaoMaquina.Mover: { retornar "mov"; };
+        caso OperacaoMaquina.Carregar: { se (p.largura == 8): { retornar "ldrb"; }; se (p.largura == 16): { retornar "ldrh"; }; retornar "ldr"; };
+        caso OperacaoMaquina.Armazenar: { se (p.largura == 8): { retornar "strb"; }; se (p.largura == 16): { retornar "strh"; }; retornar "str"; };
+        caso OperacaoMaquina.Saltar: { retornar "b"; }; caso OperacaoMaquina.SaltarSeZero: { retornar "b.eq"; };
+        caso OperacaoMaquina.Chamar: { retornar "bl"; }; caso OperacaoMaquina.Retornar: { retornar "ret"; };
+        caso OperacaoMaquina.Syscall: { retornar "svc #0"; };
+        caso OperacaoMaquina.Converter: { se (p.sinalizado): { retornar "scvtf"; }; retornar "ucvtf"; };
+    };
+};
+
+funcao selecao_condicao_flags(operacao: OperacaoMaquina, arquitetura: ArquiteturaMaquina, classe: ClasseOperandoMaquina, sinalizado: booleano) -> texto: {
+    se (classe == ClasseOperandoMaquina.Decimal): {
+        se (arquitetura == ArquiteturaMaquina.X86_64): {
+            combinar operacao: {
+                caso OperacaoMaquina.Igual: { retornar "np+e"; };
+                caso OperacaoMaquina.Diferente: { retornar "ne|p"; };
+                caso OperacaoMaquina.Menor: { retornar "np+b"; };
+                caso OperacaoMaquina.Maior: { retornar "a"; };
+                caso OperacaoMaquina.MenorIgual: { retornar "np+be"; };
+                caso OperacaoMaquina.MaiorIgual: { retornar "ae"; };
+                padrao: { retornar ""; };
+            };
+        };
+        combinar operacao: {
+            caso OperacaoMaquina.Igual: { retornar "eq"; };
+            caso OperacaoMaquina.Diferente: { retornar "ne"; };
+            caso OperacaoMaquina.Menor: { retornar "mi"; };
+            caso OperacaoMaquina.Maior: { retornar "gt"; };
+            caso OperacaoMaquina.MenorIgual: { retornar "ls"; };
+            caso OperacaoMaquina.MaiorIgual: { retornar "ge"; };
+            padrao: { retornar ""; };
+        };
+    };
+    se (arquitetura == ArquiteturaMaquina.X86_64): {
+        combinar operacao: {
+            caso OperacaoMaquina.Igual: { retornar "e"; };
+            caso OperacaoMaquina.Diferente: { retornar "ne"; };
+            caso OperacaoMaquina.Menor: { se (sinalizado): { retornar "l"; }; retornar "b"; };
+            caso OperacaoMaquina.Maior: { se (sinalizado): { retornar "g"; }; retornar "a"; };
+            caso OperacaoMaquina.MenorIgual: { se (sinalizado): { retornar "le"; }; retornar "be"; };
+            caso OperacaoMaquina.MaiorIgual: { se (sinalizado): { retornar "ge"; }; retornar "ae"; };
+            padrao: { retornar ""; };
+        };
+    };
+    combinar operacao: {
+        caso OperacaoMaquina.Igual: { retornar "eq"; };
+        caso OperacaoMaquina.Diferente: { retornar "ne"; };
+        caso OperacaoMaquina.Menor: { se (sinalizado): { retornar "lt"; }; retornar "lo"; };
+        caso OperacaoMaquina.Maior: { se (sinalizado): { retornar "gt"; }; retornar "hi"; };
+        caso OperacaoMaquina.MenorIgual: { se (sinalizado): { retornar "le"; }; retornar "ls"; };
+        caso OperacaoMaquina.MaiorIgual: { se (sinalizado): { retornar "ge"; }; retornar "hs"; };
+        padrao: { retornar ""; };
+    };
+};
+
+publico funcao selecao_instrucoes(p: PedidoInstrucaoMaquina) -> InstrucaoSelecionada: {
+    var mnemonico: texto = ""; var mnemonico_auxiliar: texto = ""; var classe: ClasseInstrucaoMaquina = ClasseInstrucaoMaquina.Invalida;
+    var operandos: u64 = 2; var forma: texto = "registrador-registrador"; var condicao: texto = "";
+    var usa_flags: booleano = falso; var altera_flags: booleano = falso;
+    var entradas_implicitas: lista_texto = []; var saidas_implicitas: lista_texto = [];
+    se (p.classe == ClasseOperandoMaquina.Invalido): {
+        retornar InstrucaoSelecionada(arquitetura = p.arquitetura, mnemonico = "", mnemonico_auxiliar = "", classe = ClasseInstrucaoMaquina.Invalida, largura = p.largura, operandos = 0, forma_operando = "", condicao_flags = "", usa_flags = falso, altera_flags = falso, registradores_implicitos_entrada = [], registradores_implicitos_saida = [], requer_extensao = "", valida = falso, motivo = "tipo nao suportado pela selecao escalar");
+    };
+    se (p.largura != 8 e p.largura != 16 e p.largura != 32 e p.largura != 64 e p.operacao != OperacaoMaquina.Saltar e p.operacao != OperacaoMaquina.SaltarSeZero e p.operacao != OperacaoMaquina.Chamar e p.operacao != OperacaoMaquina.Retornar e p.operacao != OperacaoMaquina.Syscall): {
+        retornar InstrucaoSelecionada(arquitetura = p.arquitetura, mnemonico = "", mnemonico_auxiliar = "", classe = ClasseInstrucaoMaquina.Invalida, largura = p.largura, operandos = 0, forma_operando = "", condicao_flags = "", usa_flags = falso, altera_flags = falso, registradores_implicitos_entrada = [], registradores_implicitos_saida = [], requer_extensao = "", valida = falso, motivo = "largura deve ser 8, 16, 32 ou 64 bits");
+    };
+    se (p.classe == ClasseOperandoMaquina.Decimal e p.largura != 32 e p.largura != 64): {
+        retornar InstrucaoSelecionada(arquitetura = p.arquitetura, mnemonico = "", mnemonico_auxiliar = "", classe = ClasseInstrucaoMaquina.Invalida, largura = p.largura, operandos = 0, forma_operando = "", condicao_flags = "", usa_flags = falso, altera_flags = falso, registradores_implicitos_entrada = [], registradores_implicitos_saida = [], requer_extensao = "", valida = falso, motivo = "operandos decimais aceitam apenas 32 ou 64 bits");
+    };
+    se (p.classe == ClasseOperandoMaquina.Decimal e (p.operacao == OperacaoMaquina.LogicoE ou p.operacao == OperacaoMaquina.LogicoOu ou p.operacao == OperacaoMaquina.LogicoNao ou p.operacao == OperacaoMaquina.BitAnd ou p.operacao == OperacaoMaquina.BitOr ou p.operacao == OperacaoMaquina.BitXor ou p.operacao == OperacaoMaquina.BitNao ou p.operacao == OperacaoMaquina.DeslocarEsquerda ou p.operacao == OperacaoMaquina.DeslocarDireita)): {
+        retornar InstrucaoSelecionada(arquitetura = p.arquitetura, mnemonico = "", mnemonico_auxiliar = "", classe = ClasseInstrucaoMaquina.Invalida, largura = p.largura, operandos = 0, forma_operando = "", condicao_flags = "", usa_flags = falso, altera_flags = falso, registradores_implicitos_entrada = [], registradores_implicitos_saida = [], requer_extensao = "", valida = falso, motivo = "operacao logica ou bitwise nao aceita operandos decimais");
+    };
+    se (p.classe == ClasseOperandoMaquina.Booleano e (p.operacao == OperacaoMaquina.Soma ou p.operacao == OperacaoMaquina.Subtracao ou p.operacao == OperacaoMaquina.Multiplicacao ou p.operacao == OperacaoMaquina.Divisao ou p.operacao == OperacaoMaquina.Modulo ou p.operacao == OperacaoMaquina.BitAnd ou p.operacao == OperacaoMaquina.BitOr ou p.operacao == OperacaoMaquina.BitXor ou p.operacao == OperacaoMaquina.BitNao ou p.operacao == OperacaoMaquina.DeslocarEsquerda ou p.operacao == OperacaoMaquina.DeslocarDireita ou p.operacao == OperacaoMaquina.Negacao)): {
+        retornar InstrucaoSelecionada(arquitetura = p.arquitetura, mnemonico = "", mnemonico_auxiliar = "", classe = ClasseInstrucaoMaquina.Invalida, largura = p.largura, operandos = 0, forma_operando = "", condicao_flags = "", usa_flags = falso, altera_flags = falso, registradores_implicitos_entrada = [], registradores_implicitos_saida = [], requer_extensao = "", valida = falso, motivo = "operacao aritmetica ou bitwise nao aceita booleanos");
+    };
+    se (p.arquitetura == ArquiteturaMaquina.X86_64): { mnemonico = selecao_mnemonico_x64(p); };
+    senao: { mnemonico = selecao_mnemonico_arm64(p); };
+    combinar p.operacao: {
+        caso OperacaoMaquina.Soma: { classe = ClasseInstrucaoMaquina.Aritmetica; altera_flags = p.arquitetura == ArquiteturaMaquina.X86_64; };
+        caso OperacaoMaquina.Subtracao: { classe = ClasseInstrucaoMaquina.Aritmetica; altera_flags = p.arquitetura == ArquiteturaMaquina.X86_64; };
+        caso OperacaoMaquina.Multiplicacao: { classe = ClasseInstrucaoMaquina.Aritmetica; };
+        caso OperacaoMaquina.Divisao: { classe = ClasseInstrucaoMaquina.Aritmetica; operandos = 1; se (p.arquitetura == ArquiteturaMaquina.X86_64): { entradas_implicitas = ["rax", "rdx"]; saidas_implicitas = ["rax", "rdx"]; }; };
+        caso OperacaoMaquina.Modulo: { classe = ClasseInstrucaoMaquina.Aritmetica; operandos = 1; se (p.arquitetura == ArquiteturaMaquina.X86_64): { entradas_implicitas = ["rax", "rdx"]; saidas_implicitas = ["rax", "rdx"]; }; senao: { mnemonico_auxiliar = "msub"; forma = "resto-por-divisao-e-subtracao-multiplicada"; }; };
+        caso OperacaoMaquina.Igual: { classe = ClasseInstrucaoMaquina.Comparacao; altera_flags = verdadeiro; condicao = selecao_condicao_flags(p.operacao, p.arquitetura, p.classe, p.sinalizado); };
+        caso OperacaoMaquina.Diferente: { classe = ClasseInstrucaoMaquina.Comparacao; altera_flags = verdadeiro; condicao = selecao_condicao_flags(p.operacao, p.arquitetura, p.classe, p.sinalizado); };
+        caso OperacaoMaquina.Menor: { classe = ClasseInstrucaoMaquina.Comparacao; altera_flags = verdadeiro; condicao = selecao_condicao_flags(p.operacao, p.arquitetura, p.classe, p.sinalizado); };
+        caso OperacaoMaquina.Maior: { classe = ClasseInstrucaoMaquina.Comparacao; altera_flags = verdadeiro; condicao = selecao_condicao_flags(p.operacao, p.arquitetura, p.classe, p.sinalizado); };
+        caso OperacaoMaquina.MenorIgual: { classe = ClasseInstrucaoMaquina.Comparacao; altera_flags = verdadeiro; condicao = selecao_condicao_flags(p.operacao, p.arquitetura, p.classe, p.sinalizado); };
+        caso OperacaoMaquina.MaiorIgual: { classe = ClasseInstrucaoMaquina.Comparacao; altera_flags = verdadeiro; condicao = selecao_condicao_flags(p.operacao, p.arquitetura, p.classe, p.sinalizado); };
+        caso OperacaoMaquina.LogicoE: { classe = ClasseInstrucaoMaquina.Controle; operandos = 2; forma = "controle-curto-circuito"; };
+        caso OperacaoMaquina.LogicoOu: { classe = ClasseInstrucaoMaquina.Controle; operandos = 2; forma = "controle-curto-circuito"; };
+        caso OperacaoMaquina.LogicoNao: { classe = ClasseInstrucaoMaquina.Comparacao; operandos = 1; altera_flags = verdadeiro; condicao = selecao_condicao_flags(OperacaoMaquina.Igual, p.arquitetura, ClasseOperandoMaquina.Inteiro, falso); se (p.arquitetura == ArquiteturaMaquina.X86_64): { mnemonico_auxiliar = "sete"; }; senao: { mnemonico_auxiliar = "cset"; }; };
+        caso OperacaoMaquina.BitAnd: { classe = ClasseInstrucaoMaquina.Aritmetica; altera_flags = p.arquitetura == ArquiteturaMaquina.X86_64; };
+        caso OperacaoMaquina.BitOr: { classe = ClasseInstrucaoMaquina.Aritmetica; altera_flags = p.arquitetura == ArquiteturaMaquina.X86_64; };
+        caso OperacaoMaquina.BitXor: { classe = ClasseInstrucaoMaquina.Aritmetica; altera_flags = p.arquitetura == ArquiteturaMaquina.X86_64; };
+        caso OperacaoMaquina.BitNao: { classe = ClasseInstrucaoMaquina.Aritmetica; altera_flags = falso; operandos = 1; };
+        caso OperacaoMaquina.Negacao: { classe = ClasseInstrucaoMaquina.Aritmetica; altera_flags = p.arquitetura == ArquiteturaMaquina.X86_64; operandos = 1; };
+        caso OperacaoMaquina.Endereco: { classe = ClasseInstrucaoMaquina.Memoria; forma = "calculo-de-endereco"; };
+        caso OperacaoMaquina.Desreferenciar: { classe = ClasseInstrucaoMaquina.Memoria; forma = "memoria-para-registrador"; operandos = 1; };
+        caso OperacaoMaquina.DeslocarEsquerda: { classe = ClasseInstrucaoMaquina.Aritmetica; altera_flags = p.arquitetura == ArquiteturaMaquina.X86_64; };
+        caso OperacaoMaquina.DeslocarDireita: { classe = ClasseInstrucaoMaquina.Aritmetica; altera_flags = p.arquitetura == ArquiteturaMaquina.X86_64; };
+        caso OperacaoMaquina.Mover: { classe = ClasseInstrucaoMaquina.Movimento; };
+        caso OperacaoMaquina.Carregar: { classe = ClasseInstrucaoMaquina.Memoria; forma = "memoria-para-registrador"; };
+        caso OperacaoMaquina.Armazenar: { classe = ClasseInstrucaoMaquina.Memoria; forma = "registrador-para-memoria"; };
+        caso OperacaoMaquina.Saltar: { classe = ClasseInstrucaoMaquina.Controle; operandos = 1; forma = "deslocamento-relativo"; };
+        caso OperacaoMaquina.SaltarSeZero: { classe = ClasseInstrucaoMaquina.Controle; operandos = 1; usa_flags = verdadeiro; forma = "deslocamento-relativo"; condicao = selecao_condicao_flags(OperacaoMaquina.Igual, p.arquitetura, p.classe, p.sinalizado); };
+        caso OperacaoMaquina.Chamar: { classe = ClasseInstrucaoMaquina.Chamada; operandos = 1; forma = "alvo-relativo-ou-indireto"; };
+        caso OperacaoMaquina.Retornar: { classe = ClasseInstrucaoMaquina.Controle; operandos = 0; forma = "sem-operando"; };
+        caso OperacaoMaquina.Syscall: {
+            classe = ClasseInstrucaoMaquina.Sistema; operandos = 0; forma = "registradores-implicitos";
+            se (p.arquitetura == ArquiteturaMaquina.X86_64): { entradas_implicitas = ["rax", "rdi", "rsi", "rdx", "r10", "r8", "r9"]; saidas_implicitas = ["rax", "rcx", "r11"]; };
+            senao: { entradas_implicitas = ["x8", "x0", "x1", "x2", "x3", "x4", "x5"]; saidas_implicitas = ["x0"]; };
+        };
+        caso OperacaoMaquina.Converter: { classe = ClasseInstrucaoMaquina.Conversao; };
+    };
+    se (p.imediato e (p.operacao == OperacaoMaquina.Soma ou p.operacao == OperacaoMaquina.Subtracao ou p.operacao == OperacaoMaquina.Multiplicacao ou p.operacao == OperacaoMaquina.BitAnd ou p.operacao == OperacaoMaquina.BitOr ou p.operacao == OperacaoMaquina.BitXor ou p.operacao == OperacaoMaquina.Mover)): { forma = "registrador-imediato"; };
+    se (mnemonico == ""): {
+        retornar InstrucaoSelecionada(arquitetura = p.arquitetura, mnemonico = "", mnemonico_auxiliar = "", classe = ClasseInstrucaoMaquina.Invalida, largura = p.largura, operandos = operandos, forma_operando = forma, condicao_flags = condicao, usa_flags = usa_flags, altera_flags = altera_flags, registradores_implicitos_entrada = entradas_implicitas, registradores_implicitos_saida = saidas_implicitas, requer_extensao = "", valida = falso, motivo = "combinacao de operacao e classe de operando nao suportada");
+    };
+    retornar InstrucaoSelecionada(arquitetura = p.arquitetura, mnemonico = mnemonico, mnemonico_auxiliar = mnemonico_auxiliar, classe = classe, largura = p.largura, operandos = operandos, forma_operando = forma, condicao_flags = condicao, usa_flags = usa_flags, altera_flags = altera_flags, registradores_implicitos_entrada = entradas_implicitas, registradores_implicitos_saida = saidas_implicitas, requer_extensao = "", valida = verdadeiro, motivo = "selecao de instrucoes concluida; codificacao binaria pertence a etapa 2");
+};
+
+
+publico funcao selecao_pedido_chamada(arquitetura: ArquiteturaMaquina) -> PedidoInstrucaoMaquina: {
+    retornar PedidoInstrucaoMaquina(
+        operacao = OperacaoMaquina.Chamar,
+        arquitetura = arquitetura,
+        classe = ClasseOperandoMaquina.Endereco,
+        largura = 64,
+        sinalizado = falso,
+        imediato = falso
+    );
+};

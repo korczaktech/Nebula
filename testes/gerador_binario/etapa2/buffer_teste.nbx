@@ -1,0 +1,22 @@
+importar buffer(BufferBinario); importar buffer(buffer_novo); importar buffer(buffer_anexar_u8); importar buffer(buffer_anexar_u16); importar buffer(buffer_anexar_u32); importar buffer(buffer_anexar_u64); importar buffer(buffer_patch_u32); importar buffer(buffer_validar); importar buffer(buffer_anexar_bytes); importar buffer(buffer_tamanho); importar buffer(buffer_limpar);
+funcao principal(): {
+ var b: BufferBinario = buffer_novo();
+ b = buffer_anexar_u16(b, 4660); b = buffer_anexar_u32(b, 305419896); b = buffer_anexar_u64(b, 72623859790382856);
+ var ok_endian: booleano = buffer_validar(b) e b.bytes[0] == 52 e b.bytes[1] == 18 e b.bytes[2] == 120 e b.bytes[3] == 86 e b.bytes[4] == 52 e b.bytes[5] == 18 e b.bytes[6] == 8 e b.bytes[7] == 7 e b.bytes[8] == 6 e b.bytes[9] == 5 e b.bytes[10] == 4 e b.bytes[11] == 3 e b.bytes[12] == 2 e b.bytes[13] == 1;
+ b = buffer_patch_u32(b, 2, 2864434397);
+ var ok_patch: booleano = b.valido e b.bytes[2] == 221 e b.bytes[3] == 204 e b.bytes[4] == 187 e b.bytes[5] == 170;
+ b = buffer_anexar_u8(b, 255);
+ var ok_u8: booleano = b.valido e b.bytes[14] == 255;
+ b = buffer_anexar_bytes(b, [1, 2]);
+ var ok_bytes: booleano = b.valido e b.bytes[15] == 1 e b.bytes[16] == 2;
+ var tamanho_ok: booleano = buffer_tamanho(b) == 17;
+ var limpo: BufferBinario = buffer_limpar(b);
+ var limpar_ok: booleano = limpo.valido e buffer_tamanho(limpo) == 0;
+ var patch_invalido: BufferBinario = buffer_patch_u32(b, 20, 1);
+ var byte_invalido: BufferBinario = buffer_anexar_u8(b, 256);
+ var u16_invalido: BufferBinario = buffer_anexar_u16(b, 65536);
+ var u32_invalido: BufferBinario = buffer_anexar_u32(b, 4294967296);
+ var patch_valor_invalido: BufferBinario = buffer_patch_u32(b, 0, 4294967296);
+ var bytes_invalidos: BufferBinario = buffer_anexar_bytes(b, [1, 256]);
+ se (ok_endian e ok_patch e ok_u8 e ok_bytes e tamanho_ok e limpar_ok e nao patch_invalido.valido e nao byte_invalido.valido e nao u16_invalido.valido e nao u32_invalido.valido e nao patch_valor_invalido.valido e nao bytes_invalidos.valido): { exibir("ETAPA2_BUFFER_OK"); }; senao: { exibir("ETAPA2_BUFFER_FALHOU"); };
+};

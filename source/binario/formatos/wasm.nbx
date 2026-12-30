@@ -1,0 +1,99 @@
+funcao wasm_byte(b: lista_u64, v: u64) -> lista_u64: { retornar b + [(v % 256)]; };
+funcao wasm_leb(b: lista_u64, valor: u64) -> lista_u64: {
+ var r: lista_u64 = b; var v: u64 = valor;
+ enquanto (v >= 128): { r = wasm_byte(r, (v % 128) + 128); v = v / 128; };
+ retornar wasm_byte(r, v);
+};
+funcao wasm_secao(b: lista_u64, id: u64, payload: lista_u64) -> lista_u64: {
+ var r: lista_u64 = wasm_byte(b, id); r = wasm_leb(r, wasm_contar_bytes(payload)); retornar r + payload;
+};
+publico estrutura ResultadoWasm: { ok: booleano, bytes: lista_u64, erro: texto; };
+
+publico funcao wasm_contar_bytes(valores: lista_u64) -> u64: {
+ var total: u64 = 0;
+ para (valor em valores): { total = total + 1; };
+ retornar total;
+};
+
+publico funcao wasm_gerar_modulo(funcao_body: lista_u64, nome_exportado: texto) -> ResultadoWasm: {
+ se (nome_exportado == ""): { retornar ResultadoWasm(ok = falso, bytes = [], erro = "nome de exportacao vazio"); };
+ se (wasm_contar_bytes(funcao_body) == 0): { retornar ResultadoWasm(ok = falso, bytes = [], erro = "corpo WASM vazio"); };
+ se (funcao_body[wasm_contar_bytes(funcao_body) - 1] != 11): { retornar ResultadoWasm(ok = falso, bytes = [], erro = "corpo WASM deve terminar com opcode end"); };
+ var validar_byte: u64 = 0;
+ enquanto (validar_byte < wasm_contar_bytes(funcao_body)): {
+  se (funcao_body[validar_byte] > 255): { retornar ResultadoWasm(ok = falso, bytes = [], erro = "byte de corpo WASM fora do intervalo"); };
+  validar_byte = validar_byte + 1;
+ };
+ var b: lista_u64 = [(0), (97), (115), (109), (1), (0), (0), (0)];
+ var tipo: lista_u64 = wasm_leb([], 1); tipo = wasm_byte(tipo, 96); tipo = wasm_leb(tipo, 0); tipo = wasm_leb(tipo, 0);
+ b = wasm_secao(b, 1, tipo);
+ var funcs: lista_u64 = wasm_leb([], 1); funcs = wasm_leb(funcs, 0); b = wasm_secao(b, 3, funcs);
+ var exp: lista_u64 = wasm_leb([], 1); se (nome_exportado != "_start"): { retornar ResultadoWasm(ok = falso, bytes = [], erro = "o exportador inicial suporta o nome _start"); };
+ exp = wasm_leb(exp, 6); exp = wasm_byte(exp, 95); exp = wasm_byte(exp, 115); exp = wasm_byte(exp, 116); exp = wasm_byte(exp, 97); exp = wasm_byte(exp, 114); exp = wasm_byte(exp, 116);
+ exp = wasm_byte(exp, 0); exp = wasm_leb(exp, 0); b = wasm_secao(b, 7, exp);
+ var body: lista_u64 = wasm_leb([], wasm_contar_bytes(funcao_body) + 1); body = wasm_byte(body, 0); body = body + funcao_body;
+ var code: lista_u64 = wasm_leb([], 1); code = code + body; b = wasm_secao(b, 10, code);
+ retornar ResultadoWasm(ok = verdadeiro, bytes = b, erro = "");
+};
+
+publico funcao wasm_gerar_modulo_multifuncoes(corpos: lista_u64, offsets: lista_u64, tamanhos: lista_u64, exportar_inicio: booleano) -> ResultadoWasm: {
+ se (wasm_contar_bytes(offsets) == 0 ou wasm_contar_bytes(offsets) != wasm_contar_bytes(tamanhos)): {
+  retornar ResultadoWasm(ok = falso, bytes = [], erro = "tabela de corpos WASM invalida");
+ };
+ var i: u64 = 0;
+ enquanto (i < wasm_contar_bytes(offsets)): {
+  se (tamanhos[i] == 0 ou offsets[i] > wasm_contar_bytes(corpos)): {
+   retornar ResultadoWasm(ok = falso, bytes = [], erro = "offset ou tamanho de corpo WASM invalido");
+  };
+  se (wasm_contar_bytes(corpos) - offsets[i] < tamanhos[i]): {
+   retornar ResultadoWasm(ok = falso, bytes = [], erro = "corpo WASM ultrapassa o buffer");
+  };
+  se (corpos[offsets[i] + tamanhos[i] - 1] != 11): {
+   retornar ResultadoWasm(ok = falso, bytes = [], erro = "cada corpo WASM deve terminar com opcode end");
+  };
+  var j: u64 = 0;
+  enquanto (j < tamanhos[i]): {
+   se (corpos[offsets[i] + j] > 255): { retornar ResultadoWasm(ok = falso, bytes = [], erro = "opcode ou operando fora do intervalo de byte"); };
+   j = j + 1;
+  };
+  var k: u64 = i + 1;
+  enquanto (k < wasm_contar_bytes(offsets)): {
+   se (offsets[k] > wasm_contar_bytes(corpos) ou tamanhos[k] == 0): { retornar ResultadoWasm(ok = falso, bytes = [], erro = "tabela de corpos WASM invalida"); };
+   se (offsets[i] <= offsets[k]): {
+    se (offsets[k] - offsets[i] < tamanhos[i]): { retornar ResultadoWasm(ok = falso, bytes = [], erro = "corpos WASM sobrepostos"); };
+   }; senao: {
+    se (offsets[i] - offsets[k] < tamanhos[k]): { retornar ResultadoWasm(ok = falso, bytes = [], erro = "corpos WASM sobrepostos"); };
+   };
+   k = k + 1;
+  };
+  i = i + 1;
+ };
+ var b: lista_u64 = [0, 97, 115, 109, 1, 0, 0, 0];
+ var tipo: lista_u64 = wasm_leb([], 1); tipo = wasm_byte(tipo, 96);
+ tipo = wasm_leb(tipo, 0); tipo = wasm_leb(tipo, 0);
+ b = wasm_secao(b, 1, tipo);
+ var funcs: lista_u64 = wasm_leb([], wasm_contar_bytes(offsets));
+ i = 0;
+ enquanto (i < wasm_contar_bytes(offsets)): { funcs = wasm_leb(funcs, 0); i = i + 1; };
+ b = wasm_secao(b, 3, funcs);
+ se (exportar_inicio): {
+  var exp: lista_u64 = wasm_leb([], 1);
+  exp = wasm_leb(exp, 6);
+  exp = wasm_byte(exp, 95); exp = wasm_byte(exp, 115); exp = wasm_byte(exp, 116); exp = wasm_byte(exp, 97); exp = wasm_byte(exp, 114); exp = wasm_byte(exp, 116);
+  exp = wasm_byte(exp, 0); exp = wasm_leb(exp, 0);
+  b = wasm_secao(b, 7, exp);
+ };
+ var code: lista_u64 = wasm_leb([], wasm_contar_bytes(offsets));
+ i = 0;
+ enquanto (i < wasm_contar_bytes(offsets)): {
+  code = wasm_leb(code, tamanhos[i]);
+  var j: u64 = 0;
+  enquanto (j < tamanhos[i]): {
+   code = wasm_byte(code, corpos[offsets[i] + j]);
+   j = j + 1;
+  };
+  i = i + 1;
+ };
+ b = wasm_secao(b, 10, code);
+ retornar ResultadoWasm(ok = verdadeiro, bytes = b, erro = "");
+};

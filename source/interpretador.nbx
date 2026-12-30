@@ -1502,7 +1502,9 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
         caso TipoInstrucao.Atribuicao: {
             var alvo: Expressao = instrucao_atual.atribuicao.alvo;
             var valor: ValorRuntime = avaliar(instrucao_atual.atribuicao.valor);
-            atribuir_expressao(alvo, valor);
+            se (interpretador_erro == ""): {
+                atribuir_expressao(alvo, valor);
+            };
         };
         caso TipoInstrucao.Retorno: {
             se (instrucao_atual.retorno.tem_valor): { interpretador_retorno = avaliar(instrucao_atual.retorno.valor); };
@@ -1528,10 +1530,14 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
         };
         caso TipoInstrucao.TentarCapturar: {
             var erro_anterior_tentar: texto = interpretador_erro;
+            var fluxo_anterior_tentar: FluxoRuntime = interpretador_fluxo;
+            var retorno_anterior_tentar: ValorRuntime = interpretador_retorno;
             interpretador_erro = "";
             executar_bloco(instrucao_atual.tratamento_erro.corpo);
             se (interpretador_erro != ""): {
                 var mensagem_capturada: texto = interpretador_erro;
+                interpretador_fluxo = fluxo_anterior_tentar;
+                interpretador_retorno = retorno_anterior_tentar;
                 interpretador_erro = "";
                 interpretador_profundidade = interpretador_profundidade + 1;
                 var profundidade_captura: u64 = interpretador_profundidade;

@@ -174,6 +174,7 @@ publico estrutura InstrucaoIr: {
     pgo_id: u64,
     pgo_tendencia: i32,
     vetorizar_simd: booleano,
+    layout_soa: booleano,
     baixo_nivel: booleano,
     nome_captura: texto;
 };
@@ -252,6 +253,7 @@ publico funcao instrucao_ir_vazia(intervalo: Intervalo) -> InstrucaoIr: {
         pgo_id = 0,
         pgo_tendencia = 0,
         vetorizar_simd = falso,
+        layout_soa = falso,
         baixo_nivel = falso,
         nome_captura = ""
     );

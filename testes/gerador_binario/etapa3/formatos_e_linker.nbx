@@ -1,0 +1,114 @@
+importar patch(FixupBinario);
+importar patch(RotuloBinario);
+importar patch(ResultadoPatch);
+importar patch(patch_aplicar_todos);
+importar patch(patch_definir_rotulo);
+importar secoes(SecaoBinaria);
+importar secoes(TipoSecaoBinaria);
+importar secoes(ResultadoSecoes);
+importar secoes(secoes_adicionar);
+importar secoes(secoes_calcular_offsets_validado);
+importar secoes(secoes_validar);
+importar secoes(secoes_validar_layout);
+importar secoes(secoes_criar_padrao);
+importar linker(SimboloLink);
+importar linker(RelocacaoLink);
+importar linker(TipoRelocacaoLink);
+importar linker(TipoSimboloLink);
+importar linker(ResultadoLinkagem);
+importar linker(linker_linkar);
+importar debug_info(TabelaDebug);
+importar debug_info(ResultadoDebug);
+importar debug_info(debug_novo);
+importar debug_info(debug_adicionar_linha);
+importar debug_info(debug_gerar_mapa);
+importar debug_info(debug_relocar_para_link);
+importar patch(patch_contar_bytes);
+importar patch(patch_contar_rotulos);
+importar secoes(secoes_contar_secoes);
+
+publico funcao principal() -> i32: {
+ var bytes: lista_u64 = [0, 0, 0, 0, 0, 0];
+ var rotulos: lista_RotuloBinario = [RotuloBinario(nome = "destino", offset = 305419896, definido = verdadeiro)];
+ var fixups: lista_FixupBinario = [FixupBinario(rotulo = "destino", offset_campo = 1, offset_base = 0, largura = 4, relativo = falso, addend = 0, resolvido = falso, erro = "")];
+ var aplicado: ResultadoPatch = patch_aplicar_todos(bytes, rotulos, fixups);
+ se (nao aplicado.ok): { retornar 1; };
+ se (aplicado.bytes[1] != 120 ou aplicado.bytes[2] != 86 ou aplicado.bytes[3] != 52 ou aplicado.bytes[4] != 18): { retornar 2; };
+ var invalido: ResultadoPatch = patch_aplicar_todos(bytes, [], fixups);
+ se (invalido.ok ou patch_contar_bytes(invalido.bytes) != patch_contar_bytes(bytes)): { retornar 3; };
+ var overflow: lista_FixupBinario = [FixupBinario(rotulo = "destino", offset_campo = 0, offset_base = 0, largura = 1, relativo = falso, addend = 0, resolvido = falso, erro = "")];
+ var overflow_resultado: ResultadoPatch = patch_aplicar_todos(bytes, rotulos, overflow);
+ se (overflow_resultado.ok): { retornar 4; };
+ var relativo_longe: lista_FixupBinario = [FixupBinario(rotulo = "destino", offset_campo = 0, offset_base = 0, largura = 1, relativo = verdadeiro, addend = 0, resolvido = falso, erro = "")];
+ var relativo_longe_resultado: ResultadoPatch = patch_aplicar_todos(bytes, rotulos, relativo_longe);
+ se (relativo_longe_resultado.ok): { retornar 20; };
+ var fora: lista_FixupBinario = [FixupBinario(rotulo = "destino", offset_campo = 5, offset_base = 0, largura = 2, relativo = falso, addend = 0, resolvido = falso, erro = "")];
+ var fora_resultado: ResultadoPatch = patch_aplicar_todos(bytes, rotulos, fora);
+ se (fora_resultado.ok ou fora_resultado.bytes[0] != bytes[0]): { retornar 5; };
+ var sobrepostos: lista_FixupBinario = [
+  FixupBinario(rotulo = "destino", offset_campo = 0, offset_base = 0, largura = 4, relativo = falso, addend = 0, resolvido = falso, erro = ""),
+  FixupBinario(rotulo = "destino", offset_campo = 2, offset_base = 0, largura = 4, relativo = falso, addend = 0, resolvido = falso, erro = "")
+ ];
+ var resultado_sobreposto: ResultadoPatch = patch_aplicar_todos(bytes, rotulos, sobrepostos);
+ se (resultado_sobreposto.ok ou resultado_sobreposto.bytes[0] != bytes[0]): { retornar 19; };
+ var placeholder: lista_RotuloBinario = [RotuloBinario(nome = "inicio", offset = 0, definido = falso)];
+ placeholder = patch_definir_rotulo(placeholder, "inicio", 12);
+ se (patch_contar_rotulos(placeholder) != 1 ou nao placeholder[0].definido ou placeholder[0].offset != 12): { retornar 6; };
+
+ var secoes: lista_SecaoBinaria = [];
+ var adicionada: ResultadoSecoes = secoes_adicionar(secoes, ".text", TipoSecaoBinaria.Texto, [0, 0, 0, 0, 0, 0, 144, 195], 8, 16, 5);
+ se (nao adicionada.ok): { retornar 7; };
+ secoes = adicionada.secoes;
+ se (nao secoes_validar(secoes)): { retornar 8; };
+ var simbolos: lista_SimboloLink = [
+  SimboloLink(nome = "_start", secao = ".text", offset = 6, tipo = TipoSimboloLink.Global, definido = verdadeiro),
+  SimboloLink(nome = "target", secao = ".text", offset = 6, tipo = TipoSimboloLink.Global, definido = verdadeiro),
+  SimboloLink(nome = "target", secao = "", offset = 0, tipo = TipoSimboloLink.Externo, definido = falso)
+ ];
+ var relocacoes: lista_RelocacaoLink = [
+  RelocacaoLink(secao = ".text", simbolo = "target", offset = 0, largura = 4, tipo = TipoRelocacaoLink.Absoluta, addend = 0),
+  RelocacaoLink(secao = ".text", simbolo = "target", offset = 4, largura = 4, tipo = TipoRelocacaoLink.Relativa, addend = 0)
+ ];
+ var link: ResultadoLinkagem = linker_linkar(secoes, simbolos, relocacoes, "_start", 0, 4194304);
+ se (nao link.ok ou link.tamanho != 8 ou link.entry_point != 4194310): { retornar 9; };
+ se (link.imagem[0] != 6 ou link.imagem[1] != 0 ou link.imagem[2] != 64 ou link.imagem[3] != 0): { retornar 10; };
+ se (link.imagem[4] != 254 ou link.imagem[5] != 255 ou link.imagem[6] != 255 ou link.imagem[7] != 255): { retornar 11; };
+ var sem_externo: ResultadoLinkagem = linker_linkar(secoes, [SimboloLink(nome = "_start", secao = ".text", offset = 6, tipo = TipoSimboloLink.Global, definido = verdadeiro), SimboloLink(nome = "missing", secao = "", offset = 0, tipo = TipoSimboloLink.Externo, definido = falso)], [], "_start", 0, 4194304);
+ se (sem_externo.ok): { retornar 12; };
+ var relocs_sobrepostas: lista_RelocacaoLink = [
+  RelocacaoLink(secao = ".text", simbolo = "target", offset = 0, largura = 4, tipo = TipoRelocacaoLink.Absoluta, addend = 0),
+  RelocacaoLink(secao = ".text", simbolo = "target", offset = 2, largura = 4, tipo = TipoRelocacaoLink.Absoluta, addend = 0)
+ ];
+ var link_sobreposto: ResultadoLinkagem = linker_linkar(secoes, simbolos, relocs_sobrepostas, "_start", 0, 4194304);
+ se (link_sobreposto.ok): { retornar 26; };
+ var entry_fim: ResultadoLinkagem = linker_linkar(secoes, [SimboloLink(nome = "_start", secao = ".text", offset = 8, tipo = TipoSimboloLink.Global, definido = verdadeiro)], [], "_start", 0, 4194304);
+ se (entry_fim.ok): { retornar 13; };
+
+ var conjunto: ResultadoSecoes = secoes_criar_padrao([144, 195], [65], [1, 2], 8);
+ se (nao conjunto.ok ou secoes_contar_secoes(conjunto.secoes) != 4): { retornar 14; };
+ var layout: ResultadoSecoes = secoes_calcular_offsets_validado(conjunto.secoes, 0, 4194304);
+ se (nao layout.ok ou nao secoes_validar_layout(layout.secoes)): { retornar 15; };
+ var bss: u64 = 0; enquanto (bss < secoes_contar_secoes(layout.secoes)): { se (layout.secoes[bss].nome == ".bss" e layout.secoes[bss].tamanho_virtual != 8): { retornar 16; }; bss = bss + 1; };
+ var duplicada: ResultadoSecoes = secoes_adicionar(conjunto.secoes, ".text", TipoSecaoBinaria.Texto, [1], 1, 1, 5);
+ se (duplicada.ok): { retornar 21; };
+ var alinhamento_ruim: ResultadoSecoes = secoes_adicionar([], ".bad", TipoSecaoBinaria.Texto, [1], 1, 3, 5);
+ se (alinhamento_ruim.ok): { retornar 22; };
+ var byte_ruim: ResultadoSecoes = secoes_adicionar([], ".bad", TipoSecaoBinaria.Texto, [256], 1, 1, 5);
+ se (byte_ruim.ok): { retornar 23; };
+ var bss_ruim: ResultadoSecoes = secoes_adicionar([], ".bss", TipoSecaoBinaria.Bss, [0], 1, 1, 6);
+ se (bss_ruim.ok): { retornar 24; };
+ var layout_sobreposto: lista_SecaoBinaria = layout.secoes;
+ var segunda_secao: SecaoBinaria = layout_sobreposto[1];
+ segunda_secao.offset_arquivo = layout_sobreposto[0].offset_arquivo;
+ segunda_secao.endereco_virtual = layout_sobreposto[0].endereco_virtual;
+ layout_sobreposto[1] = segunda_secao;
+ se (secoes_validar_layout(layout_sobreposto)): { retornar 25; };
+
+ var debug: TabelaDebug = debug_novo("Nebula", "x86_64");
+ debug = debug_adicionar_linha(debug, "main.nbx", "principal", 1, 1, 0);
+ var mapa: ResultadoDebug = debug_gerar_mapa(debug);
+ se (nao mapa.ok ou mapa.quantidade != 1): { retornar 17; };
+ var mapa_final: ResultadoDebug = debug_relocar_para_link(debug, link.secoes);
+ se (nao mapa_final.ok ou mapa_final.quantidade != 1 ou mapa_final.dados == ""): { retornar 18; };
+ retornar 0;
+};

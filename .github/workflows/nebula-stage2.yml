@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - fase4/etapa-3-linker
     paths:
       - "source/**"
       - "testes/**"
@@ -67,6 +68,11 @@ jobs:
       - name: Executar suite rigorosa de CLI e runtime
         run: |
           bash testes/validacao_cli.sh /tmp/nebula-stage2
+
+      - name: Executar testes do linker e formatos binarios - Etapa 3
+        run: |
+          NEBULA_BIN="/tmp/nebula-stage2" \
+          sh testes/gerador_binario/etapa3/validar.sh
 
       - name: Stage2 recompilado gera e executa outro programa
         run: |

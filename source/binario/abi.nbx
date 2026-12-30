@@ -1,0 +1,98 @@
+importar selecao(ArquiteturaMaquina);
+publico sinonimo ConvencaoChamada: { SystemV_AMD64, Win64, AAPCS64, };
+publico sinonimo ClasseParametroAbi: { Inteiro, Decimal, Endereco, };
+publico estrutura ParametroAbi: { nome: texto, classe: ClasseParametroAbi, largura: u64; };
+publico estrutura LocalizacaoParametroAbi: { nome: texto, registrador: texto, deslocamento_pilha: u64, na_pilha: booleano, largura: u64; };
+publico estrutura PlanoChamadaAbi: {
+    convencao: ConvencaoChamada, arquitetura: ArquiteturaMaquina,
+    parametros: lista_LocalizacaoParametroAbi,
+    registradores_argumentos_inteiros: lista_texto, registradores_argumentos_decimais: lista_texto,
+    registradores_preservados: lista_texto, registradores_volateis: lista_texto,
+    registrador_retorno_inteiro: texto, registrador_retorno_decimal: texto,
+    alinhamento_pilha: u64, area_sombra: u64, red_zone_bytes: u64,
+    bytes_argumentos_pilha: u64, valido: booleano, motivo: texto;
+};
+
+funcao abi_registradores_inteiros(convencao: ConvencaoChamada) -> lista_texto: {
+    combinar convencao: {
+        caso ConvencaoChamada.SystemV_AMD64: { retornar ["rdi", "rsi", "rdx", "rcx", "r8", "r9"]; };
+        caso ConvencaoChamada.Win64: { retornar ["rcx", "rdx", "r8", "r9"]; };
+        caso ConvencaoChamada.AAPCS64: { retornar ["x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7"]; };
+    };
+};
+funcao abi_registradores_decimais(convencao: ConvencaoChamada) -> lista_texto: {
+    combinar convencao: {
+        caso ConvencaoChamada.SystemV_AMD64: { retornar ["xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7"]; };
+        caso ConvencaoChamada.Win64: { retornar ["xmm0", "xmm1", "xmm2", "xmm3"]; };
+        caso ConvencaoChamada.AAPCS64: { retornar ["v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7"]; };
+    };
+};
+funcao abi_quantidade(valores: lista_texto) -> u64: { var total: u64 = 0; para (valor em valores): { total = total + 1; }; retornar total; };
+funcao abi_lista_contem(valores: lista_texto, procurado: texto) -> booleano: { para (valor em valores): { se (valor == procurado): { retornar verdadeiro; }; }; retornar falso; };
+
+publico funcao abi_arquitetura(convencao: ConvencaoChamada) -> ArquiteturaMaquina: {
+    se (convencao == ConvencaoChamada.AAPCS64): { retornar ArquiteturaMaquina.ARM64; };
+    retornar ArquiteturaMaquina.X86_64;
+};
+funcao abi_retorno_inteiro(convencao: ConvencaoChamada) -> texto: { se (convencao == ConvencaoChamada.AAPCS64): { retornar "x0"; }; retornar "rax"; };
+funcao abi_retorno_decimal(convencao: ConvencaoChamada) -> texto: { se (convencao == ConvencaoChamada.AAPCS64): { retornar "v0"; }; retornar "xmm0"; };
+
+publico funcao abi_registradores_preservados(convencao: ConvencaoChamada) -> lista_texto: {
+    combinar convencao: {
+        caso ConvencaoChamada.SystemV_AMD64: { retornar ["rbx", "rbp", "r12", "r13", "r14", "r15"]; };
+        caso ConvencaoChamada.Win64: { retornar ["rbx", "rbp", "rdi", "rsi", "r12", "r13", "r14", "r15", "xmm6", "xmm7", "xmm8", "xmm9", "xmm10", "xmm11", "xmm12", "xmm13", "xmm14", "xmm15"]; };
+        caso ConvencaoChamada.AAPCS64: { retornar ["x19", "x20", "x21", "x22", "x23", "x24", "x25", "x26", "x27", "x28", "x29", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15"]; };
+    };
+};
+publico funcao abi_registradores_volateis(convencao: ConvencaoChamada) -> lista_texto: {
+    combinar convencao: {
+        caso ConvencaoChamada.SystemV_AMD64: { retornar ["rax", "rcx", "rdx", "rsi", "rdi", "r8", "r9", "r10", "r11", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7", "xmm8", "xmm9", "xmm10", "xmm11", "xmm12", "xmm13", "xmm14", "xmm15"]; };
+        caso ConvencaoChamada.Win64: { retornar ["rax", "rcx", "rdx", "r8", "r9", "r10", "r11", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5"]; };
+        caso ConvencaoChamada.AAPCS64: { retornar ["x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11", "x12", "x13", "x14", "x15", "x16", "x17", "x18", "x30", "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25", "v26", "v27", "v28", "v29", "v30", "v31"]; };
+    };
+};
+
+publico funcao abi_planejar_chamada(convencao: ConvencaoChamada, parametros: lista_ParametroAbi) -> PlanoChamadaAbi: {
+    var inteiros: lista_texto = abi_registradores_inteiros(convencao);
+    var decimais: lista_texto = abi_registradores_decimais(convencao);
+    var usados_inteiros: u64 = 0; var usados_decimais: u64 = 0; var usados_posicionais: u64 = 0;
+    var pilha: u64 = 0; var locais: lista_LocalizacaoParametroAbi = []; var nomes_vistos: lista_texto = []; var valido: booleano = verdadeiro;
+    para (parametro em parametros): {
+        var registrador: texto = ""; var na_pilha: booleano = falso; var deslocamento: u64 = 0;
+        se (parametro.nome == "" ou (parametro.largura != 8 e parametro.largura != 16 e parametro.largura != 32 e parametro.largura != 64)): { valido = falso; };
+        se (parametro.classe == ClasseParametroAbi.Decimal e parametro.largura != 32 e parametro.largura != 64): { valido = falso; };
+        se (parametro.nome == "" ou abi_lista_contem(nomes_vistos, parametro.nome)): { valido = falso; };
+        nomes_vistos = nomes_vistos + [parametro.nome];
+        se (convencao == ConvencaoChamada.Win64): {
+            se (usados_posicionais < 4): {
+                se (parametro.classe == ClasseParametroAbi.Decimal): { registrador = decimais[usados_posicionais]; };
+                senao: { registrador = inteiros[usados_posicionais]; };
+            }; senao: { na_pilha = verdadeiro; deslocamento = 32 + pilha * 8; pilha = pilha + 1; };
+            usados_posicionais = usados_posicionais + 1;
+        }; senao: {
+            se (parametro.classe == ClasseParametroAbi.Decimal): {
+                se (usados_decimais < abi_quantidade(decimais)): { registrador = decimais[usados_decimais]; usados_decimais = usados_decimais + 1; };
+                senao: { na_pilha = verdadeiro; deslocamento = pilha * 8; pilha = pilha + 1; };
+            }; senao: {
+                se (usados_inteiros < abi_quantidade(inteiros)): { registrador = inteiros[usados_inteiros]; usados_inteiros = usados_inteiros + 1; };
+                senao: { na_pilha = verdadeiro; deslocamento = pilha * 8; pilha = pilha + 1; };
+            };
+        };
+        locais = locais + [LocalizacaoParametroAbi(nome = parametro.nome, registrador = registrador, deslocamento_pilha = deslocamento, na_pilha = na_pilha, largura = parametro.largura)];
+    };
+    var sombra: u64 = 0; var zona_vermelha: u64 = 0;
+    se (convencao == ConvencaoChamada.Win64): { sombra = 32; };
+    se (convencao == ConvencaoChamada.SystemV_AMD64): { zona_vermelha = 128; };
+    var bytes_pilha: u64 = sombra + pilha * 8;
+    se (bytes_pilha % 16 != 0): { bytes_pilha = bytes_pilha + (16 - (bytes_pilha % 16)); };
+    retornar PlanoChamadaAbi(
+        convencao = convencao, arquitetura = abi_arquitetura(convencao), parametros = locais,
+        registradores_argumentos_inteiros = inteiros, registradores_argumentos_decimais = decimais,
+        registradores_preservados = abi_registradores_preservados(convencao),
+        registradores_volateis = abi_registradores_volateis(convencao),
+        registrador_retorno_inteiro = abi_retorno_inteiro(convencao), registrador_retorno_decimal = abi_retorno_decimal(convencao),
+        alinhamento_pilha = 16, area_sombra = sombra, red_zone_bytes = zona_vermelha,
+        bytes_argumentos_pilha = bytes_pilha, valido = valido,
+        motivo = "mapeamento de argumentos, registradores preservados/volateis, retorno e requisitos de pilha conforme ABI"
+    );
+};

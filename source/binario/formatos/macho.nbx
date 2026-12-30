@@ -1,0 +1,160 @@
+importar secoes(SecaoBinaria);
+importar secoes(TipoSecaoBinaria);
+importar secoes(secoes_validar);
+funcao mo_u8(b: lista_u64, v: u64) -> lista_u64: { retornar b + [(v % 256)]; };
+funcao mo_u32(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = mo_u8(b, v); r = mo_u8(r, v / 256); r = mo_u8(r, v / 65536); retornar mo_u8(r, v / 16777216); };
+funcao mo_u64(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = mo_u32(b, v); retornar mo_u32(r, v / 4294967296); };
+publico estrutura ResultadoMachO: { ok: booleano, bytes: lista_u64, erro: texto; };
+
+publico funcao macho_contar_secoes(valores: lista_SecaoBinaria) -> u64: {
+ var total: u64 = 0;
+ para (valor em valores): { total = total + 1; };
+ retornar total;
+};
+
+publico funcao macho_contar_bytes(valores: lista_u64) -> u64: {
+ var total: u64 = 0;
+ para (valor em valores): { total = total + 1; };
+ retornar total;
+};
+
+funcao macho_gerar_alvo(codigo: lista_u64, entry: u64, base: u64, cpu: u64, subtype: u64) -> ResultadoMachO: {
+ se (macho_contar_bytes(codigo) == 0): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "Mach-O exige segmento de codigo"); };
+ se (entry >= macho_contar_bytes(codigo)): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "entry point Mach-O fora do segmento"); };
+ se (base % 4096 != 0): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "base Mach-O deve respeitar alinhamento de pagina"); };
+ var tamanho: u64 = 128 + macho_contar_bytes(codigo);
+ var b: lista_u64 = [(207), (250), (237), (254)];
+ b = mo_u32(b, cpu); b = mo_u32(b, subtype); b = mo_u32(b, 2); b = mo_u32(b, 2);
+ b = mo_u32(b, 96); b = mo_u32(b, 0); b = mo_u32(b, 0);
+ b = mo_u32(b, 25); b = mo_u32(b, 72); b = mo_u8(b, 95); b = mo_u8(b, 95); b = mo_u8(b, 84); b = mo_u8(b, 69); b = mo_u8(b, 88); b = mo_u8(b, 84); var z: u64 = 0; enquanto (z < 10): { b = mo_u8(b, 0); z = z + 1; };
+ b = mo_u64(b, base); b = mo_u64(b, tamanho); b = mo_u64(b, 0); b = mo_u64(b, tamanho);
+ b = mo_u32(b, 7); b = mo_u32(b, 5); b = mo_u32(b, 0); b = mo_u32(b, 0);
+ b = mo_u32(b, 2147483688); b = mo_u32(b, 24); b = mo_u64(b, 128 + entry); b = mo_u64(b, 0);
+ retornar ResultadoMachO(ok = verdadeiro, bytes = b + codigo, erro = "");
+};
+
+publico funcao macho_gerar_executavel(codigo: lista_u64, entry: u64, base: u64) -> ResultadoMachO: { retornar macho_gerar_alvo(codigo, entry, base, 16777223, 3); };
+publico funcao macho_gerar_executavel_arm64(codigo: lista_u64, entry: u64, base: u64) -> ResultadoMachO: { retornar macho_gerar_alvo(codigo, entry, base, 16777228, 0); };
+
+
+funcao mo_zeros(b: lista_u64, n: u64) -> lista_u64: {
+ var r: lista_u64 = b; var i: u64 = 0;
+ enquanto (i < n): { r = mo_u8(r, 0); i = i + 1; };
+ retornar r;
+};
+funcao mo_alinhar(v: u64, a: u64) -> u64: {
+ se (a <= 1): { retornar v; };
+ se (v > 18446744073709551615 - (a - 1)): { retornar 18446744073709551615; };
+ retornar ((v + a - 1) / a) * a;
+};
+funcao mo_anexar_segmento(b: lista_u64, nome: texto) -> lista_u64: {
+ var r: lista_u64 = b;
+ se (nome == ".text"): { r = mo_u8(r, 95); r = mo_u8(r, 95); r = mo_u8(r, 84); r = mo_u8(r, 69); r = mo_u8(r, 88); r = mo_u8(r, 84); retornar mo_zeros(r, 10); };
+ se (nome == ".rodata"): { r = mo_u8(r, 95); r = mo_u8(r, 95); r = mo_u8(r, 68); r = mo_u8(r, 65); r = mo_u8(r, 84); r = mo_u8(r, 65); r = mo_u8(r, 95); r = mo_u8(r, 67); r = mo_u8(r, 79); r = mo_u8(r, 78); r = mo_u8(r, 83); r = mo_u8(r, 84); retornar mo_zeros(r, 4); };
+ se (nome == ".data"): { r = mo_u8(r, 95); r = mo_u8(r, 95); r = mo_u8(r, 68); r = mo_u8(r, 65); r = mo_u8(r, 84); r = mo_u8(r, 65); retornar mo_zeros(r, 10); };
+ se (nome == ".bss"): { r = mo_u8(r, 95); r = mo_u8(r, 95); r = mo_u8(r, 66); r = mo_u8(r, 83); r = mo_u8(r, 83); retornar mo_zeros(r, 11); };
+ retornar r;
+};
+funcao mo_anexar_nome_secao(b: lista_u64, nome: texto) -> lista_u64: {
+ var r: lista_u64 = b;
+ se (nome == ".text"): { r = mo_u8(r, 95); r = mo_u8(r, 95); r = mo_u8(r, 116); r = mo_u8(r, 101); r = mo_u8(r, 120); r = mo_u8(r, 116); retornar mo_zeros(r, 10); };
+ se (nome == ".rodata"): { r = mo_u8(r, 95); r = mo_u8(r, 95); r = mo_u8(r, 99); r = mo_u8(r, 111); r = mo_u8(r, 110); r = mo_u8(r, 115); r = mo_u8(r, 116); retornar mo_zeros(r, 9); };
+ se (nome == ".data"): { r = mo_u8(r, 95); r = mo_u8(r, 95); r = mo_u8(r, 100); r = mo_u8(r, 97); r = mo_u8(r, 116); r = mo_u8(r, 97); retornar mo_zeros(r, 10); };
+ se (nome == ".bss"): { r = mo_u8(r, 95); r = mo_u8(r, 95); r = mo_u8(r, 98); r = mo_u8(r, 115); r = mo_u8(r, 115); retornar mo_zeros(r, 11); };
+ retornar r;
+};
+publico funcao macho_inicio_secoes(quantidade: u64) -> u64: { retornar 32 + quantidade * 152 + 80; };
+funcao mo_expoente_alinhamento(valor: u64) -> u64: {
+ var r: u64 = 0; var v: u64 = valor;
+ enquanto (v > 1): { v = v / 2; r = r + 1; };
+ retornar r;
+};
+funcao mo_protecao(secao: SecaoBinaria) -> u64: {
+ var p: u64 = 0;
+ se ((secao.flags / 4) % 2 != 0): { p = p + 1; };
+ se ((secao.flags / 2) % 2 != 0): { p = p + 2; };
+ se (secao.flags % 2 != 0): { p = p + 4; };
+ retornar p;
+};
+publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: u64, cpu: u64, subtype: u64) -> ResultadoMachO: {
+ se (nao secoes_validar(secoes) ou macho_contar_secoes(secoes) == 0 ou macho_contar_secoes(secoes) > 128 ou (cpu != 16777223 e cpu != 16777228)): {
+  retornar ResultadoMachO(ok = falso, bytes = [], erro = "tabela de segmentos Mach-O invalida");
+ };
+ se (base % 4096 != 0 ou secoes[0].nome != ".text" ou secoes[0].flags % 2 == 0): {
+  retornar ResultadoMachO(ok = falso, bytes = [], erro = "Mach-O exige base alinhada e .text executavel como primeira secao");
+ };
+ var offsets: lista_u64 = []; var cursor: u64 = macho_inicio_secoes(macho_contar_secoes(secoes));
+ var entry_ok: booleano = falso; var i: u64 = 0;
+ enquanto (i < macho_contar_secoes(secoes)): {
+  var s: SecaoBinaria = secoes[i];
+  se (base % s.alinhamento != 0): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "base Mach-O nao respeita alinhamento da secao"); };
+  var alinhamento: u64 = s.alinhamento; se (alinhamento < 4096): { alinhamento = 4096; };
+  cursor = mo_alinhar(cursor, alinhamento);
+  se (cursor == 18446744073709551615 ou cursor > 4294967295 ou base > 18446744073709551615 - cursor): {
+   retornar ResultadoMachO(ok = falso, bytes = [], erro = "overflow no layout Mach-O");
+  };
+  offsets = offsets + [cursor];
+  se (s.tamanho_virtual > 0 e entry >= base + cursor e entry - (base + cursor) < s.tamanho_virtual e s.flags % 2 != 0): { entry_ok = verdadeiro; };
+  var reservado: u64 = s.tamanho_virtual;
+  se (macho_contar_bytes(s.bytes) > reservado): { reservado = macho_contar_bytes(s.bytes); };
+  se (cursor > 18446744073709551615 - reservado): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "overflow no tamanho de segmento Mach-O"); };
+  cursor = cursor + reservado;
+  i = i + 1;
+ };
+ se (nao entry_ok): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "entry point Mach-O fora de segmento executavel"); };
+ var b: lista_u64 = [207, 250, 237, 254];
+ b = mo_u32(b, cpu); b = mo_u32(b, subtype); b = mo_u32(b, 2);
+ b = mo_u32(b, macho_contar_secoes(secoes) + 3); b = mo_u32(b, macho_contar_secoes(secoes) * 152 + 80);
+ b = mo_u32(b, 0); b = mo_u32(b, 0);
+ i = 0;
+ enquanto (i < macho_contar_secoes(secoes)): {
+  var s: SecaoBinaria = secoes[i];
+  b = mo_u32(b, 25); b = mo_u32(b, 152); b = mo_anexar_segmento(b, s.nome);
+  se (i == 0): {
+   b = mo_u64(b, base);
+   b = mo_u64(b, offsets[i] + s.tamanho_virtual);
+   b = mo_u64(b, 0);
+   b = mo_u64(b, offsets[i] + macho_contar_bytes(s.bytes));
+  }; senao: {
+   b = mo_u64(b, base + offsets[i]);
+   b = mo_u64(b, s.tamanho_virtual);
+   b = mo_u64(b, offsets[i]);
+   se (s.tipo == TipoSecaoBinaria.Bss): { b = mo_u64(b, 0); }; senao: { b = mo_u64(b, macho_contar_bytes(s.bytes)); };
+  };
+  var prot: u64 = mo_protecao(s);
+  b = mo_u32(b, prot); b = mo_u32(b, prot);
+  b = mo_u32(b, 1); b = mo_u32(b, 0);
+  b = mo_anexar_nome_secao(b, s.nome); b = mo_anexar_segmento(b, s.nome);
+  b = mo_u64(b, base + offsets[i]);
+  b = mo_u64(b, s.tamanho_virtual);
+  se (s.tipo == TipoSecaoBinaria.Bss): { b = mo_u32(b, 0); }; senao: { b = mo_u32(b, offsets[i]); };
+  b = mo_u32(b, mo_expoente_alinhamento(s.alinhamento));
+  b = mo_u32(b, 0); b = mo_u32(b, 0);
+  se (s.tipo == TipoSecaoBinaria.Bss): { b = mo_u32(b, 1); }; senao: { b = mo_u32(b, 0); };
+  b = mo_u32(b, 0); b = mo_u32(b, 0); b = mo_u32(b, 0);
+  i = i + 1;
+ };
+ b = mo_u32(b, 14); b = mo_u32(b, 32); b = mo_u32(b, 12);
+ b = mo_u8(b, 47); b = mo_u8(b, 117); b = mo_u8(b, 115); b = mo_u8(b, 114); b = mo_u8(b, 47); b = mo_u8(b, 108); b = mo_u8(b, 105); b = mo_u8(b, 98); b = mo_u8(b, 47); b = mo_u8(b, 100); b = mo_u8(b, 121); b = mo_u8(b, 108); b = mo_u8(b, 100); b = mo_u8(b, 0);
+ b = mo_zeros(b, 6);
+ b = mo_u32(b, 50); b = mo_u32(b, 24);
+ b = mo_u32(b, 1); b = mo_u32(b, 720896); b = mo_u32(b, 720896); b = mo_u32(b, 0);
+ b = mo_u32(b, 2147483688); b = mo_u32(b, 24);
+ b = mo_u64(b, entry - base); b = mo_u64(b, 0);
+ i = 0;
+ enquanto (i < macho_contar_secoes(secoes)): {
+  var s: SecaoBinaria = secoes[i];
+  se (macho_contar_bytes(b) > offsets[i]): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "offset Mach-O inconsistente"); };
+  b = mo_zeros(b, offsets[i] - macho_contar_bytes(b));
+  b = b + s.bytes;
+  se (s.tipo == TipoSecaoBinaria.Bss): { b = mo_zeros(b, s.tamanho_virtual); };
+  i = i + 1;
+ };
+ retornar ResultadoMachO(ok = verdadeiro, bytes = b, erro = "");
+};
+publico funcao macho_gerar_secoes_x64(secoes: lista_SecaoBinaria, entry: u64, base: u64) -> ResultadoMachO: {
+ retornar macho_gerar_secoes(secoes, entry, base, 16777223, 3);
+};
+publico funcao macho_gerar_secoes_arm64(secoes: lista_SecaoBinaria, entry: u64, base: u64) -> ResultadoMachO: {
+ retornar macho_gerar_secoes(secoes, entry, base, 16777228, 0);
+};

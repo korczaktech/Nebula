@@ -1,0 +1,53 @@
+// Nebula Binary Emitter — etapa 2. Bytes sao armazenados como u64 limitado a 0..255.
+publico estrutura BufferBinario: { bytes: lista_u64, valido: booleano, erro: texto; };
+publico sinonimo OpcodeMaquina: {
+ Nop, Ret, Syscall, MovRegImediato, MovRegReg, AddRegReg, SubRegReg, XorRegReg, AndRegReg, OrRegReg, CmpRegReg,
+ AddRegImediato, SubRegImediato, PushReg, PopReg, CallRel32, JumpRel32, JumpZeroRel32, JumpNotZeroRel32,
+ ArmMovZ, ArmMovK, ArmSvc, ArmBranch, ArmBranchLink, ArmBranchCond, ArmAddRegImediato, ArmSubRegImediato,
+};
+publico estrutura InstrucaoMaquina: {
+ opcode: OpcodeMaquina, destino: u64, origem: u64, fonte2: u64, imediato: u64, largura: u64;
+};
+publico funcao buffer_novo() -> BufferBinario: { retornar BufferBinario(bytes = [], valido = verdadeiro, erro = ""); };
+publico funcao buffer_falhar(b: BufferBinario, mensagem: texto) -> BufferBinario: {
+ var r: BufferBinario = b; r.valido = falso; r.erro = mensagem; retornar r;
+};
+publico funcao tamanho_lista_u64(valores: lista_u64) -> u64: {
+ var total: u64 = 0; para (valor em valores): { total = total + 1; }; retornar total;
+};
+publico funcao buffer_anexar_u8(b: BufferBinario, valor: u64) -> BufferBinario: {
+ se (nao b.valido): { retornar b; }; se (valor > 255): { retornar buffer_falhar(b, "u8 fora do intervalo 0..255"); };
+ var r: BufferBinario = b; r.bytes = r.bytes + [valor]; retornar r;
+};
+publico funcao buffer_anexar_u16(b: BufferBinario, valor: u64) -> BufferBinario: {
+ se (valor > 65535): { retornar buffer_falhar(b, "u16 fora do intervalo 0..65535"); };
+ var r: BufferBinario = buffer_anexar_u8(b, valor % 256);
+ retornar buffer_anexar_u8(r, (valor / 256) % 256);
+};
+publico funcao buffer_anexar_u32(b: BufferBinario, valor: u64) -> BufferBinario: {
+ se (valor > 4294967295): { retornar buffer_falhar(b, "u32 fora do intervalo 0..4294967295"); };
+ var r: BufferBinario = b; var restante: u64 = valor; var i: u64 = 0;
+ enquanto (i < 4): { r = buffer_anexar_u8(r, restante % 256); restante = restante / 256; i = i + 1; };
+ retornar r;
+};
+publico funcao buffer_anexar_u64(b: BufferBinario, valor: u64) -> BufferBinario: {
+ var r: BufferBinario = b; var restante: u64 = valor; var i: u64 = 0;
+ enquanto (i < 8): { r = buffer_anexar_u8(r, restante % 256); restante = restante / 256; i = i + 1; };
+ retornar r;
+};
+publico funcao buffer_anexar_bytes(b: BufferBinario, valores: lista_u64) -> BufferBinario: {
+ var r: BufferBinario = b; para (valor em valores): { r = buffer_anexar_u8(r, valor); }; retornar r;
+};
+publico funcao buffer_patch_u32(b: BufferBinario, indice: u64, valor: u64) -> BufferBinario: {
+ var r: BufferBinario = b; se (nao r.valido): { retornar r; };
+ se (valor > 4294967295): { retornar buffer_falhar(r, "patch u32 fora do intervalo"); };
+ var total: u64 = tamanho_lista_u64(r.bytes); se (indice > total): { retornar buffer_falhar(r, "patch u32 fora dos limites do buffer"); }; se (total - indice < 4): { retornar buffer_falhar(r, "patch u32 fora dos limites do buffer"); };
+ r.bytes[indice] = valor % 256; r.bytes[indice + 1] = (valor / 256) % 256;
+ r.bytes[indice + 2] = (valor / 65536) % 256; r.bytes[indice + 3] = (valor / 16777216) % 256;
+ retornar r;
+};
+publico funcao buffer_tamanho(b: BufferBinario) -> u64: { retornar tamanho_lista_u64(b.bytes); };
+publico funcao buffer_validar(b: BufferBinario) -> booleano: {
+ se (nao b.valido): { retornar falso; }; para (valor em b.bytes): { se (valor > 255): { retornar falso; }; }; retornar verdadeiro;
+};
+publico funcao buffer_limpar(b: BufferBinario) -> BufferBinario: { retornar buffer_novo(); };

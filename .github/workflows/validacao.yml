@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - 'fase4/etapa-4-otimizacoes'
     paths:
       - "source/**"
       - "testes/**"
@@ -44,6 +45,8 @@ jobs:
           timeout 300s build/nebula-stage2 check source/codegen_validacao.nbx
           echo "VALIDANDO_CODEGEN"
           timeout 300s build/nebula-stage2 check source/codegen.nbx
+          echo "VALIDANDO_RUNTIME_TEXTO"
+          timeout 300s build/nebula-stage2 check source/runtime_texto.nbx
           echo "VALIDANDO_MAIN"
           timeout 300s build/nebula-stage2 check source/main.nbx
           echo "VALIDANDO_INTERPRETADOR"
@@ -62,6 +65,86 @@ jobs:
           timeout 180s /tmp/nebula-stage2 run source/binario/testes_etapa1.nbx
           timeout 180s /tmp/nebula-stage2 run source/codegen_binario_teste.nbx
 
+      - name: Validar modulos e testes da etapa 4 do gerador binario
+        run: |
+          timeout 300s /tmp/nebula-stage2 check source/binario/perfil.nbx
+          timeout 300s /tmp/nebula-stage2 check source/binario/layout.nbx
+          timeout 300s /tmp/nebula-stage2 check source/binario/memoria.nbx
+          timeout 300s /tmp/nebula-stage2 check source/binario/ownership.nbx
+          timeout 300s /tmp/nebula-stage2 check source/binario/vetorizacao.nbx
+          timeout 300s /tmp/nebula-stage2 check source/binario/raio_x.nbx
+          timeout 300s /tmp/nebula-stage2 check testes/gerador_binario/etapa4/testes.nbx
+          timeout 180s /tmp/nebula-stage2 run testes/gerador_binario/etapa4/testes.nbx
+
+      - name: Validar comando Raio-X com PGO real
+        run: |
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_inline.nbx -o /tmp/nebula-raiox-programa.c
+          cc -std=c11 -O2 /tmp/nebula-raiox-programa.c -o /tmp/nebula-raiox-programa -lm
+          NEBULA_PGO_FILE=/tmp/nebula-raiox.pgo timeout 30s /tmp/nebula-raiox-programa > /tmp/nebula-raiox-programa.out
+          test -s /tmp/nebula-raiox.pgo
+          timeout 300s /tmp/nebula-stage2 raio-x testes/codegen_pgo_inline.nbx --pgo /tmp/nebula-raiox.pgo -o /tmp/nebula-raiox.txt
+          grep -q "NEBULA-RAIO-X-HEATMAP-1" /tmp/nebula-raiox.txt
+          grep -q "CPU:" /tmp/nebula-raiox.txt
+          grep -q "bytes alocados" /tmp/nebula-raiox.txt
+          test -s /tmp/nebula-raiox.txt.dados
+
+      - name: Validar layout de campos guiado por PGO no backend C11
+        run: |
+          rm -f .nebula.pgo
+          trap 'rm -f .nebula.pgo' EXIT
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_layout.nbx -o /tmp/nebula-pgo-layout-base.c
+          ordem_base="$(awk 'index($0, "struct ") && index($0, "Dados") && index($0, "{") && !index($0, "typedef") {d=1} d && /frio;/{f=NR} d && /quente;/{q=NR} d && index($0, "};"){if(f && q) print f, q; exit}' /tmp/nebula-pgo-layout-base.c)"
+          frio_base="${ordem_base%% *}"
+          quente_base="${ordem_base##* }"
+          test -n "$frio_base" && test -n "$quente_base" && test "$frio_base" -lt "$quente_base"
+          cc -std=c11 -O2 /tmp/nebula-pgo-layout-base.c -o /tmp/nebula-pgo-layout -lm
+          NEBULA_PGO_FILE=.nebula.pgo timeout 30s /tmp/nebula-pgo-layout
+          test -s .nebula.pgo
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_layout.nbx -o /tmp/nebula-pgo-layout-otimizado.c
+          ordem_otimizada="$(awk 'index($0, "struct ") && index($0, "Dados") && index($0, "{") && !index($0, "typedef") {d=1} d && /frio;/{f=NR} d && /quente;/{q=NR} d && index($0, "};"){if(f && q) print f, q; exit}' /tmp/nebula-pgo-layout-otimizado.c)"
+          frio_otimizado="${ordem_otimizada%% *}"
+          quente_otimizado="${ordem_otimizada##* }"
+          test -n "$frio_otimizado" && test -n "$quente_otimizado" && test "$quente_otimizado" -lt "$frio_otimizado"
+
+      - name: Validar Drop automatico de listas locais sem escape
+        run: |
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_drop_local_lista.nbx -o /tmp/nebula-drop-local.c
+          grep -q 'free(nb_itens.dados)' /tmp/nebula-drop-local.c
+          cc -std=c11 -O2 /tmp/nebula-drop-local.c -o /tmp/nebula-drop-local -lm
+          timeout 30s /tmp/nebula-drop-local
+          NEBULA_PGO_FILE=/tmp/nebula-drop.pgo timeout 30s /tmp/nebula-drop-local
+          awk -F'|' '$1 == "__nebula_memoria_global" && $2 > 0 { encontrado = 1 } END { exit !encontrado }' /tmp/nebula-drop.pgo
+      - name: Validar hot inlining guiado por PGO
+        run: |
+          rm -f .nebula.pgo
+          trap 'rm -f .nebula.pgo' EXIT
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_inline_hot.nbx -o /tmp/nebula-inline-base.c
+          cc -std=c11 -O2 /tmp/nebula-inline-base.c -o /tmp/nebula-inline-base -lm
+          NEBULA_PGO_FILE=.nebula.pgo timeout 60s /tmp/nebula-inline-base
+          test -s .nebula.pgo
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_inline_hot.nbx -o /tmp/nebula-inline-pgo.c
+          base_calls=$(grep -o 'nb_somar(' /tmp/nebula-inline-base.c | wc -l)
+          pgo_calls=$(grep -o 'nb_somar(' /tmp/nebula-inline-pgo.c | wc -l)
+          test "$base_calls" -gt "$pgo_calls"
+          cc -std=c11 -O2 /tmp/nebula-inline-pgo.c -o /tmp/nebula-inline-pgo -lm
+          timeout 60s /tmp/nebula-inline-pgo
+
+      - name: Validar conversao AoS para SoA com arena guiada por PGO
+        run: |
+          rm -f .nebula.pgo
+          trap 'rm -f .nebula.pgo' EXIT
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_soa.nbx -o /tmp/nebula-soa-base.c
+          if grep -q 'NebulaArena __nebula_soa_arena;' /tmp/nebula-soa-base.c; then echo 'SoA aplicado sem perfil PGO'; exit 1; fi
+          cc -std=c11 -O2 /tmp/nebula-soa-base.c -o /tmp/nebula-soa-base -lm
+          NEBULA_PGO_FILE=.nebula.pgo timeout 60s /tmp/nebula-soa-base
+          test -s .nebula.pgo
+          timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_soa.nbx -o /tmp/nebula-soa-pgo.c
+          grep -q 'NebulaArena __nebula_soa_arena;' /tmp/nebula-soa-pgo.c
+          grep -q 'quente.dados' /tmp/nebula-soa-pgo.c
+          grep -Eq 'nebula_arena_liberar\(&[^)]*__nebula_soa_arena\)' /tmp/nebula-soa-pgo.c
+          cc -std=c11 -O2 /tmp/nebula-soa-pgo.c -o /tmp/nebula-soa-pgo -lm
+          NEBULA_PGO_FILE=/tmp/nebula-soa-optimized.pgo timeout 60s /tmp/nebula-soa-pgo
+          awk -F'|' '$1 == "__nebula_memoria_global" && $2 > 0 { encontrado = 1 } END { exit !encontrado }' /tmp/nebula-soa-optimized.pgo
       - name: Verificar aprovacao e rejeicao semantica
         run: |
           timeout 180s build/nebula-stage2 check testes/semantica_contextual_valida.nbx
@@ -504,7 +587,7 @@ jobs:
           test "$saida_resultado_estrutura_nativa" = "$saida_resultado_estrutura"
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_resultado_opcional_valido.nbx
           timeout 180s /tmp/nebula-stage2 run testes/fase3_etapa3_resultado_opcional_valido.nbx > /tmp/nebula-resultado-opcional-interprete.out
-          printf '42\\nfalhou\\npresente\\nnada\\n' > /tmp/nebula-resultado-opcional-esperado.out
+          printf '42\nfalhou\npresente\nnada\n' > /tmp/nebula-resultado-opcional-esperado.out
           diff -u /tmp/nebula-resultado-opcional-esperado.out /tmp/nebula-resultado-opcional-interprete.out
           timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_resultado_opcional_valido.nbx -o /tmp/nebula-resultado-opcional.c
           grep -nE "NebulaResultado|NebulaOpcional|sucesso|falha|presente|ausente" /tmp/nebula-resultado-opcional.c

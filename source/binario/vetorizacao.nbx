@@ -1,3 +1,4 @@
+
 publico estrutura FatoLoopSimd: { nome: texto, iteracoes_estimadas: u64, operacoes_por_iteracao: u64, dependencias_entre_iteracoes: booleano, alias_desconhecido: booleano, acesso_contiguo: booleano, largura_simd: u64, ownership_comprovado: booleano; };
 publico estrutura PlanoSimd: { loop: texto, vetorizar: booleano, largura: u64, motivo: texto, exige_fallback_escalar: booleano; };
 publico funcao simd_planejar(f: FatoLoopSimd, minimo_iteracoes: u64) -> PlanoSimd: {
@@ -5,6 +6,24 @@ publico funcao simd_planejar(f: FatoLoopSimd, minimo_iteracoes: u64) -> PlanoSim
  se (f.alias_desconhecido): { retornar PlanoSimd(loop = f.nome, vetorizar = falso, largura = 0, motivo = "aliasing nao resolvido", exige_fallback_escalar = verdadeiro); };
  se (f.dependencias_entre_iteracoes): { retornar PlanoSimd(loop = f.nome, vetorizar = falso, largura = 0, motivo = "dependencia entre iteracoes", exige_fallback_escalar = verdadeiro); };
  se (nao f.acesso_contiguo): { retornar PlanoSimd(loop = f.nome, vetorizar = falso, largura = 0, motivo = "acesso nao contiguo", exige_fallback_escalar = verdadeiro); };
+ se (f.operacoes_por_iteracao == 0): { retornar PlanoSimd(loop = f.nome, vetorizar = falso, largura = 0, motivo = "loop sem operacoes vetorizaveis", exige_fallback_escalar = verdadeiro); };
  se (f.largura_simd < 2 ou f.iteracoes_estimadas < minimo_iteracoes): { retornar PlanoSimd(loop = f.nome, vetorizar = falso, largura = 0, motivo = "ganho estimado insuficiente", exige_fallback_escalar = verdadeiro); };
  retornar PlanoSimd(loop = f.nome, vetorizar = verdadeiro, largura = f.largura_simd, motivo = "ownership comprovado e iteracoes independentes", exige_fallback_escalar = verdadeiro);
+};
+publico funcao simd_planejar_com_limites(f: FatoLoopSimd, minimo_iteracoes: u64, largura_maxima: u64, alinhamento_comprovado: booleano) -> PlanoSimd: {
+    var plano: PlanoSimd = simd_planejar(f, minimo_iteracoes);
+    se (nao plano.vetorizar): { retornar plano; };
+    se (plano.largura > largura_maxima): {
+        retornar PlanoSimd(loop = f.nome, vetorizar = falso, largura = 0, motivo = "largura excede a capacidade SIMD do alvo", exige_fallback_escalar = verdadeiro);
+    };
+    se (nao alinhamento_comprovado): {
+        retornar PlanoSimd(loop = f.nome, vetorizar = falso, largura = 0, motivo = "alinhamento nao comprovado; fallback escalar necessario", exige_fallback_escalar = verdadeiro);
+    };
+    retornar plano;
+};
+
+publico funcao simd_planejar_com_ownership(f: FatoLoopSimd, minimo_iteracoes: u64, largura_maxima: u64, alinhamento_comprovado: booleano, ownership_comprovado: booleano) -> PlanoSimd: {
+    var fato: FatoLoopSimd = f;
+    fato.ownership_comprovado = f.ownership_comprovado e ownership_comprovado;
+    retornar simd_planejar_com_limites(fato, minimo_iteracoes, largura_maxima, alinhamento_comprovado);
 };
