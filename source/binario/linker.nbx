@@ -103,7 +103,7 @@ publico funcao linker_aplicar_relocacoes(secoes: lista_SecaoBinaria, simbolos: l
  var r: lista_SecaoBinaria = secoes;
  para (reloc em relocacoes): {
   var si: u64 = linker_buscar_simbolo(simbolos, reloc.simbolo);
-  se (si == tamanho_lista(simbolos) ou nao simbolos[si].definido or simbolos[si].tipo == TipoSimboloLink.Externo): {
+  se (si == tamanho_lista(simbolos) ou nao simbolos[si].definido ou simbolos[si].tipo == TipoSimboloLink.Externo): {
    retornar ResultadoLinkagem(ok = falso, secoes = secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "simbolo externo ou indefinido: " + reloc.simbolo);
   };
   var sec: u64 = linker_buscar_secao(r, reloc.secao);
@@ -154,7 +154,7 @@ publico funcao linker_linkar(secoes_entrada: lista_SecaoBinaria, simbolos: lista
  var ei: u64 = linker_buscar_simbolo(resolvidos, entry_symbol);
  se (ei == tamanho_lista(resolvidos) ou nao resolvidos[ei].definido): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "entry point nao encontrado: " + entry_symbol); };
  var entry_secao: u64 = linker_buscar_secao(relocado.secoes, resolvidos[ei].secao);
- se (entry_secao == tamanho_lista(relocado.secoes) ou resolvidos[ei].offset < relocado.secoes[entry_secao].endereco_virtual or resolvidos[ei].offset >= relocado.secoes[entry_secao].endereco_virtual + relocado.secoes[entry_secao].tamanho_virtual or relocado.secoes[entry_secao].tipo == TipoSecaoBinaria.Bss or (relocado.secoes[entry_secao].flags & 1) == 0): {
+ se (entry_secao == tamanho_lista(relocado.secoes) ou resolvidos[ei].offset < relocado.secoes[entry_secao].endereco_virtual ou resolvidos[ei].offset >= relocado.secoes[entry_secao].endereco_virtual + relocado.secoes[entry_secao].tamanho_virtual ou relocado.secoes[entry_secao].tipo == TipoSecaoBinaria.Bss ou (relocado.secoes[entry_secao].flags & 1) == 0): {
   retornar ResultadoLinkagem(ok = falso, secoes = relocado.secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "entry point fora de uma secao executavel");
  };
  var tamanho: u64 = secoes_tamanho_arquivo(relocado.secoes, base_arquivo);
