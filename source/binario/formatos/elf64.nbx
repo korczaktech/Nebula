@@ -43,9 +43,9 @@ funcao elf_alinhar(valor: u64, alinhamento: u64) -> u64: {
 };
 funcao elf_flags_secao(secao: SecaoBinaria) -> u64: {
  var f: u64 = 0;
- se ((secao.flags & 4) != 0): { f = f | 4; };
- se ((secao.flags & 2) != 0): { f = f | 2; };
- se ((secao.flags & 1) != 0): { f = f | 1; };
+ se ((secao.flags / 4) % 2 != 0): { f = f + 4; };
+ se ((secao.flags / 2) % 2 != 0): { f = f + 2; };
+ se (secao.flags % 2 != 0): { f = f + 1; };
  retornar f;
 };
 publico funcao elf64_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: u64, maquina: u64) -> ResultadoElf64: {
@@ -62,7 +62,7 @@ publico funcao elf64_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
   cursor = elf_alinhar(cursor, alinhamento);
   se (cursor == 18446744073709551615 ou base > 18446744073709551615 - cursor): { retornar ResultadoElf64(ok = falso, bytes = [], erro = "overflow no layout ELF64"); };
   offsets = offsets + [cursor];
-  se (s.tamanho_virtual > 0 e entry >= base + cursor e entry - (base + cursor) < s.tamanho_virtual e (s.flags & 1) != 0): { entry_ok = verdadeiro; };
+  se (s.tamanho_virtual > 0 e entry >= base + cursor e entry - (base + cursor) < s.tamanho_virtual e s.flags % 2 != 0): { entry_ok = verdadeiro; };
   var reservado: u64 = s.tamanho_virtual;
   se (tamanho_lista(s.bytes) > reservado): { reservado = tamanho_lista(s.bytes); };
   se (cursor > 18446744073709551615 - reservado): { retornar ResultadoElf64(ok = falso, bytes = [], erro = "overflow no tamanho de secao ELF64"); };
