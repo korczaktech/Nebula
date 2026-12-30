@@ -26,5 +26,5 @@ funcao principal(): {
      r.bytes[26] == 49 e r.bytes[27] == 200 e
      r.bytes[28] == 69 e r.bytes[29] == 0 e r.bytes[30] == 200): {
   exibir("ETAPA2_X64_ALU_OK");
- } senao: { exibir("ETAPA2_X64_ALU_FALHOU"); };
+ }; senao: { exibir("ETAPA2_X64_ALU_FALHOU"); };
 };
