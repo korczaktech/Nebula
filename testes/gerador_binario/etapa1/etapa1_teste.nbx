@@ -198,7 +198,7 @@ publico funcao principal() -> i32: {
     contrato.importa_libc = falso;
     contrato.ponto_entrada = "";
     se (freestanding_validar(contrato).valido): { retornar 37; };
-    var asm: BlocoAssembly = BlocoAssembly(arquitetura = ArquiteturaMaquina.X86_64, codigo = "syscall", operandos_entrada = 3, operandos_saida = 1, clobbers = ["rax", "rcx", "r11", "memory"], volatil = verdadeiro, pode_sair = falso);
+    var asm: BlocoAssembly = BlocoAssembly(arquitetura = ArquiteturaMaquina.X86_64, codigo = "syscall", operandos_entrada = 3, operandos_saida = 1, clobbers = ["rax", "rcx", "r11", "memory"], eh_volatil = verdadeiro, pode_sair = falso);
     var resultado_asm: ResultadoAssembly = assembly_validar(asm);
     se (nao resultado_asm.valido): { retornar 17; };
     asm.clobbers = ["rsp"];
