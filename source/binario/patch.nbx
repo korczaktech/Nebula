@@ -75,8 +75,12 @@ publico funcao patch_aplicar_u64(bytes: lista_u64, offset: u64, valor: u64) -> l
 };
 
 funcao patch_valor_valido(valor: u64, largura: u64, relativo: booleano, base: u64) -> booleano: {
- se (largura == 8): { retornar verdadeiro; };
+ se (largura == 8 e nao relativo): { retornar verdadeiro; };
  se (relativo): {
+  se (largura == 8): {
+   se (valor >= base): { retornar valor - base <= 9223372036854775807; };
+   retornar base - valor <= 9223372036854775808;
+  };
   se (valor >= base): {
    var delta: u64 = valor - base;
    se (largura == 1): { retornar delta <= 127; };
@@ -118,7 +122,7 @@ publico funcao patch_aplicar_fixup(bytes: lista_u64, rotulos: lista_RotuloBinari
    retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "deslocamento relativo fora do intervalo");
   };
   se (valor >= base): { valor = valor - base; }
-  senao: { var magnitude: u64 = base - valor; se (f.largura == 1): { valor = 256 - magnitude; } senao se (f.largura == 2): { valor = 65536 - magnitude; } senao se (f.largura == 4): { valor = 4294967296 - magnitude; } senao: { valor = 0 - magnitude; }; };
+  senao: { var magnitude: u64 = base - valor; se (f.largura == 1): { valor = 256 - magnitude; } senao se (f.largura == 2): { valor = 65536 - magnitude; } senao se (f.largura == 4): { valor = 4294967296 - magnitude; } senao: { valor = 18446744073709551615 - magnitude + 1; }; };
  } senao: {
   se (nao patch_valor_valido(valor, f.largura, falso, 0)): {
    retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "valor absoluto fora do intervalo");
