@@ -14,7 +14,7 @@ Esta etapa implementa emissão Little Endian, encoders de subconjuntos definidos
 
 - Registradores GPR x86_64: IDs 0 a 15. IDs 0 a 15 para XMM nas operações SSE/AVX implementadas.
 - Registradores ARM64: IDs 0 a 31.
-- `InstrucaoMaquina.imediato` guarda o valor imediato ou campo de deslocamento conforme o opcode. Para CALL/JMP x86, rel32 é fornecido como padrão de 32 bits em complemento de dois.
+- `InstrucaoMaquina.imediato` guarda o valor imediato ou campo de deslocamento conforme o opcode. Para CALL/JMP/Jcc x86, rel32 é fornecido como padrão de 32 bits em complemento de dois e é relativo ao endereço imediatamente após a instrução codificada. O chamador calcula esse deslocamento; esta etapa ainda não resolve rótulos nem relocations.
 - Para ADD/SUB x86 de 64 bits, o campo imediato é um valor int32 com extensão de sinal: faixa positiva até 2147483647 ou valores negativos representados em complemento de dois u64 a partir de 18446744071562067968.
 - Para B/BL/B.cond ARM64, o deslocamento em bytes é fornecido em u64 em complemento de dois, relativo ao endereço da própria instrução. Em B.cond, `origem` contém a condição válida (0..15); NV (15) também é codificada e tem comportamento sempre verdadeiro, igual a AL (14).
 - MOVZ/MOVK ARM64 usam `origem` como seletor de halfword: 0..3 em 64-bit e 0..1 em 32-bit.
