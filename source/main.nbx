@@ -359,9 +359,12 @@ funcao comando_raio_x(argumentos: lista_texto) -> ResultadoExecucao: {
     se (nao arquivo_existe(caminho_perfil)): {
         retornar resultado_execucao_erro("Perfil PGO nao encontrado: '" + caminho_perfil + "'. Execute primeiro o programa com NEBULA_PGO_FILE=" + caminho_perfil + ".");
     };
+    exibir_linha("BINARIO_DIAG: inicio");
     var compilacao: ResultadoCompilacao = compilar_arquivo(caminho);
     se (nao compilacao.ok): { retornar resultado_execucao_erro(compilacao.mensagem); };
+    exibir_linha("BINARIO_DIAG: compilacao_concluida");
     var programa: ProgramaIr = codegen_baixar_programa(compilacao.programa);
+    exibir_linha("BINARIO_DIAG: lowering_concluido");
     codegen_limpar_estado();
     compilacao = compilacao_limpar_programa(compilacao);
     projeto_limpar_cache();
@@ -452,9 +455,13 @@ funcao comando_emitir_binario(argumentos: lista_texto) -> ResultadoExecucao: {
     projeto_limpar_cache();
     var codigo: ResultadoCodigoBinario = cli_binario_analisar_entrada(programa);
     se (nao codigo.ok): { retornar resultado_execucao_erro(codigo.mensagem); };
+    exibir_linha("BINARIO_DIAG: selecao_concluida");
     var pacote: ResultadoPacoteBinario = binario_empacotar_elf64(codigo.bytes);
+    exibir_linha("BINARIO_DIAG: linker_elf_concluido");
     se (nao pacote.ok): { retornar resultado_execucao_erro(pacote.mensagem); };
+    exibir_linha("BINARIO_DIAG: escrita_inicio");
     var resultado_binario_escrito: ResultadoExecucao = escrever_arquivo_binario(destino, pacote.bytes);
+    exibir_linha("BINARIO_DIAG: escrita_concluida");
     se (nao resultado_binario_escrito.ok): { retornar resultado_execucao_erro(resultado_binario_escrito.mensagem); };
     exibir_linha("Executavel ELF64 x86_64 gerado: " + destino);
     exibir_linha("Entry point: " + texto_de_u64(pacote.entry_point));
