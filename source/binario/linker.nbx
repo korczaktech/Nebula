@@ -50,7 +50,8 @@ publico funcao linker_validar_simbolos(simbolos: lista_SimboloLink, secoes: list
   } senao {
    se (nao s.definido): { retornar falso; };
    var si: u64 = linker_buscar_secao(secoes, s.secao);
-   se (si == tamanho_lista(secoes) ou s.offset >= secoes[si].tamanho_virtual): { retornar falso; };
+   se (si == tamanho_lista(secoes)): { retornar falso; };
+   se (s.offset >= secoes[si].tamanho_virtual): { retornar falso; };
   };
   var j: u64 = i + 1;
   enquanto (j < tamanho_lista(simbolos)): {
@@ -69,7 +70,9 @@ publico funcao linker_validar_relocacoes(relocacoes: lista_RelocacaoLink, secoes
   se (r.largura != 1 e r.largura != 2 e r.largura != 4 e r.largura != 8): { retornar falso; };
   se (linker_buscar_simbolo(simbolos, r.simbolo) == tamanho_lista(simbolos)): { retornar falso; };
   var si: u64 = linker_buscar_secao(secoes, r.secao);
-  se (si == tamanho_lista(secoes) ou r.offset > tamanho_lista(secoes[si].bytes) ou tamanho_lista(secoes[si].bytes) - r.offset < r.largura): { retornar falso; };
+  se (si == tamanho_lista(secoes)): { retornar falso; };
+  se (r.offset > tamanho_lista(secoes[si].bytes)): { retornar falso; };
+  se (tamanho_lista(secoes[si].bytes) - r.offset < r.largura): { retornar falso; };
   se (secoes[si].tipo == TipoSecaoBinaria.Bss): { retornar falso; };
  };
  retornar verdadeiro;
@@ -102,7 +105,10 @@ publico funcao linker_aplicar_relocacoes(secoes: lista_SecaoBinaria, simbolos: l
  var r: lista_SecaoBinaria = secoes;
  para (reloc em relocacoes): {
   var si: u64 = linker_buscar_simbolo(simbolos, reloc.simbolo);
-  se (si == tamanho_lista(simbolos) ou nao simbolos[si].definido ou simbolos[si].tipo == TipoSimboloLink.Externo): {
+  se (si == tamanho_lista(simbolos)): {
+   retornar ResultadoLinkagem(ok = falso, secoes = secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "simbolo externo ou indefinido: " + reloc.simbolo);
+  };
+  se (nao simbolos[si].definido ou simbolos[si].tipo == TipoSimboloLink.Externo): {
    retornar ResultadoLinkagem(ok = falso, secoes = secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "simbolo externo ou indefinido: " + reloc.simbolo);
   };
   var sec: u64 = linker_buscar_secao(r, reloc.secao);
@@ -154,9 +160,14 @@ publico funcao linker_linkar_com_alinhamento(secoes_entrada: lista_SecaoBinaria,
  var relocado: ResultadoLinkagem = linker_aplicar_relocacoes(secoes, resolvidos, relocacoes);
  se (nao relocado.ok): { retornar relocado; };
  var ei: u64 = linker_buscar_simbolo(resolvidos, entry_symbol);
- se (ei == tamanho_lista(resolvidos) ou nao resolvidos[ei].definido): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "entry point nao encontrado: " + entry_symbol); };
+ se (ei == tamanho_lista(resolvidos)): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "entry point nao encontrado: " + entry_symbol); };
+ se (nao resolvidos[ei].definido): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "entry point nao definido: " + entry_symbol); };
  var entry_secao: u64 = linker_buscar_secao(relocado.secoes, resolvidos[ei].secao);
- se (entry_secao == tamanho_lista(relocado.secoes) ou resolvidos[ei].offset < relocado.secoes[entry_secao].endereco_virtual ou resolvidos[ei].offset >= relocado.secoes[entry_secao].endereco_virtual + relocado.secoes[entry_secao].tamanho_virtual ou relocado.secoes[entry_secao].tipo == TipoSecaoBinaria.Bss ou (relocado.secoes[entry_secao].flags & 1) == 0): {
+ se (entry_secao == tamanho_lista(relocado.secoes)): {
+  retornar ResultadoLinkagem(ok = falso, secoes = relocado.secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "secao do entry point inexistente");
+ };
+ var secao_entry: SecaoBinaria = relocado.secoes[entry_secao];
+ se (resolvidos[ei].offset < secao_entry.endereco_virtual ou resolvidos[ei].offset - secao_entry.endereco_virtual >= secao_entry.tamanho_virtual ou secao_entry.tipo == TipoSecaoBinaria.Bss ou (secao_entry.flags & 1) == 0): {
   retornar ResultadoLinkagem(ok = falso, secoes = relocado.secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "entry point fora de uma secao executavel");
  };
  var tamanho: u64 = secoes_tamanho_arquivo(relocado.secoes, base_arquivo);
