@@ -97,7 +97,7 @@ def validate_pe(data, machine):
 def validate_macho(data, machine):
     require(len(data) >= 32 and data[:4] == b"\xcf\xfa\xed\xfe", "magic Mach-O 64 invalido")
     magic, cpu, subtype, filetype, ncmds, sizeofcmds, flags, reserved = struct.unpack_from("<IiiIIIII", data, 0)
-    require(cpu == machine and filetype == 2 and ncmds == 5 and sizeofcmds == 632, "cabecalho Mach-O invalido")
+    require(cpu == machine and filetype == 2 and ncmds == 7 and sizeofcmds == 688, "cabecalho Mach-O invalido")
     cursor = 32
     segments = []
     entryoff = None
@@ -123,6 +123,14 @@ def validate_macho(data, machine):
                 require(section_offset + section_size <= len(data), "secao Mach-O ultrapassa arquivo")
                 require(section_offset == fileoff + (section_addr - vmaddr), "offset da secao Mach-O nao corresponde ao segmento")
             segments.append((segname, vmaddr, vmsize, fileoff, filesize, initprot, sectname, section_addr, section_size, section_offset, section_flags))
+        elif cmd == 0x0E:
+            require(cmdsize == 32 and struct.unpack_from("<I", data, cursor + 8)[0] == 12, "LC_LOAD_DYLINKER invalido")
+            dylinker = data[cursor + 12:cursor + cmdsize].split(b"\\x00", 1)[0]
+            require(dylinker == b"/usr/lib/dyld", "caminho de dyld inesperado")
+        elif cmd == 0x32:
+            require(cmdsize == 24, "LC_BUILD_VERSION invalido")
+            platform, minos, sdk, ntools = struct.unpack_from("<IIII", data, cursor + 8)
+            require(platform == 1 and minos >= 0x000B0000 and ntools == 0, "target de build Mach-O invalido")
         elif cmd == 0x80000028:
             require(cmdsize == 24, "LC_MAIN invalido")
             entryoff = struct.unpack_from("<Q", data, cursor + 8)[0]
