@@ -4,19 +4,24 @@ funcao principal(): {
   InstrucaoSimd(operacao = OperacaoSimd.Mover, destino = 0, fonte1 = 0, fonte2 = 1, largura = 128),
   InstrucaoSimd(operacao = OperacaoSimd.Somar, destino = 0, fonte1 = 0, fonte2 = 1, largura = 128),
   InstrucaoSimd(operacao = OperacaoSimd.Multiplicar, destino = 0, fonte1 = 0, fonte2 = 1, largura = 128)], falso);
+ var sse_alto: ResultadoEncoderSimd = simd_codificar(ArquiteturaSimd.X86SSE, [InstrucaoSimd(operacao = OperacaoSimd.Somar, destino = 8, fonte1 = 8, fonte2 = 9, largura = 128)], falso);
  var sse_invalido: ResultadoEncoderSimd = simd_codificar(ArquiteturaSimd.X86SSE, [InstrucaoSimd(operacao = OperacaoSimd.Somar, destino = 0, fonte1 = 1, fonte2 = 2, largura = 128)], falso);
  var avx: ResultadoEncoderSimd = simd_codificar(ArquiteturaSimd.X86AVX, [
   InstrucaoSimd(operacao = OperacaoSimd.Mover, destino = 0, fonte1 = 7, fonte2 = 2, largura = 256),
   InstrucaoSimd(operacao = OperacaoSimd.Somar, destino = 0, fonte1 = 1, fonte2 = 2, largura = 256),
   InstrucaoSimd(operacao = OperacaoSimd.Multiplicar, destino = 0, fonte1 = 1, fonte2 = 2, largura = 256)], verdadeiro);
+ var avx_alto: ResultadoEncoderSimd = simd_codificar(ArquiteturaSimd.X86AVX, [InstrucaoSimd(operacao = OperacaoSimd.Somar, destino = 8, fonte1 = 9, fonte2 = 10, largura = 128)], verdadeiro);
  var avx_bloqueado: ResultadoEncoderSimd = simd_codificar(ArquiteturaSimd.X86AVX, [InstrucaoSimd(operacao = OperacaoSimd.Somar, destino = 0, fonte1 = 1, fonte2 = 2, largura = 256)], falso);
  var neon: ResultadoEncoderSimd = simd_codificar(ArquiteturaSimd.ARMNEON, [
   InstrucaoSimd(operacao = OperacaoSimd.Somar, destino = 0, fonte1 = 1, fonte2 = 2, largura = 128),
   InstrucaoSimd(operacao = OperacaoSimd.Multiplicar, destino = 0, fonte1 = 1, fonte2 = 2, largura = 128),
-  InstrucaoSimd(operacao = OperacaoSimd.Mover, destino = 0, fonte1 = 1, fonte2 = 0, largura = 128)], falso);
- se (sse.ok e sse.bytes[0] == 15 e sse.bytes[1] == 16 e sse.bytes[4] == 88 e sse.bytes[7] == 89 e nao sse_invalido.ok e
+  InstrucaoSimd(operacao = OperacaoSimd.Mover, destino = 0, fonte1 = 1, fonte2 = 0, largura = 128),
+  InstrucaoSimd(operacao = OperacaoSimd.Somar, destino = 31, fonte1 = 30, fonte2 = 29, largura = 128)], falso);
+ se (sse.ok e sse.bytes[0] == 15 e sse.bytes[1] == 16 e sse.bytes[4] == 88 e sse.bytes[7] == 89 e
+     sse_alto.ok e sse_alto.bytes[0] == 69 e sse_alto.bytes[1] == 15 e sse_alto.bytes[2] == 88 e sse_alto.bytes[3] == 193 e nao sse_invalido.ok e
      avx.ok e avx.bytes[0] == 196 e avx.bytes[2] == 124 e avx.bytes[3] == 16 e avx.bytes[8] == 88 e avx.bytes[13] == 89 e
-     nao avx_bloqueado.ok e neon.ok e neon.bytes[1] == 212 e neon.bytes[5] == 220 e neon.bytes[9] == 28): {
+     avx_alto.ok e avx_alto.bytes[0] == 196 e avx_alto.bytes[1] == 65 e avx_alto.bytes[2] == 48 e avx_alto.bytes[3] == 88 e avx_alto.bytes[4] == 194 e
+     nao avx_bloqueado.ok e neon.ok e neon.bytes[1] == 212 e neon.bytes[5] == 220 e neon.bytes[9] == 28 e neon.bytes[12] == 223 e neon.bytes[13] == 215 e neon.bytes[14] == 61 e neon.bytes[15] == 78): {
   exibir("ETAPA2_SIMD_OK");
  } senao: { exibir("ETAPA2_SIMD_FALHOU"); };
 };
