@@ -283,8 +283,14 @@ funcao comando_emitir_c(argumentos: lista_texto) -> ResultadoExecucao: {
         se (arquivo_existe(".nebula.pgo")): {
             perfil_pgo = codegen_binario_perfil_carregar(".nebula.pgo");
         };
-        programa = codegen_otimizar_programa_pgo(programa, perfil_pgo);
-        exibir_linha("DIAG: otimizacao_ir_concluida");
+        var possui_perfil_pgo: booleano = falso;
+        para (registro_pgo em perfil_pgo): { possui_perfil_pgo = verdadeiro; };
+        se (possui_perfil_pgo): {
+            programa = codegen_otimizar_programa_pgo(programa, perfil_pgo);
+            exibir_linha("DIAG: otimizacao_ir_concluida");
+        }; senao: {
+            exibir_linha("DIAG: otimizacao_ir_ignorada_sem_perfil");
+        };
     }; senao: {
         exibir_linha("DIAG: otimizacao_ir_ignorada");
     };
