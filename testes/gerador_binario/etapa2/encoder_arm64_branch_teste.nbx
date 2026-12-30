@@ -11,13 +11,23 @@ funcao principal(): {
  var fora_alcance: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranch, destino = 0, origem = 0, fonte2 = 0, imediato = 134217728, largura = 64)]);
  var desalinhado: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranch, destino = 0, origem = 0, fonte2 = 0, imediato = 2, largura = 64)]);
  var condicao_invalida: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranchCond, destino = 0, origem = 15, fonte2 = 0, imediato = 4, largura = 64)]);
+ var limites: ResultadoCodificacaoARM64 = arm64_codificar([
+  InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranch, destino = 0, origem = 0, fonte2 = 0, imediato = 134217724, largura = 64),
+  InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranch, destino = 0, origem = 0, fonte2 = 0, imediato = 18446744073575333888, largura = 64),
+  InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranchCond, destino = 0, origem = 14, fonte2 = 0, imediato = 1048572, largura = 64),
+  InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranchCond, destino = 0, origem = 14, fonte2 = 0, imediato = 18446744073708503040, largura = 64)]);
+ var limite_negativo_invalido: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranch, destino = 0, origem = 0, fonte2 = 0, imediato = 18446744073575333884, largura = 64)]);
  se (r.ok e r.bytes[0] == 1 e r.bytes[1] == 0 e r.bytes[2] == 0 e r.bytes[3] == 20 e
      r.bytes[4] == 64 e r.bytes[5] == 0 e r.bytes[6] == 0 e r.bytes[7] == 84 e
      r.bytes[8] == 128 e r.bytes[9] == 70 e r.bytes[10] == 162 e r.bytes[11] == 210 e
      r.bytes[12] == 1 e r.bytes[13] == 0 e r.bytes[14] == 0 e r.bytes[15] == 148 e
      r.bytes[16] == 255 e r.bytes[17] == 255 e r.bytes[18] == 255 e r.bytes[19] == 23 e
      r.bytes[20] == 224 e r.bytes[21] == 255 e r.bytes[22] == 255 e r.bytes[23] == 84 e
-     nao fora_alcance.ok e nao desalinhado.ok e nao condicao_invalida.ok): {
+     nao fora_alcance.ok e nao desalinhado.ok e nao condicao_invalida.ok e
+     limites.ok e limites.bytes[0] == 255 e limites.bytes[1] == 255 e limites.bytes[2] == 255 e limites.bytes[3] == 21 e
+     limites.bytes[4] == 0 e limites.bytes[5] == 0 e limites.bytes[6] == 0 e limites.bytes[7] == 22 e
+     limites.bytes[8] == 224 e limites.bytes[9] == 255 e limites.bytes[10] == 127 e limites.bytes[11] == 84 e
+     limites.bytes[12] == 0 e limites.bytes[13] == 0 e limites.bytes[14] == 128 e limites.bytes[15] == 84 e nao limite_negativo_invalido.ok): {
   exibir("ETAPA2_ARM64_BRANCH_OK");
  } senao: { exibir("ETAPA2_ARM64_BRANCH_FALHOU"); };
 };
