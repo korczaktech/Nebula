@@ -5,5 +5,5 @@ funcao principal(): {
  InstrucaoMaquina(opcode = OpcodeMaquina.AddRegReg, destino = 0, origem = 1, fonte2 = 2, imediato = 0, largura = 64),
  InstrucaoMaquina(opcode = OpcodeMaquina.Ret, destino = 0, origem = 0, fonte2 = 0, imediato = 0, largura = 64)];
  var r: ResultadoCodificacaoARM64 = arm64_codificar(codigo);
- se (r.ok e r.bytes[0] == 31 e r.bytes[1] == 32 e r.bytes[2] == 3 e r.bytes[3] == 213 e r.bytes[4] == 32 e r.bytes[5] == 0 e r.bytes[6] == 2 e r.bytes[7] == 139 e r.bytes[8] == 192 e r.bytes[9] == 3 e r.bytes[10] == 95 e r.bytes[11] == 214): { exibir("ETAPA2_ARM64_OK"); } senao: { exibir("ETAPA2_ARM64_FALHOU"); };
+ se (r.ok e r.bytes[0] == 31 e r.bytes[1] == 32 e r.bytes[2] == 3 e r.bytes[3] == 213 e r.bytes[4] == 32 e r.bytes[5] == 0 e r.bytes[6] == 2 e r.bytes[7] == 139 e r.bytes[8] == 192 e r.bytes[9] == 3 e r.bytes[10] == 95 e r.bytes[11] == 214): { exibir("ETAPA2_ARM64_OK"); }; senao: { exibir("ETAPA2_ARM64_FALHOU"); };
 };
