@@ -232,7 +232,7 @@ funcao backend_nome_curto(nome: texto) -> texto: {
             "caminho_dentro_de"
         ];
         para (nome_nativo em nomes_nativos): {
-            se (backend_termina_com(nome, "_" + nome_nativo) ou backend_termina_com(nome, "." + nome_nativo)): {
+            se (nome == nome_nativo ou backend_termina_com(nome, "_" + nome_nativo) ou backend_termina_com(nome, "." + nome_nativo)): {
                 retornar nome_nativo;
             };
         };
