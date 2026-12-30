@@ -5,7 +5,7 @@ importar patch(patch_aplicar_todos);
 importar secoes(SecaoBinaria);
 importar secoes(ResultadoSecoes);
 importar secoes(TipoSecaoBinaria);
-importar secoes(secoes_calcular_offsets_validado);
+importar secoes(secoes_calcular_offsets_validado_com_minimo);
 importar secoes(secoes_validar_layout);
 importar secoes(secoes_validar);
 importar secoes(secoes_tamanho_arquivo);
@@ -136,11 +136,11 @@ publico funcao linker_montar_imagem(secoes: lista_SecaoBinaria, tamanho: u64) ->
  };
  retornar imagem;
 };
-publico funcao linker_linkar(secoes_entrada: lista_SecaoBinaria, simbolos: lista_SimboloLink, relocacoes: lista_RelocacaoLink, entry_symbol: texto, base_arquivo: u64, base_virtual: u64) -> ResultadoLinkagem: {
+publico funcao linker_linkar_com_alinhamento(secoes_entrada: lista_SecaoBinaria, simbolos: lista_SimboloLink, relocacoes: lista_RelocacaoLink, entry_symbol: texto, base_arquivo: u64, base_virtual: u64, alinhamento_minimo: u64) -> ResultadoLinkagem: {
  se (nao secoes_validar(secoes_entrada)): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "secoes invalidas"); };
  se (nao linker_validar_simbolos(simbolos, secoes_entrada)): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "tabela de simbolos invalida"); };
  se (nao linker_validar_relocacoes(relocacoes, secoes_entrada, simbolos)): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "tabela de relocacoes invalida"); };
- var layout: ResultadoSecoes = secoes_calcular_offsets_validado(secoes_entrada, base_arquivo, base_virtual);
+ var layout: ResultadoSecoes = secoes_calcular_offsets_validado_com_minimo(secoes_entrada, base_arquivo, base_virtual, alinhamento_minimo);
  se (nao layout.ok ou nao secoes_validar_layout(layout.secoes)): {
   retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "falha no layout ou overflow de secoes");
  };
@@ -164,4 +164,8 @@ publico funcao linker_linkar(secoes_entrada: lista_SecaoBinaria, simbolos: lista
   retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "overflow no tamanho da imagem vinculada");
  };
  retornar ResultadoLinkagem(ok = verdadeiro, secoes = relocado.secoes, imagem = linker_montar_imagem(relocado.secoes, tamanho), tamanho = tamanho, entry_point = resolvidos[ei].offset, erro = "");
+};
+
+publico funcao linker_linkar(secoes_entrada: lista_SecaoBinaria, simbolos: lista_SimboloLink, relocacoes: lista_RelocacaoLink, entry_symbol: texto, base_arquivo: u64, base_virtual: u64) -> ResultadoLinkagem: {
+ retornar linker_linkar_com_alinhamento(secoes_entrada, simbolos, relocacoes, entry_symbol, base_arquivo, base_virtual, 1);
 };
