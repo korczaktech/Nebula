@@ -56,19 +56,22 @@ publico funcao patch_aplicar_u8(bytes: lista_u64, offset: u64, valor: u64) -> li
  var r: lista_u64 = bytes; r[offset] = valor; retornar r;
 };
 publico funcao patch_aplicar_u16(bytes: lista_u64, offset: u64, valor: u64) -> lista_u64: {
- se (offset > tamanho_lista(bytes) ou tamanho_lista(bytes) - offset < 2 ou valor > 65535): { retornar bytes; };
+ se (offset > tamanho_lista(bytes)): { retornar bytes; };
+ se (tamanho_lista(bytes) - offset < 2 ou valor > 65535): { retornar bytes; };
  var r: lista_u64 = bytes;
  r[offset] = valor % 256; r[offset + 1] = valor / 256;
  retornar r;
 };
 publico funcao patch_aplicar_u32(bytes: lista_u64, offset: u64, valor: u64) -> lista_u64: {
- se (offset > tamanho_lista(bytes) ou tamanho_lista(bytes) - offset < 4 ou valor > 4294967295): { retornar bytes; };
+ se (offset > tamanho_lista(bytes)): { retornar bytes; };
+ se (tamanho_lista(bytes) - offset < 4 ou valor > 4294967295): { retornar bytes; };
  var r: lista_u64 = bytes; var v: u64 = valor; var i: u64 = 0;
  enquanto (i < 4): { r[offset + i] = v % 256; v = v / 256; i = i + 1; };
  retornar r;
 };
 publico funcao patch_aplicar_u64(bytes: lista_u64, offset: u64, valor: u64) -> lista_u64: {
- se (offset > tamanho_lista(bytes) ou tamanho_lista(bytes) - offset < 8): { retornar bytes; };
+ se (offset > tamanho_lista(bytes)): { retornar bytes; };
+ se (tamanho_lista(bytes) - offset < 8): { retornar bytes; };
  var r: lista_u64 = bytes; var v: u64 = valor; var i: u64 = 0;
  enquanto (i < 8): { r[offset + i] = v % 256; v = v / 256; i = i + 1; };
  retornar r;
@@ -109,7 +112,10 @@ publico funcao patch_aplicar_fixup(bytes: lista_u64, rotulos: lista_RotuloBinari
  se (f.largura != 1 e f.largura != 2 e f.largura != 4 e f.largura != 8): {
   retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "largura de fixup invalida");
  };
- se (f.offset_campo > tamanho_lista(bytes) ou tamanho_lista(bytes) - f.offset_campo < f.largura): {
+ se (f.offset_campo > tamanho_lista(bytes)): {
+  retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "fixup fora dos limites da secao");
+ };
+ se (tamanho_lista(bytes) - f.offset_campo < f.largura): {
   retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "fixup fora dos limites da secao");
  };
  se (alvo > 18446744073709551615 - f.addend): {
@@ -140,12 +146,14 @@ publico funcao patch_validar_fixups(bytes: lista_u64, fixups: lista_FixupBinario
  enquanto (i < tamanho_lista(fixups)): {
   var f: FixupBinario = fixups[i];
   se (f.resolvido ou (f.largura != 1 e f.largura != 2 e f.largura != 4 e f.largura != 8)): { retornar falso; };
-  se (f.offset_campo > tamanho_lista(bytes) ou tamanho_lista(bytes) - f.offset_campo < f.largura): { retornar falso; };
+  se (f.offset_campo > tamanho_lista(bytes)): { retornar falso; };
+  se (tamanho_lista(bytes) - f.offset_campo < f.largura): { retornar falso; };
   var j: u64 = i + 1;
   enquanto (j < tamanho_lista(fixups)): {
    var outro: FixupBinario = fixups[j];
    se (outro.resolvido ou (outro.largura != 1 e outro.largura != 2 e outro.largura != 4 e outro.largura != 8)): { retornar falso; };
-   se (outro.offset_campo > tamanho_lista(bytes) ou tamanho_lista(bytes) - outro.offset_campo < outro.largura): { retornar falso; };
+   se (outro.offset_campo > tamanho_lista(bytes)): { retornar falso; };
+   se (tamanho_lista(bytes) - outro.offset_campo < outro.largura): { retornar falso; };
    se (f.offset_campo <= outro.offset_campo): {
     se (outro.offset_campo - f.offset_campo < f.largura): { retornar falso; };
    } senao: {
