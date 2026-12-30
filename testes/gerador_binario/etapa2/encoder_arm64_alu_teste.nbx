@@ -12,7 +12,10 @@ funcao principal(): {
  InstrucaoMaquina(opcode = OpcodeMaquina.OrRegReg, destino = 0, origem = 1, fonte2 = 2, imediato = 0, largura = 64),
  InstrucaoMaquina(opcode = OpcodeMaquina.CmpRegReg, destino = 0, origem = 1, fonte2 = 2, imediato = 0, largura = 64),
  InstrucaoMaquina(opcode = OpcodeMaquina.AddRegReg, destino = 0, origem = 1, fonte2 = 2, imediato = 0, largura = 32),
- InstrucaoMaquina(opcode = OpcodeMaquina.ArmAddRegImediato, destino = 3, origem = 4, fonte2 = 0, imediato = 4095, largura = 32)];
+ InstrucaoMaquina(opcode = OpcodeMaquina.ArmAddRegImediato, destino = 3, origem = 4, fonte2 = 0, imediato = 4095, largura = 32),
+ InstrucaoMaquina(opcode = OpcodeMaquina.ArmMovZ, destino = 5, origem = 1, fonte2 = 0, imediato = 4660, largura = 32),
+ InstrucaoMaquina(opcode = OpcodeMaquina.ArmMovK, destino = 6, origem = 1, fonte2 = 0, imediato = 43981, largura = 32)];
+ var halfword_invalido: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmMovZ, destino = 5, origem = 2, fonte2 = 0, imediato = 4660, largura = 32)]);
  var imediato_invalido: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmAddRegImediato, destino = 3, origem = 4, fonte2 = 0, imediato = 4096, largura = 32)]);
  var r: ResultadoCodificacaoARM64 = arm64_codificar(codigo);
  se (r.ok e
@@ -27,7 +30,10 @@ funcao principal(): {
      r.bytes[32] == 32 e r.bytes[33] == 0 e r.bytes[34] == 2 e r.bytes[35] == 170 e
      r.bytes[36] == 63 e r.bytes[37] == 0 e r.bytes[38] == 2 e r.bytes[39] == 235 e
      r.bytes[40] == 32 e r.bytes[41] == 0 e r.bytes[42] == 2 e r.bytes[43] == 11 e
-     r.bytes[44] == 131 e r.bytes[45] == 252 e r.bytes[46] == 63 e r.bytes[47] == 17 e nao imediato_invalido.ok): {
+     r.bytes[44] == 131 e r.bytes[45] == 252 e r.bytes[46] == 63 e r.bytes[47] == 17 e
+     r.bytes[48] == 133 e r.bytes[49] == 70 e r.bytes[50] == 162 e r.bytes[51] == 82 e
+     r.bytes[52] == 166 e r.bytes[53] == 121 e r.bytes[54] == 181 e r.bytes[55] == 114 e
+     nao imediato_invalido.ok e nao halfword_invalido.ok): {
   exibir("ETAPA2_ARM64_ALU_OK");
  } senao: { exibir("ETAPA2_ARM64_ALU_FALHOU"); };
 };
