@@ -48,14 +48,15 @@ funcao pe_nome_secao(nome: texto) -> lista_u64: {
 };
 funcao pe_ceil_alinhar(valor: u64, alinhamento: u64) -> u64: {
  se (valor == 0): { retornar 0; };
+ se (valor > 4294967295 - (alinhamento - 1)): { retornar 18446744073709551615; };
  retornar ((valor + alinhamento - 1) / alinhamento) * alinhamento;
 };
 funcao pe_caracteristicas(secao: SecaoBinaria) -> u64: {
  var flags: u64 = 0;
  se ((secao.flags & 4) != 0): { flags = flags | 0x40000000; };
  se ((secao.flags & 2) != 0): { flags = flags | 0x80000000; };
- se ((secao.flags & 1) != 0): { flags = flags | 0x20000000 | 0x20; };
- se (secao.tipo == TipoSecaoBinaria.Bss): { flags = flags | 0x80; }
+ se ((secao.flags & 1) != 0): { flags = flags | 0x20000000 | 0x20; }
+ senao se (secao.tipo == TipoSecaoBinaria.Bss): { flags = flags | 0x80; }
  senao: { flags = flags | 0x40; };
  se (secao.tipo == TipoSecaoBinaria.DadosSomenteLeitura): { flags = 0x40000040; };
  retornar flags;
@@ -66,8 +67,8 @@ funcao pe_secoes_raw_sizes(secoes: lista_SecaoBinaria) -> lista_u64: {
  retornar r;
 };
 publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maquina: u64) -> ResultadoPe64: {
- se (nao secoes_validar(secoes) ou tamanho_lista(secoes) == 0 ou tamanho_lista(secoes) > 96): {
-  retornar ResultadoPe64(ok = falso, bytes = [], erro = "tabela de secoes PE64 invalida");
+ se (nao secoes_validar(secoes) ou tamanho_lista(secoes) == 0 ou tamanho_lista(secoes) > 96 or entry_rva > 4294967295): {
+  retornar ResultadoPe64(ok = falso, bytes = [], erro = "tabela de secoes ou entry point PE64 invalido");
  };
  var raw_sizes: lista_u64 = pe_secoes_raw_sizes(secoes);
  var headers_size: u64 = pe_ceil_alinhar(392 + tamanho_lista(secoes) * 40, 512);
@@ -77,6 +78,9 @@ publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maq
  var entry_ok: booleano = falso; var i: u64 = 0;
  enquanto (i < tamanho_lista(secoes)): {
   var s: SecaoBinaria = secoes[i];
+  se (s.alinhamento > 4096 ou s.tamanho_virtual > 4294967295 or tamanho_lista(s.bytes) > 4294967295): {
+   retornar ResultadoPe64(ok = falso, bytes = [], erro = "secao PE64 excede limites de alinhamento ou tamanho");
+  };
   virtual_cursor = pe_ceil_alinhar(virtual_cursor, 4096);
   virtual_offsets = virtual_offsets + [virtual_cursor];
   se (s.tipo == TipoSecaoBinaria.Bss): { raw_offsets = raw_offsets + [0]; size_bss = size_bss + s.tamanho_virtual; }
@@ -88,11 +92,17 @@ publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maq
    raw_cursor = raw_cursor + raw_sizes[i];
   };
   se (entry_rva >= virtual_cursor and entry_rva < virtual_cursor + s.tamanho_virtual and (s.flags & 1) != 0): { entry_ok = verdadeiro; };
-  virtual_cursor = virtual_cursor + pe_ceil_alinhar(s.tamanho_virtual, 4096);
+  var tamanho_virtual_alinhado: u64 = pe_ceil_alinhar(s.tamanho_virtual, 4096);
+  se (virtual_cursor == 18446744073709551615 ou tamanho_virtual_alinhado == 18446744073709551615 ou virtual_cursor > 4294967295 - tamanho_virtual_alinhado): {
+   retornar ResultadoPe64(ok = falso, bytes = [], erro = "overflow no layout virtual PE64");
+  };
+  virtual_cursor = virtual_cursor + tamanho_virtual_alinhado;
+  se (raw_cursor > 4294967295): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "overflow no layout de arquivo PE64"); };
   i = i + 1;
  };
  se (nao entry_ok): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "entry point PE64 nao pertence a secao executavel"); };
  var image_size: u64 = pe_ceil_alinhar(virtual_cursor, 4096);
+ se (image_size == 18446744073709551615 ou image_size > 4294967295): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "SizeOfImage PE64 excede 32 bits"); };
  var b: lista_u64 = [77, 90]; b = pe_zeros(b, 58); b = pe_u32(b, 128); b = pe_zeros(b, 64);
  b = pe_u8(b, 80); b = pe_u8(b, 69); b = pe_u16(b, 0);
  b = pe_u16(b, maquina); b = pe_u16(b, tamanho_lista(secoes)); b = pe_u32(b, 0); b = pe_u32(b, 0); b = pe_u32(b, 0);
