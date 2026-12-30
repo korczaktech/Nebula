@@ -69,7 +69,7 @@ publico funcao principal() -> i32: {
  se (nao pe_multi.ok ou pe_multi.bytes[134] != 4): { retornar 12; };
  var pe_multi_arm: ResultadoPe64 = pe64_gerar_secoes_arm64(secoes.secoes, 0x1000);
  se (nao pe_multi_arm.ok ou pe_multi_arm.bytes[132] != 100): { retornar 13; };
- var macho_multi: ResultadoMachO = macho_gerar_secoes_x64(secoes.secoes, 0x100000160, 0x100000000);
+ var macho_multi: ResultadoMachO = macho_gerar_secoes_x64(secoes.secoes, 0x100001000, 0x100000000);
  se (nao macho_multi.ok ou macho_multi.bytes[16] != 5): { retornar 14; };
  var macho_multi_arm: ResultadoMachO = macho_gerar_secoes_arm64(secoes.secoes, 0x100000160, 0x100000000);
  se (nao macho_multi_arm.ok ou macho_multi_arm.bytes[4] != 12): { retornar 15; };
