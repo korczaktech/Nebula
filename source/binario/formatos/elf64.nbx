@@ -56,7 +56,7 @@ publico funcao elf64_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
  var entry_ok: booleano = falso; var i: u64 = 0;
  enquanto (i < tamanho_lista(secoes)): {
   var s: SecaoBinaria = secoes[i];
-  se (base % 4096 != 0): { retornar ResultadoElf64(ok = falso, bytes = [], erro = "base ELF64 deve respeitar alinhamento de pagina"); };
+  se (base % 4096 != 0 ou base % s.alinhamento != 0): { retornar ResultadoElf64(ok = falso, bytes = [], erro = "base ELF64 deve respeitar alinhamento de pagina e secao"); };
   var alinhamento: u64 = s.alinhamento;
   se (alinhamento < 4096): { alinhamento = 4096; };
   cursor = elf_alinhar(cursor, alinhamento);
