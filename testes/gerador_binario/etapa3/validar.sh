@@ -5,12 +5,16 @@ ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)"
 NEBULA_BIN="${NEBULA_BIN:-$ROOT/build/nebula-stage2}"
 LINKER_TEST="$ROOT/source/binario/.etapa3_linker_test.nbx"
 FORMAT_TEST="$ROOT/source/binario/formatos/.etapa3_formatos_test.nbx"
+ARTIFACT_PREFIX="/tmp/nebula-etapa3-"
 
 if [ ! -x "$NEBULA_BIN" ]; then
   echo "Compilador Nebula nao encontrado ou sem permissao: $NEBULA_BIN" >&2
   exit 2
 fi
-
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "Python 3 e necessario para validar os artefatos binarios." >&2
+  exit 2
+fi
 if [ -e "$LINKER_TEST" ] || [ -e "$FORMAT_TEST" ]; then
   echo "Arquivo temporario de teste ja existe; nenhum arquivo foi sobrescrito." >&2
   exit 3
@@ -18,6 +22,7 @@ fi
 
 cleanup() {
   rm -f "$LINKER_TEST" "$FORMAT_TEST"
+  rm -f "${ARTIFACT_PREFIX}"*.hex "${ARTIFACT_PREFIX}"*.bin
 }
 trap cleanup EXIT INT TERM
 
@@ -28,5 +33,6 @@ cp "$ROOT/testes/gerador_binario/etapa3/formatos.nbx" "$FORMAT_TEST"
 "$NEBULA_BIN" run "$LINKER_TEST"
 "$NEBULA_BIN" check "$FORMAT_TEST"
 "$NEBULA_BIN" run "$FORMAT_TEST"
+python3 "$ROOT/testes/gerador_binario/etapa3/validar_formatos.py"
 
-echo "Etapa 3: testes do linker e dos formatos concluidos."
+echo "Etapa 3: testes funcionais e validacao dos formatos concluidos."
