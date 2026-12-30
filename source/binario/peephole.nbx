@@ -15,7 +15,7 @@ publico funcao peephole_otimizar(entrada: lista_InstrucaoMaquina) -> ResultadoPe
   se (atual.opcode == OpcodeMaquina.Nop): { descartar = verdadeiro; };
   se (atual.opcode == OpcodeMaquina.MovRegReg e atual.destino == atual.origem): { descartar = verdadeiro; };
   se (tem_anterior e anterior.opcode == OpcodeMaquina.MovRegImediato e
-      atual.opcode == OpcodeMaquina.MovRegImediato e anterior.destino == atual.destino): {
+      atual.opcode == OpcodeMaquina.MovRegImediato e anterior.destino == atual.destino e anterior.largura == atual.largura): {
    saida = peephole_remover_ultimo(saida); removidas = removidas + 1;
   };
   se (nao descartar): { saida = saida + [atual]; anterior = atual; tem_anterior = verdadeiro; };
