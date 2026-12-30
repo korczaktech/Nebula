@@ -172,7 +172,13 @@ publico funcao linker_linkar_com_alinhamento(secoes_entrada: lista_SecaoBinaria,
   retornar ResultadoLinkagem(ok = falso, secoes = relocado.secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "secao do entry point inexistente");
  };
  var secao_entry: SecaoBinaria = relocado.secoes[entry_secao];
- se (resolvidos[ei].offset < secao_entry.endereco_virtual ou resolvidos[ei].offset - secao_entry.endereco_virtual >= secao_entry.tamanho_virtual ou secao_entry.tipo == TipoSecaoBinaria.Bss ou (secao_entry.flags & 1) == 0): {
+ se (resolvidos[ei].offset < secao_entry.endereco_virtual): {
+  retornar ResultadoLinkagem(ok = falso, secoes = relocado.secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "entry point antes do inicio da secao");
+ };
+ se (resolvidos[ei].offset - secao_entry.endereco_virtual >= secao_entry.tamanho_virtual): {
+  retornar ResultadoLinkagem(ok = falso, secoes = relocado.secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "entry point fora dos limites da secao");
+ };
+ se (secao_entry.tipo == TipoSecaoBinaria.Bss ou (secao_entry.flags & 1) == 0): {
   retornar ResultadoLinkagem(ok = falso, secoes = relocado.secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "entry point fora de uma secao executavel");
  };
  var tamanho: u64 = secoes_tamanho_arquivo(relocado.secoes, base_arquivo);
