@@ -72,7 +72,6 @@ jobs:
 
       - name: Validar geracao e execucao de ELF64 nativo
         run: |
-          grep -n -A 5 -B 2 "nb_sistema_escrever_arquivo_binario\\|nb_runtime_texto_arquivo_escrever_bytes\\|nebula_arquivo_escrever_bytes" /tmp/nebula-stage2.c | head -n 80 || true
           chmod +x testes/gerador_binario/integracao/validar_elf64.sh
           timeout 300s bash testes/gerador_binario/integracao/validar_elf64.sh /tmp/nebula-stage2
 
