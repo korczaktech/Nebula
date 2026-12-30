@@ -7,6 +7,7 @@ importar secoes(TipoSecaoBinaria);
 importar secoes(ResultadoSecoes);
 importar secoes(secoes_adicionar);
 importar linker(SimboloLink);
+importar linker(RelocacaoLink);
 importar linker(TipoSimboloLink);
 importar linker(ResultadoLinkagem);
 importar linker(linker_linkar_com_alinhamento);
