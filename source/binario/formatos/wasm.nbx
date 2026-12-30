@@ -10,6 +10,7 @@ funcao wasm_secao(b: lista_u64, id: u64, payload: lista_u64) -> lista_u64: {
 publico estrutura ResultadoWasm: { ok: booleano, bytes: lista_u64, erro: texto; };
 publico funcao wasm_gerar_modulo(funcao_body: lista_u64, nome_exportado: texto) -> ResultadoWasm: {
  se (nome_exportado == ""): { retornar ResultadoWasm(ok = falso, bytes = [], erro = "nome de exportacao vazio"); };
+ se (tamanho_lista(funcao_body) == 0 ou funcao_body[tamanho_lista(funcao_body) - 1] != 11): { retornar ResultadoWasm(ok = falso, bytes = [], erro = "corpo WASM deve terminar com opcode end"); };
  var b: lista_u64 = [(0), (97), (115), (109), (1), (0), (0), (0)];
  var tipo: lista_u64 = wasm_leb([], 1); tipo = wasm_byte(tipo, 0x60); tipo = wasm_leb(tipo, 0); tipo = wasm_leb(tipo, 0);
  b = wasm_secao(b, 1, tipo);
