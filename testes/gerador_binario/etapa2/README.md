@@ -27,6 +27,8 @@ Arquivos .nbx incluídos:
 - `encoder_x64_teste.nbx`
 - `encoder_arm64_teste.nbx`
 - `encoder_arm64_branch_teste.nbx`
+- `encoder_arm64_alu_teste.nbx`
+- `encoder_x64_controle_teste.nbx`
 - `simd_teste.nbx`
 - `peephole_teste.nbx`
 
