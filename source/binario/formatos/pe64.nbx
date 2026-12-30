@@ -85,11 +85,14 @@ publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maq
   virtual_offsets = virtual_offsets + [virtual_cursor];
   se (s.tipo == TipoSecaoBinaria.Bss): { raw_offsets = raw_offsets + [0]; size_bss = size_bss + s.tamanho_virtual; }
   senao: {
-   raw_cursor = pe_ceil_alinhar(raw_cursor, 512);
-   raw_offsets = raw_offsets + [raw_cursor];
-   se ((s.flags & 1) != 0): { size_code = size_code + raw_sizes[i]; }
-   senao: { size_data = size_data + raw_sizes[i]; };
-   raw_cursor = raw_cursor + raw_sizes[i];
+   se (raw_sizes[i] == 0): { raw_offsets = raw_offsets + [0]; }
+   senao: {
+    raw_cursor = pe_ceil_alinhar(raw_cursor, 512);
+    raw_offsets = raw_offsets + [raw_cursor];
+    se ((s.flags & 1) != 0): { size_code = size_code + raw_sizes[i]; }
+    senao: { size_data = size_data + raw_sizes[i]; };
+    raw_cursor = raw_cursor + raw_sizes[i];
+   };
   };
   se (entry_rva >= virtual_cursor and entry_rva < virtual_cursor + s.tamanho_virtual and (s.flags & 1) != 0): { entry_ok = verdadeiro; };
   var tamanho_virtual_alinhado: u64 = pe_ceil_alinhar(s.tamanho_virtual, 4096);
