@@ -1,3 +1,6 @@
+importar runtime_texto_binario(caracteres_texto);
+importar runtime_texto_binario(tamanho_lista_car);
+
 publico sinonimo ClasseCalor: { Desconhecido, Frio, Morno, Quente, };
 publico estrutura RegistroPerfil: { nome: texto, execucoes: u64, custo_total: u64, amostras: u64; };
 publico estrutura PerfilExecucao: { registros: lista_RegistroPerfil, total_execucoes: u64; };
@@ -19,6 +22,7 @@ publico funcao perfil_mesclar(a: PerfilExecucao, b: PerfilExecucao) -> PerfilExe
  var r: PerfilExecucao = a; para (x em b.registros): { var i: u64 = perfil_buscar(r, x.nome); se (i == perfil_quantidade(r)): { r.registros = r.registros + [x]; }; senao: { var y: RegistroPerfil = r.registros[i]; y.execucoes = y.execucoes + x.execucoes; y.custo_total = y.custo_total + x.custo_total; y.amostras = y.amostras + x.amostras; r.registros[i] = y; }; }; r.total_execucoes = r.total_execucoes + b.total_execucoes; retornar r;
 };
 publico funcao perfil_classificar(p: PerfilExecucao, nome: texto, quente: u64, frio: u64) -> ClasseCalor: {
+ se (quente <= frio): { retornar ClasseCalor.Desconhecido; };
  var i: u64 = perfil_buscar(p, nome); se (i == perfil_quantidade(p)): { retornar ClasseCalor.Desconhecido; }; var x: RegistroPerfil = p.registros[i]; se (x.execucoes >= quente): { retornar ClasseCalor.Quente; }; se (x.execucoes <= frio): { retornar ClasseCalor.Frio; }; retornar ClasseCalor.Morno;
 };
 publico funcao perfil_custo_medio(p: PerfilExecucao, nome: texto) -> u64: { var i: u64 = perfil_buscar(p, nome); se (i == perfil_quantidade(p)): { retornar 0; }; var x: RegistroPerfil = p.registros[i]; se (x.amostras == 0): { retornar 0; }; retornar x.custo_total / x.amostras; };
@@ -33,7 +37,14 @@ funcao perfil_texto_u64(valor: u64) -> texto: {
  se (valor < 10): { retornar perfil_digito_texto(valor); };
  retornar perfil_texto_u64(valor / 10) + perfil_digito_texto(valor % 10);
 };
-publico funcao perfil_serializar(p: PerfilExecucao) -> texto: { var s: texto = "NEBULA-PGO-1\n"; para (x em p.registros): { s = s + x.nome + "|" + perfil_texto_u64(x.execucoes) + "|" + perfil_texto_u64(x.custo_total) + "|" + perfil_texto_u64(x.amostras) + "\n"; }; retornar s; };
+publico funcao perfil_serializar(p: PerfilExecucao) -> texto: {
+    se (nao perfil_validar(p).valido): { retornar ""; };
+    var s: texto = "NEBULA-PGO-1\n";
+    para (x em p.registros): {
+        s = s + x.nome + "|" + perfil_texto_u64(x.execucoes) + "|" + perfil_texto_u64(x.custo_total) + "|" + perfil_texto_u64(x.amostras) + "\n";
+    };
+    retornar s;
+};
 publico funcao pgo_decidir_inlining(nome: texto, calor: ClasseCalor, custo: u64, limite_quente: u64, limite_frio: u64) -> DecisaoInlining: {
  se (calor == ClasseCalor.Quente e custo <= limite_quente): { retornar DecisaoInlining(nome_funcao = nome, permitida = verdadeiro, motivo = "funcao quente e pequena", calor = calor, custo_estimado = custo); };
  se (calor == ClasseCalor.Frio e custo > limite_frio): { retornar DecisaoInlining(nome_funcao = nome, permitida = falso, motivo = "funcao fria e grande", calor = calor, custo_estimado = custo); };
@@ -44,4 +55,113 @@ publico funcao pgo_planejar_desvirtualizacao(chamada: texto, alvo: texto, quanti
  se (quantidade_alvos == 1 e alvo != "" e guardas): { retornar DecisaoDesvirtualizacao(chamada = chamada, permitida = verdadeiro, alvo = alvo, exige_guarda = verdadeiro, motivo = "alvo monomorfico protegido por guarda"); };
  se (quantidade_alvos > 1 e guardas e alvo != ""): { retornar DecisaoDesvirtualizacao(chamada = chamada, permitida = verdadeiro, alvo = alvo, exige_guarda = verdadeiro, motivo = "especializacao protegida por guarda"); };
  retornar DecisaoDesvirtualizacao(chamada = chamada, permitida = falso, alvo = "", exige_guarda = falso, motivo = "perfil insuficiente ou guarda indisponivel");
+};
+funcao perfil_nome_serializavel(nome: texto) -> booleano: {
+    se (nome == ""): { retornar falso; };
+    var caracteres: lista_car = caracteres_texto(nome);
+    var indice: u64 = 0;
+    enquanto (indice < tamanho_lista_car(caracteres)): {
+        se (caracteres[indice] == '|' ou caracteres[indice] == '\n' ou caracteres[indice] == '\r'): { retornar falso; };
+        indice = indice + 1;
+    };
+    retornar verdadeiro;
+};
+
+publico estrutura ResultadoValidacaoPerfil: { valido: booleano, erros: lista_texto; };
+publico funcao perfil_validar(p: PerfilExecucao) -> ResultadoValidacaoPerfil: {
+    var erros: lista_texto = [];
+    var soma_execucoes: u64 = 0;
+    var i: u64 = 0;
+    para (registro em p.registros): {
+        soma_execucoes = soma_execucoes + registro.execucoes;
+        se (nao perfil_nome_serializavel(registro.nome)): { erros = erros + ["nome de registro vazio ou nao serializavel"]; };
+        se (registro.execucoes == 0): { erros = erros + ["registro sem execucoes: " + registro.nome]; };
+        se (registro.amostras == 0): { erros = erros + ["registro sem amostras: " + registro.nome]; };
+        var j: u64 = 0;
+        para (outro em p.registros): {
+            se (j > i e outro.nome == registro.nome): { erros = erros + ["registro duplicado: " + registro.nome]; };
+            j = j + 1;
+        };
+        i = i + 1;
+    };
+    se (soma_execucoes != p.total_execucoes): { erros = erros + ["total de execucoes inconsistente"]; };
+    var quantidade_erros: u64 = 0;
+    para (erro em erros): { quantidade_erros = quantidade_erros + 1; };
+    retornar ResultadoValidacaoPerfil(valido = quantidade_erros == 0, erros = erros);
+};
+publico funcao perfil_registrar_lote(p: PerfilExecucao, nome: texto, quantidade: u64, custo_unitario: u64) -> PerfilExecucao: {
+    se (nome == "" ou quantidade == 0): { retornar p; };
+    var resultado: PerfilExecucao = p;
+    var i: u64 = perfil_buscar(resultado, nome);
+    se (i == perfil_quantidade(resultado)): {
+        resultado.registros = resultado.registros + [RegistroPerfil(nome = nome, execucoes = quantidade, custo_total = custo_unitario * quantidade, amostras = quantidade)];
+    }; senao: {
+        var registro: RegistroPerfil = resultado.registros[i];
+        registro.execucoes = registro.execucoes + quantidade;
+        registro.custo_total = registro.custo_total + custo_unitario * quantidade;
+        registro.amostras = registro.amostras + quantidade;
+        resultado.registros[i] = registro;
+    };
+    resultado.total_execucoes = resultado.total_execucoes + quantidade;
+    retornar resultado;
+};
+publico funcao perfil_execucoes(p: PerfilExecucao, nome: texto) -> u64: {
+    var i: u64 = perfil_buscar(p, nome);
+    se (i == perfil_quantidade(p)): { retornar 0; };
+    retornar p.registros[i].execucoes;
+};
+
+
+
+publico estrutura ResultadoPerfilMesclado: {
+    valido: booleano,
+    perfil: PerfilExecucao,
+    erro: texto;
+};
+
+publico funcao perfil_mesclar_validado(a: PerfilExecucao, b: PerfilExecucao) -> ResultadoPerfilMesclado: {
+    se (nao perfil_validar(a).valido): {
+        retornar ResultadoPerfilMesclado(valido = falso, perfil = a, erro = "perfil base inconsistente");
+    };
+    se (nao perfil_validar(b).valido): {
+        retornar ResultadoPerfilMesclado(valido = falso, perfil = a, erro = "perfil recebido inconsistente");
+    };
+    retornar ResultadoPerfilMesclado(valido = verdadeiro, perfil = perfil_mesclar(a, b), erro = "");
+};
+
+publico estrutura FatoAlvoVirtual: {
+    chamada: texto,
+    alvo: texto,
+    chamadas_alvo: u64,
+    chamadas_totais: u64,
+    quantidade_alvos: u64,
+    guardas_suportadas: booleano;
+};
+
+publico estrutura DecisaoEspecializacao: {
+    permitida: booleano,
+    chamada: texto,
+    alvo: texto,
+    exige_guarda: booleano,
+    cobertura_majoritaria: booleano,
+    motivo: texto;
+};
+
+publico funcao pgo_decidir_desvirtualizacao_confiavel(f: FatoAlvoVirtual) -> DecisaoEspecializacao: {
+    se (f.chamada == "" ou f.alvo == "" ou f.chamadas_totais == 0 ou f.chamadas_alvo == 0 ou f.quantidade_alvos == 0): {
+        retornar DecisaoEspecializacao(permitida = falso, chamada = f.chamada, alvo = "", exige_guarda = falso, cobertura_majoritaria = falso, motivo = "sem observacoes suficientes");
+    };
+    se (f.chamadas_alvo > f.chamadas_totais): {
+        retornar DecisaoEspecializacao(permitida = falso, chamada = f.chamada, alvo = "", exige_guarda = falso, cobertura_majoritaria = falso, motivo = "contadores inconsistentes");
+    };
+    se (nao f.guardas_suportadas): {
+        retornar DecisaoEspecializacao(permitida = falso, chamada = f.chamada, alvo = "", exige_guarda = falso, cobertura_majoritaria = falso, motivo = "backend sem guarda e fallback");
+    };
+    se (f.quantidade_alvos == 1 e f.chamadas_alvo != f.chamadas_totais): {
+        retornar DecisaoEspecializacao(permitida = falso, chamada = f.chamada, alvo = "", exige_guarda = falso, cobertura_majoritaria = falso, motivo = "contagem monomorfica incompleta");
+    };
+    se (f.quantidade_alvos > 1 e f.chamadas_alvo <= f.chamadas_totais - f.chamadas_alvo): {
+        retornar DecisaoEspecializacao(permitida = falso, chamada = f.chamada, alvo = "", exige_guarda = falso, cobertura_majoritaria = falso, motivo = "alvo observado nao e majoritario");
+    };
+    retornar DecisaoEspecializacao(permitida = verdadeiro, chamada = f.chamada, alvo = f.alvo, exige_guarda = verdadeiro, cobertura_majoritaria = verdadeiro, motivo = "especializacao especulativa protegida por guarda e fallback");
 };

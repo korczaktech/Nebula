@@ -23,6 +23,13 @@ importar layout(layout_planejar);
 importar vetorizacao(FatoLoopSimd);
 importar vetorizacao(PlanoSimd);
 importar vetorizacao(simd_planejar);
+importar raio_x(AmostraRaioX);
+importar raio_x(MapaRaioX);
+importar raio_x(raiox_gerar_mapa_agregado);
+importar raio_x(raiox_heatmap_textual);
+importar raio_x(raiox_serializar);
+importar raio_x(raiox_quantidade);
+importar raio_x(raiox_validar_mapa);
 
 publico estrutura RegistroPerfilEntrada: { nome: texto, execucoes: u64, custo_total: u64, amostras: u64; };
 
@@ -164,5 +171,74 @@ publico funcao binario_etapa1_analisar(entradas: lista_EntradaFuncaoEtapa1, perf
         quantidade_frias = frias,
         quantidade_inline = inline,
         perfil_disponivel = perfil.total_execucoes > 0
+    );
+};
+
+
+publico estrutura ResultadoRaioX: {
+    valido: booleano,
+    linhas: u64,
+    heatmap: texto,
+    dados: texto,
+    mensagem: texto,
+    alocacoes_total: u64,
+    bytes_alocados_total: u64;
+};
+
+publico estrutura EntradaRaioX: {
+    nome_funcao: texto,
+    linha: u64,
+    vetorizar: booleano;
+};
+
+funcao binario_raiox_buscar_registro(perfil: lista_RegistroPerfilEntrada, nome: texto) -> RegistroPerfilEntrada: {
+    para (registro em perfil): {
+        se (registro.nome == nome): { retornar registro; };
+    };
+    retornar RegistroPerfilEntrada(nome = "", execucoes = 0, custo_total = 0, amostras = 0);
+};
+
+publico funcao binario_raiox_analisar(entradas: lista_EntradaRaioX, perfil: lista_RegistroPerfilEntrada, arquivo: texto) -> ResultadoRaioX: {
+    var amostras: lista_AmostraRaioX = [];
+    var memoria_global: RegistroPerfilEntrada = binario_raiox_buscar_registro(perfil, "__nebula_memoria_global");
+    var maior_custo: u64 = 0;
+    para (entrada em entradas): {
+        var registro: RegistroPerfilEntrada = binario_raiox_buscar_registro(perfil, entrada.nome_funcao);
+        se (registro.execucoes > 0 e entrada.linha > 0): {
+            se (registro.custo_total > maior_custo): { maior_custo = registro.custo_total; };
+            var cpu: u64 = registro.custo_total;
+            se (cpu == 0): { cpu = registro.execucoes; };
+            amostras = amostras + [AmostraRaioX(
+                linha = entrada.linha,
+                amostras_cpu = cpu,
+                custo_memoria = 0,
+                alocacoes = 0,
+                cache_misses = 0,
+                alocacao_zero = falso,
+                pgo_vetorizou = entrada.vetorizar,
+                ownership_comprovado = verdadeiro
+            )];
+        };
+    };
+    se (maior_custo < 2): { maior_custo = 2; };
+    var cpu_baixa: u64 = maior_custo / 4;
+    var cpu_alta: u64 = maior_custo / 2;
+    se (cpu_baixa == 0): { cpu_baixa = 1; };
+    se (cpu_alta <= cpu_baixa): { cpu_alta = cpu_baixa + 1; };
+    var mapa: MapaRaioX = raiox_gerar_mapa_agregado(arquivo, amostras, cpu_baixa, cpu_alta, 1, 2);
+    se (raiox_quantidade(mapa) == 0): {
+        retornar ResultadoRaioX(valido = falso, linhas = 0, heatmap = "", dados = "", mensagem = "O perfil PGO nao possui amostras de funcoes com linhas de codigo mapeaveis.", alocacoes_total = memoria_global.execucoes, bytes_alocados_total = memoria_global.custo_total);
+    };
+    se (nao raiox_validar_mapa(mapa)): {
+        retornar ResultadoRaioX(valido = falso, linhas = 0, heatmap = "", dados = "", mensagem = "O mapa Raio-X gerado falhou na validacao.", alocacoes_total = memoria_global.execucoes, bytes_alocados_total = memoria_global.custo_total);
+    };
+    retornar ResultadoRaioX(
+        valido = verdadeiro,
+        linhas = raiox_quantidade(mapa),
+        heatmap = raiox_heatmap_textual(mapa),
+        dados = raiox_serializar(mapa),
+        mensagem = "",
+        alocacoes_total = memoria_global.execucoes,
+        bytes_alocados_total = memoria_global.custo_total
     );
 };

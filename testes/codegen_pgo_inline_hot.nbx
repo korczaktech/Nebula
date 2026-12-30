@@ -1,0 +1,15 @@
+funcao somar(a: i32, b: i32) -> i32: {
+    retornar a + b;
+};
+
+funcao principal() -> i32: {
+    variavel indice: i32 = 0;
+    variavel total: i32 = 0;
+    enquanto (indice < 100): {
+        variavel resultado: i32 = somar(indice, 1);
+        total = total + resultado;
+        indice = indice + 1;
+    };
+    exibir(total);
+    retornar 0;
+};

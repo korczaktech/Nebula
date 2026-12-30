@@ -19,17 +19,24 @@ importar sistema(graphics_input_poll);
 importar sistema(graphics_yield);
 importar sistema(arquivo_existe_no_sistema);
 importar sistema(ler_arquivo);
+importar sistema(escrever_arquivo);
 importar sistema(exibir_linha);
 importar lib(ResultadoCompilacao);
 importar lib(compilar_arquivo);
 importar lib(compilacao_limpar_programa);
 importar lib(executar_arquivo);
 importar codegen_ir(ProgramaIr);
+importar codegen_ir(FuncaoIr);
+importar codegen_ir(BlocoIr);
+importar codegen_ir(InstrucaoIr);
 importar codegen(codegen_baixar_programa);
 importar codegen(codegen_limpar_estado);
 importar codegen_otimizacao(codegen_otimizar_programa);
 importar codegen_otimizacao(codegen_otimizar_programa_pgo);
 importar binario(RegistroPerfilEntrada);
+importar binario(ResultadoRaioX);
+importar binario(EntradaRaioX);
+importar binario(binario_raiox_analisar);
 importar codegen_binario(codegen_binario_perfil_carregar);
 importar runtime_texto(arquivo_existe);
 importar codegen_backend_c(ResultadoBackendC);
@@ -58,6 +65,7 @@ funcao texto_ajuda() -> texto: {
         "  nebula check <arquivo.nbx>\n" +
         "  nebula run <arquivo.nbx> [argumentos...]\n" +
         "  nebula emit-c <arquivo.nbx> [-o arquivo.c] [--no-opt]\n" +
+        "  nebula raio-x <arquivo.nbx> [--pgo perfil.pgo] [-o mapa.raiox]\n" +
         "  nebula version | --version | -V\n" +
         "  nebula --help | -h | help\n\n" +
         "Comandos:\n" +
@@ -66,6 +74,7 @@ funcao texto_ajuda() -> texto: {
         "  check    Carrega o projeto e executa a analise semantica.\n" +
         "  run      Executa o programa principal do projeto.\n" +
         "  emit-c   Gera codigo C11 a partir da IR do projeto.\n" +
+        "  raio-x   Gera heatmap de CPU e resumo de alocacoes usando PGO.\n" +
         "  help     Exibe esta ajuda.";
 };
 
@@ -95,6 +104,12 @@ funcao executar() -> ResultadoExecucao: {
         };
         caso "emit-c": {
             retornar comando_emitir_c(argumentos);
+        };
+        caso "raio-x": {
+            retornar comando_raio_x(argumentos);
+        };
+        caso "raiox": {
+            retornar comando_raio_x(argumentos);
         };
         caso "version": {
             retornar comando_versao(argumentos);
@@ -264,6 +279,90 @@ funcao comando_emitir_c(argumentos: lista_texto) -> ResultadoExecucao: {
     };
 
     exibir_linha("Codigo C11 gerado: " + destino);
+    retornar resultado_execucao_sucesso();
+};
+
+
+funcao raiox_quantidade_instrucoes(bloco: BlocoIr) -> u64: {
+    var total: u64 = 0;
+    para (instrucao em bloco.instrucoes): { total = total + 1; };
+    retornar total;
+};
+
+funcao raiox_primeira_linha(bloco: BlocoIr) -> u64: {
+    se (raiox_quantidade_instrucoes(bloco) == 0): { retornar 0; };
+    retornar bloco.instrucoes[0].intervalo.inicio.linha;
+};
+
+funcao raiox_tem_simd_bloco(bloco: BlocoIr) -> booleano: {
+    para (instrucao em bloco.instrucoes): {
+        se (instrucao.vetorizar_simd): { retornar verdadeiro; };
+        se (raiox_tem_simd_bloco(instrucao.corpo)): { retornar verdadeiro; };
+        se (raiox_tem_simd_bloco(instrucao.alternativa)): { retornar verdadeiro; };
+        se (raiox_tem_simd_bloco(instrucao.bloco_padrao)): { retornar verdadeiro; };
+        para (caso_atual em instrucao.casos): {
+            se (raiox_tem_simd_bloco(caso_atual.corpo)): { retornar verdadeiro; };
+        };
+    };
+    retornar falso;
+};
+
+funcao raiox_entradas_programa(programa: ProgramaIr) -> lista_EntradaRaioX: {
+    var entradas: lista_EntradaRaioX = [];
+    para (funcao_atual em programa.funcoes): {
+        var linha: u64 = raiox_primeira_linha(funcao_atual.corpo);
+        se (linha > 0): {
+            entradas = entradas + [EntradaRaioX(nome_funcao = funcao_atual.nome, linha = linha, vetorizar = raiox_tem_simd_bloco(funcao_atual.corpo))];
+        };
+    };
+    retornar entradas;
+};
+
+funcao comando_raio_x(argumentos: lista_texto) -> ResultadoExecucao: {
+    var total: u64 = tamanho_lista(argumentos);
+    se (total < 2): {
+        retornar resultado_execucao_erro("Uso: nebula raio-x <arquivo.nbx> [--pgo perfil.pgo] [-o mapa.raiox]");
+    };
+    var caminho: texto = argumentos[1];
+    var caminho_perfil: texto = ".nebula.pgo";
+    var destino: texto = caminho + ".raiox.txt";
+    var indice: u64 = 2;
+    enquanto (indice < total): {
+        se (argumentos[indice] == "--pgo" e indice + 1 < total): {
+            caminho_perfil = argumentos[indice + 1];
+            indice = indice + 2;
+        }; senao: {
+            se (argumentos[indice] == "-o" e indice + 1 < total): {
+                destino = argumentos[indice + 1];
+                indice = indice + 2;
+            }; senao: {
+                retornar resultado_execucao_erro("Opcao invalida em raio-x. Use --pgo perfil.pgo ou -o mapa.raiox.");
+            };
+        };
+    };
+    se (nao arquivo_existe(caminho_perfil)): {
+        retornar resultado_execucao_erro("Perfil PGO nao encontrado: '" + caminho_perfil + "'. Execute primeiro o programa com NEBULA_PGO_FILE=" + caminho_perfil + ".");
+    };
+    var compilacao: ResultadoCompilacao = compilar_arquivo(caminho);
+    se (nao compilacao.ok): { retornar resultado_execucao_erro(compilacao.mensagem); };
+    var programa: ProgramaIr = codegen_baixar_programa(compilacao.programa);
+    codegen_limpar_estado();
+    compilacao = compilacao_limpar_programa(compilacao);
+    projeto_limpar_cache();
+    var perfil: lista_RegistroPerfilEntrada = codegen_binario_perfil_carregar(caminho_perfil);
+    programa = codegen_otimizar_programa_pgo(programa, perfil);
+    var entradas_raiox: lista_EntradaRaioX = raiox_entradas_programa(programa);
+    var resultado_raiox: ResultadoRaioX = binario_raiox_analisar(entradas_raiox, perfil, caminho);
+    se (nao resultado_raiox.valido): { retornar resultado_execucao_erro(resultado_raiox.mensagem); };
+    var resumo: texto = "\nResumo global: " + texto_de_u64(resultado_raiox.alocacoes_total) + " alocacoes, " + texto_de_u64(resultado_raiox.bytes_alocados_total) + " bytes alocados; cache misses indisponiveis neste alvo.\n";
+    var heatmap_com_resumo: texto = resultado_raiox.heatmap + resumo;
+    var resultado_escrita_raiox: ResultadoExecucao = escrever_arquivo(destino, heatmap_com_resumo);
+    se (nao resultado_escrita_raiox.ok): { retornar resultado_execucao_erro(resultado_escrita_raiox.mensagem); };
+    var resultado_escrita_dados: ResultadoExecucao = escrever_arquivo(destino + ".dados", resultado_raiox.dados);
+    se (nao resultado_escrita_dados.ok): { retornar resultado_execucao_erro(resultado_escrita_dados.mensagem); };
+    exibir_linha(heatmap_com_resumo);
+    exibir_linha("Raio-X salvo em: " + destino);
+    exibir_linha("Dados estruturados salvos em: " + destino + ".dados");
     retornar resultado_execucao_sucesso();
 };
 

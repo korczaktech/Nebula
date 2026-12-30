@@ -157,6 +157,21 @@ funcao projeto_remover_em_carga(caminho: texto): {
     };
 };
 
+funcao projeto_tentar_modulo_source(diretorio_source: texto, nome: texto) -> texto: {
+    se (diretorio_source == ""): { retornar ""; };
+    var candidato: texto = juntar_caminho(diretorio_source, nome + ".nbx");
+    var valido: texto = projeto_candidato_valido(candidato, diretorio_source);
+    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
+    candidato = juntar_caminho(juntar_caminho(diretorio_source, nome), "main.nbx");
+    valido = projeto_candidato_valido(candidato, diretorio_source);
+    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
+    candidato = juntar_caminho(juntar_caminho(diretorio_source, nome), "mod.nbx");
+    valido = projeto_candidato_valido(candidato, diretorio_source);
+    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
+    candidato = juntar_caminho(juntar_caminho(diretorio_source, nome), nome + ".nbx");
+    retornar projeto_candidato_valido(candidato, diretorio_source);
+};
+
 funcao projeto_resolver_caminho(importador: texto, nome: texto) -> texto: {
     se (nome == "" ou contem_texto(nome, "..") ou contem_texto(nome, car_para_texto(caracteres_texto("//")[0])) ou contem_texto(nome, "\\\\")): {
         projeto_erro_atual = "Nome de modulo invalido: '" + nome + "'.";
@@ -180,22 +195,16 @@ funcao projeto_resolver_caminho(importador: texto, nome: texto) -> texto: {
     valido = projeto_candidato_valido(candidato, diretorio);
     se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
 
-    var diretorio_source: texto = caminho_canonico(juntar_caminho(diretorio, "../source"));
-    se (diretorio_source == ""): { retornar ""; };
-    candidato = juntar_caminho(diretorio_source, nome + ".nbx");
-    valido = projeto_candidato_valido(candidato, diretorio_source);
-    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-    candidato = juntar_caminho(juntar_caminho(diretorio_source, nome), "main.nbx");
-    valido = projeto_candidato_valido(candidato, diretorio_source);
-    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-    candidato = juntar_caminho(juntar_caminho(diretorio_source, nome), "mod.nbx");
-    valido = projeto_candidato_valido(candidato, diretorio_source);
-    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-    candidato = juntar_caminho(juntar_caminho(diretorio_source, nome), nome + ".nbx");
-    valido = projeto_candidato_valido(candidato, diretorio_source);
-    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-
-    retornar projeto_candidato_valido(candidato, diretorio_source);
+    var niveis: lista_texto = ["..", "../source", "../../source", "../../../source", "../../../../source", "../../../../../source"];
+    para (nivel em niveis): {
+        var diretorio_source: texto = caminho_canonico(juntar_caminho(diretorio, nivel));
+        var valido_source: texto = projeto_tentar_modulo_source(diretorio_source, nome);
+        se (valido_source != "" ou projeto_erro_atual != ""): { retornar valido_source; };
+        var diretorio_binario: texto = caminho_canonico(juntar_caminho(diretorio_source, "binario"));
+        var valido_binario: texto = projeto_tentar_modulo_source(diretorio_binario, nome);
+        se (valido_binario != "" ou projeto_erro_atual != ""): { retornar valido_binario; };
+    };
+    retornar "";
 };
 
 funcao projeto_buscar_modulo(caminho: texto) -> Modulo: {

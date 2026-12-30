@@ -1,3 +1,7 @@
+importar perfil(PerfilExecucao);
+importar perfil(perfil_execucoes);
+importar perfil(perfil_validar);
+
 publico sinonimo EstrategiaLayout: { PreservarAoS, ConverterSoA, PreservarPorIncerteza, };
 publico estrutura EstatisticaCampo: { nome: texto, leituras: u64, escritas: u64, sequencial: booleano; };
 publico estrutura PlanoLayout: { nome_estrutura: texto, estrategia: EstrategiaLayout, campos: lista_texto, beneficio_estimado: u64, motivo: texto, preserva_semantica: booleano; };
@@ -7,4 +11,84 @@ publico funcao layout_planejar(nome: texto, campos: lista_EstatisticaCampo, limi
  se (total == 0 ou total > limite_campos): { retornar PlanoLayout(nome_estrutura = nome, estrategia = EstrategiaLayout.PreservarPorIncerteza, campos = nomes, beneficio_estimado = 0, motivo = "limite de campos excedido ou sem dados", preserva_semantica = verdadeiro); };
  se (sequenciais == total e acessos >= limiar): { retornar PlanoLayout(nome_estrutura = nome, estrategia = EstrategiaLayout.ConverterSoA, campos = nomes, beneficio_estimado = acessos, motivo = "acesso sequencial comprovado pelo perfil", preserva_semantica = verdadeiro); };
  retornar PlanoLayout(nome_estrutura = nome, estrategia = EstrategiaLayout.PreservarAoS, campos = nomes, beneficio_estimado = 0, motivo = "padrao de acesso favorece AoS ou perfil insuficiente", preserva_semantica = verdadeiro);
+};
+publico estrutura LimitesLayout: { minimo_registros: u64, maximo_campos: u64, maximo_bytes: u64, limiar_acessos: u64; };
+publico funcao layout_planejar_com_limites(nome: texto, campos: lista_EstatisticaCampo, registros: u64, bytes_por_registro: u64, limites: LimitesLayout) -> PlanoLayout: {
+    var plano: PlanoLayout = layout_planejar(nome, campos, limites.limiar_acessos, limites.maximo_campos);
+    se (registros < limites.minimo_registros): {
+        retornar PlanoLayout(nome_estrutura = nome, estrategia = EstrategiaLayout.PreservarPorIncerteza, campos = plano.campos, beneficio_estimado = 0, motivo = "amostra insuficiente para alterar layout", preserva_semantica = verdadeiro);
+    };
+    se (bytes_por_registro == 0): { retornar PlanoLayout(nome_estrutura = nome, estrategia = EstrategiaLayout.PreservarPorIncerteza, campos = plano.campos, beneficio_estimado = 0, motivo = "tamanho por registro desconhecido", preserva_semantica = verdadeiro); };
+    se (registros > limites.maximo_bytes / bytes_por_registro): {
+        retornar PlanoLayout(nome_estrutura = nome, estrategia = EstrategiaLayout.PreservarPorIncerteza, campos = plano.campos, beneficio_estimado = 0, motivo = "layout excede o orcamento de memoria", preserva_semantica = verdadeiro);
+    };
+    retornar plano;
+};
+publico funcao layout_plano_seguro(plano: PlanoLayout) -> booleano: {
+    retornar plano.preserva_semantica e (plano.estrategia == EstrategiaLayout.PreservarAoS ou plano.estrategia == EstrategiaLayout.ConverterSoA ou plano.estrategia == EstrategiaLayout.PreservarPorIncerteza);
+};
+
+publico estrutura ResultadoValidacaoLayout: {
+    valido: booleano,
+    erros: lista_texto;
+};
+
+publico estrutura ColunaSoA: {
+    nome: texto,
+    indice: u64,
+    leituras: u64,
+    escritas: u64;
+};
+
+publico estrutura DescritorSoA: {
+    nome_estrutura: texto,
+    colunas: lista_ColunaSoA,
+    valido: booleano,
+    motivo: texto;
+};
+
+publico funcao layout_validar_campos(campos: lista_EstatisticaCampo) -> ResultadoValidacaoLayout: {
+    var erros: lista_texto = [];
+    var indice: u64 = 0;
+    para (campo em campos): {
+        se (campo.nome == ""): { erros = erros + ["campo sem nome"]; };
+        var outro_indice: u64 = 0;
+        para (outro em campos): {
+            se (outro_indice > indice e campo.nome == outro.nome): {
+                erros = erros + ["campo duplicado: " + campo.nome];
+            };
+            outro_indice = outro_indice + 1;
+        };
+        indice = indice + 1;
+    };
+    var total_erros: u64 = 0;
+    para (erro em erros): { total_erros = total_erros + 1; };
+    retornar ResultadoValidacaoLayout(valido = total_erros == 0, erros = erros);
+};
+
+publico funcao layout_materializar_descritor_soa(plano: PlanoLayout, campos: lista_EstatisticaCampo) -> DescritorSoA: {
+    se (plano.estrategia != EstrategiaLayout.ConverterSoA ou nao plano.preserva_semantica): {
+        retornar DescritorSoA(nome_estrutura = plano.nome_estrutura, colunas = [], valido = falso, motivo = "plano nao autoriza conversao SoA");
+    };
+    se (nao layout_validar_campos(campos).valido): {
+        retornar DescritorSoA(nome_estrutura = plano.nome_estrutura, colunas = [], valido = falso, motivo = "campos invalidos ou duplicados");
+    };
+    var colunas: lista_ColunaSoA = [];
+    var indice: u64 = 0;
+    para (campo em campos): {
+        colunas = colunas + [ColunaSoA(nome = campo.nome, indice = indice, leituras = campo.leituras, escritas = campo.escritas)];
+        indice = indice + 1;
+    };
+    retornar DescritorSoA(nome_estrutura = plano.nome_estrutura, colunas = colunas, valido = verdadeiro, motivo = "descritor SoA com uma coluna independente por campo");
+};
+
+publico funcao layout_planejar_com_pgo(nome: texto, campos: lista_EstatisticaCampo, perfil: PerfilExecucao, nome_funcao: texto, bytes_por_registro: u64, limites: LimitesLayout) -> PlanoLayout: {
+    se (nao perfil_validar(perfil).valido): {
+        retornar PlanoLayout(nome_estrutura = nome, estrategia = EstrategiaLayout.PreservarPorIncerteza, campos = [], beneficio_estimado = 0, motivo = "perfil PGO invalido", preserva_semantica = verdadeiro);
+    };
+    var execucoes: u64 = perfil_execucoes(perfil, nome_funcao);
+    se (execucoes == 0): {
+        retornar PlanoLayout(nome_estrutura = nome, estrategia = EstrategiaLayout.PreservarPorIncerteza, campos = [], beneficio_estimado = 0, motivo = "sem execucoes PGO para a estrutura", preserva_semantica = verdadeiro);
+    };
+    retornar layout_planejar_com_limites(nome, campos, execucoes, bytes_por_registro, limites);
 };

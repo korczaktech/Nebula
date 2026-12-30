@@ -1,0 +1,14 @@
+funcao marcador_auxiliar(nivel: i32) -> i32: {
+    se (nivel == 0): { retornar 0; };
+    retornar marcador_auxiliar(nivel - 1);
+};
+
+funcao criar_lista() -> lista_i32: {
+    variavel marcador: i32 = marcador_auxiliar(0);
+    retornar [4 + marcador, 5, 6];
+};
+
+funcao principal() -> i32: {
+    variavel itens: lista_i32 = criar_lista();
+    retornar itens[0] - 4;
+};

@@ -63,6 +63,7 @@ global variavel backend_pgo_ramo_base: u64 = 0;
 global variavel backend_pgo_loop_base: u64 = 0;
 global variavel backend_sem_runtime: booleano = falso;
 global variavel backend_tem_erros: booleano = falso;
+global variavel backend_soa_nomes: lista_texto = [];
 
 funcao backend_limpar_estado() -> vazio: {
     backend_programa = programa_ir_vazio();
@@ -80,6 +81,7 @@ funcao backend_limpar_estado() -> vazio: {
     backend_pgo_loop_base = 0;
     backend_sem_runtime = falso;
     backend_tem_erros = falso;
+    backend_soa_nomes = [];
 };
 
 funcao backend_resultado_erro(mensagem: texto) -> ResultadoBackendC: {
@@ -701,6 +703,11 @@ funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
         };
         caso TipoExpressaoIr.AcessoCampo: {
             var objeto: ExpressaoIr = expressao.filhos[0];
+            se (objeto.tipo == TipoExpressaoIr.AcessoIndice e backend_quantidade_expressoes(objeto.filhos) > 1 e objeto.filhos[0].tipo == TipoExpressaoIr.Variavel e backend_soa_tem_nome(objeto.filhos[0].nome)): {
+                var nome_soa: texto = backend_identificador(objeto.filhos[0].nome);
+                var indice_soa: texto = backend_c_expressao(objeto.filhos[1]);
+                retornar "(((" + backend_tipo(expressao.tipo_valor) + " *)" + nome_soa + "." + backend_identificador(expressao.nome) + ".dados)[" + indice_soa + "])";
+            };
             se (objeto.tipo_valor.nome == "NebulaResultado"): {
                 var valor_resultado_c: texto = backend_c_extrair_wrapper(objeto, "valor", expressao.tipo_valor);
                 var base_resultado_c: texto = backend_c_expressao(objeto);
@@ -839,6 +846,15 @@ funcao backend_emitir_runtime() -> vazio: {
         "#if defined(NEBULA_ENABLE_LINUX_GRAPHICS) && !defined(__ZENITHOS__)\n" +
         "#include <SDL2/SDL.h>\n" +
         "#endif\n" +
+        "static uint64_t nebula_pgo_memoria_alocacoes = 0, nebula_pgo_memoria_bytes = 0;\n" +
+        "static void *nebula_pgo_malloc(size_t n) { void *p = malloc(n); if (p) { nebula_pgo_memoria_alocacoes++; nebula_pgo_memoria_bytes += (uint64_t)n; } return p; }\n" +
+        "static void *nebula_pgo_realloc(void *p, size_t n) { void *r = realloc(p, n); if (r) { nebula_pgo_memoria_alocacoes++; nebula_pgo_memoria_bytes += (uint64_t)n; } return r; }\n" +
+        "#define malloc nebula_pgo_malloc\n" +
+        "typedef struct { unsigned char *dados; size_t capacidade; size_t usado; } NebulaArena;\n" +
+        "static NebulaArena nebula_arena_criar(size_t capacidade) { NebulaArena a = { NULL, capacidade, 0 }; if (!capacidade) capacidade = 1; a.dados = (unsigned char *)malloc(capacidade); return a; }\n" +
+        "static void *nebula_arena_alocar(NebulaArena *a, size_t tamanho, size_t alinhamento) { if (!a || !a->dados || !alinhamento) return NULL; size_t mascara = alinhamento - 1; size_t inicio = (a->usado + mascara) & ~mascara; if (inicio > a->capacidade || tamanho > a->capacidade - inicio) return NULL; void *p = a->dados + inicio; a->usado = inicio + tamanho; return p; }\n" +
+        "static void nebula_arena_liberar(NebulaArena *a) { if (a && a->dados) { free(a->dados); a->dados = NULL; a->capacidade = 0; a->usado = 0; } }\n" +
+        "#define realloc nebula_pgo_realloc\n" +
         "static _Thread_local char nebula_mensagem_erro_buffer[4096];\n" +
         "static _Thread_local const char *nebula_mensagem_erro = NULL;\n" +
         "static void nebula_lancar(const char *mensagem) { if (!mensagem) mensagem = \"Erro sem mensagem\"; if (mensagem != nebula_mensagem_erro_buffer) { size_t tamanho = strlen(mensagem); if (tamanho >= sizeof(nebula_mensagem_erro_buffer)) tamanho = sizeof(nebula_mensagem_erro_buffer) - 1; memcpy(nebula_mensagem_erro_buffer, mensagem, tamanho); nebula_mensagem_erro_buffer[tamanho] = 0; } nebula_mensagem_erro = nebula_mensagem_erro_buffer; }\n" +
@@ -1189,9 +1205,77 @@ funcao backend_emitir_exibicao(valor: ExpressaoIr) -> vazio: {
     };
 };
 
+funcao backend_soa_tem_nome(nome: texto) -> booleano: {
+    para (nome_atual em backend_soa_nomes): {
+        se (nome_atual == nome): { retornar verdadeiro; };
+    };
+    retornar falso;
+};
+
+funcao backend_soa_registrar_nome(nome: texto) -> vazio: {
+    se (nao backend_soa_tem_nome(nome)): { backend_soa_nomes = backend_soa_nomes + [nome]; };
+};
+
+funcao backend_soa_buscar_estrutura(nome: texto) -> DeclaracaoIr: {
+    para (declaracao em backend_programa.declaracoes): {
+        se (declaracao.tipo == TipoDeclaracaoIr.Estrutura e declaracao.nome == nome): { retornar declaracao; };
+    };
+    retornar backend_programa.declaracoes[0];
+};
+
+funcao backend_emitir_declaracao_soa(instrucao: InstrucaoIr) -> vazio: {
+    var nome_lista: texto = backend_identificador(instrucao.nome);
+    var tipo_elemento: TipoIr = instrucao.tipo_valor.elementos[0];
+    var declaracao_estrutura: DeclaracaoIr = backend_soa_buscar_estrutura(tipo_elemento.nome);
+    var temporario_aos: texto = backend_temporario("soa_aos");
+    var inicializador_aos: texto = backend_c_expressao(instrucao.valor);
+    se (nao backend_sem_runtime): {
+        inicializador_aos = "(!nebula_mensagem_erro ? " + inicializador_aos + " : (NebulaLista){0})";
+    };
+    backend_soa_registrar_nome(instrucao.nome);
+    backend_linha("struct {");
+    backend_nivel = backend_nivel + 1;
+    backend_linha("NebulaArena __nebula_soa_arena;");
+    backend_linha("size_t __nebula_soa_tamanho;");
+    var capacidade: texto = "64";
+    para (campo_atual em declaracao_estrutura.campos): {
+        var tipo_campo: texto = backend_tipo(campo_atual.tipo);
+        backend_linha("NebulaLista " + backend_identificador(campo_atual.nome) + ";");
+        capacidade = capacidade + " + ((size_t)" + temporario_aos + ".tamanho * (sizeof(" + tipo_campo + ") + _Alignof(" + tipo_campo + ")))";
+    };
+    backend_nivel = backend_nivel - 1;
+    backend_linha("} " + nome_lista + " = {0};");
+    backend_linha("NebulaLista " + temporario_aos + " = " + inicializador_aos + ";");
+    backend_linha(nome_lista + ".__nebula_soa_tamanho = " + temporario_aos + ".tamanho;");
+    backend_linha(nome_lista + ".__nebula_soa_arena = nebula_arena_criar(" + capacidade + ");");
+    para (campo_atual em declaracao_estrutura.campos): {
+        var nome_campo: texto = backend_identificador(campo_atual.nome);
+        var tipo_campo: texto = backend_tipo(campo_atual.tipo);
+        backend_linha(nome_lista + "." + nome_campo + ".dados = nebula_arena_alocar(&" + nome_lista + ".__nebula_soa_arena, sizeof(" + tipo_campo + ") * " + nome_lista + ".__nebula_soa_tamanho, _Alignof(" + tipo_campo + "));");
+        backend_linha(nome_lista + "." + nome_campo + ".tamanho = " + nome_lista + ".__nebula_soa_tamanho;");
+        backend_linha(nome_lista + "." + nome_campo + ".tamanho_elemento = sizeof(" + tipo_campo + ");");
+        backend_linha(nome_lista + "." + nome_campo + ".capacidade = " + nome_lista + ".__nebula_soa_tamanho;");
+        backend_linha("if (" + nome_lista + ".__nebula_soa_tamanho && !" + nome_lista + "." + nome_campo + ".dados) { fputs(\"Nebula: falha ao alocar coluna SoA\\n\", stderr); exit(70); }");
+    };
+    backend_linha("for (size_t __nebula_soa_i = 0; __nebula_soa_i < " + nome_lista + ".__nebula_soa_tamanho; ++__nebula_soa_i) {");
+    backend_nivel = backend_nivel + 1;
+    para (campo_atual em declaracao_estrutura.campos): {
+        var nome_campo: texto = backend_identificador(campo_atual.nome);
+        var tipo_campo: texto = backend_tipo(campo_atual.tipo);
+        backend_linha("((" + tipo_campo + " *)" + nome_lista + "." + nome_campo + ".dados)[__nebula_soa_i] = ((" + backend_tipo(tipo_elemento) + " *)" + temporario_aos + ".dados)[__nebula_soa_i]." + nome_campo + ";");
+    };
+    backend_nivel = backend_nivel - 1;
+    backend_linha("}");
+    se (nao instrucao.valor.promovida_stack): {
+        backend_linha("free(" + temporario_aos + ".dados);");
+    };
+};
+
 funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
     combinar instrucao.tipo: {
         caso TipoInstrucaoIr.DeclaracaoLocal: {
+            se (instrucao.layout_soa): { backend_emitir_declaracao_soa(instrucao); };
+            senao: {
             var tipo_declaracao_c: texto = backend_tipo(instrucao.tipo_valor);
             var inicializador_declaracao_c: texto = backend_c_expressao(instrucao.valor);
             se (nao backend_sem_runtime): {
@@ -1201,6 +1285,7 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
                 backend_linha("const " + tipo_declaracao_c + " " + backend_identificador(instrucao.nome) + " = " + inicializador_declaracao_c + ";");
             }; senao: {
                 backend_linha(tipo_declaracao_c + " " + backend_identificador(instrucao.nome) + " = " + inicializador_declaracao_c + ";");
+            };
             };
         };
         caso TipoInstrucaoIr.Atribuicao: {
@@ -1406,7 +1491,10 @@ funcao backend_emitir_instrucao(instrucao: InstrucaoIr) -> vazio: {
         caso TipoInstrucaoIr.Continuar: { backend_linha("continue;"); };
         caso TipoInstrucaoIr.Bloco: { backend_emitir_bloco(instrucao.corpo); };
         caso TipoInstrucaoIr.Expressao: { backend_linha(backend_c_expressao(instrucao.valor) + ";"); };
-        caso TipoInstrucaoIr.LiberarLista: { backend_linha("if (" + backend_identificador(instrucao.nome) + ".dados) free(" + backend_identificador(instrucao.nome) + ".dados);"); };
+        caso TipoInstrucaoIr.LiberarLista: {
+            se (backend_soa_tem_nome(instrucao.nome)): { backend_linha("nebula_arena_liberar(&" + backend_identificador(instrucao.nome) + ".__nebula_soa_arena);"); };
+            senao: { backend_linha("if (" + backend_identificador(instrucao.nome) + ".dados) free(" + backend_identificador(instrucao.nome) + ".dados);"); };
+        };
         padrao: {};
     };
 };
@@ -1541,6 +1629,7 @@ funcao backend_emitir_declaracoes() -> vazio: {
 
 funcao backend_emitir_prototipos() -> vazio: {
     para (funcao_atual em backend_programa.funcoes): {
+        backend_soa_nomes = [];
         se (funcao_atual.eh_generica): {
             var parametros_macro: texto = "";
             var indice_parametro_macro: u64 = 0;
@@ -1830,6 +1919,7 @@ funcao backend_emitir_pgo_runtime() -> vazio: {
     backend_linha("if (fseek(arquivo, 0, SEEK_END) != 0) { fclose(arquivo); return; }");
     backend_linha("if (ftell(arquivo) == 0) fputs(\"NEBULA-PGO-1\\n\", arquivo);");
     backend_linha("for (size_t i = 0; i < " + texto_de_u64(backend_quantidade_funcoes(backend_programa.funcoes)) + "; ++i) fprintf(arquivo, \"%s|%llu|%llu|%llu\\n\", nebula_pgo_nomes[i], (unsigned long long)nebula_pgo_contadores[i], (unsigned long long)nebula_pgo_custos[i], (unsigned long long)nebula_pgo_contadores[i]);");
+    backend_linha("fprintf(arquivo, \"__nebula_memoria_global|%llu|%llu|%llu\\n\", (unsigned long long)nebula_pgo_memoria_alocacoes, (unsigned long long)nebula_pgo_memoria_bytes, (unsigned long long)nebula_pgo_memoria_alocacoes);");
     backend_linha("for (size_t i = 0; i < " + texto_de_u64(quantidade_ramos) + "; ++i) { fprintf(arquivo, \"%s#verdadeiro|%llu|0|%llu\\n\", nebula_pgo_nomes_ramos[i], (unsigned long long)nebula_pgo_ramos_verdadeiros[i], (unsigned long long)nebula_pgo_ramos_verdadeiros[i]); fprintf(arquivo, \"%s#falso|%llu|0|%llu\\n\", nebula_pgo_nomes_ramos[i], (unsigned long long)nebula_pgo_ramos_falsos[i], (unsigned long long)nebula_pgo_ramos_falsos[i]); }");
     backend_linha("for (size_t i = 0; i < " + texto_de_u64(quantidade_loops) + "; ++i) fprintf(arquivo, \"%s#iteracoes|%llu|0|%llu\\n\", nebula_pgo_nomes_loops[i], (unsigned long long)nebula_pgo_loops_iteracoes[i], (unsigned long long)nebula_pgo_loops_iteracoes[i]);");
     backend_linha("for (size_t i = 0; i < " + texto_de_u64(quantidade_chamadas) + "; ++i) fprintf(arquivo, \"%s|%llu|0|%llu\\n\", nebula_pgo_nomes_chamadas[i], (unsigned long long)nebula_pgo_chamadas[i], (unsigned long long)nebula_pgo_chamadas[i]);");
@@ -1841,6 +1931,7 @@ funcao backend_emitir_pgo_runtime() -> vazio: {
 funcao backend_emitir_funcoes() -> vazio: {
     var indice_funcao: u64 = 0;
     para (funcao_atual em backend_programa.funcoes): {
+        backend_soa_nomes = [];
         se (funcao_atual.eh_generica): {
             indice_funcao = indice_funcao + 1;
         };

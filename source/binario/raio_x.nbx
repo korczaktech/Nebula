@@ -1,0 +1,201 @@
+importar runtime_texto_binario(caracteres_texto);
+importar runtime_texto_binario(tamanho_lista_car);
+importar runtime_texto_binario(car_para_texto);
+
+publico sinonimo CalorRaioX: { Desconhecido, Frio, Morno, Quente, };
+publico sinonimo MemoriaRaioX: { Desconhecida, Baixa, Media, Alta, };
+publico estrutura AmostraRaioX: {
+    linha: u64,
+    amostras_cpu: u64,
+    custo_memoria: u64,
+    alocacoes: u64,
+    cache_misses: u64,
+    alocacao_zero: booleano,
+    pgo_vetorizou: booleano,
+    ownership_comprovado: booleano;
+};
+publico estrutura RegistroRaioX: {
+    linha: u64,
+    calor: CalorRaioX,
+    memoria: MemoriaRaioX,
+    cpu: u64,
+    custo_memoria: u64,
+    alocacoes: u64,
+    cache_misses: u64,
+    alocacao_zero: booleano,
+    vetorizado: booleano,
+    ownership_comprovado: booleano,
+    diagnostico: texto;
+};
+publico estrutura MapaRaioX: {
+    arquivo: texto,
+    registros: lista_RegistroRaioX,
+    linhas_quentes: u64,
+    linhas_frias: u64,
+    linhas_com_cache_miss: u64;
+};
+funcao raiox_digito(valor: u64) -> texto: {
+    combinar valor: {
+        caso 0: { retornar "0"; }; caso 1: { retornar "1"; }; caso 2: { retornar "2"; };
+        caso 3: { retornar "3"; }; caso 4: { retornar "4"; }; caso 5: { retornar "5"; };
+        caso 6: { retornar "6"; }; caso 7: { retornar "7"; }; caso 8: { retornar "8"; };
+        caso 9: { retornar "9"; }; padrao: { retornar ""; };
+    };
+};
+funcao raiox_numero(valor: u64) -> texto: {
+    se (valor < 10): { retornar raiox_digito(valor); };
+    retornar raiox_numero(valor / 10) + raiox_digito(valor % 10);
+};
+funcao raiox_calor(cpu: u64, baixo: u64, alto: u64) -> CalorRaioX: {
+    se (cpu == 0 ou alto <= baixo): { retornar CalorRaioX.Desconhecido; };
+    se (cpu >= alto): { retornar CalorRaioX.Quente; };
+    se (cpu <= baixo): { retornar CalorRaioX.Frio; };
+    retornar CalorRaioX.Morno;
+};
+funcao raiox_memoria(custo: u64, baixo: u64, alto: u64) -> MemoriaRaioX: {
+    se (custo == 0 ou alto <= baixo): { retornar MemoriaRaioX.Desconhecida; };
+    se (custo >= alto): { retornar MemoriaRaioX.Alta; };
+    se (custo <= baixo): { retornar MemoriaRaioX.Baixa; };
+    retornar MemoriaRaioX.Media;
+};
+funcao raiox_nome_calor(calor: CalorRaioX) -> texto: {
+    combinar calor: {
+        caso CalorRaioX.Frio: { retornar "frio"; };
+        caso CalorRaioX.Morno: { retornar "morno"; };
+        caso CalorRaioX.Quente: { retornar "quente"; };
+        padrao: { retornar "desconhecido"; };
+    };
+};
+funcao raiox_nome_memoria(memoria: MemoriaRaioX) -> texto: {
+    combinar memoria: {
+        caso MemoriaRaioX.Baixa: { retornar "baixa"; };
+        caso MemoriaRaioX.Media: { retornar "media"; };
+        caso MemoriaRaioX.Alta: { retornar "alta"; };
+        padrao: { retornar "desconhecida"; };
+    };
+};
+funcao raiox_diagnostico(a: AmostraRaioX) -> texto: {
+    var texto_saida: texto = "";
+    se (a.alocacao_zero e a.ownership_comprovado e a.alocacoes == 0): { texto_saida = texto_saida + "ownership provou alocacao zero;"; };
+    se (a.pgo_vetorizou e a.ownership_comprovado): { texto_saida = texto_saida + "PGO vetorizou loop com ownership;"; };
+    se (a.cache_misses > 0): { texto_saida = texto_saida + "cache miss detectado;"; };
+    se (a.alocacoes > 0): { texto_saida = texto_saida + "alocacoes observadas;"; };
+    se (texto_saida == ""): { retornar "sem evento relevante"; };
+    retornar texto_saida;
+};
+publico funcao raiox_gerar_mapa(arquivo: texto, amostras: lista_AmostraRaioX, cpu_baixa: u64, cpu_alta: u64, memoria_baixa: u64, memoria_alta: u64) -> MapaRaioX: {
+    var registros: lista_RegistroRaioX = [];
+    var quentes: u64 = 0;
+    var frias: u64 = 0;
+    var cache: u64 = 0;
+    para (a em amostras): {
+        var calor: CalorRaioX = raiox_calor(a.amostras_cpu, cpu_baixa, cpu_alta);
+        var memoria: MemoriaRaioX = raiox_memoria(a.custo_memoria, memoria_baixa, memoria_alta);
+        se (calor == CalorRaioX.Quente): { quentes = quentes + 1; };
+        se (calor == CalorRaioX.Frio): { frias = frias + 1; };
+        se (a.cache_misses > 0): { cache = cache + 1; };
+        registros = registros + [RegistroRaioX(linha = a.linha, calor = calor, memoria = memoria, cpu = a.amostras_cpu, custo_memoria = a.custo_memoria, alocacoes = a.alocacoes, cache_misses = a.cache_misses, alocacao_zero = a.alocacao_zero e a.ownership_comprovado e a.alocacoes == 0, vetorizado = a.pgo_vetorizou e a.ownership_comprovado, ownership_comprovado = a.ownership_comprovado, diagnostico = raiox_diagnostico(a))];
+    };
+    retornar MapaRaioX(arquivo = arquivo, registros = registros, linhas_quentes = quentes, linhas_frias = frias, linhas_com_cache_miss = cache);
+};
+funcao raiox_escapar_campo(valor: texto) -> texto: {
+    var texto_escapado: texto = "";
+    var caracteres: lista_car = caracteres_texto(valor);
+    var indice: u64 = 0;
+    enquanto (indice < tamanho_lista_car(caracteres)): {
+        var tratado: booleano = falso;
+        se (caracteres[indice] == '\\'): { texto_escapado = texto_escapado + "\\\\"; tratado = verdadeiro; };
+        se (caracteres[indice] == '|' e nao tratado): { texto_escapado = texto_escapado + "\\|"; tratado = verdadeiro; };
+        se (caracteres[indice] == '\n' e nao tratado): { texto_escapado = texto_escapado + "\\n"; tratado = verdadeiro; };
+        se (caracteres[indice] == '\r' e nao tratado): { texto_escapado = texto_escapado + "\\r"; tratado = verdadeiro; };
+        se (nao tratado): { texto_escapado = texto_escapado + car_para_texto(caracteres[indice]); };
+        indice = indice + 1;
+    };
+    retornar texto_escapado;
+};
+
+publico funcao raiox_serializar(mapa: MapaRaioX) -> texto: {
+    var texto_escapado: texto = "NEBULA-RAIO-X-1\n" + raiox_escapar_campo(mapa.arquivo) + "\n";
+    para (r em mapa.registros): {
+        texto_escapado = texto_escapado + raiox_numero(r.linha) + "|" + raiox_nome_calor(r.calor) + "|" + raiox_nome_memoria(r.memoria) + "|" + raiox_numero(r.cpu) + "|" + raiox_numero(r.custo_memoria) + "|" + raiox_numero(r.alocacoes) + "|" + raiox_numero(r.cache_misses) + "|" + raiox_escapar_campo(r.diagnostico) + "\n";
+    };
+    retornar texto_escapado;
+};
+publico funcao raiox_quantidade(mapa: MapaRaioX) -> u64: {
+    var total: u64 = 0;
+    para (registro em mapa.registros): { total = total + 1; };
+    retornar total;
+};
+
+funcao raiox_tamanho_amostras(amostras: lista_AmostraRaioX) -> u64: {
+    var total: u64 = 0;
+    para (amostra em amostras): { total = total + 1; };
+    retornar total;
+};
+
+publico funcao raiox_agregar_amostras(amostras: lista_AmostraRaioX) -> lista_AmostraRaioX: {
+    var agregadas: lista_AmostraRaioX = [];
+    para (amostra em amostras): {
+        var indice: u64 = 0;
+        var encontrado: booleano = falso;
+        enquanto (indice < raiox_tamanho_amostras(agregadas)): {
+            se (agregadas[indice].linha == amostra.linha): {
+                var atual: AmostraRaioX = agregadas[indice];
+                atual.amostras_cpu = atual.amostras_cpu + amostra.amostras_cpu;
+                atual.custo_memoria = atual.custo_memoria + amostra.custo_memoria;
+                atual.alocacoes = atual.alocacoes + amostra.alocacoes;
+                atual.cache_misses = atual.cache_misses + amostra.cache_misses;
+                atual.alocacao_zero = atual.alocacao_zero e amostra.alocacao_zero e amostra.alocacoes == 0 e amostra.ownership_comprovado;
+                atual.pgo_vetorizou = atual.pgo_vetorizou ou (amostra.pgo_vetorizou e amostra.ownership_comprovado);
+                atual.ownership_comprovado = atual.ownership_comprovado e amostra.ownership_comprovado;
+                agregadas[indice] = atual;
+                encontrado = verdadeiro;
+            };
+            indice = indice + 1;
+        };
+        se (nao encontrado): {
+            agregadas = agregadas + [AmostraRaioX(linha = amostra.linha, amostras_cpu = amostra.amostras_cpu, custo_memoria = amostra.custo_memoria, alocacoes = amostra.alocacoes, cache_misses = amostra.cache_misses, alocacao_zero = amostra.alocacao_zero e amostra.alocacoes == 0 e amostra.ownership_comprovado, pgo_vetorizou = amostra.pgo_vetorizou e amostra.ownership_comprovado, ownership_comprovado = amostra.ownership_comprovado)];
+        };
+    };
+    retornar agregadas;
+};
+
+
+
+publico funcao raiox_gerar_mapa_agregado(arquivo: texto, amostras: lista_AmostraRaioX, cpu_baixa: u64, cpu_alta: u64, memoria_baixa: u64, memoria_alta: u64) -> MapaRaioX: {
+    retornar raiox_gerar_mapa(arquivo, raiox_agregar_amostras(amostras), cpu_baixa, cpu_alta, memoria_baixa, memoria_alta);
+};
+
+publico funcao raiox_validar_mapa(mapa: MapaRaioX) -> booleano: {
+    var quentes: u64 = 0;
+    var frias: u64 = 0;
+    var cache: u64 = 0;
+    var indice: u64 = 0;
+    para (registro em mapa.registros): {
+        se (registro.linha == 0): { retornar falso; };
+        se (registro.alocacao_zero e (registro.alocacoes != 0 ou nao registro.ownership_comprovado)): { retornar falso; };
+        se (registro.vetorizado e nao registro.ownership_comprovado): { retornar falso; };
+        se (registro.calor == CalorRaioX.Quente): { quentes = quentes + 1; };
+        se (registro.calor == CalorRaioX.Frio): { frias = frias + 1; };
+        se (registro.cache_misses > 0): { cache = cache + 1; };
+        var outro_indice: u64 = 0;
+        para (outro em mapa.registros): {
+            se (outro_indice > indice e outro.linha == registro.linha): { retornar falso; };
+            outro_indice = outro_indice + 1;
+        };
+        indice = indice + 1;
+    };
+    retornar quentes == mapa.linhas_quentes e frias == mapa.linhas_frias e cache == mapa.linhas_com_cache_miss;
+};
+
+publico funcao raiox_heatmap_textual(mapa: MapaRaioX) -> texto: {
+    var texto_escapado: texto = "NEBULA-RAIO-X-HEATMAP-1\n" + mapa.arquivo + "\n";
+    para (registro em mapa.registros): {
+        texto_escapado = texto_escapado + "L" + raiox_numero(registro.linha) + " [CPU:" + raiox_nome_calor(registro.calor) + "] [MEM:" + raiox_nome_memoria(registro.memoria) + "] [ALLOC:" + raiox_numero(registro.alocacoes) + "] [CACHE:" + raiox_numero(registro.cache_misses) + "]";
+        se (registro.alocacao_zero): { texto_escapado = texto_escapado + " [ALOCACAO_ZERO]"; };
+        se (registro.vetorizado): { texto_escapado = texto_escapado + " [SIMD]"; };
+        se (registro.diagnostico != ""): { texto_escapado = texto_escapado + " " + registro.diagnostico; };
+        texto_escapado = texto_escapado + "\n";
+    };
+    retornar texto_escapado;
+};
