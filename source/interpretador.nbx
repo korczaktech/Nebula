@@ -1528,10 +1528,14 @@ funcao executar_instrucao(instrucao_atual: Instrucao) -> vazio: {
         };
         caso TipoInstrucao.TentarCapturar: {
             var erro_anterior_tentar: texto = interpretador_erro;
+            var fluxo_anterior_tentar: FluxoRuntime = interpretador_fluxo;
+            var retorno_anterior_tentar: ValorRuntime = interpretador_retorno;
             interpretador_erro = "";
             executar_bloco(instrucao_atual.tratamento_erro.corpo);
             se (interpretador_erro != ""): {
                 var mensagem_capturada: texto = interpretador_erro;
+                interpretador_fluxo = fluxo_anterior_tentar;
+                interpretador_retorno = retorno_anterior_tentar;
                 interpretador_erro = "";
                 interpretador_profundidade = interpretador_profundidade + 1;
                 var profundidade_captura: u64 = interpretador_profundidade;
