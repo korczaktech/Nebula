@@ -1,5 +1,5 @@
 publico sinonimo TipoSecaoBinaria: { Texto, DadosSomenteLeitura, Dados, Bss, Metadados; };
-publico estrutura SecaoBinaria: { nome: texto, tipo: TipoSecaoBinaria, bytes: lista_u8, tamanho_virtual: u64, alinhamento: u64, flags: u64, offset_arquivo: u64, endereco_virtual: u64; };
+publico estrutura SecaoBinaria: { nome: texto, tipo: TipoSecaoBinaria, bytes: lista_u64, tamanho_virtual: u64, alinhamento: u64, flags: u64, offset_arquivo: u64, endereco_virtual: u64; };
 publico estrutura ResultadoSecoes: { secoes: lista_SecaoBinaria, ok: booleano, erro: texto; };
 
 publico funcao secoes_alinhar(valor: u64, alinhamento: u64) -> u64: {
@@ -11,7 +11,7 @@ publico funcao secoes_alinhar(valor: u64, alinhamento: u64) -> u64: {
 publico funcao secoes_buscar(secoes: lista_SecaoBinaria, nome: texto) -> u64: {
  var i: u64 = 0; enquanto (i < tamanho_lista(secoes)): { se (secoes[i].nome == nome): { retornar i; }; i = i + 1; }; retornar tamanho_lista(secoes);
 };
-publico funcao secoes_adicionar(secoes: lista_SecaoBinaria, nome: texto, tipo: TipoSecaoBinaria, bytes: lista_u8, tamanho_virtual: u64, alinhamento: u64, flags: u64) -> ResultadoSecoes: {
+publico funcao secoes_adicionar(secoes: lista_SecaoBinaria, nome: texto, tipo: TipoSecaoBinaria, bytes: lista_u64, tamanho_virtual: u64, alinhamento: u64, flags: u64) -> ResultadoSecoes: {
  se (nome == "" ou alinhamento == 0): { retornar ResultadoSecoes(secoes = secoes, ok = falso, erro = "nome ou alinhamento invalido"); };
  se (secoes_buscar(secoes, nome) < tamanho_lista(secoes)): { retornar ResultadoSecoes(secoes = secoes, ok = falso, erro = "secao duplicada: " + nome); };
  var tamanho: u64 = tamanho_virtual;
