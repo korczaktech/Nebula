@@ -6,8 +6,17 @@ funcao secoes_somar_seguro(a: u64, b: u64) -> u64: {
  se (a > 18446744073709551615 - b): { retornar 18446744073709551615; };
  retornar a + b;
 };
+funcao secoes_alinhamento_valido(alinhamento: u64) -> booleano: {
+ se (alinhamento == 0): { retornar falso; };
+ var x: u64 = alinhamento;
+ enquanto (x > 1): {
+  se (x % 2 != 0): { retornar falso; };
+  x = x / 2;
+ };
+ retornar verdadeiro;
+};
 publico funcao secoes_alinhar(valor: u64, alinhamento: u64) -> u64: {
- se (alinhamento == 0 ou (alinhamento & (alinhamento - 1)) != 0): { retornar 18446744073709551615; };
+ se (nao secoes_alinhamento_valido(alinhamento)): { retornar 18446744073709551615; };
  se (alinhamento == 1): { retornar valor; };
  var resto: u64 = valor % alinhamento;
  se (resto == 0): { retornar valor; };
