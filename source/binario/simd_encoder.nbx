@@ -26,16 +26,23 @@ funcao simd_avx(i: InstrucaoSimd, b: BufferBinario) -> BufferBinario: {
  };
  se (i.destino >= 8): { rbit = 0; }; se (i.fonte2 >= 8): { bbit = 0; }; se (i.largura == 256): { l = 1; };
  r = buffer_anexar_u8(r, 196); r = buffer_anexar_u8(r, (rbit * 128) + 64 + (bbit * 32) + 1);
- r = buffer_anexar_u8(r, ((15 - i.fonte1) * 8) + (l * 4));
- se (i.operacao == OperacaoSimd.Multiplicar): { opcode = 89; };
+ se (i.operacao == OperacaoSimd.Mover): {
+  r = buffer_anexar_u8(r, l * 4); opcode = 16;
+ }; senao: {
+  r = buffer_anexar_u8(r, ((15 - i.fonte1) * 8) + (l * 4));
+  se (i.operacao == OperacaoSimd.Multiplicar): { opcode = 89; };
+ };
  r = buffer_anexar_u8(r, opcode);
  retornar buffer_anexar_u8(r, 192 + ((i.destino % 8) * 8) + (i.fonte2 % 8));
 };
 funcao simd_neon(i: InstrucaoSimd, b: BufferBinario) -> BufferBinario: {
- var r: BufferBinario = b; var base: u64 = 1310772224;
+ var r: BufferBinario = b; var base: u64 = 1310774272;
  se (i.destino > 31 ou i.fonte1 > 31 ou i.fonte2 > 31 ou i.largura != 128): { retornar simd_falhar(r, "NEON exige V0..V31 e largura 128"); };
- se (i.operacao == OperacaoSimd.Multiplicar): { base = 1847655424; };
- se (i.operacao == OperacaoSimd.Mover): { retornar simd_falhar(r, "MOV vetorial NEON nao suportado"); };
+ se (i.operacao == OperacaoSimd.Multiplicar): { base = 1847647232; };
+ se (i.operacao == OperacaoSimd.Mover): {
+  base = 1319111680;
+  retornar buffer_anexar_u32(r, base + (i.fonte1 * 65536) + (i.fonte1 * 32) + i.destino);
+ };
  retornar buffer_anexar_u32(r, base + (i.fonte2 * 65536) + (i.fonte1 * 32) + i.destino);
 };
 publico funcao simd_codificar(arquitetura: ArquiteturaSimd, instrucoes: lista_InstrucaoSimd, avx_habilitado: booleano) -> ResultadoEncoderSimd: {
