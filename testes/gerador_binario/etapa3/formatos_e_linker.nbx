@@ -30,18 +30,18 @@ publico funcao principal() -> i32: {
  var invalido: ResultadoPatch = patch_aplicar_todos(bytes, [], fixups);
  se (invalido.ok): { retornar 3; };
  var secoes: lista_SecaoBinaria = [];
- var adicionada: ResultadoSecoes = secoes_adicionar(secoes, ".text", TipoSecaoBinaria.Texto, [0, 0, 0, 0, 144, 195], 6, 16, 5);
+ var adicionada: ResultadoSecoes = secoes_adicionar(secoes, ".text", TipoSecaoBinaria.Texto, [0, 0, 0, 0, 0, 0, 144, 195], 8, 16, 5);
  se (nao adicionada.ok): { retornar 4; };
  secoes = adicionada.secoes;
  se (nao secoes_validar(secoes)): { retornar 5; };
  var simbolos: lista_SimboloLink = [
-  SimboloLink(nome = "_start", secao = ".text", offset = 4, tipo = TipoSimboloLink.Global, definido = verdadeiro),
-  SimboloLink(nome = "target", secao = ".text", offset = 4, tipo = TipoSimboloLink.Local, definido = verdadeiro)
+  SimboloLink(nome = "_start", secao = ".text", offset = 6, tipo = TipoSimboloLink.Global, definido = verdadeiro),
+  SimboloLink(nome = "target", secao = ".text", offset = 6, tipo = TipoSimboloLink.Local, definido = verdadeiro)
  ];
- var relocacoes: lista_RelocacaoLink = [RelocacaoLink(secao = ".text", simbolo = "target", offset = 0, largura = 4, tipo = TipoRelocacaoLink.Absoluta, addend = 0)];
+ var relocacoes: lista_RelocacaoLink = [RelocacaoLink(secao = ".text", simbolo = "target", offset = 0, largura = 4, tipo = TipoRelocacaoLink.Absoluta, addend = 0), RelocacaoLink(secao = ".text", simbolo = "target", offset = 4, largura = 4, tipo = TipoRelocacaoLink.Relativa, addend = 0)];
  var link: ResultadoLinkagem = linker_linkar(secoes, simbolos, relocacoes, "_start", 0, 0x400000);
- se (nao link.ok ou link.tamanho != 6 ou link.entry_point != 0x400004): { retornar 6; };
- se (link.imagem[0] != 4 ou link.imagem[1] != 0 ou link.imagem[2] != 64): { retornar 8; };
+ se (nao link.ok ou link.tamanho != 8 ou link.entry_point != 0x400006): { retornar 6; };
+ se (link.imagem[0] != 6 ou link.imagem[1] != 0 ou link.imagem[2] != 64 ou link.imagem[4] != 2): { retornar 8; };
  var debug: TabelaDebug = debug_novo("Nebula", "x86_64");
  debug = debug_adicionar_linha(debug, "main.nbx", "principal", 1, 1, 0);
  var mapa: ResultadoDebug = debug_gerar_mapa(debug);
