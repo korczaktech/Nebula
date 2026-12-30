@@ -1,3 +1,6 @@
+importar secoes(SecaoBinaria);
+importar secoes(TipoSecaoBinaria);
+importar secoes(secoes_validar);
 funcao mo_u8(b: lista_u64, v: u64) -> lista_u64: { retornar b + [(v % 256)]; };
 funcao mo_u32(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = mo_u8(b, v); r = mo_u8(r, v / 256); r = mo_u8(r, v / 65536); retornar mo_u8(r, v / 4294967296); };
 funcao mo_u64(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = mo_u32(b, v); retornar mo_u32(r, v / 4294967296); };
@@ -20,9 +23,6 @@ funcao macho_gerar_alvo(codigo: lista_u64, entry: u64, base: u64, cpu: u64, subt
 publico funcao macho_gerar_executavel(codigo: lista_u64, entry: u64, base: u64) -> ResultadoMachO: { retornar macho_gerar_alvo(codigo, entry, base, 0x01000007, 3); };
 publico funcao macho_gerar_executavel_arm64(codigo: lista_u64, entry: u64, base: u64) -> ResultadoMachO: { retornar macho_gerar_alvo(codigo, entry, base, 0x0100000c, 0); };
 
-importar secoes(SecaoBinaria);
-importar secoes(TipoSecaoBinaria);
-importar secoes(secoes_validar);
 
 funcao mo_zeros(b: lista_u64, n: u64) -> lista_u64: {
  var r: lista_u64 = b; var i: u64 = 0;
