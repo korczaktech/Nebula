@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-compilador="\${1:-build/nebula-stage2}"
+compilador="${1:-build/nebula-stage2}"
 if [[ ! -x "$compilador" ]]; then
   echo "Compilador nao encontrado ou sem permissao de execucao: $compilador" >&2
   exit 2
