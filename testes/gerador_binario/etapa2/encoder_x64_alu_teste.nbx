@@ -10,7 +10,7 @@ funcao principal(): {
  InstrucaoMaquina(opcode = OpcodeMaquina.CmpRegReg, destino = 0, origem = 1, fonte2 = 0, imediato = 0, largura = 64)];
  var r: ResultadoCodificacaoX64 = x64_codificar(codigo);
  se (r.ok e
-     r.bytes[0] == 72 e r.bytes[1] == 137 e r.bytes[2] == 200 and
+     r.bytes[0] == 72 e r.bytes[1] == 137 e r.bytes[2] == 200 e
      r.bytes[3] == 72 e r.bytes[4] == 1 e r.bytes[5] == 200 e
      r.bytes[6] == 72 e r.bytes[7] == 41 e r.bytes[8] == 200 e
      r.bytes[9] == 72 e r.bytes[10] == 49 e r.bytes[11] == 200 e
