@@ -28,7 +28,7 @@ publico funcao resultado_execucao_de_booleano(ok: booleano, mensagem_erro: texto
     retornar resultado_execucao_erro(mensagem_erro);
 };
 
-publico funcao tamanho_lista<T>(valores: lista_T) -> u64: {
+publico funcao tamanho_lista(valores: lista_texto) -> u64: {
     var total: u64 = 0;
 
     para (valor em valores): {
