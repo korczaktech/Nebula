@@ -4,7 +4,6 @@ importar selecao(ClasseOperandoMaquina);
 importar selecao(PedidoInstrucaoMaquina);
 importar selecao(InstrucaoSelecionada);
 importar selecao(selecao_instrucoes);
-importar selecao(selecao_pedido_memoria);
 importar selecao(selecao_pedido_chamada);
 importar abi(ConvencaoChamada);
 importar abi(ClasseParametroAbi);
