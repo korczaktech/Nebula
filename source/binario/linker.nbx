@@ -3,7 +3,6 @@ importar patch(FixupBinario);
 importar patch(ResultadoPatch);
 importar patch(patch_definir_rotulo);
 importar patch(patch_aplicar_todos);
-importar patch(patch_aplicar_todos);
 importar secoes(SecaoBinaria);
 importar secoes(TipoSecaoBinaria);
 importar secoes(secoes_calcular_offsets);
@@ -39,6 +38,7 @@ publico funcao linker_aplicar_relocacoes(secoes: lista_SecaoBinaria, simbolos: l
   var sec: u64 = 0; enquanto (sec < tamanho_lista(r) e r[sec].nome != reloc.secao): { sec = sec + 1; };
   se (sec == tamanho_lista(r)): { retornar ResultadoLinkagem(ok = falso, secoes = r, imagem = [], tamanho = 0, entry_point = 0, erro = "secao de relocacao inexistente: " + reloc.secao); };
   var valor: u64 = simbolos[si].offset;
+  valor = valor + reloc.addend;
   se (reloc.tipo == TipoRelocacaoLink.Relativa): { valor = valor - (r[sec].endereco_virtual + reloc.offset); };
   var bytes: lista_u64 = r[sec].bytes;
   se (reloc.largura == 1): { bytes = patch_aplicar_todos(bytes, [RotuloBinario(nome = "__reloc", offset = valor, definido = verdadeiro)], [FixupBinario(rotulo = "__reloc", offset_campo = reloc.offset, offset_base = 0, largura = 1, relativo = falso, addend = reloc.addend, resolvido = verdadeiro, erro = "")]).bytes; }
