@@ -22,3 +22,44 @@ publico funcao wasm_gerar_modulo(funcao_body: lista_u64, nome_exportado: texto) 
  var code: lista_u64 = wasm_leb([], 1); code = code + body; b = wasm_secao(b, 10, code);
  retornar ResultadoWasm(ok = verdadeiro, bytes = b, erro = "");
 };
+
+publico funcao wasm_gerar_modulo_multifuncoes(corpos: lista_lista_u64, exportar_inicio: booleano) -> ResultadoWasm: {
+ se (tamanho_lista(corpos) == 0): { retornar ResultadoWasm(ok = falso, bytes = [], erro = "modulo WASM precisa de ao menos uma funcao"); };
+ var i: u64 = 0;
+ enquanto (i < tamanho_lista(corpos)): {
+  se (tamanho_lista(corpos[i]) == 0 ou corpos[i][tamanho_lista(corpos[i]) - 1] != 11): {
+   retornar ResultadoWasm(ok = falso, bytes = [], erro = "cada corpo WASM deve terminar com opcode end");
+  };
+  var j: u64 = 0;
+  enquanto (j < tamanho_lista(corpos[i])): {
+   se (corpos[i][j] > 255): { retornar ResultadoWasm(ok = falso, bytes = [], erro = "opcode ou operando fora do intervalo de byte"); };
+   j = j + 1;
+  };
+  i = i + 1;
+ };
+ var b: lista_u64 = [0, 97, 115, 109, 1, 0, 0, 0];
+ var tipo: lista_u64 = wasm_leb([], 1); tipo = wasm_byte(tipo, 0x60);
+ tipo = wasm_leb(tipo, 0); tipo = wasm_leb(tipo, 0);
+ b = wasm_secao(b, 1, tipo);
+ var funcs: lista_u64 = wasm_leb([], tamanho_lista(corpos));
+ i = 0;
+ enquanto (i < tamanho_lista(corpos)): { funcs = wasm_leb(funcs, 0); i = i + 1; };
+ b = wasm_secao(b, 3, funcs);
+ se (exportar_inicio): {
+  var exp: lista_u64 = wasm_leb([], 1);
+  exp = wasm_leb(exp, 6);
+  exp = exp + [95, 115, 116, 97, 114, 116];
+  exp = wasm_byte(exp, 0); exp = wasm_leb(exp, 0);
+  b = wasm_secao(b, 7, exp);
+ };
+ var code: lista_u64 = wasm_leb([], tamanho_lista(corpos));
+ i = 0;
+ enquanto (i < tamanho_lista(corpos)): {
+  var corpo: lista_u64 = corpos[i];
+  code = wasm_leb(code, tamanho_lista(corpo));
+  code = code + corpo;
+  i = i + 1;
+ };
+ b = wasm_secao(b, 10, code);
+ retornar ResultadoWasm(ok = verdadeiro, bytes = b, erro = "");
+};
