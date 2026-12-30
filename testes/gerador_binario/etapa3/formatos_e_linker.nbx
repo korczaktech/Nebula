@@ -66,24 +66,24 @@ publico funcao principal() -> i32: {
   RelocacaoLink(secao = ".text", simbolo = "target", offset = 0, largura = 4, tipo = TipoRelocacaoLink.Absoluta, addend = 0),
   RelocacaoLink(secao = ".text", simbolo = "target", offset = 4, largura = 4, tipo = TipoRelocacaoLink.Relativa, addend = 0)
  ];
- var link: ResultadoLinkagem = linker_linkar(secoes, simbolos, relocacoes, "_start", 0, 0x400000);
- se (nao link.ok ou link.tamanho != 8 ou link.entry_point != 0x400006): { retornar 9; };
+ var link: ResultadoLinkagem = linker_linkar(secoes, simbolos, relocacoes, "_start", 0, 4194304);
+ se (nao link.ok ou link.tamanho != 8 ou link.entry_point != 4194310): { retornar 9; };
  se (link.imagem[0] != 6 ou link.imagem[1] != 0 ou link.imagem[2] != 64 ou link.imagem[3] != 0): { retornar 10; };
  se (link.imagem[4] != 254 ou link.imagem[5] != 255 ou link.imagem[6] != 255 ou link.imagem[7] != 255): { retornar 11; };
- var sem_externo: ResultadoLinkagem = linker_linkar(secoes, [SimboloLink(nome = "_start", secao = ".text", offset = 6, tipo = TipoSimboloLink.Global, definido = verdadeiro), SimboloLink(nome = "missing", secao = "", offset = 0, tipo = TipoSimboloLink.Externo, definido = falso)], [], "_start", 0, 0x400000);
+ var sem_externo: ResultadoLinkagem = linker_linkar(secoes, [SimboloLink(nome = "_start", secao = ".text", offset = 6, tipo = TipoSimboloLink.Global, definido = verdadeiro), SimboloLink(nome = "missing", secao = "", offset = 0, tipo = TipoSimboloLink.Externo, definido = falso)], [], "_start", 0, 4194304);
  se (sem_externo.ok): { retornar 12; };
  var relocs_sobrepostas: lista_RelocacaoLink = [
   RelocacaoLink(secao = ".text", simbolo = "target", offset = 0, largura = 4, tipo = TipoRelocacaoLink.Absoluta, addend = 0),
   RelocacaoLink(secao = ".text", simbolo = "target", offset = 2, largura = 4, tipo = TipoRelocacaoLink.Absoluta, addend = 0)
  ];
- var link_sobreposto: ResultadoLinkagem = linker_linkar(secoes, simbolos, relocs_sobrepostas, "_start", 0, 0x400000);
+ var link_sobreposto: ResultadoLinkagem = linker_linkar(secoes, simbolos, relocs_sobrepostas, "_start", 0, 4194304);
  se (link_sobreposto.ok): { retornar 26; };
- var entry_fim: ResultadoLinkagem = linker_linkar(secoes, [SimboloLink(nome = "_start", secao = ".text", offset = 8, tipo = TipoSimboloLink.Global, definido = verdadeiro)], [], "_start", 0, 0x400000);
+ var entry_fim: ResultadoLinkagem = linker_linkar(secoes, [SimboloLink(nome = "_start", secao = ".text", offset = 8, tipo = TipoSimboloLink.Global, definido = verdadeiro)], [], "_start", 0, 4194304);
  se (entry_fim.ok): { retornar 13; };
 
  var conjunto: ResultadoSecoes = secoes_criar_padrao([144, 195], [65], [1, 2], 8);
  se (nao conjunto.ok ou tamanho_lista(conjunto.secoes) != 4): { retornar 14; };
- var layout: ResultadoSecoes = secoes_calcular_offsets_validado(conjunto.secoes, 0, 0x400000);
+ var layout: ResultadoSecoes = secoes_calcular_offsets_validado(conjunto.secoes, 0, 4194304);
  se (nao layout.ok ou nao secoes_validar_layout(layout.secoes)): { retornar 15; };
  var bss: u64 = 0; enquanto (bss < tamanho_lista(layout.secoes)): { se (layout.secoes[bss].nome == ".bss" e layout.secoes[bss].tamanho_virtual != 8): { retornar 16; }; bss = bss + 1; };
  var duplicada: ResultadoSecoes = secoes_adicionar(conjunto.secoes, ".text", TipoSecaoBinaria.Texto, [1], 1, 1, 5);
