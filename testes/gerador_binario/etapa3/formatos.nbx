@@ -1,0 +1,23 @@
+importar elf64(ResultadoElf64);
+importar elf64(elf64_gerar_executavel);
+importar pe64(ResultadoPe64);
+importar pe64(pe64_gerar_executavel);
+importar macho(ResultadoMachO);
+importar macho(macho_gerar_executavel);
+importar wasm(ResultadoWasm);
+importar wasm(wasm_gerar_modulo);
+
+publico funcao principal() -> i32: {
+ var codigo: lista_u64 = [144, 195];
+ var elf: ResultadoElf64 = elf64_gerar_executavel(codigo, 0x400078, 0x400000);
+ se (nao elf.ok ou elf.bytes[0] != 127 ou elf.bytes[1] != 69 ou elf.bytes[2] != 76 ou elf.bytes[3] != 70): { retornar 1; };
+ var pe: ResultadoPe64 = pe64_gerar_executavel(codigo, 0);
+ se (nao pe.ok ou pe.bytes[0] != 77 ou pe.bytes[1] != 90): { retornar 2; };
+ var macho: ResultadoMachO = macho_gerar_executavel(codigo, 0, 0x100000000);
+ se (nao macho.ok ou macho.bytes[0] != 207 ou macho.bytes[1] != 250): { retornar 3; };
+ var wasm: ResultadoWasm = wasm_gerar_modulo([0, 11], "_start");
+ se (nao wasm.ok ou wasm.bytes[0] != 0 ou wasm.bytes[1] != 97 ou wasm.bytes[2] != 115): { retornar 4; };
+ var wasm_invalido: ResultadoWasm = wasm_gerar_modulo([0, 11], "main");
+ se (wasm_invalido.ok): { retornar 5; };
+ retornar 0;
+};
