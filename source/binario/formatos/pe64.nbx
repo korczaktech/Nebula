@@ -51,6 +51,7 @@ funcao pe_ceil_alinhar(valor: u64, alinhamento: u64) -> u64: {
  se (valor > 4294967295 - (alinhamento - 1)): { retornar 18446744073709551615; };
  retornar ((valor + alinhamento - 1) / alinhamento) * alinhamento;
 };
+publico funcao pe64_tamanho_cabecalhos(quantidade: u64) -> u64: { retornar pe_ceil_alinhar(392 + quantidade * 40, 512); };
 funcao pe_caracteristicas(secao: SecaoBinaria) -> u64: {
  var flags: u64 = 0;
  se ((secao.flags & 4) != 0): { flags = flags | 0x40000000; };
@@ -73,7 +74,7 @@ publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maq
   retornar ResultadoPe64(ok = falso, bytes = [], erro = "tabela de secoes ou entry point PE64 invalido");
  };
  var raw_sizes: lista_u64 = pe_secoes_raw_sizes(secoes);
- var headers_size: u64 = pe_ceil_alinhar(392 + tamanho_lista(secoes) * 40, 512);
+ var headers_size: u64 = pe64_tamanho_cabecalhos(tamanho_lista(secoes));
  var raw_offsets: lista_u64 = []; var virtual_offsets: lista_u64 = [];
  var raw_cursor: u64 = headers_size; var virtual_cursor: u64 = 0x1000;
  var size_code: u64 = 0; var size_data: u64 = 0; var size_bss: u64 = 0;
