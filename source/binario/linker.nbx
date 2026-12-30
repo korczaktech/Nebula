@@ -94,7 +94,7 @@ publico funcao linker_resolver_simbolos(simbolos: lista_SimboloLink, secoes: lis
    var alvo: u64 = linker_simbolo_global(r, s.nome);
    se (alvo < tamanho_lista(r)): {
     var definido: SimboloLink = r[alvo];
-    s.secao = definido.secao; s.offset = definido.offset; s.tipo = TipoSimboloLink.Global; s.definido = verdadeiro; r[i] = s;
+    s.secao = definido.secao; s.offset = definido.offset; s.definido = verdadeiro; r[i] = s;
    };
   };
   i = i + 1;
@@ -108,7 +108,7 @@ publico funcao linker_aplicar_relocacoes(secoes: lista_SecaoBinaria, simbolos: l
   se (si == tamanho_lista(simbolos)): {
    retornar ResultadoLinkagem(ok = falso, secoes = secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "simbolo externo ou indefinido: " + reloc.simbolo);
   };
-  se (nao simbolos[si].definido ou simbolos[si].tipo == TipoSimboloLink.Externo): {
+  se (nao simbolos[si].definido): {
    retornar ResultadoLinkagem(ok = falso, secoes = secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "simbolo externo ou indefinido: " + reloc.simbolo);
   };
   var sec: u64 = linker_buscar_secao(r, reloc.secao);
@@ -159,7 +159,7 @@ publico funcao linker_linkar_com_alinhamento(secoes_entrada: lista_SecaoBinaria,
  var resolvidos: lista_SimboloLink = linker_resolver_simbolos(simbolos, secoes);
  var i: u64 = 0;
  enquanto (i < tamanho_lista(resolvidos)): {
-  se (resolvidos[i].tipo == TipoSimboloLink.Externo ou nao resolvidos[i].definido): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "simbolo externo nao resolvido: " + resolvidos[i].nome); };
+  se (nao resolvidos[i].definido): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "simbolo externo nao resolvido: " + resolvidos[i].nome); };
   i = i + 1;
  };
  var relocado: ResultadoLinkagem = linker_aplicar_relocacoes(secoes, resolvidos, relocacoes);
