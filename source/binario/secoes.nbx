@@ -35,12 +35,15 @@ publico funcao secoes_adicionar(secoes: lista_SecaoBinaria, nome: texto, tipo: T
  var nova: SecaoBinaria = SecaoBinaria(nome = nome, tipo = tipo, bytes = bytes, tamanho_virtual = tamanho, alinhamento = alinhamento, flags = flags, offset_arquivo = 0, endereco_virtual = 0);
  retornar ResultadoSecoes(secoes = secoes + [nova], ok = verdadeiro, erro = "");
 };
-publico funcao secoes_calcular_offsets(secoes: lista_SecaoBinaria, base_arquivo: u64, base_virtual: u64) -> lista_SecaoBinaria: {
+publico funcao secoes_calcular_offsets_com_minimo(secoes: lista_SecaoBinaria, base_arquivo: u64, base_virtual: u64, alinhamento_minimo: u64) -> lista_SecaoBinaria: {
+ se (alinhamento_minimo == 0 ou (alinhamento_minimo & (alinhamento_minimo - 1)) != 0): { retornar []; };
  var r: lista_SecaoBinaria = secoes; var arquivo: u64 = base_arquivo; var virtual: u64 = base_virtual; var i: u64 = 0;
  enquanto (i < tamanho_lista(r)): {
   var s: SecaoBinaria = r[i];
-  arquivo = secoes_alinhar(arquivo, s.alinhamento);
-  virtual = secoes_alinhar(virtual, s.alinhamento);
+  var alinhamento: u64 = s.alinhamento;
+  se (alinhamento < alinhamento_minimo): { alinhamento = alinhamento_minimo; };
+  arquivo = secoes_alinhar(arquivo, alinhamento);
+  virtual = secoes_alinhar(virtual, alinhamento);
   s.offset_arquivo = arquivo; s.endereco_virtual = virtual; r[i] = s;
   se (arquivo == 18446744073709551615 ou virtual == 18446744073709551615): { retornar []; };
   se (s.tipo != TipoSecaoBinaria.Bss): { arquivo = secoes_somar_seguro(arquivo, tamanho_lista(s.bytes)); };
@@ -50,11 +53,19 @@ publico funcao secoes_calcular_offsets(secoes: lista_SecaoBinaria, base_arquivo:
  };
  retornar r;
 };
-publico funcao secoes_calcular_offsets_validado(secoes: lista_SecaoBinaria, base_arquivo: u64, base_virtual: u64) -> ResultadoSecoes: {
+publico funcao secoes_calcular_offsets(secoes: lista_SecaoBinaria, base_arquivo: u64, base_virtual: u64) -> lista_SecaoBinaria: {
+ retornar secoes_calcular_offsets_com_minimo(secoes, base_arquivo, base_virtual, 1);
+};
+publico funcao secoes_calcular_offsets_validado_com_minimo(secoes: lista_SecaoBinaria, base_arquivo: u64, base_virtual: u64, alinhamento_minimo: u64) -> ResultadoSecoes: {
  se (nao secoes_validar(secoes)): { retornar ResultadoSecoes(secoes = secoes, ok = falso, erro = "definicao de secoes invalida"); };
- var r: lista_SecaoBinaria = secoes_calcular_offsets(secoes, base_arquivo, base_virtual);
+ se (alinhamento_minimo == 0 ou (alinhamento_minimo & (alinhamento_minimo - 1)) != 0): { retornar ResultadoSecoes(secoes = secoes, ok = falso, erro = "alinhamento minimo invalido"); };
+ var r: lista_SecaoBinaria = secoes_calcular_offsets_com_minimo(secoes, base_arquivo, base_virtual, alinhamento_minimo);
  se (tamanho_lista(secoes) > 0 e tamanho_lista(r) == 0): { retornar ResultadoSecoes(secoes = secoes, ok = falso, erro = "overflow durante layout de secoes"); };
+ se (nao secoes_validar_layout(r)): { retornar ResultadoSecoes(secoes = secoes, ok = falso, erro = "layout de secoes invalido"); };
  retornar ResultadoSecoes(secoes = r, ok = verdadeiro, erro = "");
+};
+publico funcao secoes_calcular_offsets_validado(secoes: lista_SecaoBinaria, base_arquivo: u64, base_virtual: u64) -> ResultadoSecoes: {
+ retornar secoes_calcular_offsets_validado_com_minimo(secoes, base_arquivo, base_virtual, 1);
 };
 publico funcao secoes_tamanho_arquivo(secoes: lista_SecaoBinaria, base: u64) -> u64: {
  var fim: u64 = base;
