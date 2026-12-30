@@ -80,7 +80,7 @@ publico funcao secoes_validar(secoes: lista_SecaoBinaria) -> booleano: {
  var i: u64 = 0;
  enquanto (i < tamanho_lista(secoes)): {
   var s: SecaoBinaria = secoes[i];
-  se (s.nome == "" ou s.alinhamento == 0 ou (s.alinhamento & (s.alinhamento - 1)) != 0): { retornar falso; };
+  se (s.nome == "" ou s.alinhamento == 0 ou (s.alinhamento & (s.alinhamento - 1)) != 0 ou s.flags > 7): { retornar falso; };
   se (s.tipo != TipoSecaoBinaria.Bss e s.tamanho_virtual != tamanho_lista(s.bytes)): { retornar falso; };
   se (s.tipo == TipoSecaoBinaria.Bss e tamanho_lista(s.bytes) != 0): { retornar falso; };
   var bi: u64 = 0;
@@ -106,6 +106,12 @@ publico funcao secoes_validar_layout(secoes: lista_SecaoBinaria) -> booleano: {
    var fim_t: u64 = secoes_somar_seguro(t.endereco_virtual, t.tamanho_virtual);
    se (fim_t == 18446744073709551615): { retornar falso; };
    se (s.tamanho_virtual > 0 e t.tamanho_virtual > 0 e s.endereco_virtual < fim_t e t.endereco_virtual < fim_v): { retornar falso; };
+   se (s.tipo != TipoSecaoBinaria.Bss e t.tipo != TipoSecaoBinaria.Bss): {
+    var fim_arquivo_s: u64 = secoes_somar_seguro(s.offset_arquivo, tamanho_lista(s.bytes));
+    var fim_arquivo_t: u64 = secoes_somar_seguro(t.offset_arquivo, tamanho_lista(t.bytes));
+    se (fim_arquivo_s == 18446744073709551615 ou fim_arquivo_t == 18446744073709551615): { retornar falso; };
+    se (tamanho_lista(s.bytes) > 0 e tamanho_lista(t.bytes) > 0 e s.offset_arquivo < fim_arquivo_t e t.offset_arquivo < fim_arquivo_s): { retornar falso; };
+   };
    j = j + 1;
   };
   i = i + 1;
