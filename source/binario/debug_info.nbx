@@ -55,7 +55,7 @@ publico funcao debug_relocar_para_link(tabela: TabelaDebug, secoes: lista_SecaoB
   retornar ResultadoDebug(ok = falso, dados = "", quantidade = 0, erro = "secao .text ausente no resultado da linkagem");
  };
  var secao: SecaoBinaria = secoes[indice];
- se (secao.tipo != TipoSecaoBinaria.Texto ou (secao.flags & 1) == 0): {
+ se (secao.tipo != TipoSecaoBinaria.Texto ou secao.flags % 2 == 0): {
   retornar ResultadoDebug(ok = falso, dados = "", quantidade = 0, erro = "secao .text nao e executavel");
  };
  var r: TabelaDebug = tabela;
