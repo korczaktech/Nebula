@@ -1,0 +1,52 @@
+publico estrutura RotuloBinario: { nome: texto, offset: u64, definido: booleano; };
+publico estrutura FixupBinario: { rotulo: texto, offset_campo: u64, offset_base: u64, largura: u64, relativo: booleano, addend: i64, resolvido: booleano, erro: texto; };
+publico estrutura ResultadoPatch: { bytes: lista_u8, ok: booleano, aplicados: u64, erro: texto; };
+
+publico funcao patch_buscar_rotulo(rotulos: lista_RotuloBinario, nome: texto) -> u64: {
+ var i: u64 = 0;
+ enquanto (i < tamanho_lista(rotulos)): { se (rotulos[i].nome == nome e rotulos[i].definido): { retornar i; }; i = i + 1; };
+ retornar tamanho_lista(rotulos);
+};
+publico funcao patch_definir_rotulo(rotulos: lista_RotuloBinario, nome: texto, offset: u64) -> lista_RotuloBinario: {
+ var r: lista_RotuloBinario = rotulos; var i: u64 = patch_buscar_rotulo(r, nome);
+ se (i == tamanho_lista(r)): { r = r + [RotuloBinario(nome = nome, offset = offset, definido = verdadeiro)]; }
+ senao: { var x: RotuloBinario = r[i]; x.offset = offset; r[i] = x; };
+ retornar r;
+};
+publico funcao patch_resolver_offset(rotulos: lista_RotuloBinario, nome: texto) -> u64: {
+ var i: u64 = patch_buscar_rotulo(rotulos, nome);
+ se (i == tamanho_lista(rotulos)): { retornar 18446744073709551615; };
+ retornar rotulos[i].offset;
+};
+publico funcao patch_aplicar_u8(bytes: lista_u8, offset: u64, valor: u64) -> lista_u8: {
+ se (offset >= tamanho_lista(bytes)): { retornar bytes; };
+ var r: lista_u8 = bytes; r[offset] = converter_u8(valor % 256); retornar r;
+};
+publico funcao patch_aplicar_u16(bytes: lista_u8, offset: u64, valor: u64) -> lista_u8: {
+ var r: lista_u8 = patch_aplicar_u8(bytes, offset, valor);
+ retornar patch_aplicar_u8(r, offset + 1, valor / 256);
+};
+publico funcao patch_aplicar_u32(bytes: lista_u8, offset: u64, valor: u64) -> lista_u8: {
+ var r: lista_u8 = patch_aplicar_u16(bytes, offset, valor);
+ retornar patch_aplicar_u16(r, offset + 2, valor / 65536);
+};
+publico funcao patch_aplicar_u64(bytes: lista_u8, offset: u64, valor: u64) -> lista_u8: {
+ var r: lista_u8 = patch_aplicar_u32(bytes, offset, valor);
+ retornar patch_aplicar_u32(r, offset + 4, valor / 4294967296);
+};
+publico funcao patch_aplicar_fixup(bytes: lista_u8, rotulos: lista_RotuloBinario, f: FixupBinario) -> ResultadoPatch: {
+ var alvo: u64 = patch_resolver_offset(rotulos, f.rotulo);
+ se (alvo == 18446744073709551615): { retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "rotulo nao definido: " + f.rotulo); };
+ var valor: u64 = alvo;
+ se (f.relativo): { se (alvo >= f.offset_base): { valor = alvo - f.offset_base; } senao: { valor = f.offset_base - alvo; }; };
+ se (f.largura == 1): { retornar ResultadoPatch(bytes = patch_aplicar_u8(bytes, f.offset_campo, valor), ok = verdadeiro, aplicados = 1, erro = ""); };
+ se (f.largura == 2): { retornar ResultadoPatch(bytes = patch_aplicar_u16(bytes, f.offset_campo, valor), ok = verdadeiro, aplicados = 1, erro = ""); };
+ se (f.largura == 4): { retornar ResultadoPatch(bytes = patch_aplicar_u32(bytes, f.offset_campo, valor), ok = verdadeiro, aplicados = 1, erro = ""); };
+ se (f.largura == 8): { retornar ResultadoPatch(bytes = patch_aplicar_u64(bytes, f.offset_campo, valor), ok = verdadeiro, aplicados = 1, erro = ""); };
+ retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "largura de fixup invalida");
+};
+publico funcao patch_aplicar_todos(bytes: lista_u8, rotulos: lista_RotuloBinario, fixups: lista_FixupBinario) -> ResultadoPatch: {
+ var r: lista_u8 = bytes; var n: u64 = 0;
+ para (f em fixups): { var p: ResultadoPatch = patch_aplicar_fixup(r, rotulos, f); se (nao p.ok): { retornar ResultadoPatch(bytes = r, ok = falso, aplicados = n, erro = p.erro); }; r = p.bytes; n = n + 1; };
+ retornar ResultadoPatch(bytes = r, ok = verdadeiro, aplicados = n, erro = "");
+};
