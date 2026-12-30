@@ -15,5 +15,5 @@ funcao principal(): {
   InstrucaoMaquina(opcode = OpcodeMaquina.MovRegImediato, destino = 3, origem = 0, fonte2 = 0, imediato = 1, largura = 64),
   InstrucaoMaquina(opcode = OpcodeMaquina.MovRegImediato, destino = 3, origem = 0, fonte2 = 0, imediato = 2, largura = 64)]);
  se (r.valido e r.removidas == 3 e r.instrucoes[0].imediato == 2 e r.instrucoes[1].opcode == OpcodeMaquina.AddRegImediato e r.instrucoes[2].opcode == OpcodeMaquina.Ret e r.instrucoes[3].opcode == OpcodeMaquina.MovRegReg e r.instrucoes[3].largura == 32 e
-     com_fluxo.valido e com_fluxo.removidas == 0 e com_fluxo.instrucoes[0].opcode == OpcodeMaquina.Nop e com_fluxo.instrucoes[1].opcode == OpcodeMaquina.JumpRel32 e com_fluxo.instrucoes[1].imediato == 16 e com_fluxo.instrucoes[2].imediato == 1 e com_fluxo.instrucoes[3].imediato == 2): { exibir("ETAPA2_PEEPHOLE_OK"); } senao: { exibir("ETAPA2_PEEPHOLE_FALHOU"); };
+     com_fluxo.valido e com_fluxo.removidas == 0 e com_fluxo.instrucoes[0].opcode == OpcodeMaquina.Nop e com_fluxo.instrucoes[1].opcode == OpcodeMaquina.JumpRel32 e com_fluxo.instrucoes[1].imediato == 16 e com_fluxo.instrucoes[2].imediato == 1 e com_fluxo.instrucoes[3].imediato == 2): { exibir("ETAPA2_PEEPHOLE_OK"); }; senao: { exibir("ETAPA2_PEEPHOLE_FALHOU"); };
 };
