@@ -2132,6 +2132,21 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
     backend_sem_runtime = backend_programa_sem_runtime(programa);
     backend_tem_erros = backend_programa_tem_erro(programa);
 
+    // Tipos resultado/opcional usam caminhos de controle e payload dinamico.
+    // Ate o emissor incremental cobrir integralmente esses caminhos, preservar
+    // a implementacao completa ja validada para esses programas.
+    se (backend_tem_erros): {
+        var codigo_com_erros: ResultadoBackendC = backend_c_gerar(programa);
+        se (nao codigo_com_erros.ok): {
+            retornar codigo_com_erros;
+        };
+        var escrita_com_erros: ResultadoExecucao = escrever_arquivo(destino, codigo_com_erros.codigo);
+        se (nao escrita_com_erros.ok): {
+            retornar backend_resultado_erro(escrita_com_erros.mensagem);
+        };
+        retornar ResultadoBackendC(ok = verdadeiro, codigo = destino, mensagem = "");
+    };
+
     var principal_encontrada: booleano = falso;
     var principal_retorno: TipoIr = TipoIr(classe = ClasseTipoIr.Vazio, sinalizado = falso, largura = 0, nome = "", elementos = []);
     para (funcao_atual em programa.funcoes): {
