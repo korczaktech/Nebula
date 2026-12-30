@@ -1,0 +1,68 @@
+// Encoder x86_64: subset AMD64 com MOV, aritmetica, pilha, fluxo e syscall.
+importar buffer(BufferBinario); importar buffer(InstrucaoMaquina); importar buffer(OpcodeMaquina);
+importar buffer(buffer_novo); importar buffer(buffer_anexar_u8); importar buffer(buffer_anexar_u32);
+importar buffer(buffer_anexar_u64); importar buffer(buffer_validar);
+publico estrutura ResultadoCodificacaoX64: { ok: booleano, bytes: lista_u64, mensagem: texto; };
+funcao x64_erro(m: texto) -> ResultadoCodificacaoX64: { retornar ResultadoCodificacaoX64(ok = falso, bytes = [], mensagem = m); };
+funcao x64_registro_valido(reg: u64) -> booleano: { retornar reg < 16; };
+funcao x64_largura_valida(l: u64) -> booleano: { retornar l == 32 ou l == 64; };
+funcao x64_rex(w: u64, reg: u64, base: u64) -> u64: { retornar 64 + (w * 8) + ((reg / 8) * 4) + (base / 8); };
+funcao x64_modrm(reg: u64, base: u64) -> u64: { retornar 192 + ((reg % 8) * 8) + (base % 8); };
+funcao x64_rex_emitir(b: BufferBinario, l: u64, reg: u64, base: u64) -> BufferBinario: {
+ var w: u64 = 0; se (l == 64): { w = 1; };
+ se (w == 1 ou reg >= 8 ou base >= 8): { retornar buffer_anexar_u8(b, x64_rex(w, reg, base)); }; retornar b;
+};
+funcao x64_falhar(b: BufferBinario, m: texto) -> BufferBinario: { var r: BufferBinario = b; r.valido = falso; r.erro = m; retornar r; };
+funcao x64_codificar_uma(i: InstrucaoMaquina, b: BufferBinario) -> BufferBinario: {
+ var r: BufferBinario = b; var codigo: u64 = 0; var extensao: u64 = 0;
+ se (i.opcode == OpcodeMaquina.Nop): { retornar buffer_anexar_u8(r, 144); };
+ se (i.opcode == OpcodeMaquina.Ret): { retornar buffer_anexar_u8(r, 195); };
+ se (i.opcode == OpcodeMaquina.Syscall): { r = buffer_anexar_u8(r, 15); retornar buffer_anexar_u8(r, 5); };
+ se (i.opcode == OpcodeMaquina.MovRegImediato): {
+  se (nao x64_registro_valido(i.destino) ou nao x64_largura_valida(i.largura)): { retornar x64_falhar(r, "MOV imediato: registrador/largura invalida"); };
+  r = x64_rex_emitir(r, i.largura, 0, i.destino); r = buffer_anexar_u8(r, 184 + (i.destino % 8));
+  se (i.largura == 64): { retornar buffer_anexar_u64(r, i.imediato); };
+  retornar buffer_anexar_u32(r, i.imediato);
+ };
+ se (i.opcode == OpcodeMaquina.MovRegReg ou i.opcode == OpcodeMaquina.AddRegReg ou
+     i.opcode == OpcodeMaquina.SubRegReg ou i.opcode == OpcodeMaquina.XorRegReg ou
+     i.opcode == OpcodeMaquina.AndRegReg ou i.opcode == OpcodeMaquina.OrRegReg ou
+     i.opcode == OpcodeMaquina.CmpRegReg): {
+  se (nao x64_registro_valido(i.destino) ou nao x64_registro_valido(i.origem) ou nao x64_largura_valida(i.largura)): {
+   retornar x64_falhar(r, "operacao x64: registrador/largura invalida");
+  };
+  r = x64_rex_emitir(r, i.largura, i.origem, i.destino); codigo = 137;
+  se (i.opcode == OpcodeMaquina.AddRegReg): { codigo = 1; };
+  se (i.opcode == OpcodeMaquina.SubRegReg): { codigo = 41; };
+  se (i.opcode == OpcodeMaquina.XorRegReg): { codigo = 49; };
+  se (i.opcode == OpcodeMaquina.AndRegReg): { codigo = 33; };
+  se (i.opcode == OpcodeMaquina.OrRegReg): { codigo = 9; };
+  se (i.opcode == OpcodeMaquina.CmpRegReg): { codigo = 57; };
+  r = buffer_anexar_u8(r, codigo); retornar buffer_anexar_u8(r, x64_modrm(i.origem, i.destino));
+ };
+ se (i.opcode == OpcodeMaquina.AddRegImediato ou i.opcode == OpcodeMaquina.SubRegImediato): {
+  se (nao x64_registro_valido(i.destino) ou nao x64_largura_valida(i.largura)): { retornar x64_falhar(r, "operacao imediata x64 invalida"); };
+  r = x64_rex_emitir(r, i.largura, 0, i.destino); r = buffer_anexar_u8(r, 129);
+  se (i.opcode == OpcodeMaquina.SubRegImediato): { extensao = 5; };
+  r = buffer_anexar_u8(r, x64_modrm(extensao, i.destino)); retornar buffer_anexar_u32(r, i.imediato);
+ };
+ se (i.opcode == OpcodeMaquina.PushReg ou i.opcode == OpcodeMaquina.PopReg): {
+  se (nao x64_registro_valido(i.destino)): { retornar x64_falhar(r, "PUSH/POP: registrador invalido"); };
+  se (i.destino >= 8): { r = buffer_anexar_u8(r, 65); }; codigo = 80;
+  se (i.opcode == OpcodeMaquina.PopReg): { codigo = 88; };
+  retornar buffer_anexar_u8(r, codigo + (i.destino % 8));
+ };
+ se (i.opcode == OpcodeMaquina.CallRel32 ou i.opcode == OpcodeMaquina.JumpRel32 ou
+     i.opcode == OpcodeMaquina.JumpZeroRel32 ou i.opcode == OpcodeMaquina.JumpNotZeroRel32): {
+  se (i.opcode == OpcodeMaquina.CallRel32): { r = buffer_anexar_u8(r, 232); retornar buffer_anexar_u32(r, i.imediato); };
+  se (i.opcode == OpcodeMaquina.JumpRel32): { r = buffer_anexar_u8(r, 233); retornar buffer_anexar_u32(r, i.imediato); };
+  r = buffer_anexar_u8(r, 15); codigo = 133; se (i.opcode == OpcodeMaquina.JumpZeroRel32): { codigo = 132; };
+  r = buffer_anexar_u8(r, codigo); retornar buffer_anexar_u32(r, i.imediato);
+ };
+ retornar x64_falhar(r, "opcode nao suportado pelo encoder x86_64");
+};
+publico funcao x64_codificar(instrucoes: lista_InstrucaoMaquina) -> ResultadoCodificacaoX64: {
+ var b: BufferBinario = buffer_novo(); para (i em instrucoes): { b = x64_codificar_uma(i, b); se (nao b.valido): { retornar x64_erro(b.erro); }; };
+ se (nao buffer_validar(b)): { retornar x64_erro("buffer x64 invalido"); };
+ retornar ResultadoCodificacaoX64(ok = verdadeiro, bytes = b.bytes, mensagem = "");
+};
