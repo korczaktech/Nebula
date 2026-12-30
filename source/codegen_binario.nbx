@@ -26,7 +26,7 @@ importar runtime_texto(caracteres_texto);
 importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(car_para_texto);
 
-sinonimo ArquiteturaMaquina: { X86_64, ARM64, };
+publico sinonimo ArquiteturaMaquina: { X86_64, ARM64, };
 sinonimo OperacaoMaquina: {
     Soma, Subtracao, Multiplicacao, Divisao, Modulo,
     Igual, Diferente, Menor, Maior, MenorIgual, MaiorIgual,

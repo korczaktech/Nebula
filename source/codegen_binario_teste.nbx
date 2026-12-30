@@ -7,7 +7,7 @@ importar binario(RegistroPerfilEntrada);
 importar binario(ResultadoEtapa1);
 importar codegen_binario(ResultadoSelecaoPrograma);
 importar codegen_binario(codegen_binario_selecionar_instrucoes);
-importar binario(ArquiteturaMaquina);
+importar codegen_binario(ArquiteturaMaquina);
 importar codegen_binario(codegen_binario_analisar);
 importar codegen_binario(codegen_binario_analisar_completo);
 importar binario(FatoEscapeEntradaEtapa1);
