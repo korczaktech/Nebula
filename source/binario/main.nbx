@@ -1,4 +1,19 @@
 importar selecao(ArquiteturaMaquina);
+importar buffer(InstrucaoMaquina);
+importar buffer(OpcodeMaquina);
+importar encoder_x64(ResultadoCodificacaoX64);
+importar encoder_x64(x64_codificar);
+importar secoes(TipoSecaoBinaria);
+importar secoes(ResultadoSecoes);
+importar secoes(secoes_adicionar);
+importar linker(SimboloLink);
+importar linker(TipoSimboloLink);
+importar linker(ResultadoLinkagem);
+importar linker(linker_linkar_com_alinhamento);
+importar elf64(ResultadoElf64);
+importar elf64(elf64_inicio_secoes);
+importar elf64(elf64_gerar_secoes_x64);
+
 importar selecao(OperacaoMaquina);
 importar selecao(ClasseOperandoMaquina);
 importar selecao(PedidoInstrucaoMaquina);
@@ -278,21 +293,6 @@ publico funcao binario_raiox_analisar(entradas: lista_EntradaRaioX, perfil: list
     );
 };
 
-
-importar buffer(InstrucaoMaquina);
-importar buffer(OpcodeMaquina);
-importar encoder_x64(ResultadoCodificacaoX64);
-importar encoder_x64(x64_codificar);
-importar secoes(TipoSecaoBinaria);
-importar secoes(ResultadoSecoes);
-importar secoes(secoes_adicionar);
-importar linker(SimboloLink);
-importar linker(TipoSimboloLink);
-importar linker(ResultadoLinkagem);
-importar linker(linker_linkar_com_alinhamento);
-importar elf64(ResultadoElf64);
-importar elf64(elf64_inicio_secoes);
-importar elf64(elf64_gerar_secoes_x64);
 
 publico estrutura ResultadoCodigoBinario: { ok: booleano, bytes: lista_u64, mensagem: texto; };
 publico estrutura ResultadoPacoteBinario: { ok: booleano, bytes: lista_u64, entry_point: u64, mensagem: texto; };

@@ -388,7 +388,7 @@ funcao cli_binario_quantidade_instrucoes(valores: lista_InstrucaoIr) -> u64: {
 funcao cli_binario_quantidade_expressoes(valores: lista_ExpressaoIr) -> u64: {
     var total: u64 = 0; para (valor em valores): { total = total + 1; }; retornar total;
 };
-funcao cli_binario_parse_inteiro(valor: texto, negativo_externo: booleano) -> ResultadoCodigoBinario {
+funcao cli_binario_parse_inteiro(valor: texto, negativo_externo: booleano) -> ResultadoCodigoBinario: {
     var caracteres: lista_car = caracteres_texto(valor);
     var total: u64 = tamanho_lista_car(caracteres);
     var negativo: booleano = negativo_externo;
@@ -418,7 +418,7 @@ funcao cli_binario_analisar_expressao(expressao: ExpressaoIr) -> ResultadoCodigo
     };
     retornar ResultadoCodigoBinario(ok = falso, bytes = [], mensagem = "subconjunto binario atual aceita apenas retornar literal inteiro constante");
 };
-funcao cli_binario_analisar_entrada(programa: ProgramaIr) -> ResultadoCodigoBinario {
+funcao cli_binario_analisar_entrada(programa: ProgramaIr) -> ResultadoCodigoBinario: {
     var encontrada: booleano = falso;
     var codigo: ResultadoCodigoBinario = ResultadoCodigoBinario(ok = falso, bytes = [], mensagem = "funcao principal() ou main() nao encontrada");
     para (funcao_atual em programa.funcoes): {
