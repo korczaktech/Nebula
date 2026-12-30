@@ -66,17 +66,32 @@ publico funcao linker_validar_simbolos(simbolos: lista_SimboloLink, secoes: list
  retornar verdadeiro;
 };
 publico funcao linker_validar_relocacoes(relocacoes: lista_RelocacaoLink, secoes: lista_SecaoBinaria, simbolos: lista_SimboloLink) -> booleano: {
- para (r em relocacoes): {
-  se (r.largura != 1 e r.largura != 2 e r.largura != 4 e r.largura != 8): { retornar falso; };
-  se (linker_buscar_simbolo(simbolos, r.simbolo) == tamanho_lista(simbolos)): { retornar falso; };
-  var si: u64 = linker_buscar_secao(secoes, r.secao);
-  se (si == tamanho_lista(secoes)): { retornar falso; };
-  se (r.offset > tamanho_lista(secoes[si].bytes)): { retornar falso; };
-  se (tamanho_lista(secoes[si].bytes) - r.offset < r.largura): { retornar falso; };
-  se (secoes[si].tipo == TipoSecaoBinaria.Bss): { retornar falso; };
+  var i: u64 = 0;
+  enquanto (i < tamanho_lista(relocacoes)): {
+   var r: RelocacaoLink = relocacoes[i];
+   se (r.largura != 1 e r.largura != 2 e r.largura != 4 e r.largura != 8): { retornar falso; };
+   se (linker_buscar_simbolo(simbolos, r.simbolo) == tamanho_lista(simbolos)): { retornar falso; };
+   var si: u64 = linker_buscar_secao(secoes, r.secao);
+   se (si == tamanho_lista(secoes)): { retornar falso; };
+   se (r.offset > tamanho_lista(secoes[si].bytes)): { retornar falso; };
+   se (tamanho_lista(secoes[si].bytes) - r.offset < r.largura): { retornar falso; };
+   se (secoes[si].tipo == TipoSecaoBinaria.Bss): { retornar falso; };
+   var j: u64 = 0;
+   enquanto (j < i): {
+    var anterior: RelocacaoLink = relocacoes[j];
+    se (anterior.secao == r.secao): {
+     se (r.offset <= anterior.offset): {
+      se (anterior.offset - r.offset < r.largura): { retornar falso; };
+     } senao: {
+      se (r.offset - anterior.offset < anterior.largura): { retornar falso; };
+     };
+    };
+    j = j + 1;
+   };
+   i = i + 1;
+  };
+  retornar verdadeiro;
  };
- retornar verdadeiro;
-};
 publico funcao linker_resolver_simbolos(simbolos: lista_SimboloLink, secoes: lista_SecaoBinaria) -> lista_SimboloLink: {
  var r: lista_SimboloLink = simbolos; var i: u64 = 0;
  enquanto (i < tamanho_lista(r)): {
