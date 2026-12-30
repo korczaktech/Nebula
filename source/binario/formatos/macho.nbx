@@ -4,6 +4,8 @@ funcao mo_u64(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = mo_u32(b,
 publico estrutura ResultadoMachO: { ok: booleano, bytes: lista_u64, erro: texto; };
 funcao macho_gerar_alvo(codigo: lista_u64, entry: u64, base: u64, cpu: u64, subtype: u64) -> ResultadoMachO: {
  se (tamanho_lista(codigo) == 0): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "Mach-O exige segmento de codigo"); };
+ se (entry >= tamanho_lista(codigo)): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "entry point Mach-O fora do segmento"); };
+ se (base % 4096 != 0): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "base Mach-O deve respeitar alinhamento de pagina"); };
  var tamanho: u64 = 128 + tamanho_lista(codigo);
  var b: lista_u64 = [(207), (250), (237), (254)];
  b = mo_u32(b, cpu); b = mo_u32(b, subtype); b = mo_u32(b, 2); b = mo_u32(b, 2);
