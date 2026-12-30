@@ -35,7 +35,7 @@ def load_artifact(name):
 
 def validate_elf(data, machine):
     require(len(data) >= 64, "ELF truncado")
-    require(data[:4] == b"\\x7fELF" and data[4] == 2 and data[5] == 1, "identificacao ELF64 invalida")
+    require(data[:4] == b"\x7fELF" and data[4] == 2 and data[5] == 1, "identificacao ELF64 invalida")
     fields = struct.unpack_from("<HHIQQQIHHHHHH", data, 16)
     etype, arch, version, entry, phoff, shoff, flags, ehsize, phentsize, phnum, shentsize, shnum, shstr = fields
     require(etype == 2 and arch == machine and version == 1, "cabecalho ELF nao e executavel para a arquitetura esperada")
@@ -57,7 +57,7 @@ def validate_elf(data, machine):
 def validate_pe(data, machine):
     require(len(data) >= 512 and data[:2] == b"MZ", "cabecalho DOS/PE ausente")
     peoff = struct.unpack_from("<I", data, 0x3C)[0]
-    require(peoff == 128 and data[peoff:peoff + 4] == b"PE\\x00\\x00", "assinatura PE invalida")
+    require(peoff == 128 and data[peoff:peoff + 4] == b"PE\x00\x00", "assinatura PE invalida")
     arch, count, timestamp, symptr, symbols, optsize, characteristics = struct.unpack_from("<HHIIIHH", data, peoff + 4)
     require(arch == machine and count == 4 and optsize == 240, "COFF/arquitetura PE invalida")
     opt = peoff + 24
@@ -75,7 +75,7 @@ def validate_pe(data, machine):
     for index in range(count):
         row = struct.unpack_from("<8sIIIIIIHHI", data, table + index * 40)
         name, vsize, va, rawsize, rawptr, relptr, lineptr, nrel, nline, flags = row
-        name = name.rstrip(b"\\x00")
+        name = name.rstrip(b"\x00")
         require(name in (b".text", b".rodata", b".data", b".bss"), "nome de secao PE nao suportado")
         require(name not in names, "secao PE duplicada")
         names.add(name)
@@ -95,7 +95,7 @@ def validate_pe(data, machine):
 
 
 def validate_macho(data, machine):
-    require(len(data) >= 32 and data[:4] == b"\\xcf\\xfa\\xed\\xfe", "magic Mach-O 64 invalido")
+    require(len(data) >= 32 and data[:4] == b"\xcf\xfa\xed\xfe", "magic Mach-O 64 invalido")
     magic, cpu, subtype, filetype, ncmds, sizeofcmds, flags, reserved = struct.unpack_from("<IiiIIIII", data, 0)
     require(cpu == machine and filetype == 2 and ncmds == 5 and sizeofcmds == 632, "cabecalho Mach-O invalido")
     cursor = 32
@@ -106,13 +106,13 @@ def validate_macho(data, machine):
         require(cmdsize >= 8 and cursor + cmdsize <= 32 + sizeofcmds, "load command Mach-O truncado")
         if cmd == 0x19:
             require(cmdsize == 152, "LC_SEGMENT_64 inesperado")
-            segname = data[cursor + 8:cursor + 24].rstrip(b"\\x00")
+            segname = data[cursor + 8:cursor + 24].rstrip(b"\x00")
             vmaddr, vmsize, fileoff, filesize, maxprot, initprot, nsects, segflags = struct.unpack_from("<QQQQiiII", data, cursor + 24)
             require(nsects == 1, "cada segmento Mach-O deve conter uma secao")
             require(fileoff + filesize <= len(data), "segmento Mach-O ultrapassa arquivo")
             require(vmsize >= filesize, "vmsize Mach-O menor que filesize")
-            sectname = data[cursor + 72:cursor + 88].rstrip(b"\\x00")
-            section_segname = data[cursor + 88:cursor + 104].rstrip(b"\\x00")
+            sectname = data[cursor + 72:cursor + 88].rstrip(b"\x00")
+            section_segname = data[cursor + 88:cursor + 104].rstrip(b"\x00")
             section_addr, section_size, section_offset, section_align, reloff, nreloc, section_flags, reserved1, reserved2, reserved3 = struct.unpack_from("<QQIIIIIIII", data, cursor + 104)
             require(section_segname == segname, "segname da secao Mach-O nao corresponde ao segmento")
             require(section_align <= 12, "alinhamento da secao Mach-O invalido")
@@ -152,7 +152,7 @@ def read_leb(data, pos):
 
 
 def validate_wasm(data):
-    require(data[:8] == b"\\x00asm\\x01\\x00\\x00\\x00", "magic/versao WASM invalida")
+    require(data[:8] == b"\x00asm\x01\x00\x00\x00", "magic/versao WASM invalida")
     sections = {}
     pos = 8
     while pos < len(data):
@@ -195,7 +195,7 @@ def validate_wasm(data):
     for _ in range(count):
         body_size, p = read_leb(code, p)
         body = code[p:p + body_size]
-        require(len(body) == body_size and body == b"\\x00\\x0b", "corpo WASM nao e funcao vazia valida")
+        require(len(body) == body_size and body == b"\x00\x0b", "corpo WASM nao e funcao vazia valida")
         p += body_size
     require(p == len(code), "secao Code WASM possui bytes extras")
 
