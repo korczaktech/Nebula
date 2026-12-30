@@ -46,7 +46,6 @@ jobs:
             source/binario/syscalls.nbx \
             source/binario/freestanding.nbx \
             source/binario/assembly.nbx \
-            source/binario/pipeline.nbx \
             source/binario/etapa1.nbx \
             source/codegen_binario.nbx \
             source/codegen_binario_teste.nbx \

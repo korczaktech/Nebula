@@ -1,15 +1,8 @@
-importar ast(OperadorBinario);
-importar codegen_ir(ExpressaoIr);
-importar codegen_ir(FuncaoIr);
-importar codegen_ir(ProgramaIr);
 importar selecao(ArquiteturaMaquina);
 importar selecao(OperacaoMaquina);
 importar selecao(PedidoInstrucaoMaquina);
 importar selecao(InstrucaoSelecionada);
 importar selecao(selecao_instrucoes);
-importar selecao(selecao_operacao_binaria);
-importar selecao(selecao_pedido_binario);
-importar selecao(selecao_pedido_unario);
 importar abi(ConvencaoChamada);
 importar abi(ParametroAbi);
 importar abi(PlanoChamadaAbi);
@@ -32,15 +25,8 @@ importar freestanding(freestanding_validar_importacoes);
 importar assembly(BlocoAssembly);
 importar assembly(ResultadoAssembly);
 importar assembly(assembly_validar);
-importar pipeline(ResultadoSelecaoFuncao);
-importar pipeline(ResultadoSelecaoPrograma);
-importar pipeline(pipeline_selecionar_funcao);
-importar pipeline(pipeline_selecionar_programa);
 
 publico funcao etapa1_selecionar(pedido: PedidoInstrucaoMaquina) -> InstrucaoSelecionada: { retornar selecao_instrucoes(pedido); };
-publico funcao etapa1_mapear_operador_binario(operador: OperadorBinario) -> OperacaoMaquina: { retornar selecao_operacao_binaria(operador); };
-publico funcao etapa1_pedido_binario(expressao: ExpressaoIr, arquitetura: ArquiteturaMaquina) -> PedidoInstrucaoMaquina: { retornar selecao_pedido_binario(expressao, arquitetura); };
-publico funcao etapa1_pedido_unario(expressao: ExpressaoIr, arquitetura: ArquiteturaMaquina) -> PedidoInstrucaoMaquina: { retornar selecao_pedido_unario(expressao, arquitetura); };
 publico funcao etapa1_planejar_chamada(convencao: ConvencaoChamada, parametros: lista_ParametroAbi) -> PlanoChamadaAbi: { retornar abi_planejar_chamada(convencao, parametros); };
 publico funcao etapa1_alocar_linear(intervalos: lista_IntervaloVidaRegistrador, arquitetura: ArquiteturaMaquina) -> ResultadoAlocacaoRegistradores: { retornar registradores_alocar_linear(intervalos, arquitetura); };
 publico funcao etapa1_alocar_grafo(nos: lista_NoInterferenciaRegistrador, arquitetura: ArquiteturaMaquina) -> ResultadoAlocacaoRegistradores: { retornar registradores_alocar_grafo(nos, arquitetura); };
@@ -50,5 +36,3 @@ publico funcao etapa1_validar_assembly(bloco: BlocoAssembly) -> ResultadoAssembl
 
 publico funcao etapa1_validar_importacoes_freestanding(contrato: ContratoFreestanding, importacoes: lista_texto) -> ResultadoFreestanding: { retornar freestanding_validar_importacoes(contrato, importacoes); };
 
-publico funcao etapa1_selecionar_funcao(funcao_atual: FuncaoIr, arquitetura: ArquiteturaMaquina) -> ResultadoSelecaoFuncao: { retornar pipeline_selecionar_funcao(funcao_atual, arquitetura); };
-publico funcao etapa1_selecionar_programa(programa: ProgramaIr, arquitetura: ArquiteturaMaquina) -> ResultadoSelecaoPrograma: { retornar pipeline_selecionar_programa(programa, arquitetura); };

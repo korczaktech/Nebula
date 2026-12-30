@@ -1,9 +1,19 @@
+importar ast(OperadorBinario);
+importar ast(OperadorUnario);
 importar codegen_ir(ProgramaIr);
+importar codegen_ir(FuncaoIr);
 importar codegen_ir(BlocoIr);
+importar codegen_ir(ExpressaoIr);
+importar codegen_ir(TipoIr);
+importar codegen_ir(ClasseTipoIr);
+importar codegen_ir(TipoExpressaoIr);
 importar codegen_ir(TipoInstrucaoIr);
 importar binario(ArquiteturaMaquina);
-importar binario(ResultadoSelecaoPrograma);
-importar binario(binario_selecionar_instrucoes);
+importar binario(OperacaoMaquina);
+importar binario(ClasseOperandoMaquina);
+importar binario(PedidoInstrucaoMaquina);
+importar binario(InstrucaoSelecionada);
+importar binario(binario_selecionar_pedido);
 importar binario(EntradaFuncaoEtapa1);
 importar binario(RegistroPerfilEntrada);
 importar binario(FatoEscapeEntradaEtapa1);
@@ -212,4 +222,159 @@ publico funcao codegen_binario_analisar_completo(programa: ProgramaIr, perfil: l
     retornar binario_etapa1_analisar_completo(codegen_binario_entradas(programa), perfil, fatos_escape, campos, nome_estrutura, recursos, loops, chamadas, limiar_quente, limiar_frio, limite_inline_quente, limite_inline_frio, limite_campos, minimo_iteracoes_simd);
 };
 
-publico funcao codegen_binario_selecionar_instrucoes(programa: ProgramaIr, arquitetura: ArquiteturaMaquina) -> ResultadoSelecaoPrograma: { retornar binario_selecionar_instrucoes(programa, arquitetura); };
+
+publico estrutura ResultadoSelecaoFuncao: {
+    nome: texto,
+    instrucoes: lista_InstrucaoSelecionada,
+    quantidade_validas: u64,
+    quantidade_invalidas: u64,
+    valido: booleano;
+};
+publico estrutura ResultadoSelecaoPrograma: {
+    funcoes: lista_ResultadoSelecaoFuncao,
+    quantidade_validas: u64,
+    quantidade_invalidas: u64,
+    valido: booleano;
+};
+
+funcao codegen_binario_quantidade_tipos(tipos: lista_TipoIr) -> u64: {
+    var total: u64 = 0;
+    para (tipo em tipos): { total = total + 1; };
+    retornar total;
+};
+
+funcao codegen_binario_classe_tipo(tipo: TipoIr) -> ClasseOperandoMaquina: {
+    combinar tipo.classe: {
+        caso ClasseTipoIr.Inteiro: { retornar ClasseOperandoMaquina.Inteiro; };
+        caso ClasseTipoIr.Decimal: { retornar ClasseOperandoMaquina.Decimal; };
+        caso ClasseTipoIr.Booleano: { retornar ClasseOperandoMaquina.Booleano; };
+        caso ClasseTipoIr.Caractere: { retornar ClasseOperandoMaquina.Inteiro; };
+        caso ClasseTipoIr.Ponteiro: { retornar ClasseOperandoMaquina.Endereco; };
+        caso ClasseTipoIr.Texto: { retornar ClasseOperandoMaquina.Endereco; };
+        caso ClasseTipoIr.Lista: { retornar ClasseOperandoMaquina.Endereco; };
+        caso ClasseTipoIr.Volatil: {
+            se (codegen_binario_quantidade_tipos(tipo.elementos) > 0): { retornar codegen_binario_classe_tipo(tipo.elementos[0]); };
+            retornar ClasseOperandoMaquina.Invalido;
+        };
+        padrao: { retornar ClasseOperandoMaquina.Invalido; };
+    };
+};
+
+funcao codegen_binario_largura_tipo(tipo: TipoIr) -> u64: {
+    se (tipo.classe == ClasseTipoIr.Ponteiro ou tipo.classe == ClasseTipoIr.Texto ou tipo.classe == ClasseTipoIr.Lista): { retornar 64; };
+    se (tipo.classe == ClasseTipoIr.Booleano): { retornar 8; };
+    se (tipo.classe == ClasseTipoIr.Caractere): { retornar 32; };
+    se (tipo.largura == 0): { retornar 64; };
+    retornar tipo.largura;
+};
+
+publico funcao codegen_binario_operacao_binaria(operador: OperadorBinario) -> OperacaoMaquina: {
+    combinar operador: {
+        caso OperadorBinario.Soma: { retornar OperacaoMaquina.Soma; };
+        caso OperadorBinario.Subtracao: { retornar OperacaoMaquina.Subtracao; };
+        caso OperadorBinario.Multiplicacao: { retornar OperacaoMaquina.Multiplicacao; };
+        caso OperadorBinario.Divisao: { retornar OperacaoMaquina.Divisao; };
+        caso OperadorBinario.Modulo: { retornar OperacaoMaquina.Modulo; };
+        caso OperadorBinario.Igual: { retornar OperacaoMaquina.Igual; };
+        caso OperadorBinario.Diferente: { retornar OperacaoMaquina.Diferente; };
+        caso OperadorBinario.Menor: { retornar OperacaoMaquina.Menor; };
+        caso OperadorBinario.Maior: { retornar OperacaoMaquina.Maior; };
+        caso OperadorBinario.MenorOuIgual: { retornar OperacaoMaquina.MenorIgual; };
+        caso OperadorBinario.MaiorOuIgual: { retornar OperacaoMaquina.MaiorIgual; };
+        caso OperadorBinario.E: { retornar OperacaoMaquina.LogicoE; };
+        caso OperadorBinario.Ou: { retornar OperacaoMaquina.LogicoOu; };
+        caso OperadorBinario.DeslocarEsquerda: { retornar OperacaoMaquina.DeslocarEsquerda; };
+        caso OperadorBinario.DeslocarDireita: { retornar OperacaoMaquina.DeslocarDireita; };
+        caso OperadorBinario.BitE: { retornar OperacaoMaquina.BitAnd; };
+        caso OperadorBinario.BitOu: { retornar OperacaoMaquina.BitOr; };
+        caso OperadorBinario.BitXor: { retornar OperacaoMaquina.BitXor; };
+    };
+};
+
+publico funcao codegen_binario_pedido_binario(expressao: ExpressaoIr, arquitetura: ArquiteturaMaquina) -> PedidoInstrucaoMaquina: {
+    var imediato: booleano = falso;
+    se (codegen_binario_quantidade_expressao(expressao.filhos) > 1): { imediato = expressao.filhos[1].tipo == TipoExpressaoIr.Constante; };
+    retornar PedidoInstrucaoMaquina(operacao = codegen_binario_operacao_binaria(expressao.operador_binario), arquitetura = arquitetura, classe = codegen_binario_classe_tipo(expressao.tipo_valor), largura = codegen_binario_largura_tipo(expressao.tipo_valor), sinalizado = expressao.tipo_valor.sinalizado, imediato = imediato);
+};
+
+funcao codegen_binario_quantidade_expressao(valores: lista_ExpressaoIr) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
+publico funcao codegen_binario_pedido_unario(expressao: ExpressaoIr, arquitetura: ArquiteturaMaquina) -> PedidoInstrucaoMaquina: {
+    var operacao: OperacaoMaquina = OperacaoMaquina.Mover;
+    combinar expressao.operador_unario: {
+        caso OperadorUnario.Nao: { operacao = OperacaoMaquina.LogicoNao; };
+        caso OperadorUnario.Negativo: { operacao = OperacaoMaquina.Negacao; };
+        caso OperadorUnario.Positivo: { operacao = OperacaoMaquina.Mover; };
+        caso OperadorUnario.Endereco: { operacao = OperacaoMaquina.Endereco; };
+        caso OperadorUnario.Desreferenciar: { operacao = OperacaoMaquina.Desreferenciar; };
+        caso OperadorUnario.BitNao: { operacao = OperacaoMaquina.BitNao; };
+    };
+    retornar PedidoInstrucaoMaquina(operacao = operacao, arquitetura = arquitetura, classe = codegen_binario_classe_tipo(expressao.tipo_valor), largura = codegen_binario_largura_tipo(expressao.tipo_valor), sinalizado = expressao.tipo_valor.sinalizado, imediato = falso);
+};
+
+funcao codegen_binario_pedido_memoria(expressao: ExpressaoIr, arquitetura: ArquiteturaMaquina, operacao: OperacaoMaquina) -> PedidoInstrucaoMaquina: {
+    retornar PedidoInstrucaoMaquina(operacao = operacao, arquitetura = arquitetura, classe = codegen_binario_classe_tipo(expressao.tipo_valor), largura = codegen_binario_largura_tipo(expressao.tipo_valor), sinalizado = expressao.tipo_valor.sinalizado, imediato = falso);
+};
+
+funcao codegen_binario_pedido_chamada(arquitetura: ArquiteturaMaquina) -> PedidoInstrucaoMaquina: {
+    retornar PedidoInstrucaoMaquina(operacao = OperacaoMaquina.Chamar, arquitetura = arquitetura, classe = ClasseOperandoMaquina.Endereco, largura = 64, sinalizado = falso, imediato = falso);
+};
+
+funcao codegen_binario_selecionar_expressao(expressao: ExpressaoIr, arquitetura: ArquiteturaMaquina) -> lista_InstrucaoSelecionada: {
+    var resultado: lista_InstrucaoSelecionada = [];
+    para (filho em expressao.filhos): { resultado = resultado + codegen_binario_selecionar_expressao(filho, arquitetura); };
+    para (campo em expressao.campos): { resultado = resultado + codegen_binario_selecionar_expressao(campo.valor, arquitetura); };
+    se (expressao.tipo == TipoExpressaoIr.Binaria): { resultado = resultado + [binario_selecionar_pedido(codegen_binario_pedido_binario(expressao, arquitetura))]; };
+    se (expressao.tipo == TipoExpressaoIr.Unaria): { resultado = resultado + [binario_selecionar_pedido(codegen_binario_pedido_unario(expressao, arquitetura))]; };
+    se (expressao.tipo == TipoExpressaoIr.AcessoCampo ou expressao.tipo == TipoExpressaoIr.AcessoIndice): { resultado = resultado + [binario_selecionar_pedido(codegen_binario_pedido_memoria(expressao, arquitetura, OperacaoMaquina.Carregar))]; };
+    se (expressao.tipo == TipoExpressaoIr.Chamada): { resultado = resultado + [binario_selecionar_pedido(codegen_binario_pedido_chamada(arquitetura))]; };
+    retornar resultado;
+};
+
+funcao codegen_binario_selecionar_bloco(bloco: BlocoIr, arquitetura: ArquiteturaMaquina) -> lista_InstrucaoSelecionada: {
+    var resultado: lista_InstrucaoSelecionada = [];
+    para (instrucao em bloco.instrucoes): {
+        resultado = resultado + codegen_binario_selecionar_expressao(instrucao.valor, arquitetura);
+        se (instrucao.tipo == TipoInstrucaoIr.Atribuicao e (instrucao.alvo.tipo == TipoExpressaoIr.AcessoCampo ou instrucao.alvo.tipo == TipoExpressaoIr.AcessoIndice)): {
+            para (filho_alvo em instrucao.alvo.filhos): { resultado = resultado + codegen_binario_selecionar_expressao(filho_alvo, arquitetura); };
+            para (campo_alvo em instrucao.alvo.campos): { resultado = resultado + codegen_binario_selecionar_expressao(campo_alvo.valor, arquitetura); };
+            resultado = resultado + [binario_selecionar_pedido(codegen_binario_pedido_memoria(instrucao.alvo, arquitetura, OperacaoMaquina.Armazenar))];
+        }; senao: { resultado = resultado + codegen_binario_selecionar_expressao(instrucao.alvo, arquitetura); };
+        resultado = resultado + codegen_binario_selecionar_expressao(instrucao.condicao, arquitetura);
+        resultado = resultado + codegen_binario_selecionar_expressao(instrucao.iteravel, arquitetura);
+        resultado = resultado + codegen_binario_selecionar_bloco(instrucao.corpo, arquitetura);
+        resultado = resultado + codegen_binario_selecionar_bloco(instrucao.alternativa, arquitetura);
+        para (caso_atual em instrucao.casos): {
+            resultado = resultado + codegen_binario_selecionar_expressao(caso_atual.valor, arquitetura);
+            resultado = resultado + codegen_binario_selecionar_bloco(caso_atual.corpo, arquitetura);
+        };
+        se (instrucao.tem_padrao): { resultado = resultado + codegen_binario_selecionar_bloco(instrucao.bloco_padrao, arquitetura); };
+    };
+    retornar resultado;
+};
+
+publico funcao codegen_binario_selecionar_funcao(funcao_atual: FuncaoIr, arquitetura: ArquiteturaMaquina) -> ResultadoSelecaoFuncao: {
+    var instrucoes: lista_InstrucaoSelecionada = codegen_binario_selecionar_bloco(funcao_atual.corpo, arquitetura);
+    var validas: u64 = 0;
+    var invalidas: u64 = 0;
+    para (instrucao em instrucoes): { se (instrucao.valida): { validas = validas + 1; }; senao: { invalidas = invalidas + 1; }; };
+    retornar ResultadoSelecaoFuncao(nome = funcao_atual.nome, instrucoes = instrucoes, quantidade_validas = validas, quantidade_invalidas = invalidas, valido = invalidas == 0);
+};
+
+publico funcao codegen_binario_selecionar_instrucoes(programa: ProgramaIr, arquitetura: ArquiteturaMaquina) -> ResultadoSelecaoPrograma: {
+    var resultados: lista_ResultadoSelecaoFuncao = [];
+    var validas: u64 = 0;
+    var invalidas: u64 = 0;
+    para (funcao_atual em programa.funcoes): {
+        var resultado: ResultadoSelecaoFuncao = codegen_binario_selecionar_funcao(funcao_atual, arquitetura);
+        resultados = resultados + [resultado];
+        validas = validas + resultado.quantidade_validas;
+        invalidas = invalidas + resultado.quantidade_invalidas;
+    };
+    retornar ResultadoSelecaoPrograma(funcoes = resultados, quantidade_validas = validas, quantidade_invalidas = invalidas, valido = invalidas == 0);
+};
+

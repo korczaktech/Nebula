@@ -1,9 +1,11 @@
-importar codegen_ir(ProgramaIr);
 importar selecao(ArquiteturaMaquina);
-importar pipeline(ResultadoSelecaoPrograma);
-importar pipeline(pipeline_selecionar_programa);
-importar pipeline(ResultadoSelecaoFuncao);
-importar pipeline(pipeline_selecionar_funcao);
+importar selecao(OperacaoMaquina);
+importar selecao(ClasseOperandoMaquina);
+importar selecao(PedidoInstrucaoMaquina);
+importar selecao(InstrucaoSelecionada);
+importar selecao(selecao_instrucoes);
+importar selecao(selecao_pedido_memoria);
+importar selecao(selecao_pedido_chamada);
 importar abi(ConvencaoChamada);
 importar abi(ClasseParametroAbi);
 importar abi(ParametroAbi);
@@ -200,5 +202,4 @@ publico funcao binario_etapa1_analisar(entradas: lista_EntradaFuncaoEtapa1, perf
     );
 };
 
-publico funcao binario_selecionar_funcao(funcao_atual: FuncaoIr, arquitetura: ArquiteturaMaquina) -> ResultadoSelecaoFuncao: { retornar pipeline_selecionar_funcao(funcao_atual, arquitetura); };
-publico funcao binario_selecionar_instrucoes(programa: ProgramaIr, arquitetura: ArquiteturaMaquina) -> ResultadoSelecaoPrograma: { retornar pipeline_selecionar_programa(programa, arquitetura); };
+publico funcao binario_selecionar_pedido(pedido: PedidoInstrucaoMaquina) -> InstrucaoSelecionada: { retornar selecao_instrucoes(pedido); };
