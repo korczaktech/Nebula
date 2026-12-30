@@ -11,7 +11,7 @@ funcao principal(): {
  InstrucaoMaquina(opcode = OpcodeMaquina.AndRegReg, destino = 0, origem = 1, fonte2 = 2, imediato = 0, largura = 64),
  InstrucaoMaquina(opcode = OpcodeMaquina.OrRegReg, destino = 0, origem = 1, fonte2 = 2, imediato = 0, largura = 64),
  InstrucaoMaquina(opcode = OpcodeMaquina.CmpRegReg, destino = 0, origem = 1, fonte2 = 2, imediato = 0, largura = 64),
- InstrucaoMaquina(opcode = OpcodeMaquina.AddRegReg, destino = 0, origem = 1, fonte2 = 2, imediato = 0, largura = 32)];
+ InstrucaoMaquina(opcode = OpcodeMaquina.AddRegReg, destino = 0, origem = 1, fonte2 = 2, imediato = 0, largura = 32),\n InstrucaoMaquina(opcode = OpcodeMaquina.ArmAddRegImediato, destino = 3, origem = 4, fonte2 = 0, imediato = 4095, largura = 32)];\n var imediato_invalido: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmAddRegImediato, destino = 3, origem = 4, fonte2 = 0, imediato = 4096, largura = 32)]);
  var r: ResultadoCodificacaoARM64 = arm64_codificar(codigo);
  se (r.ok e
      r.bytes[0] == 33 e r.bytes[1] == 0 e r.bytes[2] == 0 e r.bytes[3] == 212 e
@@ -24,7 +24,7 @@ funcao principal(): {
      r.bytes[28] == 32 e r.bytes[29] == 0 e r.bytes[30] == 2 e r.bytes[31] == 138 e
      r.bytes[32] == 32 e r.bytes[33] == 0 e r.bytes[34] == 2 e r.bytes[35] == 170 e
      r.bytes[36] == 63 e r.bytes[37] == 0 e r.bytes[38] == 2 e r.bytes[39] == 235 e
-     r.bytes[40] == 32 e r.bytes[41] == 0 e r.bytes[42] == 2 e r.bytes[43] == 11): {
+     r.bytes[40] == 32 e r.bytes[41] == 0 e r.bytes[42] == 2 e r.bytes[43] == 11 e\n     r.bytes[44] == 131 e r.bytes[45] == 252 e r.bytes[46] == 63 e r.bytes[47] == 17 e nao imediato_invalido.ok): {
   exibir("ETAPA2_ARM64_ALU_OK");
  } senao: { exibir("ETAPA2_ARM64_ALU_FALHOU"); };
 };
