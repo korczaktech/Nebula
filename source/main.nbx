@@ -19,6 +19,7 @@ importar sistema(graphics_input_poll);
 importar sistema(graphics_yield);
 importar sistema(arquivo_existe_no_sistema);
 importar sistema(ler_arquivo);
+importar runtime_texto(tamanho_texto);
 importar sistema(escrever_arquivo);
 importar sistema(exibir_linha);
 importar lib(ResultadoCompilacao);
@@ -51,6 +52,7 @@ importar ast(OperadorUnario);
 importar runtime_texto(caracteres_texto);
 importar runtime_texto(tamanho_lista_car);
 importar codegen_binario(codegen_binario_perfil_carregar);
+importar codegen_binario(codegen_binario_perfil_carregar_texto);
 importar runtime_texto(arquivo_existe);
 importar codegen_backend_c(ResultadoBackendC);
 importar codegen_backend_c(backend_c_escrever);
@@ -284,7 +286,13 @@ funcao comando_emitir_c(argumentos: lista_texto) -> ResultadoExecucao: {
         var existe_arquivo_pgo: booleano = arquivo_existe(".nebula.pgo");
         exibir_linha("DIAG: pgo_arquivo_verificado");
         se (existe_arquivo_pgo): {
-            perfil_pgo = codegen_binario_perfil_carregar(".nebula.pgo");
+            var conteudo_pgo: texto = ler_arquivo(".nebula.pgo");
+            exibir_linha("DIAG: pgo_texto_lido");
+            var tamanho_pgo: u64 = tamanho_texto(conteudo_pgo);
+            exibir_linha("DIAG: pgo_tamanho_" + texto_de_u64(tamanho_pgo));
+            se (tamanho_pgo <= 1048576): {
+                perfil_pgo = codegen_binario_perfil_carregar_texto(conteudo_pgo);
+            };
         };
         exibir_linha("DIAG: pgo_perfil_carregado");
         var possui_perfil_pgo: booleano = falso;
