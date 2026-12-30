@@ -12,7 +12,7 @@ funcao principal() -> i32: {
 NBX
 
 echo "ELF_TEST: gerar retorno 42"
-timeout 30s "$compilador" emit-binario "$temporario/retorno_42.nbx" -o "$temporario/retorno_42"
+timeout 30s stdbuf -oL "$compilador" emit-binario "$temporario/retorno_42.nbx" -o "$temporario/retorno_42"
 test -s "$temporario/retorno_42"
 echo "ELF_TEST: validar cabecalho e segmentos"
 readelf -h "$temporario/retorno_42" | grep -q "ELF64"
