@@ -108,7 +108,7 @@ funcao selecao_condicao_flags(operacao: OperacaoMaquina, arquitetura: Arquitetur
         se (arquitetura == ArquiteturaMaquina.X86_64): {
             combinar operacao: {
                 caso OperacaoMaquina.Igual: { retornar "np+e"; };
-                caso OperacaoMaquina.Diferente: { retornar "ne"; };
+                caso OperacaoMaquina.Diferente: { retornar "ne|p"; };
                 caso OperacaoMaquina.Menor: { retornar "np+b"; };
                 caso OperacaoMaquina.Maior: { retornar "a"; };
                 caso OperacaoMaquina.MenorIgual: { retornar "np+be"; };
@@ -119,7 +119,7 @@ funcao selecao_condicao_flags(operacao: OperacaoMaquina, arquitetura: Arquitetur
         combinar operacao: {
             caso OperacaoMaquina.Igual: { retornar "eq"; };
             caso OperacaoMaquina.Diferente: { retornar "ne"; };
-            caso OperacaoMaquina.Menor: { retornar "mi"; };
+            caso OperacaoMaquina.Menor: { retornar "mi+vc"; };
             caso OperacaoMaquina.Maior: { retornar "gt"; };
             caso OperacaoMaquina.MenorIgual: { retornar "ls"; };
             caso OperacaoMaquina.MaiorIgual: { retornar "ge"; };

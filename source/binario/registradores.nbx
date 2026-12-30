@@ -53,12 +53,14 @@ publico funcao registradores_alocar_linear(intervalos: lista_IntervaloVidaRegist
     var ativos: lista_IntervaloVidaRegistrador = [];
     var registradores_ativos: lista_texto = [];
     var alocacoes: lista_AlocacaoRegistrador = [];
+    var nomes_vistos: lista_texto = [];
     var derramadas: u64 = 0;
     var alocadas: u64 = 0;
     var slot: u64 = 0;
     var valido: booleano = verdadeiro;
     para (intervalo em ordenados): {
-        se (intervalo.nome == "" ou intervalo.fim < intervalo.inicio): { valido = falso; };
+        se (intervalo.nome == "" ou intervalo.fim < intervalo.inicio ou registradores_lista_contem(nomes_vistos, intervalo.nome)): { valido = falso; };
+        nomes_vistos = nomes_vistos + [intervalo.nome];
         var ativos_novos: lista_IntervaloVidaRegistrador = [];
         var regs_novos: lista_texto = [];
         var indice_ativo: u64 = 0;
@@ -85,7 +87,7 @@ publico funcao registradores_alocar_linear(intervalos: lista_IntervaloVidaRegist
                 var registro_vitima: texto = registradores_ativos[indice_maior];
                 var indice_alocacao: u64 = registradores_indice_alocacao(alocacoes, vitima.nome);
                 alocacoes[indice_alocacao] = AlocacaoRegistrador(nome = vitima.nome, registrador = "", derramado = verdadeiro, slot_espill = slot, motivo = "intervalo longo substituido por intervalo mais curto");
-                slot = slot + 1; derramadas = derramadas + 1;
+                slot = slot + 1; derramadas = derramadas + 1; alocadas = alocadas - 1;
                 ativos[indice_maior] = intervalo; registradores_ativos[indice_maior] = registro_vitima;
                 alocacoes = alocacoes + [AlocacaoRegistrador(nome = intervalo.nome, registrador = registro_vitima, derramado = falso, slot_espill = 0, motivo = "substituiu intervalo ativo de maior fim")];
                 alocadas = alocadas + 1;

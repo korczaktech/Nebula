@@ -60,8 +60,11 @@ publico funcao principal() -> i32: {
     se (selecao_instrucoes(pedido).condicao_flags != "l"): { retornar 30; };
     pedido.classe = ClasseOperandoMaquina.Decimal;
     se (selecao_instrucoes(pedido).condicao_flags != "np+b"): { retornar 31; };
+    pedido.operacao = OperacaoMaquina.Diferente;
+    se (selecao_instrucoes(pedido).condicao_flags != "ne|p"): { retornar 39; };
+    pedido.operacao = OperacaoMaquina.Menor;
     pedido.arquitetura = ArquiteturaMaquina.ARM64;
-    se (selecao_instrucoes(pedido).condicao_flags != "mi"): { retornar 32; };
+    se (selecao_instrucoes(pedido).condicao_flags != "mi+vc"): { retornar 32; };
     se (selecao_operacao_binaria(OperadorBinario.MaiorOuIgual) != OperacaoMaquina.MaiorIgual): { retornar 23; };
 
     var expressao_ir: ExpressaoIr = expressao_ir_vazia(intervalo_vazio());
@@ -121,7 +124,7 @@ publico funcao principal() -> i32: {
         IntervaloVidaRegistrador(nome = "curto", inicio = 0, fim = 5, classe = ClasseRegistrador.Geral, custo_derramamento = 50, atravessa_chamada = falso)
     ];
     var resultado_saturado: ResultadoAlocacaoRegistradores = registradores_alocar_linear(saturados, ArquiteturaMaquina.X86_64);
-    se (resultado_saturado.quantidade_derramada != 1 ou nao resultado_saturado.alocacoes[0].derramado ou resultado_saturado.alocacoes[9].registrador != "rax"): { retornar 35; };
+    se (resultado_saturado.quantidade_derramada != 1 ou resultado_saturado.quantidade_alocada != 9 ou nao resultado_saturado.alocacoes[0].derramado ou resultado_saturado.alocacoes[9].registrador != "rax"): { retornar 35; };
     var atravessa: lista_IntervaloVidaRegistrador = [
         IntervaloVidaRegistrador(nome = "sobrevive_chamada", inicio = 0, fim = 20, classe = ClasseRegistrador.Geral, custo_derramamento = 50, atravessa_chamada = verdadeiro)
     ];
