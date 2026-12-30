@@ -23,7 +23,7 @@ publico funcao peephole_otimizar(entrada: lista_InstrucaoMaquina) -> ResultadoPe
  se (peephole_tem_fluxo(entrada)): {
   retornar ResultadoPeephole(instrucoes = entrada, removidas = 0, valido = verdadeiro, mensagem = "preservado: deslocamentos relativos ja codificados");
  };
- var saida: lista_InstrucaoMaquina = []; var removidas: u64 = 0; var tem_anterior: booleano = falso;
+ var instrucoes_saida: lista_InstrucaoMaquina = []; var removidas: u64 = 0; var tem_anterior: booleano = falso;
  var anterior: InstrucaoMaquina = InstrucaoMaquina(opcode = OpcodeMaquina.Nop, destino = 0, origem = 0, fonte2 = 0, imediato = 0, largura = 64);
  para (atual em entrada): {
   var descartar: booleano = falso;
@@ -31,10 +31,10 @@ publico funcao peephole_otimizar(entrada: lista_InstrucaoMaquina) -> ResultadoPe
   se (atual.opcode == OpcodeMaquina.MovRegReg e atual.destino == atual.origem e atual.largura == 64): { descartar = verdadeiro; };
   se (tem_anterior e anterior.opcode == OpcodeMaquina.MovRegImediato e
       atual.opcode == OpcodeMaquina.MovRegImediato e anterior.destino == atual.destino e anterior.largura == atual.largura): {
-   saida = peephole_remover_ultimo(saida); removidas = removidas + 1;
+   instrucoes_saida = peephole_remover_ultimo(instrucoes_saida); removidas = removidas + 1;
   };
-  se (nao descartar): { saida = saida + [atual]; anterior = atual; tem_anterior = verdadeiro; };
+  se (nao descartar): { instrucoes_saida = instrucoes_saida + [atual]; anterior = atual; tem_anterior = verdadeiro; };
   senao: { removidas = removidas + 1; };
  };
- retornar ResultadoPeephole(instrucoes = saida, removidas = removidas, valido = verdadeiro, mensagem = "");
+ retornar ResultadoPeephole(instrucoes = instrucoes_saida, removidas = removidas, valido = verdadeiro, mensagem = "");
 };
