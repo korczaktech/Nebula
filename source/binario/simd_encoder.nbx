@@ -1,0 +1,52 @@
+// Encoder SIMD para subset SSE, AVX e ARM NEON. AVX exige habilitacao explicita.
+importar buffer(BufferBinario); importar buffer(buffer_novo); importar buffer(buffer_anexar_u8);
+importar buffer(buffer_anexar_u32); importar buffer(buffer_validar);
+publico sinonimo ArquiteturaSimd: { X86SSE, X86AVX, ARMNEON, };
+publico sinonimo OperacaoSimd: { Mover, Somar, Multiplicar, };
+publico estrutura InstrucaoSimd: { operacao: OperacaoSimd, destino: u64, fonte1: u64, fonte2: u64, largura: u64; };
+publico estrutura ResultadoEncoderSimd: { ok: booleano, bytes: lista_u64, mensagem: texto; };
+funcao simd_erro(m: texto) -> ResultadoEncoderSimd: { retornar ResultadoEncoderSimd(ok = falso, bytes = [], mensagem = m); };
+funcao simd_falhar(b: BufferBinario, m: texto) -> BufferBinario: { var r: BufferBinario = b; r.valido = falso; r.erro = m; retornar r; };
+funcao simd_sse(i: InstrucaoSimd, b: BufferBinario) -> BufferBinario: {
+ var r: BufferBinario = b; var opcode: u64 = 88;
+ se (i.destino > 15 ou i.fonte2 > 15 ou i.largura != 128): { retornar simd_falhar(r, "SSE exige XMM0..XMM15 e largura 128"); };
+ se (i.destino >= 8 ou i.fonte2 >= 8): {
+  var rex: u64 = 64; se (i.destino >= 8): { rex = rex + 4; }; se (i.fonte2 >= 8): { rex = rex + 1; };
+  r = buffer_anexar_u8(r, rex);
+ };
+ r = buffer_anexar_u8(r, 15); se (i.operacao == OperacaoSimd.Mover): { opcode = 16; };
+ se (i.operacao == OperacaoSimd.Multiplicar): { opcode = 89; };
+ r = buffer_anexar_u8(r, opcode);
+ retornar buffer_anexar_u8(r, 192 + ((i.destino % 8) * 8) + (i.fonte2 % 8));
+};
+funcao simd_avx(i: InstrucaoSimd, b: BufferBinario) -> BufferBinario: {
+ var r: BufferBinario = b; var rbit: u64 = 1; var bbit: u64 = 1; var l: u64 = 0; var opcode: u64 = 88;
+ se (i.destino > 15 ou i.fonte1 > 15 ou i.fonte2 > 15 ou (i.largura != 128 e i.largura != 256)): {
+  retornar simd_falhar(r, "AVX exige registradores 0..15 e largura 128/256");
+ };
+ se (i.destino >= 8): { rbit = 0; }; se (i.fonte2 >= 8): { bbit = 0; }; se (i.largura == 256): { l = 1; };
+ r = buffer_anexar_u8(r, 196); r = buffer_anexar_u8(r, (rbit * 128) + 64 + (bbit * 32) + 1);
+ r = buffer_anexar_u8(r, ((15 - i.fonte1) * 8) + (l * 4));
+ se (i.operacao == OperacaoSimd.Multiplicar): { opcode = 89; };
+ r = buffer_anexar_u8(r, opcode);
+ retornar buffer_anexar_u8(r, 192 + ((i.destino % 8) * 8) + (i.fonte2 % 8));
+};
+funcao simd_neon(i: InstrucaoSimd, b: BufferBinario) -> BufferBinario: {
+ var r: BufferBinario = b; var base: u64 = 1310772224;
+ se (i.destino > 31 ou i.fonte1 > 31 ou i.fonte2 > 31 ou i.largura != 128): { retornar simd_falhar(r, "NEON exige V0..V31 e largura 128"); };
+ se (i.operacao == OperacaoSimd.Multiplicar): { base = 1847655424; };
+ se (i.operacao == OperacaoSimd.Mover): { retornar simd_falhar(r, "MOV vetorial NEON nao suportado"); };
+ retornar buffer_anexar_u32(r, base + (i.fonte2 * 65536) + (i.fonte1 * 32) + i.destino);
+};
+publico funcao simd_codificar(arquitetura: ArquiteturaSimd, instrucoes: lista_InstrucaoSimd, avx_habilitado: booleano) -> ResultadoEncoderSimd: {
+ var b: BufferBinario = buffer_novo();
+ se (arquitetura == ArquiteturaSimd.X86AVX e nao avx_habilitado): { retornar simd_erro("AVX desabilitado: valide CPU e suporte do sistema operacional antes de habilitar"); };
+ para (i em instrucoes): {
+  se (arquitetura == ArquiteturaSimd.X86SSE): { b = simd_sse(i, b); };
+  se (arquitetura == ArquiteturaSimd.X86AVX): { b = simd_avx(i, b); };
+  se (arquitetura == ArquiteturaSimd.ARMNEON): { b = simd_neon(i, b); };
+  se (nao b.valido): { retornar simd_erro(b.erro); };
+ };
+ se (nao buffer_validar(b)): { retornar simd_erro("buffer SIMD invalido"); };
+ retornar ResultadoEncoderSimd(ok = verdadeiro, bytes = b.bytes, mensagem = "");
+};
