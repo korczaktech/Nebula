@@ -1,4 +1,10 @@
-importar runtime_texto(texto_de_u64);
+funcao debug_digito(valor: u64) -> texto: {
+ combinar valor: { caso 0: { retornar "0"; }; caso 1: { retornar "1"; }; caso 2: { retornar "2"; }; caso 3: { retornar "3"; }; caso 4: { retornar "4"; }; caso 5: { retornar "5"; }; caso 6: { retornar "6"; }; caso 7: { retornar "7"; }; caso 8: { retornar "8"; }; padrao: { retornar "9"; }; };
+};
+funcao texto_de_u64(valor: u64) -> texto: {
+ se (valor < 10): { retornar debug_digito(valor); };
+ retornar texto_de_u64(valor / 10) + debug_digito(valor % 10);
+};
 
 publico estrutura LinhaDebug: { arquivo: texto, funcao: texto, linha: u64, coluna: u64, offset_codigo: u64; };
 publico estrutura TabelaDebug: { linhas: lista_LinhaDebug, produtor: texto, arquitetura: texto; };
