@@ -62,7 +62,7 @@ funcao mo_protecao(secao: SecaoBinaria) -> u64: {
  retornar p;
 };
 publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: u64, cpu: u64, subtype: u64) -> ResultadoMachO: {
- se (nao secoes_validar(secoes) ou tamanho_lista(secoes) == 0 ou tamanho_lista(secoes) > 128): {
+ se (nao secoes_validar(secoes) ou tamanho_lista(secoes) == 0 ou tamanho_lista(secoes) > 128 ou (cpu != 0x01000007 e cpu != 0x0100000c)): {
   retornar ResultadoMachO(ok = falso, bytes = [], erro = "tabela de segmentos Mach-O invalida");
  };
  se (base % 4096 != 0 ou secoes[0].nome != ".text" ou (secoes[0].flags & 1) == 0): {
