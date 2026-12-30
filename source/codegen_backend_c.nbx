@@ -195,6 +195,7 @@ funcao backend_termina_com(valor: texto, sufixo: texto) -> booleano: {
 
 funcao backend_nome_curto(nome: texto) -> texto: {
     var eh_runtime_texto: booleano =
+        comeca_com(nome, "runtime_texto_") ou comeca_com(nome, "sistema_") ou
         contem_texto(nome, "_runtime_texto_") ou
         contem_texto(nome, "_sistema_") ou
         contem_texto(nome, ".runtime_texto.") ou
