@@ -10,7 +10,7 @@ funcao x64_rex(w: u64, reg: u64, base: u64) -> u64: { retornar 64 + (w * 8) + ((
 funcao x64_modrm(reg: u64, base: u64) -> u64: { retornar 192 + ((reg % 8) * 8) + (base % 8); };
 funcao x64_rex_emitir(b: BufferBinario, l: u64, reg: u64, base: u64) -> BufferBinario: {
  var w: u64 = 0; se (l == 64): { w = 1; };
- se (w == 1 ou reg >= 8 ou base >= 8): { retornar buffer_anexar_u8(b, x64_rex(w, reg, base)); }; retornar b;
+ se (w == 1 ou reg >= 8 ou base >= 8 ou (l == 8 e (reg >= 4 ou base >= 4))): { retornar buffer_anexar_u8(b, x64_rex(w, reg, base)); }; retornar b;
 };
 funcao x64_falhar(b: BufferBinario, m: texto) -> BufferBinario: { var r: BufferBinario = b; r.valido = falso; r.erro = m; retornar r; };
 funcao x64_prefixo_operando(b: BufferBinario, largura: u64) -> BufferBinario: {
