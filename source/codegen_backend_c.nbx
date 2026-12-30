@@ -596,7 +596,6 @@ funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
             };
             var nome_runtime: texto = backend_nome_curto(expressao.nome);
             se (contem_texto(expressao.nome, "arquivo_escrever_bytes_nativo")): { retornar "nebula_arquivo_escrever_bytes(" + argumentos + ")"; };
-            se (contem_texto(expressao.nome, "escrever_arquivo_binario") ou contem_texto(expressao.nome, "arquivo_escrever_bytes")): { retornar "nebula_arquivo_escrever_bytes(" + argumentos + ")"; };
             se (nome_runtime == "converter_u64"): {
                 retornar "((uint64_t)(" + backend_c_expressao(expressao.filhos[0]) + "))";
             };
