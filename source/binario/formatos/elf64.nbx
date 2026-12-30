@@ -55,8 +55,10 @@ publico funcao elf64_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
  var entry_ok: booleano = falso; var i: u64 = 0;
  enquanto (i < tamanho_lista(secoes)): {
   var s: SecaoBinaria = secoes[i];
-  se (base % s.alinhamento != 0): { retornar ResultadoElf64(ok = falso, bytes = [], erro = "base ELF64 nao respeita alinhamento da secao"); };
-  cursor = elf_alinhar(cursor, s.alinhamento);
+  se (base % 4096 != 0): { retornar ResultadoElf64(ok = falso, bytes = [], erro = "base ELF64 deve respeitar alinhamento de pagina"); };
+  var alinhamento: u64 = s.alinhamento;
+  se (alinhamento < 4096): { alinhamento = 4096; };
+  cursor = elf_alinhar(cursor, alinhamento);
   se (cursor == 18446744073709551615 ou base > 18446744073709551615 - cursor): { retornar ResultadoElf64(ok = falso, bytes = [], erro = "overflow no layout ELF64"); };
   offsets = offsets + [cursor];
   se (s.tamanho_virtual > 0 e entry >= base + cursor e entry - (base + cursor) < s.tamanho_virtual e (s.flags & 1) != 0): { entry_ok = verdadeiro; };
@@ -80,7 +82,7 @@ publico funcao elf64_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
   b = elf_u64(b, offsets[i]); b = elf_u64(b, base + offsets[i]); b = elf_u64(b, base + offsets[i]);
   se (s.tipo == TipoSecaoBinaria.Bss): { b = elf_u64(b, 0); }
   senao: { b = elf_u64(b, tamanho_lista(s.bytes)); };
-  b = elf_u64(b, s.tamanho_virtual); b = elf_u64(b, s.alinhamento);
+  b = elf_u64(b, s.tamanho_virtual); b = elf_u64(b, 4096);
   i = i + 1;
  };
  i = 0;
