@@ -35,5 +35,5 @@ funcao principal(): {
      r.bytes[52] == 166 e r.bytes[53] == 121 e r.bytes[54] == 181 e r.bytes[55] == 114 e
      nao imediato_invalido.ok e nao halfword_invalido.ok): {
   exibir("ETAPA2_ARM64_ALU_OK");
- } senao: { exibir("ETAPA2_ARM64_ALU_FALHOU"); };
+ }; senao: { exibir("ETAPA2_ARM64_ALU_FALHOU"); };
 };
