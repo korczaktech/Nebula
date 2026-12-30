@@ -28,7 +28,7 @@ publico funcao secoes_buscar(secoes: lista_SecaoBinaria, nome: texto) -> u64: {
  retornar tamanho_lista(secoes);
 };
 publico funcao secoes_adicionar(secoes: lista_SecaoBinaria, nome: texto, tipo: TipoSecaoBinaria, bytes: lista_u64, tamanho_virtual: u64, alinhamento: u64, flags: u64) -> ResultadoSecoes: {
- se (nome == "" ou alinhamento == 0 ou (alinhamento & (alinhamento - 1)) != 0 ou flags > 7): { retornar ResultadoSecoes(secoes = secoes, ok = falso, erro = "nome ou alinhamento invalido"); };
+ se (nome == "" ou nao secoes_alinhamento_valido(alinhamento) ou flags > 7): { retornar ResultadoSecoes(secoes = secoes, ok = falso, erro = "nome ou alinhamento invalido"); };
  se (secoes_buscar(secoes, nome) < tamanho_lista(secoes)): { retornar ResultadoSecoes(secoes = secoes, ok = falso, erro = "secao duplicada: " + nome); };
  var tamanho: u64 = tamanho_virtual;
  se (tipo != TipoSecaoBinaria.Bss): {
