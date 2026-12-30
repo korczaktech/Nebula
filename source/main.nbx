@@ -279,12 +279,17 @@ funcao comando_emitir_c(argumentos: lista_texto) -> ResultadoExecucao: {
     compilacao = compilacao_limpar_programa(compilacao);
     projeto_limpar_cache();
     se (nao sem_otimizacao): {
+        exibir_linha("DIAG: pgo_inicio");
         var perfil_pgo: lista_RegistroPerfilEntrada = [];
-        se (arquivo_existe(".nebula.pgo")): {
+        var existe_arquivo_pgo: booleano = arquivo_existe(".nebula.pgo");
+        exibir_linha("DIAG: pgo_arquivo_verificado");
+        se (existe_arquivo_pgo): {
             perfil_pgo = codegen_binario_perfil_carregar(".nebula.pgo");
         };
+        exibir_linha("DIAG: pgo_perfil_carregado");
         var possui_perfil_pgo: booleano = falso;
         para (registro_pgo em perfil_pgo): { possui_perfil_pgo = verdadeiro; };
+        exibir_linha("DIAG: pgo_perfil_contado");
         se (possui_perfil_pgo): {
             programa = codegen_otimizar_programa_pgo(programa, perfil_pgo);
             exibir_linha("DIAG: otimizacao_ir_concluida");
