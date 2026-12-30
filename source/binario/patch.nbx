@@ -1,29 +1,47 @@
-importar sistema(tamanho_lista);
 publico estrutura RotuloBinario: { nome: texto, offset: u64, definido: booleano; };
 publico estrutura FixupBinario: { rotulo: texto, offset_campo: u64, offset_base: u64, largura: u64, relativo: booleano, addend: u64, resolvido: booleano, erro: texto; };
 publico estrutura ResultadoPatch: { bytes: lista_u64, ok: booleano, aplicados: u64, erro: texto; };
 
+publico funcao patch_contar_rotulos(valores: lista_RotuloBinario) -> u64: {
+ var total: u64 = 0;
+ para (valor em valores): { total = total + 1; };
+ retornar total;
+};
+
+publico funcao patch_contar_fixups(valores: lista_FixupBinario) -> u64: {
+ var total: u64 = 0;
+ para (valor em valores): { total = total + 1; };
+ retornar total;
+};
+
+publico funcao patch_contar_bytes(valores: lista_u64) -> u64: {
+ var total: u64 = 0;
+ para (valor em valores): { total = total + 1; };
+ retornar total;
+};
+
+
 publico funcao patch_buscar_rotulo(rotulos: lista_RotuloBinario, nome: texto) -> u64: {
  var i: u64 = 0;
- enquanto (i < tamanho_lista(rotulos)): {
+ enquanto (i < patch_contar_rotulos(rotulos)): {
   se (rotulos[i].nome == nome e rotulos[i].definido): { retornar i; };
   i = i + 1;
  };
- retornar tamanho_lista(rotulos);
+ retornar patch_contar_rotulos(rotulos);
 };
 funcao patch_buscar_nome(rotulos: lista_RotuloBinario, nome: texto) -> u64: {
  var i: u64 = 0;
- enquanto (i < tamanho_lista(rotulos)): {
+ enquanto (i < patch_contar_rotulos(rotulos)): {
   se (rotulos[i].nome == nome): { retornar i; };
   i = i + 1;
  };
- retornar tamanho_lista(rotulos);
+ retornar patch_contar_rotulos(rotulos);
 };
 publico funcao patch_definir_rotulo(rotulos: lista_RotuloBinario, nome: texto, offset: u64) -> lista_RotuloBinario: {
  var r: lista_RotuloBinario = rotulos;
  var i: u64 = patch_buscar_nome(r, nome);
  se (nome == ""): { retornar r; };
- se (i == tamanho_lista(r)): {
+ se (i == patch_contar_rotulos(r)): {
   r = r + [RotuloBinario(nome = nome, offset = offset, definido = verdadeiro)];
  }; senao: {
   var x: RotuloBinario = r[i];
@@ -34,10 +52,10 @@ publico funcao patch_definir_rotulo(rotulos: lista_RotuloBinario, nome: texto, o
 };
 publico funcao patch_validar_rotulos(rotulos: lista_RotuloBinario) -> booleano: {
  var i: u64 = 0;
- enquanto (i < tamanho_lista(rotulos)): {
+ enquanto (i < patch_contar_rotulos(rotulos)): {
   se (rotulos[i].nome == ""): { retornar falso; };
   var j: u64 = i + 1;
-  enquanto (j < tamanho_lista(rotulos)): {
+  enquanto (j < patch_contar_rotulos(rotulos)): {
    se (rotulos[i].nome == rotulos[j].nome): { retornar falso; };
    j = j + 1;
   };
@@ -48,31 +66,31 @@ publico funcao patch_validar_rotulos(rotulos: lista_RotuloBinario) -> booleano: 
 
 publico funcao patch_resolver_offset(rotulos: lista_RotuloBinario, nome: texto) -> u64: {
  var i: u64 = patch_buscar_rotulo(rotulos, nome);
- se (i == tamanho_lista(rotulos)): { retornar 18446744073709551615; };
+ se (i == patch_contar_rotulos(rotulos)): { retornar 18446744073709551615; };
  retornar rotulos[i].offset;
 };
 
 publico funcao patch_aplicar_u8(bytes: lista_u64, offset: u64, valor: u64) -> lista_u64: {
- se (offset >= tamanho_lista(bytes) ou valor > 255): { retornar bytes; };
+ se (offset >= patch_contar_bytes(bytes) ou valor > 255): { retornar bytes; };
  var r: lista_u64 = bytes; r[offset] = valor; retornar r;
 };
 publico funcao patch_aplicar_u16(bytes: lista_u64, offset: u64, valor: u64) -> lista_u64: {
- se (offset > tamanho_lista(bytes)): { retornar bytes; };
- se (tamanho_lista(bytes) - offset < 2 ou valor > 65535): { retornar bytes; };
+ se (offset > patch_contar_bytes(bytes)): { retornar bytes; };
+ se (patch_contar_bytes(bytes) - offset < 2 ou valor > 65535): { retornar bytes; };
  var r: lista_u64 = bytes;
  r[offset] = valor % 256; r[offset + 1] = valor / 256;
  retornar r;
 };
 publico funcao patch_aplicar_u32(bytes: lista_u64, offset: u64, valor: u64) -> lista_u64: {
- se (offset > tamanho_lista(bytes)): { retornar bytes; };
- se (tamanho_lista(bytes) - offset < 4 ou valor > 4294967295): { retornar bytes; };
+ se (offset > patch_contar_bytes(bytes)): { retornar bytes; };
+ se (patch_contar_bytes(bytes) - offset < 4 ou valor > 4294967295): { retornar bytes; };
  var r: lista_u64 = bytes; var v: u64 = valor; var i: u64 = 0;
  enquanto (i < 4): { r[offset + i] = v % 256; v = v / 256; i = i + 1; };
  retornar r;
 };
 publico funcao patch_aplicar_u64(bytes: lista_u64, offset: u64, valor: u64) -> lista_u64: {
- se (offset > tamanho_lista(bytes)): { retornar bytes; };
- se (tamanho_lista(bytes) - offset < 8): { retornar bytes; };
+ se (offset > patch_contar_bytes(bytes)): { retornar bytes; };
+ se (patch_contar_bytes(bytes) - offset < 8): { retornar bytes; };
  var r: lista_u64 = bytes; var v: u64 = valor; var i: u64 = 0;
  enquanto (i < 8): { r[offset + i] = v % 256; v = v / 256; i = i + 1; };
  retornar r;
@@ -113,10 +131,10 @@ publico funcao patch_aplicar_fixup(bytes: lista_u64, rotulos: lista_RotuloBinari
  se (f.largura != 1 e f.largura != 2 e f.largura != 4 e f.largura != 8): {
   retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "largura de fixup invalida");
  };
- se (f.offset_campo > tamanho_lista(bytes)): {
+ se (f.offset_campo > patch_contar_bytes(bytes)): {
   retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "fixup fora dos limites da secao");
  };
- se (tamanho_lista(bytes) - f.offset_campo < f.largura): {
+ se (patch_contar_bytes(bytes) - f.offset_campo < f.largura): {
   retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "fixup fora dos limites da secao");
  };
  se (alvo > 18446744073709551615 - f.addend): {
@@ -151,17 +169,17 @@ publico funcao patch_aplicar_fixup(bytes: lista_u64, rotulos: lista_RotuloBinari
 };
 publico funcao patch_validar_fixups(bytes: lista_u64, fixups: lista_FixupBinario) -> booleano: {
  var i: u64 = 0;
- enquanto (i < tamanho_lista(fixups)): {
+ enquanto (i < patch_contar_fixups(fixups)): {
   var f: FixupBinario = fixups[i];
   se (f.resolvido ou (f.largura != 1 e f.largura != 2 e f.largura != 4 e f.largura != 8)): { retornar falso; };
-  se (f.offset_campo > tamanho_lista(bytes)): { retornar falso; };
-  se (tamanho_lista(bytes) - f.offset_campo < f.largura): { retornar falso; };
+  se (f.offset_campo > patch_contar_bytes(bytes)): { retornar falso; };
+  se (patch_contar_bytes(bytes) - f.offset_campo < f.largura): { retornar falso; };
   var j: u64 = i + 1;
-  enquanto (j < tamanho_lista(fixups)): {
+  enquanto (j < patch_contar_fixups(fixups)): {
    var outro: FixupBinario = fixups[j];
    se (outro.resolvido ou (outro.largura != 1 e outro.largura != 2 e outro.largura != 4 e outro.largura != 8)): { retornar falso; };
-   se (outro.offset_campo > tamanho_lista(bytes)): { retornar falso; };
-   se (tamanho_lista(bytes) - outro.offset_campo < outro.largura): { retornar falso; };
+   se (outro.offset_campo > patch_contar_bytes(bytes)): { retornar falso; };
+   se (patch_contar_bytes(bytes) - outro.offset_campo < outro.largura): { retornar falso; };
    se (f.offset_campo <= outro.offset_campo): {
     se (outro.offset_campo - f.offset_campo < f.largura): { retornar falso; };
    }; senao: {
