@@ -1,5 +1,0 @@
-publico funcao tamanho_lista(valores: lista_texto) -> u64: {
- var total: u64 = 0;
- para (valor em valores): { total = total + 1; };
- retornar total;
-};
