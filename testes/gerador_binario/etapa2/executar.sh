@@ -17,7 +17,9 @@ executar() {
 }
 executar ETAPA2_BUFFER_OK testes/gerador_binario/etapa2/buffer_teste.nbx
 executar ETAPA2_X64_OK testes/gerador_binario/etapa2/encoder_x64_teste.nbx
+executar ETAPA2_X64_CONTROLE_OK testes/gerador_binario/etapa2/encoder_x64_controle_teste.nbx
 executar ETAPA2_ARM64_OK testes/gerador_binario/etapa2/encoder_arm64_teste.nbx
+executar ETAPA2_ARM64_ALU_OK testes/gerador_binario/etapa2/encoder_arm64_alu_teste.nbx
 executar ETAPA2_ARM64_BRANCH_OK testes/gerador_binario/etapa2/encoder_arm64_branch_teste.nbx
 executar ETAPA2_SIMD_OK testes/gerador_binario/etapa2/simd_teste.nbx
 executar ETAPA2_PEEPHOLE_OK testes/gerador_binario/etapa2/peephole_teste.nbx
