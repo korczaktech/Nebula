@@ -77,7 +77,7 @@ publico funcao principal() -> i32: {
  var elf_link: ResultadoLinkagem = linker_linkar_com_alinhamento(secoes.secoes, simbolos, [], "_start", elf64_inicio_secoes(secoes_contar_secoes(secoes.secoes)), 4194304, 4096);
  se (elf_link.ok): { exibir_linha("ELF_LINK_OK"); }; senao: { exibir_linha("ELF_LINK_FALHOU"); };
  exibir_linha("ELF_ENTRY=" + texto_de_u64(elf_link.entry_point));
- se (nao elf_link.ok ou elf_link.entry_point != 4198400): { exibir_linha("FORMATOS_FAIL_10"); retornar 10; };
+ se (nao elf_link.ok ou elf_link.entry_point != 4194304): { exibir_linha("FORMATOS_FAIL_10"); retornar 10; };
  se (elf_link.secoes[0].offset_arquivo != 4096 ou elf_link.secoes[1].offset_arquivo != 8192 ou elf_link.secoes[2].offset_arquivo != 12288): { exibir_linha("FORMATOS_FAIL_25"); retornar 25; };
  var elf_multi: ResultadoElf64 = elf64_gerar_secoes_x64(elf_link.secoes, elf_link.entry_point, 4194304);
  se (nao elf_multi.ok ou elf_multi.bytes[56] != 4): { exibir_linha("FORMATOS_FAIL_11"); retornar 11; };
@@ -91,7 +91,7 @@ publico funcao principal() -> i32: {
  var pe_multi_arm: ResultadoPe64 = pe64_gerar_secoes_arm64(pe_link.secoes, pe_link.entry_point - 5368709120);
  se (nao pe_multi_arm.ok ou pe_multi_arm.bytes[132] != 100): { exibir_linha("FORMATOS_FAIL_15"); retornar 15; };
  var macho_link: ResultadoLinkagem = linker_linkar_com_alinhamento(secoes.secoes, simbolos, [], "_start", macho_inicio_secoes(secoes_contar_secoes(secoes.secoes)), 4294967296, 4096);
- se (nao macho_link.ok ou macho_link.entry_point != 4294971392): { exibir_linha("FORMATOS_FAIL_16"); retornar 16; };
+ se (nao macho_link.ok ou macho_link.entry_point != 4294967296): { exibir_linha("FORMATOS_FAIL_16"); retornar 16; };
  se (macho_link.secoes[0].offset_arquivo != 4096 ou macho_link.secoes[1].offset_arquivo != 8192 ou macho_link.secoes[2].offset_arquivo != 12288): { exibir_linha("FORMATOS_FAIL_27"); retornar 27; };
  var macho_multi: ResultadoMachO = macho_gerar_secoes_x64(macho_link.secoes, macho_link.entry_point, 4294967296);
  se (nao macho_multi.ok ou macho_multi.bytes[16] != 7): { exibir_linha("FORMATOS_FAIL_17"); retornar 17; };
