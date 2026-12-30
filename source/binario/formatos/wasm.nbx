@@ -54,7 +54,7 @@ publico funcao wasm_gerar_modulo_multifuncoes(corpos: lista_u64, offsets: lista_
    se (offsets[k] > tamanho_lista(corpos) ou tamanhos[k] == 0): { retornar ResultadoWasm(ok = falso, bytes = [], erro = "tabela de corpos WASM invalida"); };
    se (offsets[i] <= offsets[k]): {
     se (offsets[k] - offsets[i] < tamanhos[i]): { retornar ResultadoWasm(ok = falso, bytes = [], erro = "corpos WASM sobrepostos"); };
-   } senao: {
+   }; senao: {
     se (offsets[i] - offsets[k] < tamanhos[k]): { retornar ResultadoWasm(ok = falso, bytes = [], erro = "corpos WASM sobrepostos"); };
    };
    k = k + 1;
