@@ -393,7 +393,7 @@ funcao cli_binario_parse_inteiro(valor: texto, negativo_externo: booleano) -> Re
     var total: u64 = tamanho_lista_car(caracteres);
     var negativo: booleano = negativo_externo;
     var indice: u64 = 0;
-    se (total > 0 e caracteres[0] == '-'): { negativo = verdadeiro; indice = 1; };
+    se (total > 0): { se (caracteres[0] == '-'): { negativo = verdadeiro; indice = 1; }; };
     se (indice >= total): { retornar ResultadoCodigoBinario(ok = falso, bytes = [], mensagem = "retorno binario exige literal inteiro"); };
     var acumulado: u64 = 0;
     enquanto (indice < total): {
