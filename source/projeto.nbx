@@ -195,10 +195,11 @@ funcao projeto_resolver_caminho(importador: texto, nome: texto) -> texto: {
     se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
 
     var diretorio_pai: texto = caminho_canonico(juntar_caminho(diretorio, ".."));
+    var diretorio_avo: texto = "";
     se (diretorio_pai != ""): {
         valido = projeto_buscar_em_diretorio(diretorio_pai, nome);
         se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-        var diretorio_avo: texto = caminho_canonico(juntar_caminho(diretorio_pai, ".."));
+        diretorio_avo = caminho_canonico(juntar_caminho(diretorio_pai, ".."));
         se (diretorio_avo != ""): {
             valido = projeto_buscar_em_diretorio(diretorio_avo, nome);
             se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
