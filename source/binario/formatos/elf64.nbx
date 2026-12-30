@@ -49,7 +49,7 @@ funcao elf_flags_secao(secao: SecaoBinaria) -> u64: {
  retornar f;
 };
 publico funcao elf64_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: u64, maquina: u64) -> ResultadoElf64: {
- se (nao secoes_validar(secoes) ou tamanho_lista(secoes) == 0 ou tamanho_lista(secoes) > 128): {
+ se (nao secoes_validar(secoes) ou tamanho_lista(secoes) == 0 ou tamanho_lista(secoes) > 128 ou (maquina != 62 e maquina != 183)): {
   retornar ResultadoElf64(ok = falso, bytes = [], erro = "tabela de secoes ELF64 invalida");
  };
  var offsets: lista_u64 = []; var cursor: u64 = elf64_inicio_secoes(tamanho_lista(secoes));
