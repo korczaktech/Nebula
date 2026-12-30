@@ -31,6 +31,7 @@ funcao mo_zeros(b: lista_u64, n: u64) -> lista_u64: {
 };
 funcao mo_alinhar(v: u64, a: u64) -> u64: {
  se (a <= 1): { retornar v; };
+ se (v > 18446744073709551615 - (a - 1)): { retornar 18446744073709551615; };
  retornar ((v + a - 1) / a) * a;
 };
 funcao mo_nome_segmento(nome: texto) -> lista_u64: {
