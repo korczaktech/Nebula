@@ -46,7 +46,7 @@ cc -std=c11 -O0 "$BUILD_DIR/linker.c" -o "$BUILD_DIR/linker" -lm
 
 "$NEBULA_BIN" check "$FORMAT_TEST"
 "$NEBULA_BIN" emit-c "$FORMAT_TEST" -o "$BUILD_DIR/formatos.c" --no-opt
-cc -std=c11 -O0 "$BUILD_DIR/formatos.c" -o "$BUILD_DIR/formatos" -lm
+cc -std=c11 -O0 "$BUILD_DIR/formatos.c" "$ROOT/testes/gerador_binario/etapa3/native_stubs.c" -o "$BUILD_DIR/formatos" -lm
 "$BUILD_DIR/formatos"
 python3 "$ROOT/testes/gerador_binario/etapa3/validar_formatos.py"
 
