@@ -8,11 +8,6 @@ importar codegen_ir(TipoIr);
 importar codegen_ir(ClasseTipoIr);
 importar codegen_ir(TipoExpressaoIr);
 importar codegen_ir(TipoInstrucaoIr);
-importar binario(ArquiteturaMaquina);
-importar binario(OperacaoMaquina);
-importar binario(ClasseOperandoMaquina);
-importar binario(PedidoInstrucaoMaquina);
-importar binario(InstrucaoSelecionada);
 importar binario(binario_selecionar_pedido);
 importar binario(EntradaFuncaoEtapa1);
 importar binario(RegistroPerfilEntrada);
@@ -30,6 +25,24 @@ importar sistema(texto_de_u64);
 importar runtime_texto(caracteres_texto);
 importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(car_para_texto);
+
+sinonimo ArquiteturaMaquina: { X86_64, ARM64, };
+sinonimo OperacaoMaquina: {
+    Soma, Subtracao, Multiplicacao, Divisao, Modulo,
+    Igual, Diferente, Menor, Maior, MenorIgual, MaiorIgual,
+    LogicoE, LogicoOu, LogicoNao, BitAnd, BitOr, BitXor, BitNao, Negacao,
+    Endereco, Desreferenciar, DeslocarEsquerda, DeslocarDireita,
+    Mover, Carregar, Armazenar, Saltar, SaltarSeZero, Chamar, Retornar, Syscall, Converter,
+};
+sinonimo ClasseOperandoMaquina: { Inteiro, Decimal, Endereco, Booleano, Invalido, };
+sinonimo ClasseInstrucaoMaquina: { Aritmetica, Comparacao, Movimento, Memoria, Controle, Chamada, Sistema, Conversao, Invalida, };
+estrutura PedidoInstrucaoMaquina: { operacao: OperacaoMaquina, arquitetura: ArquiteturaMaquina, classe: ClasseOperandoMaquina, largura: u64, sinalizado: booleano, imediato: booleano; };
+estrutura InstrucaoSelecionada: {
+    arquitetura: ArquiteturaMaquina, mnemonico: texto, mnemonico_auxiliar: texto, classe: ClasseInstrucaoMaquina, largura: u64, operandos: u64,
+    forma_operando: texto, condicao_flags: texto, usa_flags: booleano, altera_flags: booleano,
+    registradores_implicitos_entrada: lista_texto, registradores_implicitos_saida: lista_texto,
+    requer_extensao: texto, valida: booleano, motivo: texto;
+};
 
 funcao codegen_binario_contar_bloco(bloco: BlocoIr) -> u64: {
     var total: u64 = 0;
