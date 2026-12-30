@@ -135,7 +135,10 @@ fi
 passar "CLI rejeita run sem arquivo"
 
 criar_fonte "memoria_ponteiros_nativo" 'funcao principal(): { variavel valor: i32 = 10; variavel ptr: ponteiro<i32> = &valor; *ptr = 20; exibir(*ptr); variavel memoria: ponteiro<u8> = alocar(1); *memoria = 30; memoria = realocar(memoria, 2); exibir(*memoria); variavel alinhado: ponteiro<i32> = alinhar(ptr, 8); exibir(tamanho_de(valor)); liberar(memoria); };'
-timeout 30s "$compilador" emit-c "$temporario/memoria_ponteiros_nativo.nbx" -o "$temporario/memoria_ponteiros_nativo.c" >/dev/null 2>&1 || falhar "emit-c falhou em memoria_ponteiros_nativo"
+if ! timeout 30s "$compilador" emit-c "$temporario/memoria_ponteiros_nativo.nbx" -o "$temporario/memoria_ponteiros_nativo.c" >"$temporario/memoria_ponteiros_nativo.log" 2>&1; then
+    cat "$temporario/memoria_ponteiros_nativo.log" >&2
+    falhar "emit-c falhou em memoria_ponteiros_nativo"
+fi
 cc -std=c11 -O2 "$temporario/memoria_ponteiros_nativo.c" -o "$temporario/memoria_ponteiros_nativo" -lm || falhar "C gerado para memoria_ponteiros_nativo nao compilou"
 saida_memoria="$(timeout 30s "$temporario/memoria_ponteiros_nativo")"
 [[ "$saida_memoria" == "$(printf '20\n30\n4')" ]] || falhar "saida incorreta em memoria_ponteiros_nativo: [$saida_memoria]"
