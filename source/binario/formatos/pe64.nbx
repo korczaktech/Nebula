@@ -39,22 +39,24 @@ importar secoes(SecaoBinaria);
 importar secoes(TipoSecaoBinaria);
 importar secoes(secoes_validar);
 
-funcao pe_nome_secao(b: lista_u64, nome: texto) -> lista_u64: {
- se (nome == ".text"): { retornar b + [46, 116, 101, 120, 116, 0, 0, 0]; };
- se (nome == ".rodata"): { retornar b + [46, 114, 111, 100, 97, 116, 97, 0]; };
- se (nome == ".data"): { retornar b + [46, 100, 97, 116, 97, 0, 0, 0]; };
- se (nome == ".bss"): { retornar b + [46, 98, 115, 115, 0, 0, 0, 0]; };
- retornar b;
+funcao pe_nome_secao(nome: texto) -> lista_u64: {
+ se (nome == ".text"): { retornar [46, 116, 101, 120, 116, 0, 0, 0]; };
+ se (nome == ".rodata"): { retornar [46, 114, 111, 100, 97, 116, 97, 0]; };
+ se (nome == ".data"): { retornar [46, 100, 97, 116, 97, 0, 0, 0]; };
+ se (nome == ".bss"): { retornar [46, 98, 115, 115, 0, 0, 0, 0]; };
+ retornar [];
 };
 funcao pe_ceil_alinhar(valor: u64, alinhamento: u64) -> u64: {
  se (valor == 0): { retornar 0; };
  retornar ((valor + alinhamento - 1) / alinhamento) * alinhamento;
 };
 funcao pe_caracteristicas(secao: SecaoBinaria) -> u64: {
- var flags: u64 = 0x40000040;
+ var flags: u64 = 0;
+ se ((secao.flags & 4) != 0): { flags = flags | 0x40000000; };
  se ((secao.flags & 2) != 0): { flags = flags | 0x80000000; };
- se ((secao.flags & 4) != 0): { flags = flags | 0x20000000 | 0x20; };
- se (secao.tipo == TipoSecaoBinaria.Bss): { flags = 0xC0000080; };
+ se ((secao.flags & 1) != 0): { flags = flags | 0x20000000 | 0x20; };
+ se (secao.tipo == TipoSecaoBinaria.Bss): { flags = flags | 0x80; }
+ senao: { flags = flags | 0x40; };
  se (secao.tipo == TipoSecaoBinaria.DadosSomenteLeitura): { flags = 0x40000040; };
  retornar flags;
 };
@@ -81,11 +83,11 @@ publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maq
   senao: {
    raw_cursor = pe_ceil_alinhar(raw_cursor, 512);
    raw_offsets = raw_offsets + [raw_cursor];
-   se ((s.flags & 4) != 0): { size_code = size_code + raw_sizes[i]; }
+   se ((s.flags & 1) != 0): { size_code = size_code + raw_sizes[i]; }
    senao: { size_data = size_data + raw_sizes[i]; };
    raw_cursor = raw_cursor + raw_sizes[i];
   };
-  se (entry_rva >= virtual_cursor and entry_rva < virtual_cursor + s.tamanho_virtual and (s.flags & 4) != 0): { entry_ok = verdadeiro; };
+  se (entry_rva >= virtual_cursor and entry_rva < virtual_cursor + s.tamanho_virtual and (s.flags & 1) != 0): { entry_ok = verdadeiro; };
   virtual_cursor = virtual_cursor + pe_ceil_alinhar(s.tamanho_virtual, 4096);
   i = i + 1;
  };
@@ -108,8 +110,9 @@ publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maq
  i = 0;
  enquanto (i < tamanho_lista(secoes)): {
   var s: SecaoBinaria = secoes[i];
-  b = pe_nome_secao(b, s.nome);
-  se (tamanho_lista(b) < 8): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "nome de secao PE64 nao suportado: " + s.nome); };
+  var nome_bytes: lista_u64 = pe_nome_secao(s.nome);
+  se (tamanho_lista(nome_bytes) != 8): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "nome de secao PE64 nao suportado: " + s.nome); };
+  b = b + nome_bytes;
   b = pe_u32(b, s.tamanho_virtual); b = pe_u32(b, virtual_offsets[i]);
   b = pe_u32(b, raw_sizes[i]); b = pe_u32(b, raw_offsets[i]);
   b = pe_zeros(b, 12); b = pe_u32(b, pe_caracteristicas(s));
