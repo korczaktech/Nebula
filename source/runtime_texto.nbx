@@ -35,8 +35,12 @@ publico funcao arquivo_anexar_texto(caminho: texto, conteudo: texto) -> booleano
     retornar arquivo_anexar_texto(caminho, conteudo);
 };
 
+publico funcao arquivo_escrever_bytes_nativo(caminho: texto, bytes: lista_u64) -> booleano: {
+    retornar arquivo_escrever_bytes_nativo(caminho, bytes);
+};
+
 publico funcao arquivo_escrever_bytes(caminho: texto, bytes: lista_u64) -> booleano: {
-    retornar arquivo_escrever_bytes(caminho, bytes);
+    retornar arquivo_escrever_bytes_nativo(caminho, bytes);
 };
 
 publico funcao texto_anexar_linha_mutavel(base: texto, nivel: u64, conteudo: texto) -> texto: {
