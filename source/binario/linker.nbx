@@ -98,8 +98,8 @@ publico funcao linker_validar_relocacoes(relocacoes: lista_RelocacaoLink, secoes
    se (linker_buscar_simbolo(simbolos, r.simbolo) == linker_contar_simbolos(simbolos)): { retornar falso; };
    var si: u64 = linker_buscar_secao(secoes, r.secao);
    se (si == linker_contar_secoes(secoes)): { retornar falso; };
-   se (r.offset > tamanho_lista(secoes[si].bytes)): { retornar falso; };
-   se (tamanho_lista(secoes[si].bytes) - r.offset < r.largura): { retornar falso; };
+   se (r.offset > linker_contar_bytes(secoes[si].bytes)): { retornar falso; };
+   se (linker_contar_bytes(secoes[si].bytes) - r.offset < r.largura): { retornar falso; };
    se (secoes[si].tipo == TipoSecaoBinaria.Bss): { retornar falso; };
    var j: u64 = 0;
    enquanto (j < i): {
