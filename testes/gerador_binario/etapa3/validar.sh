@@ -11,6 +11,11 @@ if [ ! -x "$NEBULA_BIN" ]; then
   exit 2
 fi
 
+if [ -e "$LINKER_TEST" ] || [ -e "$FORMAT_TEST" ]; then
+  echo "Arquivo temporario de teste ja existe; nenhum arquivo foi sobrescrito." >&2
+  exit 3
+fi
+
 cleanup() {
   rm -f "$LINKER_TEST" "$FORMAT_TEST"
 }
