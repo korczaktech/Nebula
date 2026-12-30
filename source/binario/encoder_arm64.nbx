@@ -38,7 +38,7 @@ funcao arm64_codificar_uma(i: InstrucaoMaquina, b: BufferBinario) -> BufferBinar
   se (i.opcode == OpcodeMaquina.XorRegReg): { base = 1241513984; se (i.largura == 64): { base = 3388997632; }; };
   se (i.opcode == OpcodeMaquina.AndRegReg): { base = 167772160; se (i.largura == 64): { base = 2315255808; }; };
   se (i.opcode == OpcodeMaquina.OrRegReg): { base = 704643072; se (i.largura == 64): { base = 2852126720; }; };
-  se (i.opcode == OpcodeMaquina.CmpRegReg): { base = 1795162143; se (i.largura == 64): { base = 3942645791; }; };
+  se (i.opcode == OpcodeMaquina.CmpRegReg): { base = 1795162112; se (i.largura == 64): { base = 3942645760; }; };
   campo = i.destino; se (i.opcode == OpcodeMaquina.CmpRegReg): { campo = 31; };
   retornar arm64_emitir(r, base + (i.fonte2 * 65536) + (i.origem * 32) + campo);
  };
