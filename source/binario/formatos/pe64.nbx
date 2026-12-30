@@ -1,13 +1,13 @@
-funcao pe_u8(b: lista_u8, v: u64) -> lista_u8: { retornar b + [converter_u8(v % 256)]; };
-funcao pe_u16(b: lista_u8, v: u64) -> lista_u8: { var r: lista_u8 = pe_u8(b, v); retornar pe_u8(r, v / 256); };
-funcao pe_u32(b: lista_u8, v: u64) -> lista_u8: { var r: lista_u8 = pe_u16(b, v); retornar pe_u16(r, v / 65536); };
-funcao pe_u64(b: lista_u8, v: u64) -> lista_u8: { var r: lista_u8 = pe_u32(b, v); retornar pe_u32(r, v / 4294967296); };
-funcao pe_zeros(b: lista_u8, n: u64) -> lista_u8: { var r: lista_u8 = b; var i: u64 = 0; enquanto (i < n): { r = pe_u8(r, 0); i = i + 1; }; retornar r; };
-publico estrutura ResultadoPe64: { ok: booleano, bytes: lista_u8, erro: texto; };
-publico funcao pe64_gerar_executavel(codigo: lista_u8, entry: u64) -> ResultadoPe64: {
+funcao pe_u8(b: lista_u64, v: u64) -> lista_u64: { retornar b + [(v % 256)]; };
+funcao pe_u16(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = pe_u8(b, v); retornar pe_u8(r, v / 256); };
+funcao pe_u32(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = pe_u16(b, v); retornar pe_u16(r, v / 65536); };
+funcao pe_u64(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = pe_u32(b, v); retornar pe_u32(r, v / 4294967296); };
+funcao pe_zeros(b: lista_u64, n: u64) -> lista_u64: { var r: lista_u64 = b; var i: u64 = 0; enquanto (i < n): { r = pe_u8(r, 0); i = i + 1; }; retornar r; };
+publico estrutura ResultadoPe64: { ok: booleano, bytes: lista_u64, erro: texto; };
+publico funcao pe64_gerar_executavel(codigo: lista_u64, entry: u64) -> ResultadoPe64: {
  se (tamanho_lista(codigo) == 0): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "PE64 exige secao .text"); };
  var raw: u64 = ((tamanho_lista(codigo) + 511) / 512) * 512;
- var b: lista_u8 = [converter_u8(77), converter_u8(90)];
+ var b: lista_u64 = [(77), (90)];
  b = pe_zeros(b, 58); b = pe_u32(b, 128); b = pe_zeros(b, 64);
  b = pe_u8(b, 80); b = pe_u8(b, 69); b = pe_u16(b, 0);
  b = pe_u16(b, 0x8664); b = pe_u16(b, 1); b = pe_u32(b, 0); b = pe_u32(b, 0); b = pe_u32(b, 0);
