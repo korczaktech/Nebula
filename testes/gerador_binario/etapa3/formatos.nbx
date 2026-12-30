@@ -1,3 +1,6 @@
+funcao formatos_bytes6(bytes: lista_u64, offset: u64) -> texto: {
+ retornar texto_de_u64(bytes[offset]) + "," + texto_de_u64(bytes[offset + 1]) + "," + texto_de_u64(bytes[offset + 2]) + "," + texto_de_u64(bytes[offset + 3]) + "," + texto_de_u64(bytes[offset + 4]) + "," + texto_de_u64(bytes[offset + 5]);
+};
 importar elf64(ResultadoElf64);
 importar elf64(elf64_gerar_executavel);
 importar elf64(elf64_gerar_executavel_arm64);
@@ -99,6 +102,9 @@ publico funcao principal() -> i32: {
  se (macho_link.secoes[0].offset_arquivo != 4096 ou macho_link.secoes[1].offset_arquivo != 8192 ou macho_link.secoes[2].offset_arquivo != 12288): { exibir_linha("FORMATOS_FAIL_27"); retornar 27; };
  var macho_multi: ResultadoMachO = macho_gerar_secoes_x64(macho_link.secoes, macho_link.entry_point, 4294967296);
  exibir_linha("MACHO_HEADER=" + texto_de_u64(macho_multi.bytes[4]) + "," + texto_de_u64(macho_multi.bytes[8]) + "," + texto_de_u64(macho_multi.bytes[12]) + "," + texto_de_u64(macho_multi.bytes[16]) + "," + texto_de_u64(macho_multi.bytes[20]));
+ exibir_linha("MACHO_SEG=" + formatos_bytes6(macho_multi.bytes, 40));
+ exibir_linha("MACHO_SEC=" + formatos_bytes6(macho_multi.bytes, 104));
+ exibir_linha("MACHO_SECSEG=" + formatos_bytes6(macho_multi.bytes, 120));
  se (nao macho_multi.ok ou macho_multi.bytes[16] != 7): { exibir_linha("FORMATOS_FAIL_17"); retornar 17; };
  var macho_multi_arm: ResultadoMachO = macho_gerar_secoes_arm64(macho_link.secoes, macho_link.entry_point, 4294967296);
  se (nao macho_multi_arm.ok ou macho_multi_arm.bytes[4] != 12): { exibir_linha("FORMATOS_FAIL_18"); retornar 18; };
