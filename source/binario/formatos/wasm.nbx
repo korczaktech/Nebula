@@ -27,7 +27,10 @@ publico funcao wasm_gerar_modulo_multifuncoes(corpos: lista_lista_u64, exportar_
  se (tamanho_lista(corpos) == 0): { retornar ResultadoWasm(ok = falso, bytes = [], erro = "modulo WASM precisa de ao menos uma funcao"); };
  var i: u64 = 0;
  enquanto (i < tamanho_lista(corpos)): {
-  se (tamanho_lista(corpos[i]) == 0 ou corpos[i][tamanho_lista(corpos[i]) - 1] != 11): {
+  se (tamanho_lista(corpos[i]) == 0): {
+   retornar ResultadoWasm(ok = falso, bytes = [], erro = "corpo de funcao WASM vazio");
+  };
+  se (corpos[i][tamanho_lista(corpos[i]) - 1] != 11): {
    retornar ResultadoWasm(ok = falso, bytes = [], erro = "cada corpo WASM deve terminar com opcode end");
   };
   var j: u64 = 0;
