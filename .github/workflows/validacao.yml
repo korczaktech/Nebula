@@ -532,6 +532,7 @@ jobs:
 
           saida_sem_erro="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_tentar_sem_erro_valido.nbx)"
           test "$saida_sem_erro" = "7"
+          mkdir -p "$GITHUB_WORKSPACE/nebula-result-debug"
           if timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_converter_erro_decimal_valido.nbx > $GITHUB_WORKSPACE/nebula-result-debug/converter-decimal-check.out 2> $GITHUB_WORKSPACE/nebula-result-debug/converter-decimal-check.err; then
             status_check_converter_erro_decimal=0
           else
