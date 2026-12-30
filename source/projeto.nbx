@@ -83,6 +83,7 @@ funcao anexar_lista_modulo(valores: lista_Modulo, novos: lista_Modulo) -> lista_
 
 
 global variavel projeto_erro_atual: texto = "";
+global variavel projeto_debug_resolucao: texto = "";
 global variavel projeto_modulos_carregados: lista_Modulo = [];
 global variavel projeto_caminhos_carregados: lista_texto = [];
 global variavel projeto_caminhos_em_carga: lista_texto = [];
@@ -221,7 +222,7 @@ funcao projeto_resolver_caminho(importador: texto, nome: texto) -> texto: {
     valido = projeto_candidato_valido(candidato, diretorio_source);
     se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
 
-    projeto_erro_atual = "DEBUG importador=" + importador + " diretorio=" + diretorio + " pai=" + diretorio_pai + " avo=" + diretorio_avo + " source=" + diretorio_source;
+    projeto_debug_resolucao = "importador=" + importador + " diretorio=" + diretorio + " pai=" + diretorio_pai + " avo=" + diretorio_avo + " source=" + diretorio_source;
     retornar "";
 };
 
@@ -240,7 +241,7 @@ funcao projeto_carregar_modulo(importador: texto, importacao: Importacao) -> Mod
     var caminho: texto = projeto_resolver_caminho(importador, importacao.biblioteca);
     se (caminho == ""): {
         se (projeto_erro_atual == ""): {
-            projeto_erro_atual = "Modulo '" + importacao.biblioteca + "' nao encontrado. Caminhos aceitos: '" + importacao.biblioteca + ".nbx', '" + importacao.biblioteca + "/main.nbx', '" + importacao.biblioteca + "/mod.nbx' ou '" + importacao.biblioteca + "/" + importacao.biblioteca + ".nbx'.";
+            projeto_erro_atual = "Modulo '" + importacao.biblioteca + "' nao encontrado. Caminhos aceitos: '" + importacao.biblioteca + ".nbx', '" + importacao.biblioteca + "/main.nbx', '" + importacao.biblioteca + "/mod.nbx' ou '" + importacao.biblioteca + "/" + importacao.biblioteca + ".nbx'. " + projeto_debug_resolucao;
         };
         retornar projeto_modulo_vazio();
     };
