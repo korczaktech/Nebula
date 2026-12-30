@@ -1,3 +1,6 @@
+importar secoes(SecaoBinaria);
+importar secoes(secoes_buscar);
+
 funcao debug_digito(valor: u64) -> texto: {
  combinar valor: { caso 0: { retornar "0"; }; caso 1: { retornar "1"; }; caso 2: { retornar "2"; }; caso 3: { retornar "3"; }; caso 4: { retornar "4"; }; caso 5: { retornar "5"; }; caso 6: { retornar "6"; }; caso 7: { retornar "7"; }; caso 8: { retornar "8"; }; padrao: { retornar "9"; }; };
 };
@@ -43,4 +46,24 @@ publico funcao debug_validar(tabela: TabelaDebug) -> booleano: {
 publico funcao debug_gerar_mapa(tabela: TabelaDebug) -> ResultadoDebug: {
  se (nao debug_validar(tabela)): { retornar ResultadoDebug(ok = falso, dados = "", quantidade = 0, erro = "tabela de debug invalida"); };
  retornar ResultadoDebug(ok = verdadeiro, dados = debug_serializar_mapa(tabela), quantidade = debug_quantidade_linhas(tabela), erro = "");
+};
+
+publico funcao debug_relocar_para_link(tabela: TabelaDebug, secoes: lista_SecaoBinaria) -> ResultadoDebug: {
+ var indice: u64 = secoes_buscar(secoes, ".text");
+ se (indice == tamanho_lista(secoes)): {
+  retornar ResultadoDebug(ok = falso, dados = "", quantidade = 0, erro = "secao .text ausente no resultado da linkagem");
+ };
+ var secao: SecaoBinaria = secoes[indice];
+ var r: TabelaDebug = tabela;
+ var i: u64 = 0;
+ enquanto (i < tamanho_lista(r.linhas)): {
+  se (r.linhas[i].offset_codigo >= secao.tamanho_virtual): {
+   retornar ResultadoDebug(ok = falso, dados = "", quantidade = 0, erro = "linha de debug fora da secao .text");
+  };
+  var linha: LinhaDebug = r.linhas[i];
+  linha.offset_codigo = secao.endereco_virtual + linha.offset_codigo;
+  r.linhas[i] = linha;
+  i = i + 1;
+ };
+ retornar debug_gerar_mapa(r);
 };
