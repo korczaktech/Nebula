@@ -2,11 +2,17 @@ importar buffer(InstrucaoMaquina); importar buffer(OpcodeMaquina); importar enco
 funcao principal(): {
  var positivo: ResultadoCodificacaoX64 = x64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.AddRegImediato, destino = 0, origem = 0, fonte2 = 0, imediato = 2147483647, largura = 64)]);
  var negativo: ResultadoCodificacaoX64 = x64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.SubRegImediato, destino = 0, origem = 0, fonte2 = 0, imediato = 18446744073709551615, largura = 64)]);
+ var negativo_minimo: ResultadoCodificacaoX64 = x64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.AddRegImediato, destino = 0, origem = 0, fonte2 = 0, imediato = 18446744071562067968, largura = 64)]);
+ var max_u32: ResultadoCodificacaoX64 = x64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.AddRegImediato, destino = 0, origem = 0, fonte2 = 0, imediato = 4294967295, largura = 32)]);
  var overflow_positivo: ResultadoCodificacaoX64 = x64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.AddRegImediato, destino = 0, origem = 0, fonte2 = 0, imediato = 2147483648, largura = 64)]);
  var overflow_u32: ResultadoCodificacaoX64 = x64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.AddRegImediato, destino = 0, origem = 0, fonte2 = 0, imediato = 4294967295, largura = 64)]);
+ var overflow_u8: ResultadoCodificacaoX64 = x64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.AddRegImediato, destino = 0, origem = 0, fonte2 = 0, imediato = 256, largura = 8)]);
+ var overflow_u16: ResultadoCodificacaoX64 = x64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.SubRegImediato, destino = 0, origem = 0, fonte2 = 0, imediato = 65536, largura = 16)]);
  se (positivo.ok e positivo.bytes[0] == 72 e positivo.bytes[1] == 129 e positivo.bytes[2] == 192 e positivo.bytes[3] == 255 e positivo.bytes[4] == 255 e positivo.bytes[5] == 255 e positivo.bytes[6] == 127 e
      negativo.ok e negativo.bytes[0] == 72 e negativo.bytes[1] == 129 e negativo.bytes[2] == 232 e negativo.bytes[3] == 255 e negativo.bytes[4] == 255 e negativo.bytes[5] == 255 e negativo.bytes[6] == 255 e
-     nao overflow_positivo.ok e nao overflow_u32.ok): {
+     negativo_minimo.ok e negativo_minimo.bytes[3] == 0 e negativo_minimo.bytes[4] == 0 e negativo_minimo.bytes[5] == 0 e negativo_minimo.bytes[6] == 128 e
+     max_u32.ok e max_u32.bytes[0] == 129 e max_u32.bytes[1] == 192 e max_u32.bytes[2] == 255 e max_u32.bytes[5] == 255 e
+     nao overflow_positivo.ok e nao overflow_u32.ok e nao overflow_u8.ok e nao overflow_u16.ok): {
   exibir("ETAPA2_X64_IMEDIATO_OK");
  } senao: { exibir("ETAPA2_X64_IMEDIATO_FALHOU"); };
 };
