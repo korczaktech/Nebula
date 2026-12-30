@@ -28,6 +28,7 @@ importar linker(linker_linkar_com_alinhamento);
 importar sistema(ResultadoExecucao);
 importar sistema(escrever_arquivo);
 importar sistema(arquivo_existe_no_sistema);
+importar secoes(secoes_contar_secoes);
 
 
 funcao hex_digito(valor: u64) -> texto: {
@@ -68,23 +69,23 @@ publico funcao principal() -> i32: {
  se (wasm_invalido.ok): { retornar 8; };
 
  var secoes: ResultadoSecoes = secoes_criar_padrao(codigo, [65], [1, 2], 8);
- se (nao secoes.ok ou tamanho_lista(secoes.secoes) != 4): { retornar 9; };
+ se (nao secoes.ok ou secoes_contar_secoes(secoes.secoes) != 4): { retornar 9; };
  var simbolos: lista_SimboloLink = [SimboloLink(nome = "_start", secao = ".text", offset = 0, tipo = TipoSimboloLink.Global, definido = verdadeiro)];
- var elf_link: ResultadoLinkagem = linker_linkar_com_alinhamento(secoes.secoes, simbolos, [], "_start", elf64_inicio_secoes(tamanho_lista(secoes.secoes)), 4194304, 4096);
+ var elf_link: ResultadoLinkagem = linker_linkar_com_alinhamento(secoes.secoes, simbolos, [], "_start", elf64_inicio_secoes(secoes_contar_secoes(secoes.secoes)), 4194304, 4096);
  se (nao elf_link.ok ou elf_link.entry_point != 4198400): { retornar 10; };
  se (elf_link.secoes[0].offset_arquivo != 4096 ou elf_link.secoes[1].offset_arquivo != 8192 ou elf_link.secoes[2].offset_arquivo != 12288): { retornar 25; };
  var elf_multi: ResultadoElf64 = elf64_gerar_secoes_x64(elf_link.secoes, elf_link.entry_point, 4194304);
  se (nao elf_multi.ok ou elf_multi.bytes[56] != 4): { retornar 11; };
  var elf_multi_arm: ResultadoElf64 = elf64_gerar_secoes_arm64(elf_link.secoes, elf_link.entry_point, 4194304);
  se (nao elf_multi_arm.ok ou elf_multi_arm.bytes[18] != 183): { retornar 12; };
- var pe_link: ResultadoLinkagem = linker_linkar_com_alinhamento(secoes.secoes, simbolos, [], "_start", pe64_tamanho_cabecalhos(tamanho_lista(secoes.secoes)), 5368713216, 4096);
+ var pe_link: ResultadoLinkagem = linker_linkar_com_alinhamento(secoes.secoes, simbolos, [], "_start", pe64_tamanho_cabecalhos(secoes_contar_secoes(secoes.secoes)), 5368713216, 4096);
  se (nao pe_link.ok ou pe_link.entry_point != 5368713216): { retornar 13; };
  se (pe_link.secoes[0].offset_arquivo != 4096 ou pe_link.secoes[1].offset_arquivo != 8192 ou pe_link.secoes[2].offset_arquivo != 12288): { retornar 26; };
  var pe_multi: ResultadoPe64 = pe64_gerar_secoes_x64(pe_link.secoes, pe_link.entry_point - 5368709120);
  se (nao pe_multi.ok ou pe_multi.bytes[134] != 4): { retornar 14; };
  var pe_multi_arm: ResultadoPe64 = pe64_gerar_secoes_arm64(pe_link.secoes, pe_link.entry_point - 5368709120);
  se (nao pe_multi_arm.ok ou pe_multi_arm.bytes[132] != 100): { retornar 15; };
- var macho_link: ResultadoLinkagem = linker_linkar_com_alinhamento(secoes.secoes, simbolos, [], "_start", macho_inicio_secoes(tamanho_lista(secoes.secoes)), 4294967296, 4096);
+ var macho_link: ResultadoLinkagem = linker_linkar_com_alinhamento(secoes.secoes, simbolos, [], "_start", macho_inicio_secoes(secoes_contar_secoes(secoes.secoes)), 4294967296, 4096);
  se (nao macho_link.ok ou macho_link.entry_point != 4294971392): { retornar 16; };
  se (macho_link.secoes[0].offset_arquivo != 4096 ou macho_link.secoes[1].offset_arquivo != 8192 ou macho_link.secoes[2].offset_arquivo != 12288): { retornar 27; };
  var macho_multi: ResultadoMachO = macho_gerar_secoes_x64(macho_link.secoes, macho_link.entry_point, 4294967296);
