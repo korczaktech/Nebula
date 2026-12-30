@@ -89,7 +89,7 @@ publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maq
   senao: {
    se (raw_sizes[i] == 0): { raw_offsets = raw_offsets + [0]; }
    senao: {
-    raw_cursor = pe_ceil_alinhar(raw_cursor, 512);
+    raw_cursor = pe_ceil_alinhar(raw_cursor, 4096);
     raw_offsets = raw_offsets + [raw_cursor];
     se ((s.flags & 1) != 0): { size_code = size_code + raw_sizes[i]; }
     senao: { size_data = size_data + raw_sizes[i]; };
@@ -136,7 +136,9 @@ publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maq
  b = pe_zeros(b, headers_size - tamanho_lista(b));
  i = 0;
  enquanto (i < tamanho_lista(secoes)): {
-  se (secoes[i].tipo != TipoSecaoBinaria.Bss): {
+  se (secoes[i].tipo != TipoSecaoBinaria.Bss e raw_sizes[i] > 0): {
+   se (tamanho_lista(b) > raw_offsets[i]): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "offset raw PE64 inconsistente"); };
+   b = pe_zeros(b, raw_offsets[i] - tamanho_lista(b));
    b = b + secoes[i].bytes;
    b = pe_zeros(b, raw_sizes[i] - tamanho_lista(secoes[i].bytes));
   };
