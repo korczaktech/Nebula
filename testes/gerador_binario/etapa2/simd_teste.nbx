@@ -1,7 +1,8 @@
 importar simd_encoder(ArquiteturaSimd); importar simd_encoder(OperacaoSimd); importar simd_encoder(InstrucaoSimd); importar simd_encoder(ResultadoEncoderSimd); importar simd_encoder(simd_codificar);
 funcao principal(): {
  var sse: ResultadoEncoderSimd = simd_codificar(ArquiteturaSimd.X86SSE, [InstrucaoSimd(operacao = OperacaoSimd.Somar, destino = 0, fonte1 = 0, fonte2 = 1, largura = 128)], falso);
- var avx: ResultadoEncoderSimd = simd_codificar(ArquiteturaSimd.X86AVX, [InstrucaoSimd(operacao = OperacaoSimd.Somar, destino = 0, fonte1 = 1, fonte2 = 2, largura = 256)], falso);
+ var avx: ResultadoEncoderSimd = simd_codificar(ArquiteturaSimd.X86AVX, [InstrucaoSimd(operacao = OperacaoSimd.Somar, destino = 0, fonte1 = 1, fonte2 = 2, largura = 256)], verdadeiro);
+ var avx_bloqueado: ResultadoEncoderSimd = simd_codificar(ArquiteturaSimd.X86AVX, [InstrucaoSimd(operacao = OperacaoSimd.Somar, destino = 0, fonte1 = 1, fonte2 = 2, largura = 256)], falso);
  var neon: ResultadoEncoderSimd = simd_codificar(ArquiteturaSimd.ARMNEON, [InstrucaoSimd(operacao = OperacaoSimd.Somar, destino = 0, fonte1 = 1, fonte2 = 2, largura = 128)], falso);
- se (sse.ok e sse.bytes[0] == 15 e sse.bytes[1] == 88 e nao avx.ok e neon.ok): { exibir("ETAPA2_SIMD_OK"); } senao: { exibir("ETAPA2_SIMD_FALHOU"); };
+ se (sse.ok e sse.bytes[0] == 15 e sse.bytes[1] == 88 e avx.ok e avx.bytes[0] == 196 e avx.bytes[3] == 88 e nao avx_bloqueado.ok e neon.ok e neon.bytes[1] == 212): { exibir("ETAPA2_SIMD_OK"); } senao: { exibir("ETAPA2_SIMD_FALHOU"); };
 };
