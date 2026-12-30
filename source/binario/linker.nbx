@@ -146,6 +146,11 @@ publico funcao linker_linkar_com_alinhamento(secoes_entrada: lista_SecaoBinaria,
  se (nao secoes_validar(secoes_entrada)): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "secoes invalidas"); };
  se (nao linker_validar_simbolos(simbolos, secoes_entrada)): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "tabela de simbolos invalida"); };
  se (nao linker_validar_relocacoes(relocacoes, secoes_entrada, simbolos)): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "tabela de relocacoes invalida"); };
+ para (secao_base em secoes_entrada): {
+  se (base_virtual % secao_base.alinhamento != 0): {
+   retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "base virtual nao respeita alinhamento de todas as secoes");
+  };
+ };
  var layout: ResultadoSecoes = secoes_calcular_offsets_validado_com_minimo(secoes_entrada, base_arquivo, base_virtual, alinhamento_minimo);
  se (nao layout.ok ou nao secoes_validar_layout(layout.secoes)): {
   retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "falha no layout ou overflow de secoes");
