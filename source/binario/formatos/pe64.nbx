@@ -1,18 +1,30 @@
 importar secoes(SecaoBinaria);
 importar secoes(TipoSecaoBinaria);
 importar secoes(secoes_validar);
-importar sistema(tamanho_lista);
 funcao pe_u8(b: lista_u64, v: u64) -> lista_u64: { retornar b + [(v % 256)]; };
 funcao pe_u16(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = pe_u8(b, v); retornar pe_u8(r, v / 256); };
 funcao pe_u32(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = pe_u16(b, v); retornar pe_u16(r, v / 65536); };
 funcao pe_u64(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = pe_u32(b, v); retornar pe_u32(r, v / 4294967296); };
 funcao pe_zeros(b: lista_u64, n: u64) -> lista_u64: { var r: lista_u64 = b; var i: u64 = 0; enquanto (i < n): { r = pe_u8(r, 0); i = i + 1; }; retornar r; };
 publico estrutura ResultadoPe64: { ok: booleano, bytes: lista_u64, erro: texto; };
+
+publico funcao pe_contar_secoes(valores: lista_SecaoBinaria) -> u64: {
+ var total: u64 = 0;
+ para (valor em valores): { total = total + 1; };
+ retornar total;
+};
+
+publico funcao pe_contar_bytes(valores: lista_u64) -> u64: {
+ var total: u64 = 0;
+ para (valor em valores): { total = total + 1; };
+ retornar total;
+};
+
 funcao pe64_gerar_alvo(codigo: lista_u64, entry: u64, maquina: u64) -> ResultadoPe64: {
- se (tamanho_lista(codigo) == 0): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "PE64 exige secao .text"); };
- se (entry >= tamanho_lista(codigo)): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "entry point PE64 fora da secao .text"); };
- var raw: u64 = ((tamanho_lista(codigo) + 511) / 512) * 512;
- var image_size: u64 = ((tamanho_lista(codigo) + 4095) / 4096 + 1) * 4096;
+ se (pe_contar_bytes(codigo) == 0): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "PE64 exige secao .text"); };
+ se (entry >= pe_contar_bytes(codigo)): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "entry point PE64 fora da secao .text"); };
+ var raw: u64 = ((pe_contar_bytes(codigo) + 511) / 512) * 512;
+ var image_size: u64 = ((pe_contar_bytes(codigo) + 4095) / 4096 + 1) * 4096;
  var b: lista_u64 = [(77), (90)];
  b = pe_zeros(b, 58); b = pe_u32(b, 128); b = pe_zeros(b, 64);
  b = pe_u8(b, 80); b = pe_u8(b, 69); b = pe_u16(b, 0);
@@ -29,10 +41,10 @@ funcao pe64_gerar_alvo(codigo: lista_u64, entry: u64, maquina: u64) -> Resultado
  b = pe_u64(b, 1048576); b = pe_u64(b, 4096); b = pe_u64(b, 1048576); b = pe_u64(b, 4096);
  b = pe_u32(b, 0); b = pe_u32(b, 16); b = pe_zeros(b, 128);
  b = pe_u8(b, 46); b = pe_u8(b, 116); b = pe_u8(b, 101); b = pe_u8(b, 120); b = pe_u8(b, 116); b = pe_zeros(b, 3);
- b = pe_u32(b, tamanho_lista(codigo)); b = pe_u32(b, 4096); b = pe_u32(b, raw); b = pe_u32(b, 512);
+ b = pe_u32(b, pe_contar_bytes(codigo)); b = pe_u32(b, 4096); b = pe_u32(b, raw); b = pe_u32(b, 512);
  b = pe_zeros(b, 12); b = pe_u32(b, 0); b = pe_u32(b, 0); b = pe_u32(b, 1610612768);
- b = pe_zeros(b, 512 - tamanho_lista(b));
- b = b + codigo; b = pe_zeros(b, raw - tamanho_lista(codigo));
+ b = pe_zeros(b, 512 - pe_contar_bytes(b));
+ b = b + codigo; b = pe_zeros(b, raw - pe_contar_bytes(codigo));
  retornar ResultadoPe64(ok = verdadeiro, bytes = b, erro = "");
 };
 
@@ -65,22 +77,22 @@ funcao pe_caracteristicas(secao: SecaoBinaria) -> u64: {
 };
 funcao pe_secoes_raw_sizes(secoes: lista_SecaoBinaria) -> lista_u64: {
  var r: lista_u64 = [];
- para (s em secoes): { se (s.tipo == TipoSecaoBinaria.Bss): { r = r + [0]; }; senao: { r = r + [pe_ceil_alinhar(tamanho_lista(s.bytes), 512)]; }; };
+ para (s em secoes): { se (s.tipo == TipoSecaoBinaria.Bss): { r = r + [0]; }; senao: { r = r + [pe_ceil_alinhar(pe_contar_bytes(s.bytes), 512)]; }; };
  retornar r;
 };
 publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maquina: u64) -> ResultadoPe64: {
- se (nao secoes_validar(secoes) ou tamanho_lista(secoes) == 0 ou tamanho_lista(secoes) > 96 ou entry_rva > 4294967295 ou (maquina != 34404 e maquina != 43620)): {
+ se (nao secoes_validar(secoes) ou pe_contar_secoes(secoes) == 0 ou pe_contar_secoes(secoes) > 96 ou entry_rva > 4294967295 ou (maquina != 34404 e maquina != 43620)): {
   retornar ResultadoPe64(ok = falso, bytes = [], erro = "tabela de secoes ou entry point PE64 invalido");
  };
  var raw_sizes: lista_u64 = pe_secoes_raw_sizes(secoes);
- var headers_size: u64 = pe64_tamanho_cabecalhos(tamanho_lista(secoes));
+ var headers_size: u64 = pe64_tamanho_cabecalhos(pe_contar_secoes(secoes));
  var raw_offsets: lista_u64 = []; var virtual_offsets: lista_u64 = [];
  var raw_cursor: u64 = headers_size; var virtual_cursor: u64 = 4096;
  var size_code: u64 = 0; var size_data: u64 = 0; var size_bss: u64 = 0;
  var entry_ok: booleano = falso; var i: u64 = 0;
- enquanto (i < tamanho_lista(secoes)): {
+ enquanto (i < pe_contar_secoes(secoes)): {
   var s: SecaoBinaria = secoes[i];
-  se (s.alinhamento > 4096 ou s.tamanho_virtual > 4294967295 ou tamanho_lista(s.bytes) > 4294967295 ou raw_sizes[i] == 18446744073709551615): {
+  se (s.alinhamento > 4096 ou s.tamanho_virtual > 4294967295 ou pe_contar_bytes(s.bytes) > 4294967295 ou raw_sizes[i] == 18446744073709551615): {
    retornar ResultadoPe64(ok = falso, bytes = [], erro = "secao PE64 excede limites de alinhamento ou tamanho");
   };
   virtual_cursor = pe_ceil_alinhar(virtual_cursor, 4096);
@@ -109,7 +121,7 @@ publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maq
  se (image_size == 18446744073709551615 ou image_size > 4294967295): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "SizeOfImage PE64 excede 32 bits"); };
  var b: lista_u64 = [77, 90]; b = pe_zeros(b, 58); b = pe_u32(b, 128); b = pe_zeros(b, 64);
  b = pe_u8(b, 80); b = pe_u8(b, 69); b = pe_u16(b, 0);
- b = pe_u16(b, maquina); b = pe_u16(b, tamanho_lista(secoes)); b = pe_u32(b, 0); b = pe_u32(b, 0); b = pe_u32(b, 0);
+ b = pe_u16(b, maquina); b = pe_u16(b, pe_contar_secoes(secoes)); b = pe_u32(b, 0); b = pe_u32(b, 0); b = pe_u32(b, 0);
  b = pe_u16(b, 240); b = pe_u16(b, 34);
  b = pe_u16(b, 523); b = pe_u8(b, 0); b = pe_u8(b, 0);
  b = pe_u32(b, size_code); b = pe_u32(b, size_data); b = pe_u32(b, size_bss);
@@ -122,22 +134,22 @@ publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maq
  b = pe_u64(b, 1048576); b = pe_u64(b, 4096); b = pe_u64(b, 1048576); b = pe_u64(b, 4096);
  b = pe_u32(b, 0); b = pe_u32(b, 16); b = pe_zeros(b, 128);
  i = 0;
- enquanto (i < tamanho_lista(secoes)): {
+ enquanto (i < pe_contar_secoes(secoes)): {
   var s: SecaoBinaria = secoes[i];
   var nome_bytes: lista_u64 = pe_nome_secao(s.nome);
-  se (tamanho_lista(nome_bytes) != 8): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "nome de secao PE64 nao suportado: " + s.nome); };
+  se (pe_contar_bytes(nome_bytes) != 8): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "nome de secao PE64 nao suportado: " + s.nome); };
   b = b + nome_bytes;
   b = pe_u32(b, s.tamanho_virtual); b = pe_u32(b, virtual_offsets[i]);
   b = pe_u32(b, raw_sizes[i]); b = pe_u32(b, raw_offsets[i]);
   b = pe_zeros(b, 12); b = pe_u32(b, pe_caracteristicas(s));
   i = i + 1;
  };
- b = pe_zeros(b, headers_size - tamanho_lista(b));
+ b = pe_zeros(b, headers_size - pe_contar_bytes(b));
  i = 0;
- enquanto (i < tamanho_lista(secoes)): {
+ enquanto (i < pe_contar_secoes(secoes)): {
   se (secoes[i].tipo != TipoSecaoBinaria.Bss e raw_sizes[i] > 0): {
-   se (tamanho_lista(b) > raw_offsets[i]): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "offset raw PE64 inconsistente"); };
-   b = pe_zeros(b, raw_offsets[i] - tamanho_lista(b));
+   se (pe_contar_bytes(b) > raw_offsets[i]): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "offset raw PE64 inconsistente"); };
+   b = pe_zeros(b, raw_offsets[i] - pe_contar_bytes(b));
    b = b + secoes[i].bytes;
    b = pe_zeros(b, raw_sizes[i] - tamanho_lista(secoes[i].bytes));
   };
