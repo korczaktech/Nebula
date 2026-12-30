@@ -27,8 +27,8 @@ funcao principal(): {
      nao fora_alcance.ok e nao desalinhado.ok e condicao_nv.ok e condicao_nv.bytes[0] == 47 e condicao_nv.bytes[3] == 84 e nao condicao_invalida.ok e
      limites.ok e limites.bytes[0] == 255 e limites.bytes[1] == 255 e limites.bytes[2] == 255 e limites.bytes[3] == 21 e
      limites.bytes[4] == 0 e limites.bytes[5] == 0 e limites.bytes[6] == 0 e limites.bytes[7] == 22 e
-     limites.bytes[8] == 224 e limites.bytes[9] == 255 e limites.bytes[10] == 127 e limites.bytes[11] == 84 e
-     limites.bytes[12] == 0 e limites.bytes[13] == 0 e limites.bytes[14] == 128 e limites.bytes[15] == 84 e nao limite_negativo_invalido.ok): {
+     limites.bytes[8] == 238 e limites.bytes[9] == 255 e limites.bytes[10] == 127 e limites.bytes[11] == 84 e
+     limites.bytes[12] == 14 e limites.bytes[13] == 0 e limites.bytes[14] == 128 e limites.bytes[15] == 84 e nao limite_negativo_invalido.ok): {
   exibir("ETAPA2_ARM64_BRANCH_OK");
  } senao: { exibir("ETAPA2_ARM64_BRANCH_FALHOU"); };
 };
