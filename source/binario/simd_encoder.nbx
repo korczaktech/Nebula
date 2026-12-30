@@ -1,4 +1,7 @@
 // Encoder SIMD para subset SSE, AVX e ARM NEON. AVX exige habilitacao explicita.
+// SSE e destrutivo: fonte1 deve ser igual ao destino; fonte2 e o segundo operando.
+// AVX e de tres operandos; VMOVUPS ignora fonte1 e codifica vvvv reservado como 1111.
+// NEON Mover copia fonte1 para destino; fonte2 nao e utilizado.
 importar buffer(BufferBinario); importar buffer(buffer_novo); importar buffer(buffer_anexar_u8);
 importar buffer(buffer_anexar_u32); importar buffer(buffer_validar);
 publico sinonimo ArquiteturaSimd: { X86SSE, X86AVX, ARMNEON, };
@@ -10,6 +13,7 @@ funcao simd_falhar(b: BufferBinario, m: texto) -> BufferBinario: { var r: Buffer
 funcao simd_sse(i: InstrucaoSimd, b: BufferBinario) -> BufferBinario: {
  var r: BufferBinario = b; var opcode: u64 = 88;
  se (i.destino > 15 ou i.fonte2 > 15 ou i.largura != 128): { retornar simd_falhar(r, "SSE exige XMM0..XMM15 e largura 128"); };
+ se (i.fonte1 != i.destino): { retornar simd_falhar(r, "SSE destrutivo exige fonte1 igual ao destino"); };
  se (i.destino >= 8 ou i.fonte2 >= 8): {
   var rex: u64 = 64; se (i.destino >= 8): { rex = rex + 4; }; se (i.fonte2 >= 8): { rex = rex + 1; };
   r = buffer_anexar_u8(r, rex);
@@ -27,7 +31,8 @@ funcao simd_avx(i: InstrucaoSimd, b: BufferBinario) -> BufferBinario: {
  se (i.destino >= 8): { rbit = 0; }; se (i.fonte2 >= 8): { bbit = 0; }; se (i.largura == 256): { l = 1; };
  r = buffer_anexar_u8(r, 196); r = buffer_anexar_u8(r, (rbit * 128) + 64 + (bbit * 32) + 1);
  se (i.operacao == OperacaoSimd.Mover): {
-  r = buffer_anexar_u8(r, l * 4); opcode = 16;
+  // VEX.vvvv e reservado para VMOVUPS: os quatro bits codificados devem ser 1111.
+  r = buffer_anexar_u8(r, 120 + (l * 4)); opcode = 16;
  }; senao: {
   r = buffer_anexar_u8(r, ((15 - i.fonte1) * 8) + (l * 4));
   se (i.operacao == OperacaoSimd.Multiplicar): { opcode = 89; };
