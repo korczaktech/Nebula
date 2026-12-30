@@ -64,6 +64,9 @@ importar raio_x(raiox_heatmap_textual);
 importar raio_x(raiox_serializar);
 importar raio_x(raiox_quantidade);
 importar raio_x(raiox_validar_mapa);
+importar codegen_ir(ProgramaIr);
+importar backend_exec(ResultadoGeracaoBinaria);
+importar backend_exec(backend_gerar_executavel);
 
 publico estrutura RegistroPerfilEntrada: { nome: texto, execucoes: u64, custo_total: u64, amostras: u64; };
 
@@ -276,4 +279,9 @@ publico funcao binario_raiox_analisar(entradas: lista_EntradaRaioX, perfil: list
         alocacoes_total = memoria_global.execucoes,
         bytes_alocados_total = memoria_global.custo_total
     );
+};
+
+
+publico funcao binario_gerar_executavel(programa: ProgramaIr, destino: texto) -> ResultadoGeracaoBinaria: {
+    retornar backend_gerar_executavel(programa, destino);
 };

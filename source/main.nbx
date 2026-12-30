@@ -37,6 +37,8 @@ importar binario(RegistroPerfilEntrada);
 importar binario(ResultadoRaioX);
 importar binario(EntradaRaioX);
 importar binario(binario_raiox_analisar);
+importar binario(ResultadoGeracaoBinaria);
+importar binario(binario_gerar_executavel);
 importar codegen_binario(codegen_binario_perfil_carregar);
 importar runtime_texto(arquivo_existe);
 importar codegen_backend_c(ResultadoBackendC);
@@ -104,6 +106,9 @@ funcao executar() -> ResultadoExecucao: {
         };
         caso "emit-c": {
             retornar comando_emitir_c(argumentos);
+        };
+        caso "emit-binario": {
+            retornar comando_emitir_binario(argumentos);
         };
         caso "raio-x": {
             retornar comando_raio_x(argumentos);
@@ -363,6 +368,33 @@ funcao comando_raio_x(argumentos: lista_texto) -> ResultadoExecucao: {
     exibir_linha(heatmap_com_resumo);
     exibir_linha("Raio-X salvo em: " + destino);
     exibir_linha("Dados estruturados salvos em: " + destino + ".dados");
+    retornar resultado_execucao_sucesso();
+};
+
+funcao comando_emitir_binario(argumentos: lista_texto) -> ResultadoExecucao: {
+    var total: u64 = tamanho_lista(argumentos);
+    se (total < 2 ou total > 4 ou total == 3): {
+        retornar resultado_execucao_erro("Uso: nebula emit-binario <arquivo.nbx> [-o executavel]");
+    };
+    var caminho: texto = argumentos[1];
+    var destino: texto = caminho + ".elf";
+    se (total == 4): {
+        se (argumentos[2] != "-o" ou argumentos[3] == ""): {
+            retornar resultado_execucao_erro("Uso: nebula emit-binario <arquivo.nbx> [-o executavel]");
+        };
+        destino = argumentos[3];
+    };
+    var compilacao: ResultadoCompilacao = compilar_arquivo(caminho);
+    se (nao compilacao.ok): { retornar resultado_execucao_erro(compilacao.mensagem); };
+    var programa: ProgramaIr = codegen_baixar_programa(compilacao.programa);
+    codegen_limpar_estado();
+    compilacao = compilacao_limpar_programa(compilacao);
+    projeto_limpar_cache();
+    var gerado: ResultadoGeracaoBinaria = binario_gerar_executavel(programa, destino);
+    se (nao gerado.ok): { retornar resultado_execucao_erro(gerado.mensagem); };
+    exibir_linha("Executavel ELF64 x86_64 gerado: " + destino);
+    exibir_linha("Bytes de codigo: " + texto_de_u64(gerado.bytes));
+    exibir_linha("Entry point: " + texto_de_u64(gerado.entry_point));
     retornar resultado_execucao_sucesso();
 };
 
