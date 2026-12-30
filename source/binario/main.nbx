@@ -314,7 +314,7 @@ publico funcao binario_empacotar_elf64(codigo: lista_u64) -> ResultadoPacoteBina
     var adicionada: ResultadoSecoes = secoes_adicionar([], ".text", TipoSecaoBinaria.Texto, codigo, tamanho_codigo, 16, 5);
     se (nao adicionada.ok): { retornar ResultadoPacoteBinario(ok = falso, bytes = [], entry_point = 0, mensagem = adicionada.erro); };
     var simbolos: lista_SimboloLink = [SimboloLink(nome = "_start", secao = ".text", offset = 0, tipo = TipoSimboloLink.Global, definido = verdadeiro)];
-    var link: ResultadoLinkagem = linker_linkar_com_alinhamento(adicionada.secoes, simbolos, [], "_start", elf64_inicio_secoes(1), 4194304, 4096);
+    var link: ResultadoLinkagem = linker_linkar_com_alinhamento(adicionada.secoes, simbolos, [], "_start", elf64_inicio_secoes(1), 4198400, 4096);
     se (nao link.ok): { retornar ResultadoPacoteBinario(ok = falso, bytes = [], entry_point = 0, mensagem = link.erro); };
     var elf: ResultadoElf64 = elf64_gerar_secoes_x64(link.secoes, link.entry_point, 4194304);
     se (nao elf.ok): { retornar ResultadoPacoteBinario(ok = falso, bytes = [], entry_point = link.entry_point, mensagem = elf.erro); };
