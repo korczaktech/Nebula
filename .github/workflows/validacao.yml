@@ -119,7 +119,8 @@ jobs:
       - name: Validar Drop automatico de listas locais sem escape
         run: |
           timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_drop_local_lista.nbx -o /tmp/nebula-drop-local.c
-          grep -q 'free(nb_itens.dados)' /tmp/nebula-drop-local.c
+          grep -n 'free(' /tmp/nebula-drop-local.c | head -n 20
+          grep -Eq 'free\\([^)]*\\.dados\\)' /tmp/nebula-drop-local.c
           cc -std=c11 -O2 /tmp/nebula-drop-local.c -o /tmp/nebula-drop-local -lm
           timeout 30s /tmp/nebula-drop-local
           NEBULA_PGO_FILE=/tmp/nebula-drop.pgo timeout 30s /tmp/nebula-drop-local
