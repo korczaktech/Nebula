@@ -19,6 +19,12 @@ if [ -e "$LINKER_TEST" ] || [ -e "$FORMAT_TEST" ]; then
   echo "Arquivo temporario de teste ja existe; nenhum arquivo foi sobrescrito." >&2
   exit 3
 fi
+for artefato in "${ARTIFACT_PREFIX}"*.hex "${ARTIFACT_PREFIX}"*.bin; do
+  if [ -e "$artefato" ]; then
+    echo "Artefato temporario ja existe: $artefato" >&2
+    exit 3
+  fi
+done
 
 cleanup() {
   rm -f "$LINKER_TEST" "$FORMAT_TEST"
