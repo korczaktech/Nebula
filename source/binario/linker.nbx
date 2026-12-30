@@ -47,7 +47,7 @@ publico funcao linker_validar_simbolos(simbolos: lista_SimboloLink, secoes: list
   se (s.nome == ""): { retornar falso; };
   se (s.tipo == TipoSimboloLink.Externo): {
    se (s.definido ou s.secao != ""): { retornar falso; };
-  }; senao {
+  } senao {
    se (nao s.definido): { retornar falso; };
    var si: u64 = linker_buscar_secao(secoes, s.secao);
    se (si == tamanho_lista(secoes)): { retornar falso; };
@@ -82,7 +82,7 @@ publico funcao linker_validar_relocacoes(relocacoes: lista_RelocacaoLink, secoes
     se (anterior.secao == r.secao): {
      se (r.offset <= anterior.offset): {
       se (anterior.offset - r.offset < r.largura): { retornar falso; };
-     }; senao: {
+     } senao: {
       se (r.offset - anterior.offset < anterior.largura): { retornar falso; };
      };
     };
