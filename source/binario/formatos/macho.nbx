@@ -40,6 +40,18 @@ funcao mo_nome_segmento(nome: texto) -> lista_u64: {
  se (nome == ".bss"): { retornar [95, 95, 66, 83, 83, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
  retornar [];
 };
+funcao mo_nome_secao_macho(nome: texto) -> lista_u64: {
+ se (nome == ".text"): { retornar [95, 95, 116, 101, 120, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
+ se (nome == ".rodata"): { retornar [95, 95, 99, 111, 110, 115, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
+ se (nome == ".data"): { retornar [95, 95, 100, 97, 116, 97, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
+ se (nome == ".bss"): { retornar [95, 95, 98, 115, 115, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
+ retornar [];
+};
+funcao mo_expoente_alinhamento(valor: u64) -> u64: {
+ var r: u64 = 0; var v: u64 = valor;
+ enquanto (v > 1): { v = v / 2; r = r + 1; };
+ retornar r;
+};
 funcao mo_protecao(secao: SecaoBinaria) -> u64: {
  var p: u64 = 0;
  se ((secao.flags & 4) != 0): { p = p | 1; };
@@ -54,7 +66,7 @@ publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
  se (base % 4096 != 0 ou secoes[0].nome != ".text" ou (secoes[0].flags & 1) == 0): {
   retornar ResultadoMachO(ok = falso, bytes = [], erro = "Mach-O exige base alinhada e .text executavel como primeira secao");
  };
- var offsets: lista_u64 = []; var cursor: u64 = 32 + tamanho_lista(secoes) * 72 + 24;
+ var offsets: lista_u64 = []; var cursor: u64 = 32 + tamanho_lista(secoes) * 152 + 24;
  var entry_ok: booleano = falso; var i: u64 = 0;
  enquanto (i < tamanho_lista(secoes)): {
   var s: SecaoBinaria = secoes[i];
@@ -71,13 +83,13 @@ publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
  se (nao entry_ok): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "entry point Mach-O fora de segmento executavel"); };
  var b: lista_u64 = [207, 250, 237, 254];
  b = mo_u32(b, cpu); b = mo_u32(b, subtype); b = mo_u32(b, 2);
- b = mo_u32(b, tamanho_lista(secoes) + 1); b = mo_u32(b, tamanho_lista(secoes) * 72 + 24);
+ b = mo_u32(b, tamanho_lista(secoes) + 1); b = mo_u32(b, tamanho_lista(secoes) * 152 + 24);
  b = mo_u32(b, 0); b = mo_u32(b, 0);
  i = 0;
  enquanto (i < tamanho_lista(secoes)): {
   var s: SecaoBinaria = secoes[i];
   var nome: lista_u64 = mo_nome_segmento(s.nome);
-  b = mo_u32(b, 0x19); b = mo_u32(b, 72); b = b + nome;
+  b = mo_u32(b, 0x19); b = mo_u32(b, 152); b = b + nome;
   se (i == 0): {
    b = mo_u64(b, base);
    b = mo_u64(b, offsets[i] + s.tamanho_virtual);
@@ -92,6 +104,18 @@ publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
   };
   var prot: u64 = mo_protecao(s);
   b = mo_u32(b, prot); b = mo_u32(b, prot);
+  b = mo_u32(b, 1); b = mo_u32(b, 0);
+  var nome_secao: lista_u64 = mo_nome_secao_macho(s.nome);
+  se (tamanho_lista(nome_secao) != 16): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "nome de secao Mach-O invalido"); };
+  b = b + nome_secao + nome;
+  b = mo_u64(b, base + offsets[i]);
+  b = mo_u64(b, s.tamanho_virtual);
+  se (s.tipo == TipoSecaoBinaria.Bss): { b = mo_u32(b, 0); }
+  senao: { b = mo_u32(b, offsets[i]); };
+  b = mo_u32(b, mo_expoente_alinhamento(s.alinhamento));
+  b = mo_u32(b, 0); b = mo_u32(b, 0);
+  se (s.tipo == TipoSecaoBinaria.Bss): { b = mo_u32(b, 1); }
+  senao: { b = mo_u32(b, 0); };
   b = mo_u32(b, 0); b = mo_u32(b, 0);
   i = i + 1;
  };
