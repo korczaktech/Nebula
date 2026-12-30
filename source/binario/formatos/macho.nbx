@@ -41,7 +41,7 @@ funcao mo_nome_segmento(nome: texto) -> lista_u64: {
  se (nome == ".bss"): { retornar [95, 95, 66, 83, 83, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
  retornar [];
 };
-publico funcao macho_inicio_secoes(quantidade: u64) -> u64: { retornar 32 + quantidade * 152 + 24; };
+publico funcao macho_inicio_secoes(quantidade: u64) -> u64: { retornar 32 + quantidade * 152 + 80; };
 funcao mo_nome_secao_macho(nome: texto) -> lista_u64: {
  se (nome == ".text"): { retornar [95, 95, 116, 101, 120, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
  se (nome == ".rodata"): { retornar [95, 95, 99, 111, 110, 115, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
@@ -91,7 +91,7 @@ publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
  se (nao entry_ok): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "entry point Mach-O fora de segmento executavel"); };
  var b: lista_u64 = [207, 250, 237, 254];
  b = mo_u32(b, cpu); b = mo_u32(b, subtype); b = mo_u32(b, 2);
- b = mo_u32(b, tamanho_lista(secoes) + 1); b = mo_u32(b, tamanho_lista(secoes) * 152 + 24);
+ b = mo_u32(b, tamanho_lista(secoes) + 3); b = mo_u32(b, tamanho_lista(secoes) * 152 + 80);
  b = mo_u32(b, 0); b = mo_u32(b, 0);
  i = 0;
  enquanto (i < tamanho_lista(secoes)): {
@@ -127,6 +127,11 @@ publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
   b = mo_u32(b, 0); b = mo_u32(b, 0); b = mo_u32(b, 0);
   i = i + 1;
  };
+ b = mo_u32(b, 0x0e); b = mo_u32(b, 32); b = mo_u32(b, 12);
+ b = b + [47, 117, 115, 114, 47, 108, 105, 98, 47, 100, 121, 108, 100, 0];
+ b = mo_zeros(b, 6);
+ b = mo_u32(b, 0x32); b = mo_u32(b, 24);
+ b = mo_u32(b, 1); b = mo_u32(b, 0x000B0000); b = mo_u32(b, 0x000B0000); b = mo_u32(b, 0);
  b = mo_u32(b, 0x80000028); b = mo_u32(b, 24);
  b = mo_u64(b, entry - base); b = mo_u64(b, 0);
  i = 0;
