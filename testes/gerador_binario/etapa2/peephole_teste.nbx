@@ -5,7 +5,9 @@ funcao principal(): {
  InstrucaoMaquina(opcode = OpcodeMaquina.MovRegImediato, destino = 0, origem = 0, fonte2 = 0, imediato = 1, largura = 64),
  InstrucaoMaquina(opcode = OpcodeMaquina.MovRegImediato, destino = 0, origem = 0, fonte2 = 0, imediato = 2, largura = 64),
  InstrucaoMaquina(opcode = OpcodeMaquina.AddRegImediato, destino = 0, origem = 0, fonte2 = 0, imediato = 0, largura = 64),
- InstrucaoMaquina(opcode = OpcodeMaquina.Ret, destino = 0, origem = 0, fonte2 = 0, imediato = 0, largura = 64)];
+ InstrucaoMaquina(opcode = OpcodeMaquina.Ret, destino = 0, origem = 0, fonte2 = 0, imediato = 0, largura = 64),
+ InstrucaoMaquina(opcode = OpcodeMaquina.MovRegReg, destino = 1, origem = 1, fonte2 = 0, imediato = 0, largura = 32),
+ InstrucaoMaquina(opcode = OpcodeMaquina.MovRegReg, destino = 2, origem = 2, fonte2 = 0, imediato = 0, largura = 64)];
  var r: ResultadoPeephole = peephole_otimizar(entrada);
- se (r.valido e r.removidas == 2 e r.instrucoes[0].imediato == 2 e r.instrucoes[1].opcode == OpcodeMaquina.AddRegImediato e r.instrucoes[2].opcode == OpcodeMaquina.Ret): { exibir("ETAPA2_PEEPHOLE_OK"); } senao: { exibir("ETAPA2_PEEPHOLE_FALHOU"); };
+ se (r.valido e r.removidas == 3 e r.instrucoes[0].imediato == 2 e r.instrucoes[1].opcode == OpcodeMaquina.AddRegImediato e r.instrucoes[2].opcode == OpcodeMaquina.Ret e r.instrucoes[3].opcode == OpcodeMaquina.MovRegReg e r.instrucoes[3].largura == 32): { exibir("ETAPA2_PEEPHOLE_OK"); } senao: { exibir("ETAPA2_PEEPHOLE_FALHOU"); };
 };
