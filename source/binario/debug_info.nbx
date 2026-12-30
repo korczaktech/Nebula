@@ -1,4 +1,5 @@
 importar secoes(SecaoBinaria);
+importar secoes(TipoSecaoBinaria);
 importar secoes(secoes_buscar);
 
 funcao debug_digito(valor: u64) -> texto: {
@@ -54,6 +55,9 @@ publico funcao debug_relocar_para_link(tabela: TabelaDebug, secoes: lista_SecaoB
   retornar ResultadoDebug(ok = falso, dados = "", quantidade = 0, erro = "secao .text ausente no resultado da linkagem");
  };
  var secao: SecaoBinaria = secoes[indice];
+ se (secao.tipo != TipoSecaoBinaria.Texto ou (secao.flags & 1) == 0): {
+  retornar ResultadoDebug(ok = falso, dados = "", quantidade = 0, erro = "secao .text nao e executavel");
+ };
  var r: TabelaDebug = tabela;
  var i: u64 = 0;
  enquanto (i < tamanho_lista(r.linhas)): {
