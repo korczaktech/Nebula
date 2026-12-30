@@ -2177,34 +2177,61 @@ publico funcao backend_c_escrever(programa: ProgramaIr, destino: texto) -> Resul
 
     var indice_funcao_escrita: u64 = 0;
     para (funcao_atual em backend_programa.funcoes): {
+        backend_soa_nomes = [];
         se (funcao_atual.eh_generica): {
             indice_funcao_escrita = indice_funcao_escrita + 1;
         };
         senao: {
-        backend_saida = "";
-        backend_nivel = 0;
-        backend_tipos_exibicao = [];
-        backend_linha(backend_assinatura(funcao_atual));
-        backend_linha("{");
-        backend_nivel = backend_nivel + 1;
-        backend_pgo_indice_atual = indice_funcao_escrita;
-        backend_pgo_inicio_nome = "nebula_pgo_inicio_" + texto_de_u64(indice_funcao_escrita);
-        backend_linha("nebula_pgo_contadores[" + texto_de_u64(indice_funcao_escrita) + "]++;");
-        backend_linha("clock_t " + backend_pgo_inicio_nome + " = clock();");
-        para (instrucao_atual em funcao_atual.corpo.instrucoes): {
-            backend_emitir_instrucao(instrucao_atual);
-        };
-        backend_linha("nebula_pgo_custos[" + texto_de_u64(indice_funcao_escrita) + "] += (uint64_t)(clock() - " + backend_pgo_inicio_nome + ");");
-        backend_nivel = backend_nivel - 1;
-        backend_linha("}");
-        backend_linha("");
-        backend_pgo_ramo_base = backend_pgo_ramo_base + backend_quantidade_ramos_bloco(funcao_atual.corpo);
-        backend_pgo_loop_base = backend_pgo_loop_base + backend_quantidade_loops_bloco(funcao_atual.corpo);
-        indice_funcao_escrita = indice_funcao_escrita + 1;
-        resultado_escrita = backend_escrever_parte(destino);
-        se (nao resultado_escrita.ok): {
-            retornar backend_resultado_erro(resultado_escrita.mensagem);
-        };
+            backend_saida = "";
+            backend_nivel = 0;
+            backend_tipos_exibicao = [];
+            backend_linha(backend_assinatura(funcao_atual));
+            backend_linha("{");
+            backend_nivel = backend_nivel + 1;
+            backend_pgo_indice_atual = indice_funcao_escrita;
+            backend_pgo_inicio_nome = "nebula_pgo_inicio_" + texto_de_u64(indice_funcao_escrita);
+            se (nao backend_sem_runtime e nao funcao_atual.eh_interrupcao): {
+                backend_linha("nebula_pgo_contadores[" + texto_de_u64(indice_funcao_escrita) + "]++;");
+                backend_linha("clock_t " + backend_pgo_inicio_nome + " = clock();");
+            };
+            para (instrucao_atual em funcao_atual.corpo.instrucoes): {
+                se (instrucao_atual.tipo == TipoInstrucaoIr.DeclaracaoLocal): {
+                    backend_emitir_instrucao(instrucao_atual);
+                };
+                senao: {
+                    se (nao backend_sem_runtime e nao funcao_atual.eh_interrupcao): {
+                        backend_linha("if (!nebula_mensagem_erro) {");
+                        backend_nivel = backend_nivel + 1;
+                        backend_emitir_instrucao(instrucao_atual);
+                        backend_nivel = backend_nivel - 1;
+                        backend_linha("}");
+                    };
+                    senao: {
+                        backend_emitir_instrucao(instrucao_atual);
+                    };
+                };
+            };
+            se (backend_tem_erros e nao backend_sem_runtime e nao funcao_atual.eh_interrupcao): {
+                se (funcao_atual.retorno.classe == ClasseTipoIr.Vazio): {
+                    backend_linha("if (nebula_mensagem_erro) return;");
+                };
+                senao: {
+                    backend_linha("if (nebula_mensagem_erro) return (" + backend_tipo(funcao_atual.retorno) + "){0};");
+                };
+            };
+            se (nao backend_sem_runtime e nao funcao_atual.eh_interrupcao): {
+                backend_linha("nebula_pgo_custos[" + texto_de_u64(indice_funcao_escrita) + "] += (uint64_t)(clock() - " + backend_pgo_inicio_nome + ");");
+            };
+            backend_nivel = backend_nivel - 1;
+            backend_linha("}");
+            backend_linha("");
+            backend_pgo_ramo_base = backend_pgo_ramo_base + backend_quantidade_ramos_bloco(funcao_atual.corpo);
+            backend_pgo_loop_base = backend_pgo_loop_base + backend_quantidade_loops_bloco(funcao_atual.corpo);
+            indice_funcao_escrita = indice_funcao_escrita + 1;
+            resultado_escrita = backend_escrever_parte(destino);
+            se (nao resultado_escrita.ok): {
+                retornar backend_resultado_erro(resultado_escrita.mensagem);
+            };
         };
     };
 
