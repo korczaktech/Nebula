@@ -77,14 +77,14 @@ funcao pe_caracteristicas(secao: SecaoBinaria) -> u64: {
 };
 funcao pe_secoes_raw_sizes(secoes: lista_SecaoBinaria) -> lista_u64: {
  var r: lista_u64 = [];
- para (s em secoes): { se (s.tipo == TipoSecaoBinaria.Bss): { r = r + [0]; }; senao: { r = r + [pe_ceil_alinhar(pe_contar_bytes(s.bytes), 512)]; }; };
+ para (s em secoes): { se (s.tipo == TipoSecaoBinaria.Bss): { r = r + [zero]; }; senao: { r = r + [pe_ceil_alinhar(pe_contar_bytes(s.bytes), 512)]; }; };
  retornar r;
 };
 publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maquina: u64) -> ResultadoPe64: {
  se (nao secoes_validar(secoes) ou pe_contar_secoes(secoes) == 0 ou pe_contar_secoes(secoes) > 96 ou entry_rva > 4294967295 ou (maquina != 34404 e maquina != 43620)): {
   retornar ResultadoPe64(ok = falso, bytes = [], erro = "tabela de secoes ou entry point PE64 invalido");
  };
- var raw_sizes: lista_u64 = pe_secoes_raw_sizes(secoes);
+ var raw_sizes: lista_u64 = pe_secoes_raw_sizes(secoes); var zero: u64 = 0;
  var headers_size: u64 = pe64_tamanho_cabecalhos(pe_contar_secoes(secoes));
  var raw_offsets: lista_u64 = []; var virtual_offsets: lista_u64 = [];
  var raw_cursor: u64 = headers_size; var virtual_cursor: u64 = 4096;
@@ -98,7 +98,7 @@ publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maq
   virtual_cursor = pe_ceil_alinhar(virtual_cursor, 4096);
   se (virtual_cursor == 18446744073709551615 ou virtual_cursor > 4294967295): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "overflow no alinhamento virtual PE64"); };
   virtual_offsets = virtual_offsets + [virtual_cursor];
-  se (s.tipo == TipoSecaoBinaria.Bss): { raw_offsets = raw_offsets + [0]; size_bss = size_bss + s.tamanho_virtual; }; senao: {
+  se (s.tipo == TipoSecaoBinaria.Bss): { raw_offsets = raw_offsets + [zero]; size_bss = size_bss + s.tamanho_virtual; }; senao: {
    se (raw_sizes[i] == 0): { raw_offsets = raw_offsets + [0]; }; senao: {
     raw_cursor = pe_ceil_alinhar(raw_cursor, 4096);
     se (raw_cursor == 18446744073709551615 ou raw_cursor > 4294967295): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "overflow no alinhamento raw PE64"); };
