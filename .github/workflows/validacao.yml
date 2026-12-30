@@ -578,6 +578,7 @@ jobs:
             echo "O backend C aceitou acesso a payload da variante errada"
             exit 1
           fi
+          mkdir -p "$GITHUB_WORKSPACE/nebula-result-debug"
           if timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_resultado_payload_estrutura_valido.nbx > $GITHUB_WORKSPACE/nebula-result-debug/estrutura-check.out 2> $GITHUB_WORKSPACE/nebula-result-debug/estrutura-check.err; then
             status_estrutura_check=0
           else
