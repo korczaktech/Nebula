@@ -209,7 +209,6 @@ publico funcao selecao_instrucoes(p: PedidoInstrucaoMaquina) -> InstrucaoSelecio
     retornar InstrucaoSelecionada(arquitetura = p.arquitetura, mnemonico = mnemonico, mnemonico_auxiliar = mnemonico_auxiliar, classe = classe, largura = p.largura, operandos = operandos, forma_operando = forma, condicao_flags = condicao, usa_flags = usa_flags, altera_flags = altera_flags, registradores_implicitos_entrada = entradas_implicitas, registradores_implicitos_saida = saidas_implicitas, requer_extensao = "", valida = verdadeiro, motivo = "selecao de instrucoes concluida; codificacao binaria pertence a etapa 2");
 };
 
-funcao selecao_quantidade_tipos(tipos: lista_TipoIr) -> u64: { var total: u64 = 0; para (tipo em tipos): { total = total + 1; }; retornar total; };
 
 publico funcao selecao_pedido_chamada(arquitetura: ArquiteturaMaquina) -> PedidoInstrucaoMaquina: {
     retornar PedidoInstrucaoMaquina(
