@@ -4,6 +4,11 @@ importar secoes(secoes_validar);
 funcao mo_u8(b: lista_u64, v: u64) -> lista_u64: { retornar b + [(v % 256)]; };
 funcao mo_u32(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = mo_u8(b, v); r = mo_u8(r, v / 256); r = mo_u8(r, v / 65536); retornar mo_u8(r, v / 16777216); };
 funcao mo_u64(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = mo_u32(b, v); retornar mo_u32(r, v / 4294967296); };
+funcao mo_clonar_bytes(bytes: lista_u64) -> lista_u64: {
+ var r: lista_u64 = [];
+ para (valor em bytes): { r = r + [valor]; };
+ retornar r;
+};
 publico estrutura ResultadoMachO: { ok: booleano, bytes: lista_u64, erro: texto; };
 
 publico funcao macho_contar_secoes(valores: lista_SecaoBinaria) -> u64: {
@@ -85,7 +90,7 @@ publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
  var entry_ok: booleano = falso; var i: u64 = 0;
  enquanto (i < macho_contar_secoes(secoes)): {
   var s: SecaoBinaria = secoes[i];
-  var nome: lista_u64 = mo_nome_segmento(s.nome);
+  var nome: lista_u64 = mo_clonar_bytes(mo_nome_segmento(s.nome));
   se (macho_contar_bytes(nome) != 16): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "nome de secao Mach-O nao suportado: " + s.nome); };
   se (base % s.alinhamento != 0): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "base Mach-O nao respeita alinhamento da secao"); };
   var alinhamento: u64 = s.alinhamento; se (alinhamento < 4096): { alinhamento = 4096; };
@@ -125,7 +130,7 @@ publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
   var prot: u64 = mo_protecao(s);
   b = mo_u32(b, prot); b = mo_u32(b, prot);
   b = mo_u32(b, 1); b = mo_u32(b, 0);
-  var nome_secao: lista_u64 = mo_nome_secao_macho(s.nome);
+  var nome_secao: lista_u64 = mo_clonar_bytes(mo_nome_secao_macho(s.nome));
   se (macho_contar_bytes(nome_secao) != 16): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "nome de secao Mach-O invalido"); };
   b = b + nome + nome_secao;
   b = mo_u64(b, base + offsets[i]);
