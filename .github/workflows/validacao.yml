@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - 'fase4/etapa-4-otimizacoes'
+      - integracao/gerador-binario
     paths:
       - "source/**"
       - "testes/**"
