@@ -220,7 +220,8 @@ funcao projeto_resolver_caminho(importador: texto, nome: texto) -> texto: {
     valido = projeto_candidato_valido(candidato, diretorio_source);
     se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
 
-    retornar projeto_candidato_valido(candidato, diretorio_source);
+    projeto_erro_atual = "DEBUG importador=" + importador + " diretorio=" + diretorio + " pai=" + diretorio_pai + " avo=" + diretorio_avo + " source=" + diretorio_source;
+    retornar "";
 };
 
 funcao projeto_buscar_modulo(caminho: texto) -> Modulo: {
