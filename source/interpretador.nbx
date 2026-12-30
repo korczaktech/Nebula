@@ -974,7 +974,9 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         retornar argumento0;
     };
     se (nome == "converter_erro"): {
-        se (argumento0.tipo != TipoValorRuntime.Resultado): {
+        exibir_linha("DEBUG_CONVERTER_ERRO_VARIANTE=" + argumento0.texto_valor);
+        exibir_linha("DEBUG_CONVERTER_ERRO_ITENS=" + texto_de_u64(tamanho_valores(argumento0.itens)));
+        se (argumento0.tipo != TipoValorRuntime.Resultado): { exibir_linha("DEBUG_CONVERTER_ERRO_TIPO_INVALIDO");
             definir_erro("'converter_erro' exige um valor resultado.");
             retornar valor_vazio();
         };
