@@ -460,6 +460,7 @@ jobs:
 
       - name: Testar Fase 3 Etapa 3 — tratamento de erros
         run: |
+          trap 'echo "FALHA_FASE3_ETAPA3 linha=$LINENO comando=$BASH_COMMAND" >&2' ERR
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_retorno_com_propagar_capturado_valido.nbx
           saida_retorno_propagar="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_retorno_com_propagar_capturado_valido.nbx)"
           test "$saida_retorno_propagar" = "9"
