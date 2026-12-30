@@ -79,7 +79,7 @@ publico funcao wasm_gerar_modulo_multifuncoes(corpos: lista_u64, offsets: lista_
  se (exportar_inicio): {
   var exp: lista_u64 = wasm_leb([], 1);
   exp = wasm_leb(exp, 6);
-  exp = exp + [95, 115, 116, 97, 114, 116];
+  exp = wasm_byte(exp, 95); exp = wasm_byte(exp, 115); exp = wasm_byte(exp, 116); exp = wasm_byte(exp, 97); exp = wasm_byte(exp, 114); exp = wasm_byte(exp, 116);
   exp = wasm_byte(exp, 0); exp = wasm_leb(exp, 0);
   b = wasm_secao(b, 7, exp);
  };
