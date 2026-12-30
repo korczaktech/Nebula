@@ -8,7 +8,15 @@ fi
 executar() {
   esperado="$1"
   arquivo="$2"
-  saida="$(timeout 180s "$compilador" run "$arquivo")"
+  local saida status
+  set +e
+  saida="$(timeout 180s "$compilador" run "$arquivo" 2>&1)"
+  status=$?
+  set -e
+  if [[ "$status" -ne 0 ]]; then
+    printf 'FALHOU: %s (codigo %s)\nSaida do compilador:\n%s\n' "$arquivo" "$status" "$saida" >&2
+    exit "$status"
+  fi
   if [[ "$saida" != "$esperado" ]]; then
     printf 'FALHOU: %s\nEsperado: %s\nRecebido: %s\n' "$arquivo" "$esperado" "$saida" >&2
     exit 1
