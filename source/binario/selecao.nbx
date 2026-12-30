@@ -280,3 +280,25 @@ publico funcao selecao_pedido_unario(expressao: ExpressaoIr, arquitetura: Arquit
     };
     retornar PedidoInstrucaoMaquina(operacao = operacao, arquitetura = arquitetura, classe = selecao_classe_tipo(expressao.tipo_valor), largura = selecao_largura_tipo(expressao.tipo_valor), sinalizado = expressao.tipo_valor.sinalizado, imediato = falso);
 };
+
+publico funcao selecao_pedido_memoria(expressao: ExpressaoIr, arquitetura: ArquiteturaMaquina, operacao: OperacaoMaquina) -> PedidoInstrucaoMaquina: {
+    retornar PedidoInstrucaoMaquina(
+        operacao = operacao,
+        arquitetura = arquitetura,
+        classe = selecao_classe_tipo(expressao.tipo_valor),
+        largura = selecao_largura_tipo(expressao.tipo_valor),
+        sinalizado = expressao.tipo_valor.sinalizado,
+        imediato = falso
+    );
+};
+
+publico funcao selecao_pedido_chamada(arquitetura: ArquiteturaMaquina) -> PedidoInstrucaoMaquina: {
+    retornar PedidoInstrucaoMaquina(
+        operacao = OperacaoMaquina.Chamar,
+        arquitetura = arquitetura,
+        classe = ClasseOperandoMaquina.Endereco,
+        largura = 64,
+        sinalizado = falso,
+        imediato = falso
+    );
+};

@@ -3,11 +3,15 @@ importar codegen_ir(FuncaoIr);
 importar codegen_ir(BlocoIr);
 importar codegen_ir(ExpressaoIr);
 importar codegen_ir(TipoExpressaoIr);
+importar codegen_ir(TipoInstrucaoIr);
 importar selecao(ArquiteturaMaquina);
 importar selecao(InstrucaoSelecionada);
+importar selecao(OperacaoMaquina);
 importar selecao(selecao_instrucoes);
 importar selecao(selecao_pedido_binario);
 importar selecao(selecao_pedido_unario);
+importar selecao(selecao_pedido_memoria);
+importar selecao(selecao_pedido_chamada);
 
 publico estrutura ResultadoSelecaoFuncao: {
     nome: texto,
@@ -30,6 +34,8 @@ funcao pipeline_selecionar_expressao(expressao: ExpressaoIr, arquitetura: Arquit
     para (campo em expressao.campos): { resultado = resultado + pipeline_selecionar_expressao(campo.valor, arquitetura); };
     se (expressao.tipo == TipoExpressaoIr.Binaria): { resultado = resultado + [selecao_instrucoes(selecao_pedido_binario(expressao, arquitetura))]; };
     se (expressao.tipo == TipoExpressaoIr.Unaria): { resultado = resultado + [selecao_instrucoes(selecao_pedido_unario(expressao, arquitetura))]; };
+    se (expressao.tipo == TipoExpressaoIr.AcessoCampo ou expressao.tipo == TipoExpressaoIr.AcessoIndice): { resultado = resultado + [selecao_instrucoes(selecao_pedido_memoria(expressao, arquitetura, OperacaoMaquina.Carregar))]; };
+    se (expressao.tipo == TipoExpressaoIr.Chamada): { resultado = resultado + [selecao_instrucoes(selecao_pedido_chamada(arquitetura))]; };
     retornar resultado;
 };
 
@@ -37,7 +43,11 @@ funcao pipeline_selecionar_bloco(bloco: BlocoIr, arquitetura: ArquiteturaMaquina
     var resultado: lista_InstrucaoSelecionada = [];
     para (instrucao em bloco.instrucoes): {
         resultado = resultado + pipeline_selecionar_expressao(instrucao.valor, arquitetura);
-        resultado = resultado + pipeline_selecionar_expressao(instrucao.alvo, arquitetura);
+        se (instrucao.tipo == TipoInstrucaoIr.Atribuicao e (instrucao.alvo.tipo == TipoExpressaoIr.AcessoCampo ou instrucao.alvo.tipo == TipoExpressaoIr.AcessoIndice)): {
+            para (filho_alvo em instrucao.alvo.filhos): { resultado = resultado + pipeline_selecionar_expressao(filho_alvo, arquitetura); };
+            para (campo_alvo em instrucao.alvo.campos): { resultado = resultado + pipeline_selecionar_expressao(campo_alvo.valor, arquitetura); };
+            resultado = resultado + [selecao_instrucoes(selecao_pedido_memoria(instrucao.alvo, arquitetura, OperacaoMaquina.Armazenar))];
+        }; senao: { resultado = resultado + pipeline_selecionar_expressao(instrucao.alvo, arquitetura); };
         resultado = resultado + pipeline_selecionar_expressao(instrucao.condicao, arquitetura);
         resultado = resultado + pipeline_selecionar_expressao(instrucao.iteravel, arquitetura);
         resultado = resultado + pipeline_selecionar_bloco(instrucao.corpo, arquitetura);
