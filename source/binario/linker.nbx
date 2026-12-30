@@ -9,7 +9,6 @@ importar secoes(secoes_calcular_offsets_validado_com_minimo);
 importar secoes(secoes_validar_layout);
 importar secoes(secoes_validar);
 importar secoes(secoes_tamanho_arquivo);
-importar sistema(tamanho_lista);
 
 publico sinonimo TipoSimboloLink: { Local, Global, Externo, };
 publico sinonimo TipoRelocacaoLink: { Absoluta, Relativa, };
@@ -17,24 +16,49 @@ publico estrutura SimboloLink: { nome: texto, secao: texto, offset: u64, tipo: T
 publico estrutura RelocacaoLink: { secao: texto, simbolo: texto, offset: u64, largura: u64, tipo: TipoRelocacaoLink, addend: u64; };
 publico estrutura ResultadoLinkagem: { ok: booleano, secoes: lista_SecaoBinaria, imagem: lista_u64, tamanho: u64, entry_point: u64, erro: texto; };
 
+publico funcao linker_contar_simbolos(valores: lista_SimboloLink) -> u64: {
+ var total: u64 = 0;
+ para (valor em valores): { total = total + 1; };
+ retornar total;
+};
+
+publico funcao linker_contar_secoes(valores: lista_SecaoBinaria) -> u64: {
+ var total: u64 = 0;
+ para (valor em valores): { total = total + 1; };
+ retornar total;
+};
+
+publico funcao linker_contar_relocacoes(valores: lista_RelocacaoLink) -> u64: {
+ var total: u64 = 0;
+ para (valor em valores): { total = total + 1; };
+ retornar total;
+};
+
+publico funcao linker_contar_bytes(valores: lista_u64) -> u64: {
+ var total: u64 = 0;
+ para (valor em valores): { total = total + 1; };
+ retornar total;
+};
+
+
 publico funcao linker_buscar_simbolo(simbolos: lista_SimboloLink, nome: texto) -> u64: {
  var i: u64 = 0;
- enquanto (i < tamanho_lista(simbolos)): {
+ enquanto (i < linker_contar_simbolos(simbolos)): {
   se (simbolos[i].nome == nome e simbolos[i].tipo != TipoSimboloLink.Externo e simbolos[i].definido): { retornar i; };
   i = i + 1;
  };
  i = 0;
- enquanto (i < tamanho_lista(simbolos)): { se (simbolos[i].nome == nome): { retornar i; }; i = i + 1; };
- retornar tamanho_lista(simbolos);
+ enquanto (i < linker_contar_simbolos(simbolos)): { se (simbolos[i].nome == nome): { retornar i; }; i = i + 1; };
+ retornar linker_contar_simbolos(simbolos);
 };
 funcao linker_buscar_secao(secoes: lista_SecaoBinaria, nome: texto) -> u64: {
- var i: u64 = 0; enquanto (i < tamanho_lista(secoes)): { se (secoes[i].nome == nome): { retornar i; }; i = i + 1; }; retornar tamanho_lista(secoes);
+ var i: u64 = 0; enquanto (i < linker_contar_secoes(secoes)): { se (secoes[i].nome == nome): { retornar i; }; i = i + 1; }; retornar linker_contar_secoes(secoes);
 };
 funcao linker_simbolo_global(simbolos: lista_SimboloLink, nome: texto) -> u64: {
- var encontrado: u64 = tamanho_lista(simbolos); var i: u64 = 0;
- enquanto (i < tamanho_lista(simbolos)): {
+ var encontrado: u64 = linker_contar_simbolos(simbolos); var i: u64 = 0;
+ enquanto (i < linker_contar_simbolos(simbolos)): {
   se (simbolos[i].nome == nome e simbolos[i].tipo == TipoSimboloLink.Global e simbolos[i].definido): {
-   se (encontrado != tamanho_lista(simbolos)): { retornar tamanho_lista(simbolos); };
+   se (encontrado != linker_contar_simbolos(simbolos)): { retornar linker_contar_simbolos(simbolos); };
    encontrado = i;
   };
   i = i + 1;
@@ -43,7 +67,7 @@ funcao linker_simbolo_global(simbolos: lista_SimboloLink, nome: texto) -> u64: {
 };
 publico funcao linker_validar_simbolos(simbolos: lista_SimboloLink, secoes: lista_SecaoBinaria) -> booleano: {
  var i: u64 = 0;
- enquanto (i < tamanho_lista(simbolos)): {
+ enquanto (i < linker_contar_simbolos(simbolos)): {
   var s: SimboloLink = simbolos[i];
   se (s.nome == ""): { retornar falso; };
   se (s.tipo == TipoSimboloLink.Externo): {
@@ -51,11 +75,11 @@ publico funcao linker_validar_simbolos(simbolos: lista_SimboloLink, secoes: list
   }; senao: {
    se (nao s.definido): { retornar falso; };
    var si: u64 = linker_buscar_secao(secoes, s.secao);
-   se (si == tamanho_lista(secoes)): { retornar falso; };
+   se (si == linker_contar_secoes(secoes)): { retornar falso; };
    se (s.offset >= secoes[si].tamanho_virtual): { retornar falso; };
   };
   var j: u64 = i + 1;
-  enquanto (j < tamanho_lista(simbolos)): {
+  enquanto (j < linker_contar_simbolos(simbolos)): {
    se (simbolos[j].nome == s.nome): {
     se (s.tipo == TipoSimboloLink.Local ou simbolos[j].tipo == TipoSimboloLink.Local): { retornar falso; };
     se (s.tipo == simbolos[j].tipo): { retornar falso; };
@@ -68,12 +92,12 @@ publico funcao linker_validar_simbolos(simbolos: lista_SimboloLink, secoes: list
 };
 publico funcao linker_validar_relocacoes(relocacoes: lista_RelocacaoLink, secoes: lista_SecaoBinaria, simbolos: lista_SimboloLink) -> booleano: {
   var i: u64 = 0;
-  enquanto (i < tamanho_lista(relocacoes)): {
+  enquanto (i < linker_contar_relocacoes(relocacoes)): {
    var r: RelocacaoLink = relocacoes[i];
    se (r.largura != 1 e r.largura != 2 e r.largura != 4 e r.largura != 8): { retornar falso; };
-   se (linker_buscar_simbolo(simbolos, r.simbolo) == tamanho_lista(simbolos)): { retornar falso; };
+   se (linker_buscar_simbolo(simbolos, r.simbolo) == linker_contar_simbolos(simbolos)): { retornar falso; };
    var si: u64 = linker_buscar_secao(secoes, r.secao);
-   se (si == tamanho_lista(secoes)): { retornar falso; };
+   se (si == linker_contar_secoes(secoes)): { retornar falso; };
    se (r.offset > tamanho_lista(secoes[si].bytes)): { retornar falso; };
    se (tamanho_lista(secoes[si].bytes) - r.offset < r.largura): { retornar falso; };
    se (secoes[si].tipo == TipoSecaoBinaria.Bss): { retornar falso; };
@@ -95,20 +119,20 @@ publico funcao linker_validar_relocacoes(relocacoes: lista_RelocacaoLink, secoes
  };
 publico funcao linker_resolver_simbolos(simbolos: lista_SimboloLink, secoes: lista_SecaoBinaria) -> lista_SimboloLink: {
  var r: lista_SimboloLink = simbolos; var i: u64 = 0;
- enquanto (i < tamanho_lista(r)): {
+ enquanto (i < linker_contar_simbolos(r)): {
   var s: SimboloLink = r[i];
   se (s.tipo != TipoSimboloLink.Externo e s.definido): {
    var si: u64 = linker_buscar_secao(secoes, s.secao);
-   se (si < tamanho_lista(secoes)): { s.offset = secoes[si].endereco_virtual + s.offset; r[i] = s; };
+   se (si < linker_contar_secoes(secoes)): { s.offset = secoes[si].endereco_virtual + s.offset; r[i] = s; };
   };
   i = i + 1;
  };
  i = 0;
- enquanto (i < tamanho_lista(r)): {
+ enquanto (i < linker_contar_simbolos(r)): {
   var s: SimboloLink = r[i];
   se (s.tipo == TipoSimboloLink.Externo): {
    var alvo: u64 = linker_simbolo_global(r, s.nome);
-   se (alvo < tamanho_lista(r)): {
+   se (alvo < linker_contar_simbolos(r)): {
     var definido: SimboloLink = r[alvo];
     s.secao = definido.secao; s.offset = definido.offset; s.definido = verdadeiro; r[i] = s;
    };
@@ -121,14 +145,14 @@ publico funcao linker_aplicar_relocacoes(secoes: lista_SecaoBinaria, simbolos: l
  var r: lista_SecaoBinaria = secoes;
  para (reloc em relocacoes): {
   var si: u64 = linker_buscar_simbolo(simbolos, reloc.simbolo);
-  se (si == tamanho_lista(simbolos)): {
+  se (si == linker_contar_simbolos(simbolos)): {
    retornar ResultadoLinkagem(ok = falso, secoes = secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "simbolo externo ou indefinido: " + reloc.simbolo);
   };
   se (nao simbolos[si].definido): {
    retornar ResultadoLinkagem(ok = falso, secoes = secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "simbolo externo ou indefinido: " + reloc.simbolo);
   };
   var sec: u64 = linker_buscar_secao(r, reloc.secao);
-  se (sec == tamanho_lista(r)): { retornar ResultadoLinkagem(ok = falso, secoes = secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "secao de relocacao inexistente: " + reloc.secao); };
+  se (sec == linker_contar_simbolos(r)): { retornar ResultadoLinkagem(ok = falso, secoes = secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "secao de relocacao inexistente: " + reloc.secao); };
   var base: u64 = 0; var relativo: booleano = falso;
   se (reloc.tipo == TipoRelocacaoLink.Relativa): {
    relativo = verdadeiro;
@@ -150,7 +174,7 @@ publico funcao linker_montar_imagem(secoes: lista_SecaoBinaria, tamanho: u64) ->
  para (s em secoes): {
   se (s.tipo != TipoSecaoBinaria.Bss): {
    var j: u64 = 0;
-   enquanto (j < tamanho_lista(s.bytes)): {
+   enquanto (j < linker_contar_bytes(s.bytes)): {
     se (s.offset_arquivo + j < tamanho): { imagem[s.offset_arquivo + j] = s.bytes[j]; };
     j = j + 1;
    };
@@ -174,17 +198,17 @@ publico funcao linker_linkar_com_alinhamento(secoes_entrada: lista_SecaoBinaria,
  var secoes: lista_SecaoBinaria = layout.secoes;
  var resolvidos: lista_SimboloLink = linker_resolver_simbolos(simbolos, secoes);
  var i: u64 = 0;
- enquanto (i < tamanho_lista(resolvidos)): {
+ enquanto (i < linker_contar_simbolos(resolvidos)): {
   se (nao resolvidos[i].definido): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "simbolo externo nao resolvido: " + resolvidos[i].nome); };
   i = i + 1;
  };
  var relocado: ResultadoLinkagem = linker_aplicar_relocacoes(secoes, resolvidos, relocacoes);
  se (nao relocado.ok): { retornar relocado; };
  var ei: u64 = linker_buscar_simbolo(resolvidos, entry_symbol);
- se (ei == tamanho_lista(resolvidos)): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "entry point nao encontrado: " + entry_symbol); };
+ se (ei == linker_contar_simbolos(resolvidos)): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "entry point nao encontrado: " + entry_symbol); };
  se (nao resolvidos[ei].definido): { retornar ResultadoLinkagem(ok = falso, secoes = secoes_entrada, imagem = [], tamanho = 0, entry_point = 0, erro = "entry point nao definido: " + entry_symbol); };
  var entry_secao: u64 = linker_buscar_secao(relocado.secoes, resolvidos[ei].secao);
- se (entry_secao == tamanho_lista(relocado.secoes)): {
+ se (entry_secao == linker_contar_secoes(relocado.secoes)): {
   retornar ResultadoLinkagem(ok = falso, secoes = relocado.secoes, imagem = [], tamanho = 0, entry_point = 0, erro = "secao do entry point inexistente");
  };
  var secao_entry: SecaoBinaria = relocado.secoes[entry_secao];
