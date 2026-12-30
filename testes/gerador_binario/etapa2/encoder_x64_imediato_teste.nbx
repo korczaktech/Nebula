@@ -14,5 +14,5 @@ funcao principal(): {
      max_u32.ok e max_u32.bytes[0] == 129 e max_u32.bytes[1] == 192 e max_u32.bytes[2] == 255 e max_u32.bytes[5] == 255 e
      nao overflow_positivo.ok e nao overflow_u32.ok e nao overflow_u8.ok e nao overflow_u16.ok): {
   exibir("ETAPA2_X64_IMEDIATO_OK");
- } senao: { exibir("ETAPA2_X64_IMEDIATO_FALHOU"); };
+ }; senao: { exibir("ETAPA2_X64_IMEDIATO_FALHOU"); };
 };
