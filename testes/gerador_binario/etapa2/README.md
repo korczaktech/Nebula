@@ -7,7 +7,7 @@ Esta etapa implementa emissão Little Endian, encoders de subconjuntos definidos
 - `source/binario/buffer.nbx`: buffer de bytes, emissão u8/u16/u32/u64, patch u32 e validação de faixa.
 - `source/binario/encoder_x64.nbx`: AMD64 NOP, RET, SYSCALL, MOV imediato/registrador, ADD/SUB/XOR/AND/OR/CMP entre registradores, ADD/SUB imediato, PUSH/POP, CALL/JMP/JZ/JNZ relativos. Operações de registrador aceitam larguras 8, 16, 32 e 64 bits. ADD/SUB em registrador de 64 bits aceitam apenas imediatos representáveis por int32 com extensão de sinal.
 - `source/binario/encoder_arm64.nbx`: NOP, RET, SVC, MOVZ/MOVK, MOV registrador, operações ADD/SUB/XOR/AND/OR/CMP, ADD/SUB imediato (imm12 sem shift), B/BL/B.cond. Os desvios recebem deslocamento relativo em bytes, alinhado a 4, relativo ao endereço da própria instrução.
-- `source/binario/simd_encoder.nbx`: SSE MOVUPS/ADDPS/MULPS; AVX VMOVUPS/VADDPS/VMULPS em 128/256 bits; NEON ORR vetorial, FADD e FMUL em vetores 128-bit.
+- `source/binario/simd_encoder.nbx`: SSE MOVUPS/ADDPS/MULPS; AVX VMOVUPS/VADDPS/VMULPS em 128/256 bits; NEON ORR vetorial, FADD e FMUL em vetores 128-bit (operações aritméticas em 4x f32).
 - `source/binario/peephole.nbx`: remove NOPs, MOV reg,reg de 64 bits e MOVs imediatos sobrescritos consecutivamente quando a largura é idêntica, mas apenas em sequências sem desvios. Se houver CALL/JMP/Jcc/B/BL/B.cond, preserva a lista inteira: os deslocamentos relativos já calculados poderiam ficar incorretos após remoção de instruções. Preserva MOV reg,reg de 32 bits porque a escrita zera a metade alta do registrador. Não remove operações aritméticas de valor zero, pois elas podem alterar flags.
 
 ## Contratos de operandos
@@ -18,7 +18,7 @@ Esta etapa implementa emissão Little Endian, encoders de subconjuntos definidos
 - Para ADD/SUB x86 de 64 bits, o campo imediato é um valor int32 com extensão de sinal: faixa positiva até 2147483647 ou valores negativos representados em complemento de dois u64 a partir de 18446744071562067968.
 - Para B/BL/B.cond ARM64, o deslocamento em bytes é fornecido em u64 em complemento de dois, relativo ao endereço da própria instrução. Em B.cond, `origem` contém a condição válida (0..14); 15 é reservado.
 - MOVZ/MOVK ARM64 usam `origem` como seletor de halfword: 0..3 em 64-bit e 0..1 em 32-bit.
-- SSE é destrutivo de dois operandos: `fonte1` deve ser igual a `destino`; `fonte2` é o segundo operando.
+- SSE/AVX implementam operações packed single-precision (4x f32 em 128 bits; AVX também 8x f32 em 256 bits). SSE é destrutivo de dois operandos: `fonte1` deve ser igual a `destino`; `fonte2` é o segundo operando.
 - AVX usa três operandos para aritmética. VMOVUPS é uma cópia e ignora `fonte1`, pois o campo VEX.vvvv é reservado.
 - NEON Mover copia `fonte1` para `destino`; `fonte2` não é utilizado nessa operação.
 - A API AVX exige `avx_habilitado = verdadeiro`. O chamador só deve habilitar após verificar CPUID, OSXSAVE e XGETBV; o encoder não presume suporte da CPU nem do sistema operacional.
