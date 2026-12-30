@@ -66,6 +66,11 @@ jobs:
           timeout 180s /tmp/nebula-stage2 run source/binario/testes_etapa1.nbx
           timeout 180s /tmp/nebula-stage2 run source/codegen_binario_teste.nbx
 
+      - name: Validar geracao e execucao de ELF64 nativo
+        run: |
+          chmod +x testes/gerador_binario/integracao/validar_elf64.sh
+          timeout 300s bash testes/gerador_binario/integracao/validar_elf64.sh /tmp/nebula-stage2
+
       - name: Validar modulos e testes da etapa 4 do gerador binario
         run: |
           timeout 300s /tmp/nebula-stage2 check source/binario/perfil.nbx
