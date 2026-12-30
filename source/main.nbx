@@ -454,8 +454,8 @@ funcao comando_emitir_binario(argumentos: lista_texto) -> ResultadoExecucao: {
     se (nao codigo.ok): { retornar resultado_execucao_erro(codigo.mensagem); };
     var pacote: ResultadoPacoteBinario = binario_empacotar_elf64(codigo.bytes);
     se (nao pacote.ok): { retornar resultado_execucao_erro(pacote.mensagem); };
-    var escrita: ResultadoExecucao = escrever_arquivo_binario(destino, pacote.bytes);
-    se (nao escrita.ok): { retornar resultado_execucao_erro(escrita.mensagem); };
+    var resultado_binario_escrito: ResultadoExecucao = escrever_arquivo_binario(destino, pacote.bytes);
+    se (nao resultado_binario_escrito.ok): { retornar resultado_execucao_erro(resultado_binario_escrito.mensagem); };
     exibir_linha("Executavel ELF64 x86_64 gerado: " + destino);
     exibir_linha("Entry point: " + texto_de_u64(pacote.entry_point));
     retornar resultado_execucao_sucesso();
