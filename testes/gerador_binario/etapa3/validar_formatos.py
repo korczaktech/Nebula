@@ -97,7 +97,10 @@ def validate_pe(data, machine):
 def validate_macho(data, machine):
     require(len(data) >= 32 and data[:4] == b"\xcf\xfa\xed\xfe", "magic Mach-O 64 invalido")
     magic, cpu, subtype, filetype, ncmds, sizeofcmds, flags, reserved = struct.unpack_from("<IiiIIIII", data, 0)
-    require(cpu == machine and filetype == 2 and ncmds == 7 and sizeofcmds == 688, "cabecalho Mach-O invalido")
+    require(cpu == machine, f"CPU Mach-O invalida: {cpu:#x}, esperado {machine:#x}")
+    require(filetype == 2, f"filetype Mach-O invalido: {filetype}")
+    require(ncmds == 7, f"quantidade de load commands Mach-O invalida: {ncmds}")
+    require(sizeofcmds == 688, f"sizeofcmds Mach-O invalido: {sizeofcmds}")
     cursor = 32
     segments = []
     entryoff = None
