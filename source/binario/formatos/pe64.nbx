@@ -1,3 +1,6 @@
+importar secoes(SecaoBinaria);
+importar secoes(TipoSecaoBinaria);
+importar secoes(secoes_validar);
 funcao pe_u8(b: lista_u64, v: u64) -> lista_u64: { retornar b + [(v % 256)]; };
 funcao pe_u16(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = pe_u8(b, v); retornar pe_u8(r, v / 256); };
 funcao pe_u32(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = pe_u16(b, v); retornar pe_u16(r, v / 65536); };
@@ -35,9 +38,6 @@ funcao pe64_gerar_alvo(codigo: lista_u64, entry: u64, maquina: u64) -> Resultado
 publico funcao pe64_gerar_executavel(codigo: lista_u64, entry: u64) -> ResultadoPe64: { retornar pe64_gerar_alvo(codigo, entry, 0x8664); };
 publico funcao pe64_gerar_executavel_arm64(codigo: lista_u64, entry: u64) -> ResultadoPe64: { retornar pe64_gerar_alvo(codigo, entry, 0xAA64); };
 
-importar secoes(SecaoBinaria);
-importar secoes(TipoSecaoBinaria);
-importar secoes(secoes_validar);
 
 funcao pe_nome_secao(nome: texto) -> lista_u64: {
  se (nome == ".text"): { retornar [46, 116, 101, 120, 116, 0, 0, 0]; };
