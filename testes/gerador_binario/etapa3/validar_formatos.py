@@ -115,11 +115,13 @@ def validate_macho(data, machine):
             section_segname = data[cursor + 88:cursor + 104].rstrip(b"\x00")
             section_addr, section_size, section_offset, section_align, reloff, nreloc, section_flags, reserved1, reserved2, reserved3 = struct.unpack_from("<QQIIIIIIII", data, cursor + 104)
             require(section_segname == segname, "segname da secao Mach-O nao corresponde ao segmento")
+            require(section_addr >= vmaddr and section_addr + section_size <= vmaddr + vmsize, "endereco da secao Mach-O fora do segmento")
             require(section_align <= 12, "alinhamento da secao Mach-O invalido")
             if section_flags & 0xFF == 1:
                 require(section_offset == 0, "secao zerofill Mach-O deve ter offset zero")
             else:
                 require(section_offset + section_size <= len(data), "secao Mach-O ultrapassa arquivo")
+                require(section_offset == fileoff + (section_addr - vmaddr), "offset da secao Mach-O nao corresponde ao segmento")
             segments.append((segname, vmaddr, vmsize, fileoff, filesize, initprot, sectname, section_addr, section_size, section_offset, section_flags))
         elif cmd == 0x80000028:
             require(cmdsize == 24, "LC_MAIN invalido")
