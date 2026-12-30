@@ -70,7 +70,7 @@ funcao pe_secoes_raw_sizes(secoes: lista_SecaoBinaria) -> lista_u64: {
  retornar r;
 };
 publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maquina: u64) -> ResultadoPe64: {
- se (nao secoes_validar(secoes) ou tamanho_lista(secoes) == 0 ou tamanho_lista(secoes) > 96 ou entry_rva > 4294967295): {
+ se (nao secoes_validar(secoes) ou tamanho_lista(secoes) == 0 ou tamanho_lista(secoes) > 96 ou entry_rva > 4294967295 ou (maquina != 0x8664 e maquina != 0xAA64)): {
   retornar ResultadoPe64(ok = falso, bytes = [], erro = "tabela de secoes ou entry point PE64 invalido");
  };
  var raw_sizes: lista_u64 = pe_secoes_raw_sizes(secoes);
