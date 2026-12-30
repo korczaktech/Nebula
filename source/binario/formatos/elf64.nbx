@@ -81,8 +81,7 @@ publico funcao elf64_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
   var s: SecaoBinaria = secoes[i];
   b = elf_u32(b, 1); b = elf_u32(b, elf_flags_secao(s));
   b = elf_u64(b, offsets[i]); b = elf_u64(b, base + offsets[i]); b = elf_u64(b, base + offsets[i]);
-  se (s.tipo == TipoSecaoBinaria.Bss): { b = elf_u64(b, 0); }
-  senao: { b = elf_u64(b, tamanho_lista(s.bytes)); };
+  se (s.tipo == TipoSecaoBinaria.Bss): { b = elf_u64(b, 0); }; senao: { b = elf_u64(b, tamanho_lista(s.bytes)); };
   b = elf_u64(b, s.tamanho_virtual); b = elf_u64(b, 4096);
   i = i + 1;
  };
