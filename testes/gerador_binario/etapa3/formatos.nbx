@@ -18,6 +18,10 @@ importar wasm(wasm_gerar_modulo);
 importar wasm(wasm_gerar_modulo_multifuncoes);
 importar secoes(ResultadoSecoes);
 importar secoes(secoes_criar_padrao);
+importar linker(SimboloLink);
+importar linker(TipoSimboloLink);
+importar linker(ResultadoLinkagem);
+importar linker(linker_linkar_com_alinhamento);
 importar sistema(ResultadoExecucao);
 importar sistema(escrever_arquivo);
 
