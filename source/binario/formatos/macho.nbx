@@ -13,15 +13,15 @@ funcao macho_gerar_alvo(codigo: lista_u64, entry: u64, base: u64, cpu: u64, subt
  var b: lista_u64 = [(207), (250), (237), (254)];
  b = mo_u32(b, cpu); b = mo_u32(b, subtype); b = mo_u32(b, 2); b = mo_u32(b, 2);
  b = mo_u32(b, 96); b = mo_u32(b, 0); b = mo_u32(b, 0);
- b = mo_u32(b, 0x19); b = mo_u32(b, 72); b = b + [95, 95, 84, 69, 88, 84]; var z: u64 = 0; enquanto (z < 10): { b = mo_u8(b, 0); z = z + 1; };
+ b = mo_u32(b, 25); b = mo_u32(b, 72); b = b + [95, 95, 84, 69, 88, 84]; var z: u64 = 0; enquanto (z < 10): { b = mo_u8(b, 0); z = z + 1; };
  b = mo_u64(b, base); b = mo_u64(b, tamanho); b = mo_u64(b, 0); b = mo_u64(b, tamanho);
  b = mo_u32(b, 7); b = mo_u32(b, 5); b = mo_u32(b, 0); b = mo_u32(b, 0);
- b = mo_u32(b, 0x80000028); b = mo_u32(b, 24); b = mo_u64(b, 128 + entry); b = mo_u64(b, 0);
+ b = mo_u32(b, 2147483688); b = mo_u32(b, 24); b = mo_u64(b, 128 + entry); b = mo_u64(b, 0);
  retornar ResultadoMachO(ok = verdadeiro, bytes = b + codigo, erro = "");
 };
 
-publico funcao macho_gerar_executavel(codigo: lista_u64, entry: u64, base: u64) -> ResultadoMachO: { retornar macho_gerar_alvo(codigo, entry, base, 0x01000007, 3); };
-publico funcao macho_gerar_executavel_arm64(codigo: lista_u64, entry: u64, base: u64) -> ResultadoMachO: { retornar macho_gerar_alvo(codigo, entry, base, 0x0100000c, 0); };
+publico funcao macho_gerar_executavel(codigo: lista_u64, entry: u64, base: u64) -> ResultadoMachO: { retornar macho_gerar_alvo(codigo, entry, base, 16777223, 3); };
+publico funcao macho_gerar_executavel_arm64(codigo: lista_u64, entry: u64, base: u64) -> ResultadoMachO: { retornar macho_gerar_alvo(codigo, entry, base, 16777228, 0); };
 
 
 funcao mo_zeros(b: lista_u64, n: u64) -> lista_u64: {
@@ -62,7 +62,7 @@ funcao mo_protecao(secao: SecaoBinaria) -> u64: {
  retornar p;
 };
 publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: u64, cpu: u64, subtype: u64) -> ResultadoMachO: {
- se (nao secoes_validar(secoes) ou tamanho_lista(secoes) == 0 ou tamanho_lista(secoes) > 128 ou (cpu != 0x01000007 e cpu != 0x0100000c)): {
+ se (nao secoes_validar(secoes) ou tamanho_lista(secoes) == 0 ou tamanho_lista(secoes) > 128 ou (cpu != 16777223 e cpu != 16777228)): {
   retornar ResultadoMachO(ok = falso, bytes = [], erro = "tabela de segmentos Mach-O invalida");
  };
  se (base % 4096 != 0 ou secoes[0].nome != ".text" ou (secoes[0].flags & 1) == 0): {
@@ -97,7 +97,7 @@ publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
  enquanto (i < tamanho_lista(secoes)): {
   var s: SecaoBinaria = secoes[i];
   var nome: lista_u64 = mo_nome_segmento(s.nome);
-  b = mo_u32(b, 0x19); b = mo_u32(b, 152); b = b + nome;
+  b = mo_u32(b, 25); b = mo_u32(b, 152); b = b + nome;
   se (i == 0): {
    b = mo_u64(b, base);
    b = mo_u64(b, offsets[i] + s.tamanho_virtual);
@@ -124,12 +124,12 @@ publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
   b = mo_u32(b, 0); b = mo_u32(b, 0); b = mo_u32(b, 0);
   i = i + 1;
  };
- b = mo_u32(b, 0x0e); b = mo_u32(b, 32); b = mo_u32(b, 12);
+ b = mo_u32(b, 14); b = mo_u32(b, 32); b = mo_u32(b, 12);
  b = b + [47, 117, 115, 114, 47, 108, 105, 98, 47, 100, 121, 108, 100, 0];
  b = mo_zeros(b, 6);
- b = mo_u32(b, 0x32); b = mo_u32(b, 24);
- b = mo_u32(b, 1); b = mo_u32(b, 0x000B0000); b = mo_u32(b, 0x000B0000); b = mo_u32(b, 0);
- b = mo_u32(b, 0x80000028); b = mo_u32(b, 24);
+ b = mo_u32(b, 50); b = mo_u32(b, 24);
+ b = mo_u32(b, 1); b = mo_u32(b, 720896); b = mo_u32(b, 720896); b = mo_u32(b, 0);
+ b = mo_u32(b, 2147483688); b = mo_u32(b, 24);
  b = mo_u64(b, entry - base); b = mo_u64(b, 0);
  i = 0;
  enquanto (i < tamanho_lista(secoes)): {
@@ -143,8 +143,8 @@ publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
  retornar ResultadoMachO(ok = verdadeiro, bytes = b, erro = "");
 };
 publico funcao macho_gerar_secoes_x64(secoes: lista_SecaoBinaria, entry: u64, base: u64) -> ResultadoMachO: {
- retornar macho_gerar_secoes(secoes, entry, base, 0x01000007, 3);
+ retornar macho_gerar_secoes(secoes, entry, base, 16777223, 3);
 };
 publico funcao macho_gerar_secoes_arm64(secoes: lista_SecaoBinaria, entry: u64, base: u64) -> ResultadoMachO: {
- retornar macho_gerar_secoes(secoes, entry, base, 0x0100000c, 0);
+ retornar macho_gerar_secoes(secoes, entry, base, 16777228, 0);
 };
