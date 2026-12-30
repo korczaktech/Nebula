@@ -1,7 +1,18 @@
 // Otimizacoes peephole locais sobre instrucoes tipadas, sem alterar fluxo/flags.
 // MOV reg,reg so e removido em largura 64: em 32 bits a escrita zera os 32 bits altos.
+// Como os desvios carregam deslocamentos relativos ja calculados, listas com fluxo
+// de controle sao preservadas integralmente ate existir uma etapa de relocacao/labels.
 importar buffer(InstrucaoMaquina); importar buffer(OpcodeMaquina);
 publico estrutura ResultadoPeephole: { instrucoes: lista_InstrucaoMaquina, removidas: u64, valido: booleano, mensagem: texto; };
+funcao peephole_tem_fluxo(entrada: lista_InstrucaoMaquina) -> booleano: {
+ para (i em entrada): {
+  se (i.opcode == OpcodeMaquina.CallRel32 ou i.opcode == OpcodeMaquina.JumpRel32 ou
+      i.opcode == OpcodeMaquina.JumpZeroRel32 ou i.opcode == OpcodeMaquina.JumpNotZeroRel32 ou
+      i.opcode == OpcodeMaquina.ArmBranch ou i.opcode == OpcodeMaquina.ArmBranchLink ou
+      i.opcode == OpcodeMaquina.ArmBranchCond): { retornar verdadeiro; };
+ };
+ retornar falso;
+};
 funcao peephole_remover_ultimo(valores: lista_InstrucaoMaquina) -> lista_InstrucaoMaquina: {
  var resultado: lista_InstrucaoMaquina = []; var total: u64 = 0; var indice: u64 = 0;
  para (valor em valores): { total = total + 1; };
@@ -9,6 +20,9 @@ funcao peephole_remover_ultimo(valores: lista_InstrucaoMaquina) -> lista_Instruc
  retornar resultado;
 };
 publico funcao peephole_otimizar(entrada: lista_InstrucaoMaquina) -> ResultadoPeephole: {
+ se (peephole_tem_fluxo(entrada)): {
+  retornar ResultadoPeephole(instrucoes = entrada, removidas = 0, valido = verdadeiro, mensagem = "preservado: deslocamentos relativos ja codificados");
+ };
  var saida: lista_InstrucaoMaquina = []; var removidas: u64 = 0; var tem_anterior: booleano = falso;
  var anterior: InstrucaoMaquina = InstrucaoMaquina(opcode = OpcodeMaquina.Nop, destino = 0, origem = 0, fonte2 = 0, imediato = 0, largura = 64);
  para (atual em entrada): {
