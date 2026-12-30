@@ -21,7 +21,7 @@ funcao pe64_gerar_alvo(codigo: lista_u64, entry: u64, maquina: u64) -> Resultado
  b = pe_u16(b, 6); b = pe_u16(b, 0); b = pe_u16(b, 0); b = pe_u16(b, 0);
  b = pe_u16(b, 6); b = pe_u16(b, 0);
  b = pe_u32(b, 0); b = pe_u32(b, image_size); b = pe_u32(b, 0x200);
- b = pe_u32(b, 0); b = pe_u16(b, 3); b = pe_u16(b, 0x8160);
+ b = pe_u32(b, 0); b = pe_u16(b, 3); b = pe_u16(b, 0x0100);
  b = pe_u64(b, 1048576); b = pe_u64(b, 4096); b = pe_u64(b, 1048576); b = pe_u64(b, 4096);
  b = pe_u32(b, 0); b = pe_u32(b, 16); b = pe_zeros(b, 128);
  b = pe_u8(b, 46); b = pe_u8(b, 116); b = pe_u8(b, 101); b = pe_u8(b, 120); b = pe_u8(b, 116); b = pe_zeros(b, 3);
