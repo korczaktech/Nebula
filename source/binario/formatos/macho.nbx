@@ -52,20 +52,21 @@ funcao mo_alinhar(v: u64, a: u64) -> u64: {
  se (v > 18446744073709551615 - (a - 1)): { retornar 18446744073709551615; };
  retornar ((v + a - 1) / a) * a;
 };
-funcao mo_nome_segmento(nome: texto) -> lista_u64: {
- se (nome == ".text"): { retornar [95, 95, 84, 69, 88, 84, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
- se (nome == ".rodata"): { retornar [95, 95, 68, 65, 84, 65, 95, 67, 79, 78, 83, 84, 0, 0, 0, 0]; };
- se (nome == ".data"): { retornar [95, 95, 68, 65, 84, 65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
- se (nome == ".bss"): { retornar [95, 95, 66, 83, 83, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
- retornar [];
+funcao mo_anexar_segmento(b: lista_u64, nome: texto) -> lista_u64: {
+ var r: lista_u64 = b;
+ se (nome == ".text"): { r = mo_u8(r, 95); r = mo_u8(r, 95); r = mo_u8(r, 84); r = mo_u8(r, 69); r = mo_u8(r, 88); r = mo_u8(r, 84); retornar mo_zeros(r, 10); };
+ se (nome == ".rodata"): { r = mo_u8(r, 95); r = mo_u8(r, 95); r = mo_u8(r, 68); r = mo_u8(r, 65); r = mo_u8(r, 84); r = mo_u8(r, 65); r = mo_u8(r, 95); r = mo_u8(r, 67); r = mo_u8(r, 79); r = mo_u8(r, 78); r = mo_u8(r, 83); r = mo_u8(r, 84); retornar mo_zeros(r, 4); };
+ se (nome == ".data"): { r = mo_u8(r, 95); r = mo_u8(r, 95); r = mo_u8(r, 68); r = mo_u8(r, 65); r = mo_u8(r, 84); r = mo_u8(r, 65); retornar mo_zeros(r, 10); };
+ se (nome == ".bss"): { r = mo_u8(r, 95); r = mo_u8(r, 95); r = mo_u8(r, 66); r = mo_u8(r, 83); r = mo_u8(r, 83); retornar mo_zeros(r, 11); };
+ retornar r;
 };
-publico funcao macho_inicio_secoes(quantidade: u64) -> u64: { retornar 32 + quantidade * 152 + 80; };
-funcao mo_nome_secao_macho(nome: texto) -> lista_u64: {
- se (nome == ".text"): { retornar [95, 95, 116, 101, 120, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
- se (nome == ".rodata"): { retornar [95, 95, 99, 111, 110, 115, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
- se (nome == ".data"): { retornar [95, 95, 100, 97, 116, 97, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
- se (nome == ".bss"): { retornar [95, 95, 98, 115, 115, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
- retornar [];
+funcao mo_anexar_nome_secao(b: lista_u64, nome: texto) -> lista_u64: {
+ var r: lista_u64 = b;
+ se (nome == ".text"): { r = mo_u8(r, 95); r = mo_u8(r, 95); r = mo_u8(r, 116); r = mo_u8(r, 101); r = mo_u8(r, 120); r = mo_u8(r, 116); retornar mo_zeros(r, 10); };
+ se (nome == ".rodata"): { r = mo_u8(r, 95); r = mo_u8(r, 95); r = mo_u8(r, 99); r = mo_u8(r, 111); r = mo_u8(r, 110); r = mo_u8(r, 115); r = mo_u8(r, 116); retornar mo_zeros(r, 9); };
+ se (nome == ".data"): { r = mo_u8(r, 95); r = mo_u8(r, 95); r = mo_u8(r, 100); r = mo_u8(r, 97); r = mo_u8(r, 116); r = mo_u8(r, 97); retornar mo_zeros(r, 10); };
+ se (nome == ".bss"): { r = mo_u8(r, 95); r = mo_u8(r, 95); r = mo_u8(r, 98); r = mo_u8(r, 115); r = mo_u8(r, 115); retornar mo_zeros(r, 11); };
+ retornar r;
 };
 funcao mo_expoente_alinhamento(valor: u64) -> u64: {
  var r: u64 = 0; var v: u64 = valor;
@@ -90,7 +91,6 @@ publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
  var entry_ok: booleano = falso; var i: u64 = 0;
  enquanto (i < macho_contar_secoes(secoes)): {
   var s: SecaoBinaria = secoes[i];
-  var nome: lista_u64 = mo_clonar_bytes(mo_nome_segmento(s.nome));
   se (macho_contar_bytes(nome) != 16): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "nome de secao Mach-O nao suportado: " + s.nome); };
   se (base % s.alinhamento != 0): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "base Mach-O nao respeita alinhamento da secao"); };
   var alinhamento: u64 = s.alinhamento; se (alinhamento < 4096): { alinhamento = 4096; };
@@ -115,7 +115,7 @@ publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
  enquanto (i < macho_contar_secoes(secoes)): {
   var s: SecaoBinaria = secoes[i];
   var nome: lista_u64 = mo_nome_segmento(s.nome);
-  b = mo_u32(b, 25); b = mo_u32(b, 152); b = b + nome;
+  b = mo_u32(b, 25); b = mo_u32(b, 152); b = mo_anexar_segmento(b, s.nome);
   se (i == 0): {
    b = mo_u64(b, base);
    b = mo_u64(b, offsets[i] + s.tamanho_virtual);
