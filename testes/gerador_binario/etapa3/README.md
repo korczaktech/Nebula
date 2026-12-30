@@ -25,7 +25,7 @@ O script copia temporariamente cada harness para o diretorio do modulo que ele i
 
 ## Contratos e limites desta entrega
 
-Os modulos de formato recebem bytes ja emitidos e enderecos resolvidos. Eles nao fazem selecao de instrucoes nem codificam opcodes de CPU. O encoder x86_64/ARM64 pertence a Etapa 2.
+Os modulos de formato recebem bytes ja emitidos e enderecos resolvidos. A representacao intermediaria e `lista_u64`, com cada elemento limitado a 0..255; a escrita fisica no arquivo e a conversao para o buffer definitivo dependem da integracao com o emissor Little Endian da Etapa 2. Eles nao fazem selecao de instrucoes nem codificam opcodes de CPU. O encoder x86_64/ARM64 pertence a Etapa 2.
 
 O linker interno resolve simbolos definidos no conjunto de secoes fornecido. Simbolos externos sem definicao sao rejeitados. As relocacoes suportadas nesta implementacao sao absolutas e relativas, com campos de 1, 2, 4 ou 8 bytes.
 
