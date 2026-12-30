@@ -97,7 +97,7 @@ def validate_pe(data, machine):
 def validate_macho(data, machine):
     require(len(data) >= 32 and data[:4] == b"\\xcf\\xfa\\xed\\xfe", "magic Mach-O 64 invalido")
     magic, cpu, subtype, filetype, ncmds, sizeofcmds, flags, reserved = struct.unpack_from("<IiiIIIII", data, 0)
-    require(cpu == machine and filetype == 2 and ncmds == 5 and sizeofcmds == 312, "cabecalho Mach-O invalido")
+    require(cpu == machine and filetype == 2 and ncmds == 5 and sizeofcmds == 632, "cabecalho Mach-O invalido")
     cursor = 32
     segments = []
     entryoff = None
@@ -105,12 +105,22 @@ def validate_macho(data, machine):
         cmd, cmdsize = struct.unpack_from("<II", data, cursor)
         require(cmdsize >= 8 and cursor + cmdsize <= 32 + sizeofcmds, "load command Mach-O truncado")
         if cmd == 0x19:
-            require(cmdsize == 72, "LC_SEGMENT_64 inesperado")
+            require(cmdsize == 152, "LC_SEGMENT_64 inesperado")
             segname = data[cursor + 8:cursor + 24].rstrip(b"\\x00")
             vmaddr, vmsize, fileoff, filesize, maxprot, initprot, nsects, segflags = struct.unpack_from("<QQQQiiII", data, cursor + 24)
+            require(nsects == 1, "cada segmento Mach-O deve conter uma secao")
             require(fileoff + filesize <= len(data), "segmento Mach-O ultrapassa arquivo")
             require(vmsize >= filesize, "vmsize Mach-O menor que filesize")
-            segments.append((segname, vmaddr, vmsize, fileoff, filesize, initprot))
+            sectname = data[cursor + 72:cursor + 88].rstrip(b"\\x00")
+            section_segname = data[cursor + 88:cursor + 104].rstrip(b"\\x00")
+            section_addr, section_size, section_offset, section_align, reloff, nreloc, section_flags, reserved1, reserved2, reserved3 = struct.unpack_from("<QQIIIIIIII", data, cursor + 104)
+            require(section_segname == segname, "segname da secao Mach-O nao corresponde ao segmento")
+            require(section_align <= 12, "alinhamento da secao Mach-O invalido")
+            if section_flags & 0xFF == 1:
+                require(section_offset == 0, "secao zerofill Mach-O deve ter offset zero")
+            else:
+                require(section_offset + section_size <= len(data), "secao Mach-O ultrapassa arquivo")
+            segments.append((segname, vmaddr, vmsize, fileoff, filesize, initprot, sectname, section_addr, section_size, section_offset, section_flags))
         elif cmd == 0x80000028:
             require(cmdsize == 24, "LC_MAIN invalido")
             entryoff = struct.unpack_from("<Q", data, cursor + 8)[0]
@@ -123,6 +133,8 @@ def validate_macho(data, machine):
     text = segments[0]
     require(text[3] <= entryoff < text[3] + text[4] and text[5] & 4, "entryoff Mach-O fora de __TEXT executavel")
     require({s[0] for s in segments} == {b"__TEXT", b"__DATA_CONST", b"__DATA", b"__BSS"}, "segmentos padrao Mach-O ausentes")
+    require({s[6] for s in segments} == {b"__text", b"__const", b"__data", b"__bss"}, "secoes Mach-O ausentes")
+    require(segments[0][9] == entryoff and segments[0][10] == 0, "offset da secao __text nao corresponde ao entry point")
 
 
 def read_leb(data, pos):
