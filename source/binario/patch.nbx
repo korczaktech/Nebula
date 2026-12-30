@@ -128,7 +128,17 @@ publico funcao patch_aplicar_fixup(bytes: lista_u64, rotulos: lista_RotuloBinari
    retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "deslocamento relativo fora do intervalo");
   };
   se (valor >= base): { valor = valor - base; }
-  senao: { var magnitude: u64 = base - valor; se (f.largura == 1): { valor = 256 - magnitude; } senao se (f.largura == 2): { valor = 65536 - magnitude; } senao se (f.largura == 4): { valor = 4294967296 - magnitude; } senao: { valor = 18446744073709551615 - magnitude + 1; }; };
+  senao: {
+   var magnitude: u64 = base - valor;
+   se (f.largura == 1): { valor = 256 - magnitude; }
+   senao: {
+    se (f.largura == 2): { valor = 65536 - magnitude; }
+    senao: {
+     se (f.largura == 4): { valor = 4294967296 - magnitude; }
+     senao: { valor = 18446744073709551615 - magnitude + 1; };
+    };
+   };
+  };
  } senao: {
   se (nao patch_valor_valido(valor, f.largura, falso, 0)): {
    retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "valor absoluto fora do intervalo");
@@ -136,9 +146,13 @@ publico funcao patch_aplicar_fixup(bytes: lista_u64, rotulos: lista_RotuloBinari
  };
  var r: lista_u64 = bytes;
  se (f.largura == 1): { r = patch_aplicar_u8(r, f.offset_campo, valor); }
- senao se (f.largura == 2): { r = patch_aplicar_u16(r, f.offset_campo, valor); }
- senao se (f.largura == 4): { r = patch_aplicar_u32(r, f.offset_campo, valor); }
- senao: { r = patch_aplicar_u64(r, f.offset_campo, valor); };
+ senao: {
+  se (f.largura == 2): { r = patch_aplicar_u16(r, f.offset_campo, valor); }
+  senao: {
+   se (f.largura == 4): { r = patch_aplicar_u32(r, f.offset_campo, valor); }
+   senao: { r = patch_aplicar_u64(r, f.offset_campo, valor); };
+  };
+ };
  retornar ResultadoPatch(bytes = r, ok = verdadeiro, aplicados = 1, erro = "");
 };
 publico funcao patch_validar_fixups(bytes: lista_u64, fixups: lista_FixupBinario) -> booleano: {
