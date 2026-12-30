@@ -19,7 +19,7 @@ O runner copia temporariamente os harnesses para os diretorios dos modulos impor
 - `linker.nbx`: simbolos locais/globais/externos, resolucao de externos por definicao global unica, relocacoes absolutas e PC-relative, layout configuravel por alinhamento minimo (incluindo pagina de 4 KiB), verificacao do entry point executavel e montagem da imagem final.
 - `formatos/elf64.nbx`: ELF64 ET_EXEC x86_64/AArch64, com um PT_LOAD por secao, flags de permissao, BSS e entry point.
 - `formatos/pe64.nbx`: PE32+ x86_64/ARM64, com DOS/COFF/Optional Header, tabela de secoes, alinhamento de arquivo/memoria, .text/.rodata/.data/.bss e entry point.
-- `formatos/macho.nbx`: Mach-O 64-bit x86_64/ARM64, com LC_SEGMENT_64, estruturas section_64, segmentos/secoes padrao e LC_MAIN.
+- `formatos/macho.nbx`: Mach-O 64-bit x86_64/ARM64, com LC_SEGMENT_64/section_64, segmentos/secoes padrao, LC_LOAD_DYLINKER, LC_BUILD_VERSION e LC_MAIN.
 - `formatos/wasm.nbx`: modulos WebAssembly com tipo de funcao sem parametros/retorno, varias funcoes em buffer plano com offsets/tamanhos e exportacao opcional de `_start`.
 - `debug_info.nbx`: mapa textual versionado de linhas/funcoes e conversao de offsets de `.text` para enderecos virtuais finais apos a linkagem.
 
