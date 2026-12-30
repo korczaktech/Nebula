@@ -17,9 +17,9 @@ O script copia temporariamente cada harness para o diretorio do modulo que ele i
 - `patch.nbx`: rotulos, fixups e patching Little Endian de 1, 2, 4 e 8 bytes.
 - `secoes.nbx`: secoes nomeadas, BSS, alinhamento, offsets e layout virtual.
 - `linker.nbx`: resolucao de simbolos, relocacoes absolutas/relativas, entry point e imagem vinculada.
-- `formatos/elf64.nbx`: executavel ELF64 x86_64 com cabecalho ELF e segmento PT_LOAD.
-- `formatos/pe64.nbx`: executavel PE32+ x86_64 com DOS header, COFF, Optional Header e secao .text.
-- `formatos/macho.nbx`: executavel Mach-O 64-bit x86_64 com LC_SEGMENT_64 e LC_MAIN.
+- `formatos/elf64.nbx`: executavel ELF64 x86_64 e AArch64 com cabecalho ELF e segmento PT_LOAD.
+- `formatos/pe64.nbx`: executavel PE32+ x86_64 e ARM64 com DOS header, COFF, Optional Header e secao .text.
+- `formatos/macho.nbx`: executavel Mach-O 64-bit x86_64 e ARM64 com LC_SEGMENT_64 e LC_MAIN.
 - `formatos/wasm.nbx`: modulo WebAssembly com secao de tipo, funcao, exportacao e codigo.
 - `debug_info.nbx`: tabela portavel de linhas/funcoes e serializacao do mapa de depuracao.
 
