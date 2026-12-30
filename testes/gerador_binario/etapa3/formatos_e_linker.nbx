@@ -23,6 +23,9 @@ importar debug_info(debug_novo);
 importar debug_info(debug_adicionar_linha);
 importar debug_info(debug_gerar_mapa);
 importar debug_info(debug_relocar_para_link);
+importar patch(patch_contar_bytes);
+importar patch(patch_contar_rotulos);
+importar secoes(secoes_contar_secoes);
 
 publico funcao principal() -> i32: {
  var bytes: lista_u64 = [0, 0, 0, 0, 0, 0];
@@ -32,7 +35,7 @@ publico funcao principal() -> i32: {
  se (nao aplicado.ok): { retornar 1; };
  se (aplicado.bytes[1] != 120 ou aplicado.bytes[2] != 86 ou aplicado.bytes[3] != 52 ou aplicado.bytes[4] != 18): { retornar 2; };
  var invalido: ResultadoPatch = patch_aplicar_todos(bytes, [], fixups);
- se (invalido.ok ou tamanho_lista(invalido.bytes) != tamanho_lista(bytes)): { retornar 3; };
+ se (invalido.ok ou patch_contar_bytes(invalido.bytes) != patch_contar_bytes(bytes)): { retornar 3; };
  var overflow: lista_FixupBinario = [FixupBinario(rotulo = "destino", offset_campo = 0, offset_base = 0, largura = 1, relativo = falso, addend = 0, resolvido = falso, erro = "")];
  var overflow_resultado: ResultadoPatch = patch_aplicar_todos(bytes, rotulos, overflow);
  se (overflow_resultado.ok): { retornar 4; };
@@ -50,7 +53,7 @@ publico funcao principal() -> i32: {
  se (resultado_sobreposto.ok ou resultado_sobreposto.bytes[0] != bytes[0]): { retornar 19; };
  var placeholder: lista_RotuloBinario = [RotuloBinario(nome = "inicio", offset = 0, definido = falso)];
  placeholder = patch_definir_rotulo(placeholder, "inicio", 12);
- se (tamanho_lista(placeholder) != 1 ou nao placeholder[0].definido ou placeholder[0].offset != 12): { retornar 6; };
+ se (patch_contar_rotulos(placeholder) != 1 ou nao placeholder[0].definido ou placeholder[0].offset != 12): { retornar 6; };
 
  var secoes: lista_SecaoBinaria = [];
  var adicionada: ResultadoSecoes = secoes_adicionar(secoes, ".text", TipoSecaoBinaria.Texto, [0, 0, 0, 0, 0, 0, 144, 195], 8, 16, 5);
@@ -82,10 +85,10 @@ publico funcao principal() -> i32: {
  se (entry_fim.ok): { retornar 13; };
 
  var conjunto: ResultadoSecoes = secoes_criar_padrao([144, 195], [65], [1, 2], 8);
- se (nao conjunto.ok ou tamanho_lista(conjunto.secoes) != 4): { retornar 14; };
+ se (nao conjunto.ok ou secoes_contar_secoes(conjunto.secoes) != 4): { retornar 14; };
  var layout: ResultadoSecoes = secoes_calcular_offsets_validado(conjunto.secoes, 0, 4194304);
  se (nao layout.ok ou nao secoes_validar_layout(layout.secoes)): { retornar 15; };
- var bss: u64 = 0; enquanto (bss < tamanho_lista(layout.secoes)): { se (layout.secoes[bss].nome == ".bss" e layout.secoes[bss].tamanho_virtual != 8): { retornar 16; }; bss = bss + 1; };
+ var bss: u64 = 0; enquanto (bss < secoes_contar_secoes(layout.secoes)): { se (layout.secoes[bss].nome == ".bss" e layout.secoes[bss].tamanho_virtual != 8): { retornar 16; }; bss = bss + 1; };
  var duplicada: ResultadoSecoes = secoes_adicionar(conjunto.secoes, ".text", TipoSecaoBinaria.Texto, [1], 1, 1, 5);
  se (duplicada.ok): { retornar 21; };
  var alinhamento_ruim: ResultadoSecoes = secoes_adicionar([], ".bad", TipoSecaoBinaria.Texto, [1], 1, 3, 5);
