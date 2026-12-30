@@ -1,3 +1,7 @@
+importar codegen_ir(ProgramaIr);
+importar selecao(ArquiteturaMaquina);
+importar pipeline(ResultadoSelecaoPrograma);
+importar pipeline(pipeline_selecionar_programa);
 importar perfil(PerfilExecucao);
 importar perfil(RegistroPerfil);
 importar perfil(perfil_vazio);
@@ -166,3 +170,5 @@ publico funcao binario_etapa1_analisar(entradas: lista_EntradaFuncaoEtapa1, perf
         perfil_disponivel = perfil.total_execucoes > 0
     );
 };
+
+publico funcao binario_selecionar_instrucoes(programa: ProgramaIr, arquitetura: ArquiteturaMaquina) -> ResultadoSelecaoPrograma: { retornar pipeline_selecionar_programa(programa, arquitetura); };
