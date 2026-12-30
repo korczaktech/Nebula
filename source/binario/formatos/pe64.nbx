@@ -6,6 +6,7 @@ funcao pe_zeros(b: lista_u64, n: u64) -> lista_u64: { var r: lista_u64 = b; var 
 publico estrutura ResultadoPe64: { ok: booleano, bytes: lista_u64, erro: texto; };
 funcao pe64_gerar_alvo(codigo: lista_u64, entry: u64, maquina: u64) -> ResultadoPe64: {
  se (tamanho_lista(codigo) == 0): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "PE64 exige secao .text"); };
+ se (entry >= tamanho_lista(codigo)): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "entry point PE64 fora da secao .text"); };
  var raw: u64 = ((tamanho_lista(codigo) + 511) / 512) * 512;
  var image_size: u64 = ((tamanho_lista(codigo) + 4095) / 4096 + 1) * 4096;
  var b: lista_u64 = [(77), (90)];
