@@ -17,7 +17,7 @@ funcao x64_prefixo_operando(b: BufferBinario, largura: u64) -> BufferBinario: {
  se (largura == 16): { retornar buffer_anexar_u8(b, 102); }; retornar b;
 };
 funcao x64_codificar_uma(i: InstrucaoMaquina, b: BufferBinario) -> BufferBinario: {
- var r: BufferBinario = b; var codigo: u64 = 0; var extensao: u64 = 0;
+ var r: BufferBinario = b; var codigo: u64 = 0; var extensao: u64 = 0; var imediato32: u64 = i.imediato;
  se (i.opcode == OpcodeMaquina.Nop): { retornar buffer_anexar_u8(r, 144); };
  se (i.opcode == OpcodeMaquina.Ret): { retornar buffer_anexar_u8(r, 195); };
  se (i.opcode == OpcodeMaquina.Syscall): { r = buffer_anexar_u8(r, 15); retornar buffer_anexar_u8(r, 5); };
@@ -51,6 +51,14 @@ funcao x64_codificar_uma(i: InstrucaoMaquina, b: BufferBinario) -> BufferBinario
  };
  se (i.opcode == OpcodeMaquina.AddRegImediato ou i.opcode == OpcodeMaquina.SubRegImediato): {
   se (nao x64_registro_valido(i.destino) ou nao x64_largura_valida(i.largura)): { retornar x64_falhar(r, "operacao imediata x64 invalida"); };
+  se (i.largura == 8 e i.imediato > 255): { retornar x64_falhar(r, "imediato excede 8 bits"); };
+  se (i.largura == 16 e i.imediato > 65535): { retornar x64_falhar(r, "imediato excede 16 bits"); };
+  se (i.largura == 32 e i.imediato > 4294967295): { retornar x64_falhar(r, "imediato excede 32 bits"); };
+  // ADD/SUB r/m64, imm32 sign-extend: aceita apenas int32 ou complemento de dois negativo.
+  se (i.largura == 64 e i.imediato > 2147483647 e i.imediato < 18446744071562067968): {
+   retornar x64_falhar(r, "imediato de 64 bits nao cabe em int32 com extensao de sinal");
+  };
+  se (i.largura == 64): { imediato32 = i.imediato % 4294967296; };
   r = x64_prefixo_operando(r, i.largura); r = x64_rex_emitir(r, i.largura, 0, i.destino);
   codigo = 129; se (i.largura == 8): { codigo = 128; };
   r = buffer_anexar_u8(r, codigo);
@@ -58,7 +66,7 @@ funcao x64_codificar_uma(i: InstrucaoMaquina, b: BufferBinario) -> BufferBinario
   r = buffer_anexar_u8(r, x64_modrm(extensao, i.destino));
   se (i.largura == 8): { retornar buffer_anexar_u8(r, i.imediato); };
   se (i.largura == 16): { retornar buffer_anexar_u16(r, i.imediato); };
-  retornar buffer_anexar_u32(r, i.imediato);
+  retornar buffer_anexar_u32(r, imediato32);
  };
  se (i.opcode == OpcodeMaquina.PushReg ou i.opcode == OpcodeMaquina.PopReg): {
   se (nao x64_registro_valido(i.destino)): { retornar x64_falhar(r, "PUSH/POP: registrador invalido"); };
