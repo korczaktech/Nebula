@@ -64,9 +64,6 @@ importar raio_x(raiox_heatmap_textual);
 importar raio_x(raiox_serializar);
 importar raio_x(raiox_quantidade);
 importar raio_x(raiox_validar_mapa);
-importar codegen_ir(ProgramaIr);
-importar backend_exec(ResultadoGeracaoBinaria);
-importar backend_exec(backend_gerar_executavel);
 
 publico estrutura RegistroPerfilEntrada: { nome: texto, execucoes: u64, custo_total: u64, amostras: u64; };
 
@@ -282,6 +279,43 @@ publico funcao binario_raiox_analisar(entradas: lista_EntradaRaioX, perfil: list
 };
 
 
-publico funcao binario_gerar_executavel(programa: ProgramaIr, destino: texto) -> ResultadoGeracaoBinaria: {
-    retornar backend_gerar_executavel(programa, destino);
+importar buffer(InstrucaoMaquina);
+importar buffer(OpcodeMaquina);
+importar encoder_x64(ResultadoCodificacaoX64);
+importar encoder_x64(x64_codificar);
+importar secoes(TipoSecaoBinaria);
+importar secoes(ResultadoSecoes);
+importar secoes(secoes_adicionar);
+importar linker(SimboloLink);
+importar linker(TipoSimboloLink);
+importar linker(ResultadoLinkagem);
+importar linker(linker_linkar_com_alinhamento);
+importar elf64(ResultadoElf64);
+importar elf64(elf64_inicio_secoes);
+importar elf64(elf64_gerar_secoes_x64);
+
+publico estrutura ResultadoCodigoBinario: { ok: booleano, bytes: lista_u64, mensagem: texto; };
+publico estrutura ResultadoPacoteBinario: { ok: booleano, bytes: lista_u64, entry_point: u64, mensagem: texto; };
+
+publico funcao binario_codificar_retorno(valor: u64) -> ResultadoCodigoBinario: {
+    var instrucoes: lista_InstrucaoMaquina = [
+        InstrucaoMaquina(opcode = OpcodeMaquina.MovRegImediato, destino = 0, origem = 0, fonte2 = 0, imediato = 60, largura = 32),
+        InstrucaoMaquina(opcode = OpcodeMaquina.MovRegImediato, destino = 7, origem = 0, fonte2 = 0, imediato = valor, largura = 32),
+        InstrucaoMaquina(opcode = OpcodeMaquina.Syscall, destino = 0, origem = 0, fonte2 = 0, imediato = 0, largura = 64)
+    ];
+    var codificado: ResultadoCodificacaoX64 = x64_codificar(instrucoes);
+    retornar ResultadoCodigoBinario(ok = codificado.ok, bytes = codificado.bytes, mensagem = codificado.mensagem);
+};
+
+publico funcao binario_empacotar_elf64(codigo: lista_u64) -> ResultadoPacoteBinario: {
+    var tamanho_codigo: u64 = 0;
+    para (byte_atual em codigo): { tamanho_codigo = tamanho_codigo + 1; };
+    var adicionada: ResultadoSecoes = secoes_adicionar([], ".text", TipoSecaoBinaria.Texto, codigo, tamanho_codigo, 16, 5);
+    se (nao adicionada.ok): { retornar ResultadoPacoteBinario(ok = falso, bytes = [], entry_point = 0, mensagem = adicionada.erro); };
+    var simbolos: lista_SimboloLink = [SimboloLink(nome = "_start", secao = ".text", offset = 0, tipo = TipoSimboloLink.Global, definido = verdadeiro)];
+    var link: ResultadoLinkagem = linker_linkar_com_alinhamento(adicionada.secoes, simbolos, [], "_start", elf64_inicio_secoes(1), 4194304, 4096);
+    se (nao link.ok): { retornar ResultadoPacoteBinario(ok = falso, bytes = [], entry_point = 0, mensagem = link.erro); };
+    var elf: ResultadoElf64 = elf64_gerar_secoes_x64(link.secoes, link.entry_point, 4194304);
+    se (nao elf.ok): { retornar ResultadoPacoteBinario(ok = falso, bytes = [], entry_point = link.entry_point, mensagem = elf.erro); };
+    retornar ResultadoPacoteBinario(ok = verdadeiro, bytes = elf.bytes, entry_point = link.entry_point, mensagem = "");
 };
