@@ -1,11 +1,4 @@
-funcao tamanho_lista(valores: lista_texto) -> u64: {
-    var total: u64 = 0;
-    para (valor em valores): {
-        total = total + 1;
-    };
-    retornar total;
-};
-
+importar sistema(tamanho_lista);
 importar secoes(SecaoBinaria);
 importar secoes(TipoSecaoBinaria);
 importar secoes(secoes_buscar);
