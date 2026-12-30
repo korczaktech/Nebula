@@ -1,4 +1,9 @@
-importar sistema(tamanho_lista);
+funcao tamanho_lista(valores: lista_texto) -> u64: {
+    var total: u64 = 0;
+    para (valor em valores): { total = total + 1; };
+    retornar total;
+};
+
 publico estrutura RotuloBinario: { nome: texto, offset: u64, definido: booleano; };
 publico estrutura FixupBinario: { rotulo: texto, offset_campo: u64, offset_base: u64, largura: u64, relativo: booleano, addend: u64, resolvido: booleano, erro: texto; };
 publico estrutura ResultadoPatch: { bytes: lista_u64, ok: booleano, aplicados: u64, erro: texto; };
