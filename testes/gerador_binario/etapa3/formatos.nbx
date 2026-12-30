@@ -74,10 +74,10 @@ publico funcao principal() -> i32: {
  var secoes: ResultadoSecoes = secoes_criar_padrao(codigo, [65], [1, 2], 8);
  se (nao secoes.ok ou secoes_contar_secoes(secoes.secoes) != 4): { exibir_linha("FORMATOS_FAIL_9"); retornar 9; };
  var simbolos: lista_SimboloLink = [SimboloLink(nome = "_start", secao = ".text", offset = 0, tipo = TipoSimboloLink.Global, definido = verdadeiro)];
- var elf_link: ResultadoLinkagem = linker_linkar_com_alinhamento(secoes.secoes, simbolos, [], "_start", elf64_inicio_secoes(secoes_contar_secoes(secoes.secoes)), 4194304, 4096);
+ var elf_link: ResultadoLinkagem = linker_linkar_com_alinhamento(secoes.secoes, simbolos, [], "_start", elf64_inicio_secoes(secoes_contar_secoes(secoes.secoes)), 4198400, 4096);
  se (elf_link.ok): { exibir_linha("ELF_LINK_OK"); }; senao: { exibir_linha("ELF_LINK_FALHOU"); };
  exibir_linha("ELF_ENTRY=" + texto_de_u64(elf_link.entry_point));
- se (nao elf_link.ok ou elf_link.entry_point != 4194304): { exibir_linha("FORMATOS_FAIL_10"); retornar 10; };
+ se (nao elf_link.ok ou elf_link.entry_point != 4198400): { exibir_linha("FORMATOS_FAIL_10"); retornar 10; };
  se (elf_link.secoes[0].offset_arquivo != 4096 ou elf_link.secoes[1].offset_arquivo != 8192 ou elf_link.secoes[2].offset_arquivo != 12288): { exibir_linha("FORMATOS_FAIL_25"); retornar 25; };
  var elf_multi: ResultadoElf64 = elf64_gerar_secoes_x64(elf_link.secoes, elf_link.entry_point, 4194304);
  se (nao elf_multi.ok): { exibir_linha("ELF_MULTI_ERRO=" + elf_multi.erro); };
@@ -92,8 +92,8 @@ publico funcao principal() -> i32: {
  se (nao pe_multi.ok ou pe_multi.bytes[134] != 4): { exibir_linha("FORMATOS_FAIL_14"); retornar 14; };
  var pe_multi_arm: ResultadoPe64 = pe64_gerar_secoes_arm64(pe_link.secoes, pe_link.entry_point - 5368709120);
  se (nao pe_multi_arm.ok ou pe_multi_arm.bytes[132] != 100): { exibir_linha("FORMATOS_FAIL_15"); retornar 15; };
- var macho_link: ResultadoLinkagem = linker_linkar_com_alinhamento(secoes.secoes, simbolos, [], "_start", macho_inicio_secoes(secoes_contar_secoes(secoes.secoes)), 4294967296, 4096);
- se (nao macho_link.ok ou macho_link.entry_point != 4294967296): { exibir_linha("FORMATOS_FAIL_16"); retornar 16; };
+ var macho_link: ResultadoLinkagem = linker_linkar_com_alinhamento(secoes.secoes, simbolos, [], "_start", macho_inicio_secoes(secoes_contar_secoes(secoes.secoes)), 4294971392, 4096);
+ se (nao macho_link.ok ou macho_link.entry_point != 4294971392): { exibir_linha("FORMATOS_FAIL_16"); retornar 16; };
  se (macho_link.secoes[0].offset_arquivo != 4096 ou macho_link.secoes[1].offset_arquivo != 8192 ou macho_link.secoes[2].offset_arquivo != 12288): { exibir_linha("FORMATOS_FAIL_27"); retornar 27; };
  var macho_multi: ResultadoMachO = macho_gerar_secoes_x64(macho_link.secoes, macho_link.entry_point, 4294967296);
  se (nao macho_multi.ok ou macho_multi.bytes[16] != 7): { exibir_linha("FORMATOS_FAIL_17"); retornar 17; };
