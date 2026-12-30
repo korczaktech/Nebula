@@ -126,6 +126,20 @@ funcao projeto_candidato_valido(candidato: texto, raiz: texto) -> texto: {
     retornar canonico;
 };
 
+funcao projeto_buscar_em_diretorio(diretorio_base: texto, nome: texto) -> texto: {
+    var candidato: texto = juntar_caminho(diretorio_base, nome + ".nbx");
+    var valido: texto = projeto_candidato_valido(candidato, diretorio_base);
+    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
+    candidato = juntar_caminho(juntar_caminho(diretorio_base, nome), "main.nbx");
+    valido = projeto_candidato_valido(candidato, diretorio_base);
+    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
+    candidato = juntar_caminho(juntar_caminho(diretorio_base, nome), "mod.nbx");
+    valido = projeto_candidato_valido(candidato, diretorio_base);
+    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
+    candidato = juntar_caminho(juntar_caminho(diretorio_base, nome), nome + ".nbx");
+    retornar projeto_candidato_valido(candidato, diretorio_base);
+};
+
 funcao projeto_descrever_ciclo(caminho: texto) -> texto: {
     var cadeia: texto = "";
     para (caminho_atual em projeto_caminhos_em_carga): {
@@ -179,6 +193,17 @@ funcao projeto_resolver_caminho(importador: texto, nome: texto) -> texto: {
     candidato = juntar_caminho(juntar_caminho(diretorio, nome), nome + ".nbx");
     valido = projeto_candidato_valido(candidato, diretorio);
     se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
+
+    var diretorio_pai: texto = caminho_canonico(diretorio_de(diretorio));
+    se (diretorio_pai != ""): {
+        valido = projeto_buscar_em_diretorio(diretorio_pai, nome);
+        se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
+        var diretorio_avo: texto = caminho_canonico(diretorio_de(diretorio_pai));
+        se (diretorio_avo != ""): {
+            valido = projeto_buscar_em_diretorio(diretorio_avo, nome);
+            se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
+        };
+    };
 
     var diretorio_source: texto = caminho_canonico(juntar_caminho(diretorio, "../source"));
     se (diretorio_source == ""): { retornar ""; };
