@@ -41,6 +41,7 @@ funcao mo_nome_segmento(nome: texto) -> lista_u64: {
  se (nome == ".bss"): { retornar [95, 95, 66, 83, 83, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
  retornar [];
 };
+publico funcao macho_inicio_secoes(quantidade: u64) -> u64: { retornar 32 + quantidade * 152 + 24; };
 funcao mo_nome_secao_macho(nome: texto) -> lista_u64: {
  se (nome == ".text"): { retornar [95, 95, 116, 101, 120, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
  se (nome == ".rodata"): { retornar [95, 95, 99, 111, 110, 115, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
@@ -67,7 +68,7 @@ publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
  se (base % 4096 != 0 ou secoes[0].nome != ".text" ou (secoes[0].flags & 1) == 0): {
   retornar ResultadoMachO(ok = falso, bytes = [], erro = "Mach-O exige base alinhada e .text executavel como primeira secao");
  };
- var offsets: lista_u64 = []; var cursor: u64 = 32 + tamanho_lista(secoes) * 152 + 24;
+ var offsets: lista_u64 = []; var cursor: u64 = macho_inicio_secoes(tamanho_lista(secoes));
  var entry_ok: booleano = falso; var i: u64 = 0;
  enquanto (i < tamanho_lista(secoes)): {
   var s: SecaoBinaria = secoes[i];
