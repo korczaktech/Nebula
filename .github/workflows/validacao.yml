@@ -460,7 +460,6 @@ jobs:
 
       - name: Testar Fase 3 Etapa 3 — tratamento de erros
         run: |
-          trap 'echo "FALHA_FASE3_ETAPA3 linha=$LINENO comando=$BASH_COMMAND" >&2' ERR
           timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_retorno_com_propagar_capturado_valido.nbx
           saida_retorno_propagar="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_retorno_com_propagar_capturado_valido.nbx)"
           test "$saida_retorno_propagar" = "9"
@@ -532,29 +531,8 @@ jobs:
 
           saida_sem_erro="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_tentar_sem_erro_valido.nbx)"
           test "$saida_sem_erro" = "7"
-          mkdir -p "$GITHUB_WORKSPACE/nebula-result-debug"
-          if timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_converter_erro_decimal_valido.nbx > $GITHUB_WORKSPACE/nebula-result-debug/converter-decimal-check.out 2> $GITHUB_WORKSPACE/nebula-result-debug/converter-decimal-check.err; then
-            status_check_converter_erro_decimal=0
-          else
-            status_check_converter_erro_decimal=$?
-          fi
-          echo "Status check converter_erro decimal: $status_check_converter_erro_decimal" >&2
-          cat $GITHUB_WORKSPACE/nebula-result-debug/converter-decimal-check.out >&2
-          cat $GITHUB_WORKSPACE/nebula-result-debug/converter-decimal-check.err >&2
-          mkdir -p "$GITHUB_WORKSPACE/nebula-result-debug"
-          if timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_converter_erro_decimal_valido.nbx > $GITHUB_WORKSPACE/nebula-result-debug/converter-decimal.out 2> $GITHUB_WORKSPACE/nebula-result-debug/converter-decimal.err; then
-            status_converter_erro_decimal=0
-          else
-            status_converter_erro_decimal=$?
-          fi
-          echo "Status converter_erro decimal: $status_converter_erro_decimal" >&2
-          echo "Saida converter_erro decimal:" >&2
-          cat $GITHUB_WORKSPACE/nebula-result-debug/converter-decimal.out >&2
-          echo "Stderr converter_erro decimal:" >&2
-          cat $GITHUB_WORKSPACE/nebula-result-debug/converter-decimal.err >&2
-          saida_converter_erro_decimal="$(cat $GITHUB_WORKSPACE/nebula-result-debug/converter-decimal.out)"
-          test "$status_check_converter_erro_decimal" -eq 0
-          test "$status_converter_erro_decimal" -eq 0
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_converter_erro_decimal_valido.nbx
+          saida_converter_erro_decimal="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_converter_erro_decimal_valido.nbx)"
           test "$saida_converter_erro_decimal" = "404.125"
           timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_converter_erro_decimal_valido.nbx -o /tmp/nebula-converter-erro-decimal.c
           cc -std=c11 -O2 /tmp/nebula-converter-erro-decimal.c -o /tmp/nebula-converter-erro-decimal -lm
@@ -600,92 +578,36 @@ jobs:
             echo "O backend C aceitou acesso a payload da variante errada"
             exit 1
           fi
-          mkdir -p "$GITHUB_WORKSPACE/nebula-result-debug"
-          if timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_resultado_payload_estrutura_valido.nbx > $GITHUB_WORKSPACE/nebula-result-debug/estrutura-check.out 2> $GITHUB_WORKSPACE/nebula-result-debug/estrutura-check.err; then
-            status_estrutura_check=0
-          else
-            status_estrutura_check=$?
-          fi
-          echo "Status check resultado estrutura: $status_estrutura_check" >&2
-          cat $GITHUB_WORKSPACE/nebula-result-debug/estrutura-check.err
-          cat $GITHUB_WORKSPACE/nebula-result-debug/estrutura-check.out
-          mkdir -p "$GITHUB_WORKSPACE/nebula-result-debug"
-          if timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_resultado_payload_estrutura_valido.nbx > $GITHUB_WORKSPACE/nebula-result-debug/estrutura-interprete.out 2> $GITHUB_WORKSPACE/nebula-result-debug/estrutura-interprete.err; then
-            status_estrutura_interprete=0
-          else
-            status_estrutura_interprete=$?
-          fi
-          echo "Status interpretador resultado estrutura: $status_estrutura_interprete" >&2
-          cat $GITHUB_WORKSPACE/nebula-result-debug/estrutura-interprete.err
-          saida_resultado_estrutura="$(cat $GITHUB_WORKSPACE/nebula-result-debug/estrutura-interprete.out)"
-          echo "Saida interpretador resultado estrutura:" >&2
-          cat $GITHUB_WORKSPACE/nebula-result-debug/estrutura-interprete.out
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_resultado_payload_estrutura_valido.nbx
+          saida_resultado_estrutura="$(timeout 30s /tmp/nebula-stage2 run testes/fase3_etapa3_resultado_payload_estrutura_valido.nbx)"
+          test "$saida_resultado_estrutura" = "$(printf '7\n9')"
           timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_resultado_payload_estrutura_valido.nbx -o /tmp/nebula-resultado-estrutura.c
           cc -std=c11 -O2 /tmp/nebula-resultado-estrutura.c -o /tmp/nebula-resultado-estrutura -lm
-          if timeout 30s /tmp/nebula-resultado-estrutura > $GITHUB_WORKSPACE/nebula-result-debug/estrutura-nativo.out 2> $GITHUB_WORKSPACE/nebula-result-debug/estrutura-nativo.err; then
-            status_estrutura_nativo=0
-          else
-            status_estrutura_nativo=$?
-          fi
-          echo "Status backend C resultado estrutura: $status_estrutura_nativo" >&2
-          cat $GITHUB_WORKSPACE/nebula-result-debug/estrutura-nativo.err
-          saida_resultado_estrutura_nativa="$(cat $GITHUB_WORKSPACE/nebula-result-debug/estrutura-nativo.out)"
-          echo "Saida nativa resultado estrutura:" >&2
-          cat $GITHUB_WORKSPACE/nebula-result-debug/estrutura-nativo.out
-          mkdir -p "$GITHUB_WORKSPACE/nebula-result-debug"
-          if timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_resultado_opcional_valido.nbx > $GITHUB_WORKSPACE/nebula-result-debug/check.out 2> $GITHUB_WORKSPACE/nebula-result-debug/check.err; then
-            status_check=0
-          else
-            status_check=$?
-          fi
-          echo "Status do check de resultado opcional: $status_check" >&2
-          echo "Saida do check:" >&2
-          cat $GITHUB_WORKSPACE/nebula-result-debug/check.out
-          echo "Stderr do check:" >&2
-          cat $GITHUB_WORKSPACE/nebula-result-debug/check.err
-          echo "Saida do check resultado opcional:" >&2
-          cat $GITHUB_WORKSPACE/nebula-result-debug/check.out
-          if timeout 180s /tmp/nebula-stage2 run testes/fase3_etapa3_resultado_opcional_valido.nbx > $GITHUB_WORKSPACE/nebula-result-debug/interprete.out 2> $GITHUB_WORKSPACE/nebula-result-debug/interprete.err; then
-            status_interprete=0
-          else
-            status_interprete=$?
-          fi
-          echo "Status do interpretador de resultado opcional: $status_interprete" >&2
-          echo "Stderr do interpretador:" >&2
-          cat $GITHUB_WORKSPACE/nebula-result-debug/interprete.err
-          printf '42\\nfalhou\\npresente\\nnada\\n' > $GITHUB_WORKSPACE/nebula-result-debug/esperado.out
-          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_resultado_opcional_valido.nbx -o $GITHUB_WORKSPACE/nebula-result-debug/resultado-opcional.c
-          grep -nE "NebulaResultado|NebulaOpcional|sucesso|falha|presente|ausente" $GITHUB_WORKSPACE/nebula-result-debug/resultado-opcional.c
-          cc -std=c11 -O2 $GITHUB_WORKSPACE/nebula-result-debug/resultado-opcional.c -o /tmp/nebula-resultado-opcional -lm
-          : > $GITHUB_WORKSPACE/nebula-result-debug/nativo.out
-          : > $GITHUB_WORKSPACE/nebula-result-debug/nativo.err
-          if timeout 30s /tmp/nebula-resultado-opcional > $GITHUB_WORKSPACE/nebula-result-debug/nativo.out 2> $GITHUB_WORKSPACE/nebula-result-debug/nativo.err; then
+          saida_resultado_estrutura_nativa="$(timeout 30s /tmp/nebula-resultado-estrutura)"
+          test "$saida_resultado_estrutura_nativa" = "$saida_resultado_estrutura"
+          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_resultado_opcional_valido.nbx
+          timeout 180s /tmp/nebula-stage2 run testes/fase3_etapa3_resultado_opcional_valido.nbx > /tmp/nebula-resultado-opcional-interprete.out
+          printf '42\nfalhou\npresente\nnada\n' > /tmp/nebula-resultado-opcional-esperado.out
+          diff -u /tmp/nebula-resultado-opcional-esperado.out /tmp/nebula-resultado-opcional-interprete.out
+          timeout 300s /tmp/nebula-stage2 emit-c testes/fase3_etapa3_resultado_opcional_valido.nbx -o /tmp/nebula-resultado-opcional.c
+          grep -nE "NebulaResultado|NebulaOpcional|sucesso|falha|presente|ausente" /tmp/nebula-resultado-opcional.c
+          cc -std=c11 -O2 /tmp/nebula-resultado-opcional.c -o /tmp/nebula-resultado-opcional -lm
+          : > /tmp/nebula-resultado-opcional-nativo.out
+          : > /tmp/nebula-resultado-opcional-nativo.err
+          if timeout 30s /tmp/nebula-resultado-opcional > /tmp/nebula-resultado-opcional-nativo.out 2> /tmp/nebula-resultado-opcional-nativo.err; then
             status_opcional=0
           else
             status_opcional=$?
           fi
-          echo "Status do executável de resultado opcional: $status_opcional" >&2
-          echo "Saída esperada:" >&2
-          od -An -tx1c $GITHUB_WORKSPACE/nebula-result-debug/esperado.out
-          echo "Saída nativa:" >&2
-          od -An -tx1c $GITHUB_WORKSPACE/nebula-result-debug/nativo.out
-          echo "Stderr nativo:" >&2
-          cat $GITHUB_WORKSPACE/nebula-result-debug/nativo.err
-          test "$status_estrutura_check" -eq 0
-          test "$status_check" -eq 0
-          test "$status_interprete" -eq 0
-          diff -u $GITHUB_WORKSPACE/nebula-result-debug/esperado.out $GITHUB_WORKSPACE/nebula-result-debug/interprete.out
+          echo "Status do executável de resultado opcional: $status_opcional"
+          echo "Saída esperada:"
+          od -An -tx1c /tmp/nebula-resultado-opcional-esperado.out
+          echo "Saída nativa:"
+          od -An -tx1c /tmp/nebula-resultado-opcional-nativo.out
+          echo "Stderr nativo:"
+          cat /tmp/nebula-resultado-opcional-nativo.err
           test "$status_opcional" -eq 0
-          test "$status_estrutura_check" -eq 0
-          test "$status_estrutura_interprete" -eq 0
-          test "$saida_resultado_estrutura" = "$(printf '7\n9')"
-          test "$status_estrutura_nativo" -eq 0
-          test "$saida_resultado_estrutura_nativa" = "$saida_resultado_estrutura"
-          test "$status_check" -eq 0
-          test "$status_interprete" -eq 0
-          diff -u $GITHUB_WORKSPACE/nebula-result-debug/esperado.out $GITHUB_WORKSPACE/nebula-result-debug/interprete.out
-          test "$status_opcional" -eq 0
-          diff -u $GITHUB_WORKSPACE/nebula-result-debug/esperado.out $GITHUB_WORKSPACE/nebula-result-debug/nativo.out
+          diff -u /tmp/nebula-resultado-opcional-esperado.out /tmp/nebula-resultado-opcional-nativo.out
 
       - name: Rejeitar payload incompatível em resultado
         run: if timeout 180s build/nebula-stage2 check testes/fase3_etapa3_resultado_payload_invalido.nbx; then exit 1; fi
@@ -716,7 +638,7 @@ jobs:
         if: always()
         run: |
           mkdir -p "$GITHUB_WORKSPACE/nebula-result-debug"
-          for file in $GITHUB_WORKSPACE/nebula-result-debug/resultado-opcional.c $GITHUB_WORKSPACE/nebula-result-debug/esperado.out $GITHUB_WORKSPACE/nebula-result-debug/nativo.out $GITHUB_WORKSPACE/nebula-result-debug/nativo.err; do
+          for file in /tmp/nebula-resultado-opcional.c /tmp/nebula-resultado-opcional-esperado.out /tmp/nebula-resultado-opcional-nativo.out /tmp/nebula-resultado-opcional-nativo.err; do
             if [[ -f "$file" ]]; then
               cp "$file" "$GITHUB_WORKSPACE/nebula-result-debug/"
               echo "Arquivo de diagnóstico: $file"
