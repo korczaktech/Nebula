@@ -1,0 +1,5 @@
+importar buffer(BufferBinario); importar buffer(buffer_novo); importar buffer(buffer_anexar_u16); importar buffer(buffer_anexar_u32); importar buffer(buffer_anexar_u64); importar buffer(buffer_validar);
+funcao principal(): {
+ var b: BufferBinario = buffer_novo(); b = buffer_anexar_u16(b, 4660); b = buffer_anexar_u32(b, 305419896); b = buffer_anexar_u64(b, 72623859790382856);
+ se (buffer_validar(b) e b.bytes[0] == 52 e b.bytes[1] == 18 e b.bytes[2] == 120 e b.bytes[3] == 86 e b.bytes[4] == 52 e b.bytes[5] == 18 e b.bytes[6] == 8 e b.bytes[7] == 7 e b.bytes[8] == 6 e b.bytes[9] == 5): { exibir("ETAPA2_BUFFER_OK"); } senao: { exibir("ETAPA2_BUFFER_FALHOU"); };
+};
