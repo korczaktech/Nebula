@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - fase4/etapa-3-linker
+      - integracao/gerador-binario
     paths:
       - "source/**"
       - "testes/**"
