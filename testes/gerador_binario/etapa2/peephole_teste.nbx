@@ -1,0 +1,11 @@
+importar buffer(InstrucaoMaquina); importar buffer(OpcodeMaquina); importar peephole(ResultadoPeephole); importar peephole(peephole_otimizar);
+funcao principal(): {
+ var entrada: lista_InstrucaoMaquina = [
+ InstrucaoMaquina(opcode = OpcodeMaquina.Nop, destino = 0, origem = 0, fonte2 = 0, imediato = 0, largura = 64),
+ InstrucaoMaquina(opcode = OpcodeMaquina.MovRegImediato, destino = 0, origem = 0, fonte2 = 0, imediato = 1, largura = 64),
+ InstrucaoMaquina(opcode = OpcodeMaquina.MovRegImediato, destino = 0, origem = 0, fonte2 = 0, imediato = 2, largura = 64),
+ InstrucaoMaquina(opcode = OpcodeMaquina.AddRegImediato, destino = 0, origem = 0, fonte2 = 0, imediato = 0, largura = 64),
+ InstrucaoMaquina(opcode = OpcodeMaquina.Ret, destino = 0, origem = 0, fonte2 = 0, imediato = 0, largura = 64)];
+ var r: ResultadoPeephole = peephole_otimizar(entrada);
+ se (r.valido e r.removidas == 3 e r.instrucoes[0].imediato == 2 e r.instrucoes[1].opcode == OpcodeMaquina.Ret): { exibir("ETAPA2_PEEPHOLE_OK"); } senao: { exibir("ETAPA2_PEEPHOLE_FALHOU"); };
+};
