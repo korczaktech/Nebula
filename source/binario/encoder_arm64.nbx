@@ -52,13 +52,15 @@ funcao arm64_codificar_uma(i: InstrucaoMaquina, b: BufferBinario) -> BufferBinar
  };
  se (i.opcode == OpcodeMaquina.ArmBranch ou i.opcode == OpcodeMaquina.ArmBranchLink): {
   se (i.imediato % 4 != 0): { retornar arm64_falhar(r, "B/BL exige deslocamento alinhado a 4 bytes"); };
-  se (i.imediato > 134217724 e i.imediato < 18446744073575333888): { retornar arm64_falhar(r, "B/BL: deslocamento fora do alcance signed de 26 bits"); };\n  campo = (i.imediato / 4) % 67108864; base = 335544320;
+  se (i.imediato > 134217724 e i.imediato < 18446744073575333888): { retornar arm64_falhar(r, "B/BL: deslocamento fora do alcance signed de 26 bits"); };
+  campo = (i.imediato / 4) % 67108864; base = 335544320;
   se (i.opcode == OpcodeMaquina.ArmBranchLink): { base = 2483027968; };
   retornar arm64_emitir(r, base + campo);
  };
  se (i.opcode == OpcodeMaquina.ArmBranchCond): {
   se (i.imediato % 4 != 0 ou i.origem > 15): { retornar arm64_falhar(r, "B.cond: deslocamento/condicao invalida"); };
-  se (i.imediato > 1048572 e i.imediato < 18446744073708503040): { retornar arm64_falhar(r, "B.cond: deslocamento fora do alcance signed de 19 bits"); };\n  campo = (i.imediato / 4) % 524288;
+  se (i.imediato > 1048572 e i.imediato < 18446744073708503040): { retornar arm64_falhar(r, "B.cond: deslocamento fora do alcance signed de 19 bits"); };
+  campo = (i.imediato / 4) % 524288;
   retornar arm64_emitir(r, 1409286144 + (campo * 32) + i.origem);
  };
  retornar arm64_falhar(r, "opcode nao suportado pelo encoder ARM64");
