@@ -22,6 +22,7 @@ importar debug_info(ResultadoDebug);
 importar debug_info(debug_novo);
 importar debug_info(debug_adicionar_linha);
 importar debug_info(debug_gerar_mapa);
+importar debug_info(debug_relocar_para_link);
 
 publico funcao principal() -> i32: {
  var bytes: lista_u64 = [0, 0, 0, 0, 0, 0];
@@ -75,5 +76,7 @@ publico funcao principal() -> i32: {
  debug = debug_adicionar_linha(debug, "main.nbx", "principal", 1, 1, 0);
  var mapa: ResultadoDebug = debug_gerar_mapa(debug);
  se (nao mapa.ok ou mapa.quantidade != 1): { retornar 17; };
+ var mapa_final: ResultadoDebug = debug_relocar_para_link(debug, link.secoes);
+ se (nao mapa_final.ok ou mapa_final.quantidade != 1 ou mapa_final.dados == ""): { retornar 18; };
  retornar 0;
 };
