@@ -169,7 +169,10 @@ publico funcao linker_aplicar_relocacoes(secoes: lista_SecaoBinaria, simbolos: l
  retornar ResultadoLinkagem(ok = verdadeiro, secoes = r, imagem = [], tamanho = 0, entry_point = 0, erro = "");
 };
 publico funcao linker_montar_imagem(secoes: lista_SecaoBinaria, tamanho: u64) -> lista_u64: {
- var imagem: lista_u64 = []; var i: u64 = 0; var zero: u64 = 0;
+ se (tamanho == 0): { retornar []; };
+ var zero: u64 = 0;
+ var imagem: lista_u64 = [zero];
+ var i: u64 = 1;
  enquanto (i < tamanho): { imagem = imagem + [zero]; i = i + 1; };
  para (s em secoes): {
   se (s.tipo != TipoSecaoBinaria.Bss): {
