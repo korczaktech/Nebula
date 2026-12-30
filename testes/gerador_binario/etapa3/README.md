@@ -20,7 +20,7 @@ O runner copia temporariamente os harnesses para os diretorios dos modulos impor
 - `formatos/elf64.nbx`: ELF64 ET_EXEC x86_64/AArch64, com um PT_LOAD por secao, flags de permissao, BSS e entry point.
 - `formatos/pe64.nbx`: PE32+ x86_64/ARM64, com DOS/COFF/Optional Header, tabela de secoes, alinhamento de arquivo/memoria, .text/.rodata/.data/.bss e entry point.
 - `formatos/macho.nbx`: Mach-O 64-bit x86_64/ARM64, com LC_SEGMENT_64, estruturas section_64, segmentos/secoes padrao e LC_MAIN.
-- `formatos/wasm.nbx`: modulos WebAssembly com tipo de funcao sem parametros/retorno, uma ou varias funcoes e exportacao opcional de `_start`.
+- `formatos/wasm.nbx`: modulos WebAssembly com tipo de funcao sem parametros/retorno, varias funcoes em buffer plano com offsets/tamanhos e exportacao opcional de `_start`.
 - `debug_info.nbx`: mapa textual versionado de linhas/funcoes e conversao de offsets de `.text` para enderecos virtuais finais apos a linkagem.
 
 ## Contratos
