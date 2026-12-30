@@ -50,8 +50,6 @@ importar codegen_ir(TipoInstrucaoIr);
 importar ast(OperadorUnario);
 importar runtime_texto(caracteres_texto);
 importar runtime_texto(tamanho_lista_car);
-importar runtime_texto(comeca_com);
-importar runtime_texto(remover_prefixo);
 importar codegen_binario(codegen_binario_perfil_carregar);
 importar runtime_texto(arquivo_existe);
 importar codegen_backend_c(ResultadoBackendC);
@@ -395,7 +393,6 @@ funcao cli_binario_parse_inteiro(valor: texto, negativo_externo: booleano) -> Re
     var total: u64 = tamanho_lista_car(caracteres);
     var negativo: booleano = negativo_externo;
     var indice: u64 = 0;
-    se (comeca_com(valor, "-")): { negativo = verdadeiro; indice = 1; };
     se (indice >= total): { retornar ResultadoCodigoBinario(ok = falso, bytes = [], mensagem = "retorno binario exige literal inteiro"); };
     var acumulado: u64 = 0;
     enquanto (indice < total): {
