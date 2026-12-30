@@ -3,6 +3,7 @@ importar runtime_texto(juntar_caminho);
 importar runtime_texto(caminho_canonico);
 importar runtime_texto(caminho_dentro_de);
 importar runtime_texto(arquivo_anexar_texto);
+importar runtime_texto(arquivo_escrever_bytes);
 importar runtime_texto(tamanho_lista_car);
 importar runtime_texto(car_para_texto);
 importar runtime_texto(arquivo_existe);
@@ -136,6 +137,13 @@ publico funcao ler_arquivo(caminho: texto) -> texto: {
 
 publico funcao escrever_arquivo(caminho: texto, conteudo: texto) -> ResultadoExecucao: {
     [escrita](caminho, conteudo);
+    retornar resultado_execucao_sucesso();
+};
+
+publico funcao escrever_arquivo_binario(caminho: texto, bytes: lista_u64) -> ResultadoExecucao: {
+    se (nao arquivo_escrever_bytes(caminho, bytes)): {
+        retornar resultado_execucao_erro("Falha ao escrever arquivo binario '" + caminho + "'.");
+    };
     retornar resultado_execucao_sucesso();
 };
 
