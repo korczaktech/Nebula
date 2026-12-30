@@ -30,5 +30,5 @@ funcao principal(): {
      limites.bytes[8] == 238 e limites.bytes[9] == 255 e limites.bytes[10] == 127 e limites.bytes[11] == 84 e
      limites.bytes[12] == 14 e limites.bytes[13] == 0 e limites.bytes[14] == 128 e limites.bytes[15] == 84 e nao limite_negativo_invalido.ok): {
   exibir("ETAPA2_ARM64_BRANCH_OK");
- } senao: { exibir("ETAPA2_ARM64_BRANCH_FALHOU"); };
+ }; senao: { exibir("ETAPA2_ARM64_BRANCH_FALHOU"); };
 };
