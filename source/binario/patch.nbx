@@ -31,6 +31,20 @@ publico funcao patch_definir_rotulo(rotulos: lista_RotuloBinario, nome: texto, o
  };
  retornar r;
 };
+publico funcao patch_validar_rotulos(rotulos: lista_RotuloBinario) -> booleano: {
+ var i: u64 = 0;
+ enquanto (i < tamanho_lista(rotulos)): {
+  se (rotulos[i].nome == ""): { retornar falso; };
+  var j: u64 = i + 1;
+  enquanto (j < tamanho_lista(rotulos)): {
+   se (rotulos[i].nome == rotulos[j].nome): { retornar falso; };
+   j = j + 1;
+  };
+  i = i + 1;
+ };
+ retornar verdadeiro;
+};
+
 publico funcao patch_resolver_offset(rotulos: lista_RotuloBinario, nome: texto) -> u64: {
  var i: u64 = patch_buscar_rotulo(rotulos, nome);
  se (i == tamanho_lista(rotulos)): { retornar 18446744073709551615; };
@@ -82,6 +96,8 @@ funcao patch_valor_valido(valor: u64, largura: u64, relativo: booleano, base: u6
  retornar falso;
 };
 publico funcao patch_aplicar_fixup(bytes: lista_u64, rotulos: lista_RotuloBinario, f: FixupBinario) -> ResultadoPatch: {
+ se (f.resolvido): { retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "fixup ja foi resolvido"); };
+ se (nao patch_validar_rotulos(rotulos)): { retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "tabela de rotulos duplicada ou invalida"); };
  var alvo: u64 = patch_resolver_offset(rotulos, f.rotulo);
  se (alvo == 18446744073709551615): {
   retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "rotulo nao definido: " + f.rotulo);
@@ -91,6 +107,9 @@ publico funcao patch_aplicar_fixup(bytes: lista_u64, rotulos: lista_RotuloBinari
  };
  se (f.offset_campo > tamanho_lista(bytes) ou tamanho_lista(bytes) - f.offset_campo < f.largura): {
   retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "fixup fora dos limites da secao");
+ };
+ se (alvo > 18446744073709551615 - f.addend): {
+  retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "overflow no addend do fixup");
  };
  var valor: u64 = alvo + f.addend;
  var base: u64 = f.offset_base;
@@ -113,6 +132,7 @@ publico funcao patch_aplicar_fixup(bytes: lista_u64, rotulos: lista_RotuloBinari
  retornar ResultadoPatch(bytes = r, ok = verdadeiro, aplicados = 1, erro = "");
 };
 publico funcao patch_aplicar_todos(bytes: lista_u64, rotulos: lista_RotuloBinario, fixups: lista_FixupBinario) -> ResultadoPatch: {
+ se (nao patch_validar_rotulos(rotulos)): { retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "tabela de rotulos duplicada ou invalida"); };
  var r: lista_u64 = bytes; var n: u64 = 0;
  para (f em fixups): {
   var p: ResultadoPatch = patch_aplicar_fixup(r, rotulos, f);
