@@ -1,18 +1,14 @@
-funcao mo_u8(b: lista_u8, v: u64) -> lista_u8: { retornar b + [converter_u8(v % 256)]; };
-funcao mo_u32(b: lista_u8, v: u64) -> lista_u8: { var r: lista_u8 = mo_u8(b, v); r = mo_u8(r, v / 256); r = mo_u8(r, v / 65536); retornar mo_u8(r, v / 4294967296); };
-funcao mo_u64(b: lista_u8, v: u64) -> lista_u8: { var r: lista_u8 = mo_u32(b, v); retornar mo_u32(r, v / 4294967296); };
-funcao mo_nome_text(b: lista_u8, nome: texto, limite: u64) -> lista_u8: {
- var r: lista_u8 = b; var chars: lista_car = caracteres_texto(nome); var i: u64 = 0;
- enquanto (i < limite): { se (i < tamanho_lista_car(chars)): { r = mo_u8(r, codigo_caractere(chars[i])); } senao: { r = mo_u8(r, 0); }; i = i + 1; }; retornar r;
-};
-publico estrutura ResultadoMachO: { ok: booleano, bytes: lista_u8, erro: texto; };
-publico funcao macho_gerar_executavel(codigo: lista_u8, entry: u64, base: u64) -> ResultadoMachO: {
+funcao mo_u8(b: lista_u64, v: u64) -> lista_u64: { retornar b + [(v % 256)]; };
+funcao mo_u32(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = mo_u8(b, v); r = mo_u8(r, v / 256); r = mo_u8(r, v / 65536); retornar mo_u8(r, v / 4294967296); };
+funcao mo_u64(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = mo_u32(b, v); retornar mo_u32(r, v / 4294967296); };
+publico estrutura ResultadoMachO: { ok: booleano, bytes: lista_u64, erro: texto; };
+publico funcao macho_gerar_executavel(codigo: lista_u64, entry: u64, base: u64) -> ResultadoMachO: {
  se (tamanho_lista(codigo) == 0): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "Mach-O exige segmento de codigo"); };
  var tamanho: u64 = 128 + tamanho_lista(codigo);
- var b: lista_u8 = [converter_u8(207), converter_u8(250), converter_u8(237), converter_u8(254)];
+ var b: lista_u64 = [(207), (250), (237), (254)];
  b = mo_u32(b, 0x01000007); b = mo_u32(b, 3); b = mo_u32(b, 2); b = mo_u32(b, 2);
  b = mo_u32(b, 96); b = mo_u32(b, 0); b = mo_u32(b, 0);
- b = mo_u32(b, 0x19); b = mo_u32(b, 72); b = mo_nome_text(b, "__TEXT", 16);
+ b = mo_u32(b, 0x19); b = mo_u32(b, 72); b = b + [95, 95, 84, 69, 88, 84]; var z: u64 = 0; enquanto (z < 10): { b = mo_u8(b, 0); z = z + 1; };
  b = mo_u64(b, base); b = mo_u64(b, tamanho); b = mo_u64(b, 0); b = mo_u64(b, tamanho);
  b = mo_u32(b, 7); b = mo_u32(b, 5); b = mo_u32(b, 0); b = mo_u32(b, 0);
  b = mo_u32(b, 0x80000028); b = mo_u32(b, 24); b = mo_u64(b, 128 + entry); b = mo_u64(b, 0);
