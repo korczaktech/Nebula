@@ -206,6 +206,11 @@ funcao projeto_resolver_caminho(importador: texto, nome: texto) -> texto: {
             valido = projeto_buscar_em_diretorio(diretorio_source_ancestral, nome);
             se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
         };
+        var diretorio_binario_ancestral: texto = caminho_canonico(juntar_caminho(diretorio_pai, "source/binario"));
+        se (diretorio_binario_ancestral != ""): {
+            valido = projeto_buscar_em_diretorio(diretorio_binario_ancestral, nome);
+            se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
+        };
         diretorio_ancestral = diretorio_pai;
         nivel_ancestral = nivel_ancestral + 1;
     };
