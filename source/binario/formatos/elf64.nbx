@@ -3,16 +3,23 @@ funcao elf_u16(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = elf_u8(b
 funcao elf_u32(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = elf_u16(b, v); retornar elf_u16(r, v / 65536); };
 funcao elf_u64(b: lista_u64, v: u64) -> lista_u64: { var r: lista_u64 = elf_u32(b, v); retornar elf_u32(r, v / 4294967296); };
 publico estrutura ResultadoElf64: { ok: booleano, bytes: lista_u64, erro: texto; };
-publico funcao elf64_gerar_executavel(codigo: lista_u64, entry: u64, base: u64) -> ResultadoElf64: {
+funcao elf64_gerar_alvo(codigo: lista_u64, entry: u64, base: u64, maquina: u64) -> ResultadoElf64: {
  se (tamanho_lista(codigo) == 0): { retornar ResultadoElf64(ok = falso, bytes = [], erro = "ELF64 exige segmento de codigo"); };
  var b: lista_u64 = [(127), (69), (76), (70), (2), (1), (1), (0), (0)];
  var i: u64 = 0; enquanto (i < 7): { b = elf_u8(b, 0); i = i + 1; };
- b = elf_u16(b, 2); b = elf_u16(b, 62); b = elf_u32(b, 1);
+ b = elf_u16(b, 2); b = elf_u16(b, maquina); b = elf_u32(b, 1);
  b = elf_u64(b, entry); b = elf_u64(b, 64); b = elf_u64(b, 0);
  b = elf_u32(b, 0); b = elf_u16(b, 64); b = elf_u16(b, 56); b = elf_u16(b, 1);
  b = elf_u16(b, 64); b = elf_u16(b, 0); b = elf_u16(b, 0);
- b = elf_u32(b, 1); b = elf_u32(b, 7); b = elf_u64(b, 0);
+ b = elf_u32(b, 1); b = elf_u32(b, 5); b = elf_u64(b, 0);
  b = elf_u64(b, base); b = elf_u64(b, base);
  b = elf_u64(b, 120 + tamanho_lista(codigo)); b = elf_u64(b, 120 + tamanho_lista(codigo)); b = elf_u64(b, 4096);
  retornar ResultadoElf64(ok = verdadeiro, bytes = b + codigo, erro = "");
+};
+
+publico funcao elf64_gerar_executavel(codigo: lista_u64, entry: u64, base: u64) -> ResultadoElf64: {
+ retornar elf64_gerar_alvo(codigo, entry, base, 62);
+};
+publico funcao elf64_gerar_executavel_arm64(codigo: lista_u64, entry: u64, base: u64) -> ResultadoElf64: {
+ retornar elf64_gerar_alvo(codigo, entry, base, 183);
 };
