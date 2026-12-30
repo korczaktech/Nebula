@@ -80,6 +80,8 @@ publico funcao principal() -> i32: {
  se (nao elf_link.ok ou elf_link.entry_point != 4194304): { exibir_linha("FORMATOS_FAIL_10"); retornar 10; };
  se (elf_link.secoes[0].offset_arquivo != 4096 ou elf_link.secoes[1].offset_arquivo != 8192 ou elf_link.secoes[2].offset_arquivo != 12288): { exibir_linha("FORMATOS_FAIL_25"); retornar 25; };
  var elf_multi: ResultadoElf64 = elf64_gerar_secoes_x64(elf_link.secoes, elf_link.entry_point, 4194304);
+ se (nao elf_multi.ok): { exibir_linha("ELF_MULTI_ERRO=" + elf_multi.erro); };
+ se (elf_multi.ok): { exibir_linha("ELF_PHNUM=" + texto_de_u64(elf_multi.bytes[56])); };
  se (nao elf_multi.ok ou elf_multi.bytes[56] != 4): { exibir_linha("FORMATOS_FAIL_11"); retornar 11; };
  var elf_multi_arm: ResultadoElf64 = elf64_gerar_secoes_arm64(elf_link.secoes, elf_link.entry_point, 4194304);
  se (nao elf_multi_arm.ok ou elf_multi_arm.bytes[18] != 183): { exibir_linha("FORMATOS_FAIL_12"); retornar 12; };
