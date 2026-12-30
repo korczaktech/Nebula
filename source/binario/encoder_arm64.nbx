@@ -48,7 +48,7 @@ funcao arm64_codificar_uma(i: InstrucaoMaquina, b: BufferBinario) -> BufferBinar
   };
   base = 285212672; se (i.largura == 64): { base = 2432696320; };
   se (i.opcode == OpcodeMaquina.ArmSubRegImediato): { base = 1358954496; se (i.largura == 64): { base = 3506438144; }; };
-  retornar arm64_emitir(r, base + (i.imediato * 4096) + (i.origem * 32) + i.destino);
+  retornar arm64_emitir(r, base + (i.imediato * 1024) + (i.origem * 32) + i.destino);
  };
  se (i.opcode == OpcodeMaquina.ArmBranch ou i.opcode == OpcodeMaquina.ArmBranchLink): {
   se (i.imediato % 4 != 0): { retornar arm64_falhar(r, "B/BL exige deslocamento alinhado a 4 bytes"); };
