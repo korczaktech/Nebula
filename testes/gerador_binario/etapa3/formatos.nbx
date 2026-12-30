@@ -90,9 +90,9 @@ publico funcao principal() -> i32: {
  se (nao macho_multi.ok ou macho_multi.bytes[16] != 5): { retornar 17; };
  var macho_multi_arm: ResultadoMachO = macho_gerar_secoes_arm64(macho_link.secoes, macho_link.entry_point, 0x100000000);
  se (nao macho_multi_arm.ok ou macho_multi_arm.bytes[4] != 12): { retornar 18; };
- var wasm_multi: ResultadoWasm = wasm_gerar_modulo_multifuncoes([[0, 11], [0, 11]], verdadeiro);
+ var wasm_multi: ResultadoWasm = wasm_gerar_modulo_multifuncoes([0, 11, 0, 11], [0, 2], [2, 2], verdadeiro);
  se (nao wasm_multi.ok ou wasm_multi.bytes[0] != 0 ou wasm_multi.bytes[1] != 97): { retornar 28; };
- var wasm_multi_invalido: ResultadoWasm = wasm_gerar_modulo_multifuncoes([[0, 11], [0, 10]], verdadeiro);
+ var wasm_multi_invalido: ResultadoWasm = wasm_gerar_modulo_multifuncoes([0, 11, 0, 10], [0, 2], [2, 2], verdadeiro);
  se (wasm_multi_invalido.ok): { retornar 29; };
  var gravacao: ResultadoExecucao = escrever_arquivo("/tmp/nebula-etapa3-elf64-x64.hex", bytes_para_hex(elf_multi.bytes));
  se (nao gravacao.ok): { retornar 30; };
