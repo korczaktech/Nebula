@@ -56,9 +56,9 @@ funcao mo_expoente_alinhamento(valor: u64) -> u64: {
 };
 funcao mo_protecao(secao: SecaoBinaria) -> u64: {
  var p: u64 = 0;
- se ((secao.flags & 4) != 0): { p = p | 1; };
- se ((secao.flags & 2) != 0): { p = p | 2; };
- se ((secao.flags & 1) != 0): { p = p | 4; };
+ se ((secao.flags / 4) % 2 != 0): { p = p + 1; };
+ se ((secao.flags / 2) % 2 != 0): { p = p + 2; };
+ se (secao.flags % 2 != 0): { p = p + 4; };
  retornar p;
 };
 publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: u64, cpu: u64, subtype: u64) -> ResultadoMachO: {
@@ -81,7 +81,7 @@ publico funcao macho_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: 
    retornar ResultadoMachO(ok = falso, bytes = [], erro = "overflow no layout Mach-O");
   };
   offsets = offsets + [cursor];
-  se (s.tamanho_virtual > 0 e entry >= base + cursor e entry - (base + cursor) < s.tamanho_virtual e (s.flags & 1) != 0): { entry_ok = verdadeiro; };
+  se (s.tamanho_virtual > 0 e entry >= base + cursor e entry - (base + cursor) < s.tamanho_virtual e s.flags % 2 != 0): { entry_ok = verdadeiro; };
   var reservado: u64 = s.tamanho_virtual;
   se (tamanho_lista(s.bytes) > reservado): { reservado = tamanho_lista(s.bytes); };
   se (cursor > 18446744073709551615 - reservado): { retornar ResultadoMachO(ok = falso, bytes = [], erro = "overflow no tamanho de segmento Mach-O"); };
