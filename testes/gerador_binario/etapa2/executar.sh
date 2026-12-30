@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-compilador="${1:-build/nebula-stage2}"
+compilador="\${1:-build/nebula-stage2}"
 if [[ ! -x "$compilador" ]]; then
   echo "Compilador nao encontrado ou sem permissao de execucao: $compilador" >&2
   exit 2
@@ -10,14 +10,10 @@ executar() {
   arquivo="$2"
   saida="$(timeout 180s "$compilador" run "$arquivo")"
   if [[ "$saida" != "$esperado" ]]; then
-    printf 'FALHOU: %s
-Esperado: %s
-Recebido: %s
-' "$arquivo" "$esperado" "$saida" >&2
+    printf 'FALHOU: %s\nEsperado: %s\nRecebido: %s\n' "$arquivo" "$esperado" "$saida" >&2
     exit 1
   fi
-  printf 'OK: %s
-' "$arquivo"
+  printf 'OK: %s\n' "$arquivo"
 }
 executar ETAPA2_BUFFER_OK testes/gerador_binario/etapa2/buffer_teste.nbx
 executar ETAPA2_X64_OK testes/gerador_binario/etapa2/encoder_x64_teste.nbx
