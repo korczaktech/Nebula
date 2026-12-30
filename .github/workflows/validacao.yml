@@ -606,11 +606,6 @@ jobs:
           od -An -tx1c /tmp/nebula-resultado-opcional-nativo.out
           echo "Stderr nativo:"
           cat /tmp/nebula-resultado-opcional-nativo.err
-          mkdir -p "$GITHUB_WORKSPACE/nebula-result-debug"
-          cp /tmp/nebula-resultado-opcional.c /tmp/nebula-resultado-opcional-esperado.out /tmp/nebula-resultado-opcional-nativo.out /tmp/nebula-resultado-opcional-nativo.err "$GITHUB_WORKSPACE/nebula-result-debug/"
-          echo "NATIVE_OUTPUT_BEGIN"
-          cat /tmp/nebula-resultado-opcional-nativo.out
-          echo "NATIVE_OUTPUT_END"
           test "$status_opcional" -eq 0
           diff -u /tmp/nebula-resultado-opcional-esperado.out /tmp/nebula-resultado-opcional-nativo.out
 
