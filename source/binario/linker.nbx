@@ -118,7 +118,7 @@ publico funcao linker_validar_relocacoes(relocacoes: lista_RelocacaoLink, secoes
   retornar verdadeiro;
  };
 publico funcao linker_resolver_simbolos(simbolos: lista_SimboloLink, secoes: lista_SecaoBinaria) -> lista_SimboloLink: {
- var r: lista_SimboloLink = simbolos; var i: u64 = 0;
+ var r: lista_SimboloLink = []; para (simbolo em simbolos): { r = r + [simbolo]; }; var i: u64 = 0;
  enquanto (i < linker_contar_simbolos(r)): {
   var s: SimboloLink = r[i];
   se (s.tipo != TipoSimboloLink.Externo e s.definido): {
@@ -142,7 +142,7 @@ publico funcao linker_resolver_simbolos(simbolos: lista_SimboloLink, secoes: lis
  retornar r;
 };
 publico funcao linker_aplicar_relocacoes(secoes: lista_SecaoBinaria, simbolos: lista_SimboloLink, relocacoes: lista_RelocacaoLink) -> ResultadoLinkagem: {
- var r: lista_SecaoBinaria = secoes;
+ var r: lista_SecaoBinaria = []; para (secao em secoes): { r = r + [secao]; };
  para (reloc em relocacoes): {
   var si: u64 = linker_buscar_simbolo(simbolos, reloc.simbolo);
   se (si == linker_contar_simbolos(simbolos)): {
