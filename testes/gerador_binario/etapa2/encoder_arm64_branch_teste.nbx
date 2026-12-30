@@ -10,7 +10,7 @@ funcao principal(): {
  var r: ResultadoCodificacaoARM64 = arm64_codificar(codigo);
  var fora_alcance: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranch, destino = 0, origem = 0, fonte2 = 0, imediato = 134217728, largura = 64)]);
  var desalinhado: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranch, destino = 0, origem = 0, fonte2 = 0, imediato = 2, largura = 64)]);
- var condicao_invalida: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranchCond, destino = 0, origem = 15, fonte2 = 0, imediato = 4, largura = 64)]);
+ var condicao_invalida: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranchCond, destino = 0, origem = 16, fonte2 = 0, imediato = 4, largura = 64)]);
  var limites: ResultadoCodificacaoARM64 = arm64_codificar([
   InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranch, destino = 0, origem = 0, fonte2 = 0, imediato = 134217724, largura = 64),
   InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranch, destino = 0, origem = 0, fonte2 = 0, imediato = 18446744073575333888, largura = 64),
