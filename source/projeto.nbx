@@ -126,6 +126,20 @@ funcao projeto_candidato_valido(candidato: texto, raiz: texto) -> texto: {
     retornar canonico;
 };
 
+funcao projeto_buscar_em_diretorio(diretorio_base: texto, nome: texto) -> texto: {
+    var candidato: texto = juntar_caminho(diretorio_base, nome + ".nbx");
+    var valido: texto = projeto_candidato_valido(candidato, diretorio_base);
+    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
+    candidato = juntar_caminho(juntar_caminho(diretorio_base, nome), "main.nbx");
+    valido = projeto_candidato_valido(candidato, diretorio_base);
+    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
+    candidato = juntar_caminho(juntar_caminho(diretorio_base, nome), "mod.nbx");
+    valido = projeto_candidato_valido(candidato, diretorio_base);
+    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
+    candidato = juntar_caminho(juntar_caminho(diretorio_base, nome), nome + ".nbx");
+    retornar projeto_candidato_valido(candidato, diretorio_base);
+};
+
 funcao projeto_descrever_ciclo(caminho: texto) -> texto: {
     var cadeia: texto = "";
     para (caminho_atual em projeto_caminhos_em_carga): {
@@ -180,50 +194,20 @@ funcao projeto_resolver_caminho(importador: texto, nome: texto) -> texto: {
     valido = projeto_candidato_valido(candidato, diretorio);
     se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
 
-    var diretorio_source: texto = caminho_canonico(juntar_caminho(diretorio, "../source"));
-    se (diretorio_source == ""): { retornar ""; };
-    candidato = juntar_caminho(diretorio_source, nome + ".nbx");
-    valido = projeto_candidato_valido(candidato, diretorio_source);
-    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-    candidato = juntar_caminho(juntar_caminho(diretorio_source, nome), "main.nbx");
-    valido = projeto_candidato_valido(candidato, diretorio_source);
-    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-    candidato = juntar_caminho(juntar_caminho(diretorio_source, nome), "mod.nbx");
-    valido = projeto_candidato_valido(candidato, diretorio_source);
-    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-    candidato = juntar_caminho(juntar_caminho(diretorio_source, nome), nome + ".nbx");
-    valido = projeto_candidato_valido(candidato, diretorio_source);
-    se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-
-    var diretorio_source_superior: texto = caminho_canonico(juntar_caminho(diretorio, "../../source"));
-    se (diretorio_source_superior != ""): {
-        candidato = juntar_caminho(diretorio_source_superior, nome + ".nbx");
-        valido = projeto_candidato_valido(candidato, diretorio_source_superior);
+    var diretorio_ancestral: texto = diretorio;
+    var nivel_ancestral: u64 = 0;
+    enquanto (nivel_ancestral < 6): {
+        var diretorio_pai: texto = caminho_canonico(juntar_caminho(diretorio_ancestral, ".."));
+        se (diretorio_pai == "" ou diretorio_pai == diretorio_ancestral): { parar; };
+        valido = projeto_buscar_em_diretorio(diretorio_pai, nome);
         se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-        candidato = juntar_caminho(juntar_caminho(diretorio_source_superior, nome), "main.nbx");
-        valido = projeto_candidato_valido(candidato, diretorio_source_superior);
-        se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-        candidato = juntar_caminho(juntar_caminho(diretorio_source_superior, nome), "mod.nbx");
-        valido = projeto_candidato_valido(candidato, diretorio_source_superior);
-        se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-        candidato = juntar_caminho(juntar_caminho(diretorio_source_superior, nome), nome + ".nbx");
-        valido = projeto_candidato_valido(candidato, diretorio_source_superior);
-        se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-    };
-    var diretorio_source_raiz: texto = caminho_canonico(juntar_caminho(diretorio, "../../../source"));
-    se (diretorio_source_raiz != ""): {
-        candidato = juntar_caminho(diretorio_source_raiz, nome + ".nbx");
-        valido = projeto_candidato_valido(candidato, diretorio_source_raiz);
-        se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-        candidato = juntar_caminho(juntar_caminho(diretorio_source_raiz, nome), "main.nbx");
-        valido = projeto_candidato_valido(candidato, diretorio_source_raiz);
-        se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-        candidato = juntar_caminho(juntar_caminho(diretorio_source_raiz, nome), "mod.nbx");
-        valido = projeto_candidato_valido(candidato, diretorio_source_raiz);
-        se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
-        candidato = juntar_caminho(juntar_caminho(diretorio_source_raiz, nome), nome + ".nbx");
-        valido = projeto_candidato_valido(candidato, diretorio_source_raiz);
-        se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
+        var diretorio_source_ancestral: texto = caminho_canonico(juntar_caminho(diretorio_pai, "source"));
+        se (diretorio_source_ancestral != ""): {
+            valido = projeto_buscar_em_diretorio(diretorio_source_ancestral, nome);
+            se (valido != "" ou projeto_erro_atual != ""): { retornar valido; };
+        };
+        diretorio_ancestral = diretorio_pai;
+        nivel_ancestral = nivel_ancestral + 1;
     };
     retornar "";
 };
