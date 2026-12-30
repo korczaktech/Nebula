@@ -10,7 +10,7 @@ Na raiz do repositorio, com o Stage2 em `build/nebula-stage2`:
 sh testes/gerador_binario/etapa3/validar.sh
 ```
 
-O runner copia temporariamente os harnesses para os diretorios dos modulos importados. Os testes executam `nebula check` e `nebula run`, exportam os artefatos em hexadecimal para `/tmp` e chamam `validar_formatos.py`. O validador reconstroi os binarios e confere cabecalhos, tabelas de segmentos/secoes, alinhamentos, limites, entry points, relocacoes e estrutura WASM. Quando disponiveis, tambem chama `readelf`, `file` e `wasm-validate`/ `wasm-tools`.
+O runner copia temporariamente os harnesses para os diretorios dos modulos importados. Os testes executam `nebula check`, geram C11 com `nebula emit-c --no-opt`, compilam os programas com `cc -O0` e executam os binarios nativos. `native_stubs.c` fornece apenas os simbolos opcionais de NSL que o modulo `sistema` referencia, mas que nao sao usados pelos testes. Os artefatos sao exportados em hexadecimal para `/tmp` e validados por `validar_formatos.py`. O validador reconstroi os binarios e confere cabecalhos, tabelas de segmentos/secoes, alinhamentos, limites, entry points, relocacoes e estrutura WASM. Quando disponiveis, tambem chama `readelf`, `file` e `wasm-validate`/ `wasm-tools`.
 
 ## Modulos
 
