@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "fase4/etapa-2-encoders"
+      - integracao/gerador-binario
     paths:
       - "source/**"
       - "testes/gerador_binario/etapa2/**"
