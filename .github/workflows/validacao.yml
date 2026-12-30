@@ -136,6 +136,8 @@ jobs:
           timeout 300s /tmp/nebula-stage2 emit-c testes/codegen_pgo_inline_hot.nbx -o /tmp/nebula-inline-pgo.c
           base_calls=$(grep -o 'nb_somar(' /tmp/nebula-inline-base.c | wc -l)
           pgo_calls=$(grep -o 'nb_somar(' /tmp/nebula-inline-pgo.c | wc -l)
+          echo "PGO_CALLS base=$base_calls pgo=$pgo_calls"
+          grep -n "nb_somar" /tmp/nebula-inline-pgo.c | head -n 20
           test "$base_calls" -gt "$pgo_calls"
           cc -std=c11 -O2 /tmp/nebula-inline-pgo.c -o /tmp/nebula-inline-pgo -lm
           timeout 60s /tmp/nebula-inline-pgo
