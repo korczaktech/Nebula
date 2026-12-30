@@ -39,7 +39,7 @@ publico funcao patch_aplicar_fixup(bytes: lista_u64, rotulos: lista_RotuloBinari
  se (alvo == 18446744073709551615): { retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "rotulo nao definido: " + f.rotulo); };
  var valor: u64 = alvo + f.addend;
  se (f.offset_campo + f.largura > tamanho_lista(bytes)): { retornar ResultadoPatch(bytes = bytes, ok = falso, aplicados = 0, erro = "fixup fora dos limites da secao"); }
- se (f.relativo): { se (valor >= f.offset_base): { valor = valor - f.offset_base; } senao: { valor = f.offset_base - valor; }; };
+ se (f.relativo): { valor = valor - f.offset_base; };
  se (f.largura == 1): { retornar ResultadoPatch(bytes = patch_aplicar_u8(bytes, f.offset_campo, valor), ok = verdadeiro, aplicados = 1, erro = ""); };
  se (f.largura == 2): { retornar ResultadoPatch(bytes = patch_aplicar_u16(bytes, f.offset_campo, valor), ok = verdadeiro, aplicados = 1, erro = ""); };
  se (f.largura == 4): { retornar ResultadoPatch(bytes = patch_aplicar_u32(bytes, f.offset_campo, valor), ok = verdadeiro, aplicados = 1, erro = ""); };
