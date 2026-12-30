@@ -10,6 +10,7 @@ funcao principal(): {
  var r: ResultadoCodificacaoARM64 = arm64_codificar(codigo);
  var fora_alcance: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranch, destino = 0, origem = 0, fonte2 = 0, imediato = 134217728, largura = 64)]);
  var desalinhado: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranch, destino = 0, origem = 0, fonte2 = 0, imediato = 2, largura = 64)]);
+ var condicao_nv: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranchCond, destino = 0, origem = 15, fonte2 = 0, imediato = 4, largura = 64)]);
  var condicao_invalida: ResultadoCodificacaoARM64 = arm64_codificar([InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranchCond, destino = 0, origem = 16, fonte2 = 0, imediato = 4, largura = 64)]);
  var limites: ResultadoCodificacaoARM64 = arm64_codificar([
   InstrucaoMaquina(opcode = OpcodeMaquina.ArmBranch, destino = 0, origem = 0, fonte2 = 0, imediato = 134217724, largura = 64),
@@ -23,7 +24,7 @@ funcao principal(): {
      r.bytes[12] == 1 e r.bytes[13] == 0 e r.bytes[14] == 0 e r.bytes[15] == 148 e
      r.bytes[16] == 255 e r.bytes[17] == 255 e r.bytes[18] == 255 e r.bytes[19] == 23 e
      r.bytes[20] == 224 e r.bytes[21] == 255 e r.bytes[22] == 255 e r.bytes[23] == 84 e
-     nao fora_alcance.ok e nao desalinhado.ok e nao condicao_invalida.ok e
+     nao fora_alcance.ok e nao desalinhado.ok e condicao_nv.ok e condicao_nv.bytes[0] == 47 e condicao_nv.bytes[3] == 84 e nao condicao_invalida.ok e
      limites.ok e limites.bytes[0] == 255 e limites.bytes[1] == 255 e limites.bytes[2] == 255 e limites.bytes[3] == 21 e
      limites.bytes[4] == 0 e limites.bytes[5] == 0 e limites.bytes[6] == 0 e limites.bytes[7] == 22 e
      limites.bytes[8] == 224 e limites.bytes[9] == 255 e limites.bytes[10] == 127 e limites.bytes[11] == 84 e
