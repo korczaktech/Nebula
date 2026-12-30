@@ -30,3 +30,16 @@ build/nebula-stage2 run testes/gerador_binario/etapa1/etapa1_teste.nbx
 ```
 
 O programa de teste retorna zero quando as verificações passam.
+
+
+## Estado funcional da Etapa 1
+
+A Etapa 1 fornece planejamento de seleção de instruções para x86_64 e ARM64, mapeamento de operadores e tipos do IR, convenções System V AMD64 / Win64 / AAPCS64, alocação Linear Scan e Graph Coloring, planejamento de spills, descritores de chamadas nativas Linux/macOS e serviços Windows via ntdll, validação de contratos freestanding e validação básica de constraints de assembly inline.
+
+A seleção percorre expressões, campos, blocos, ramificações e casos do IR por meio de `pipeline_selecionar_funcao` e `pipeline_selecionar_programa`. Seleções inválidas são contadas e fazem o resultado do pipeline ser inválido.
+
+Os spills são descritos por slots de 8 bytes. `registradores_offset_espill` informa o deslocamento do slot e `registradores_bytes_espill` retorna o tamanho total arredondado para alinhamento de 16 bytes. A emissão efetiva de loads/stores de spill e a codificação dos bytes de máquina pertencem às etapas posteriores do gerador.
+
+No Windows, a interface usa as exportações nativas Nt* de ntdll, evitando números de syscall fixos que variam entre versões do Windows e sem depender de libc. Linux e macOS usam os números e convenções definidos para cada arquitetura. O validador de assembly verifica o contrato e os clobbers; a sintaxe final ainda deve ser aceita pelo assembler ou encoder correspondente.
+
+A validação automatizada está em `.github/workflows/gerador-binario-etapa1.yml`, executada na branch `fase4/etapa-1-instrucoes`.

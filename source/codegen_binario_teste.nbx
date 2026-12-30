@@ -5,6 +5,9 @@ importar codegen_ir(TipoIr);
 importar codegen_ir(ClasseTipoIr);
 importar binario(RegistroPerfilEntrada);
 importar binario(ResultadoEtapa1);
+importar selecao(ArquiteturaMaquina);
+importar pipeline(ResultadoSelecaoPrograma);
+importar codegen_binario(codegen_binario_selecionar_instrucoes);
 importar codegen_binario(codegen_binario_analisar);
 importar codegen_binario(codegen_binario_analisar_completo);
 importar binario(FatoEscapeEntradaEtapa1);
@@ -38,6 +41,8 @@ publico funcao principal() -> i32: {
             )
         ]
     );
+    var selecao_programa: ResultadoSelecaoPrograma = codegen_binario_selecionar_instrucoes(programa, ArquiteturaMaquina.X86_64);
+    se (nao selecao_programa.valido ou selecao_programa.quantidade_validas != 0): { retornar 20; };
     var perfil: lista_RegistroPerfilEntrada = [];
     perfil = codegen_binario_perfil_registrar(perfil, "principal", 50);
     perfil = codegen_binario_perfil_registrar(perfil, "principal", 50);

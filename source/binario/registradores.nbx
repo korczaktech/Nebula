@@ -160,3 +160,16 @@ publico funcao registradores_alocar_grafo(nos: lista_NoInterferenciaRegistrador,
     };
     retornar ResultadoAlocacaoRegistradores(alocacoes = alocacoes, quantidade_derramada = derramadas, quantidade_alocada = alocadas, valido = valido, algoritmo = "graph_coloring_guloso", motivo = "coloracao por maior grau; arestas consideradas nos dois sentidos; intervalos entre chamadas usam apenas registradores preservados");
 };
+
+publico funcao registradores_offset_espill(resultado: ResultadoAlocacaoRegistradores, nome: texto) -> u64: {
+    para (alocacao em resultado.alocacoes): {
+        se (alocacao.nome == nome e alocacao.derramado): { retornar alocacao.slot_espill * 8; };
+    };
+    retornar 18446744073709551615;
+};
+
+publico funcao registradores_bytes_espill(resultado: ResultadoAlocacaoRegistradores) -> u64: {
+    var bytes: u64 = resultado.quantidade_derramada * 8;
+    se (bytes % 16 != 0): { bytes = bytes + (16 - (bytes % 16)); };
+    retornar bytes;
+};

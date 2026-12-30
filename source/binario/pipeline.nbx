@@ -1,0 +1,73 @@
+importar codegen_ir(ProgramaIr);
+importar codegen_ir(FuncaoIr);
+importar codegen_ir(BlocoIr);
+importar codegen_ir(ExpressaoIr);
+importar codegen_ir(TipoExpressaoIr);
+importar selecao(ArquiteturaMaquina);
+importar selecao(InstrucaoSelecionada);
+importar selecao(selecao_instrucoes);
+importar selecao(selecao_pedido_binario);
+importar selecao(selecao_pedido_unario);
+
+publico estrutura ResultadoSelecaoFuncao: {
+    nome: texto,
+    instrucoes: lista_InstrucaoSelecionada,
+    quantidade_validas: u64,
+    quantidade_invalidas: u64,
+    valido: booleano;
+};
+
+publico estrutura ResultadoSelecaoPrograma: {
+    funcoes: lista_ResultadoSelecaoFuncao,
+    quantidade_validas: u64,
+    quantidade_invalidas: u64,
+    valido: booleano;
+};
+
+funcao pipeline_selecionar_expressao(expressao: ExpressaoIr, arquitetura: ArquiteturaMaquina) -> lista_InstrucaoSelecionada: {
+    var resultado: lista_InstrucaoSelecionada = [];
+    para (filho em expressao.filhos): { resultado = resultado + pipeline_selecionar_expressao(filho, arquitetura); };
+    para (campo em expressao.campos): { resultado = resultado + pipeline_selecionar_expressao(campo.valor, arquitetura); };
+    se (expressao.tipo == TipoExpressaoIr.Binaria): { resultado = resultado + [selecao_instrucoes(selecao_pedido_binario(expressao, arquitetura))]; };
+    se (expressao.tipo == TipoExpressaoIr.Unaria): { resultado = resultado + [selecao_instrucoes(selecao_pedido_unario(expressao, arquitetura))]; };
+    retornar resultado;
+};
+
+funcao pipeline_selecionar_bloco(bloco: BlocoIr, arquitetura: ArquiteturaMaquina) -> lista_InstrucaoSelecionada: {
+    var resultado: lista_InstrucaoSelecionada = [];
+    para (instrucao em bloco.instrucoes): {
+        resultado = resultado + pipeline_selecionar_expressao(instrucao.valor, arquitetura);
+        resultado = resultado + pipeline_selecionar_expressao(instrucao.alvo, arquitetura);
+        resultado = resultado + pipeline_selecionar_expressao(instrucao.condicao, arquitetura);
+        resultado = resultado + pipeline_selecionar_expressao(instrucao.iteravel, arquitetura);
+        resultado = resultado + pipeline_selecionar_bloco(instrucao.corpo, arquitetura);
+        resultado = resultado + pipeline_selecionar_bloco(instrucao.alternativa, arquitetura);
+        para (caso_atual em instrucao.casos): {
+            resultado = resultado + pipeline_selecionar_expressao(caso_atual.valor, arquitetura);
+            resultado = resultado + pipeline_selecionar_bloco(caso_atual.corpo, arquitetura);
+        };
+        se (instrucao.tem_padrao): { resultado = resultado + pipeline_selecionar_bloco(instrucao.bloco_padrao, arquitetura); };
+    };
+    retornar resultado;
+};
+
+publico funcao pipeline_selecionar_funcao(funcao_atual: FuncaoIr, arquitetura: ArquiteturaMaquina) -> ResultadoSelecaoFuncao: {
+    var instrucoes: lista_InstrucaoSelecionada = pipeline_selecionar_bloco(funcao_atual.corpo, arquitetura);
+    var validas: u64 = 0;
+    var invalidas: u64 = 0;
+    para (instrucao em instrucoes): { se (instrucao.valida): { validas = validas + 1; }; senao: { invalidas = invalidas + 1; }; };
+    retornar ResultadoSelecaoFuncao(nome = funcao_atual.nome, instrucoes = instrucoes, quantidade_validas = validas, quantidade_invalidas = invalidas, valido = invalidas == 0);
+};
+
+publico funcao pipeline_selecionar_programa(programa: ProgramaIr, arquitetura: ArquiteturaMaquina) -> ResultadoSelecaoPrograma: {
+    var resultados: lista_ResultadoSelecaoFuncao = [];
+    var validas: u64 = 0;
+    var invalidas: u64 = 0;
+    para (funcao_atual em programa.funcoes): {
+        var resultado: ResultadoSelecaoFuncao = pipeline_selecionar_funcao(funcao_atual, arquitetura);
+        resultados = resultados + [resultado];
+        validas = validas + resultado.quantidade_validas;
+        invalidas = invalidas + resultado.quantidade_invalidas;
+    };
+    retornar ResultadoSelecaoPrograma(funcoes = resultados, quantidade_validas = validas, quantidade_invalidas = invalidas, valido = invalidas == 0);
+};

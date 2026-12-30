@@ -1,0 +1,59 @@
+name: Validacao Gerador Binario Etapa 1
+
+on:
+  push:
+    branches:
+      - fase4/etapa-1-instrucoes
+    paths:
+      - "source/binario/**"
+      - "source/codegen_binario.nbx"
+      - "source/codegen_binario_teste.nbx"
+      - "testes/gerador_binario/etapa1/**"
+      - ".github/workflows/gerador-binario-etapa1.yml"
+      - "build/nebula-stage2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  etapa1:
+    name: Selecao, ABI, registradores e baixo nivel
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar compilador C
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential
+
+      - name: Construir compilador de validacao
+        run: |
+          test -x build/nebula-stage2
+          timeout 300s build/nebula-stage2 emit-c source/main.nbx -o /tmp/nebula-stage2.c
+          cc -std=c11 -O2 /tmp/nebula-stage2.c -o /tmp/nebula-stage2 -lm
+
+      - name: Validar modulos da Etapa 1
+        run: |
+          for arquivo in \
+            source/binario/selecao.nbx \
+            source/binario/abi.nbx \
+            source/binario/registradores.nbx \
+            source/binario/syscalls.nbx \
+            source/binario/freestanding.nbx \
+            source/binario/assembly.nbx \
+            source/binario/pipeline.nbx \
+            source/binario/etapa1.nbx \
+            source/codegen_binario.nbx \
+            source/codegen_binario_teste.nbx \
+            testes/gerador_binario/etapa1/etapa1_teste.nbx; do
+            timeout 180s /tmp/nebula-stage2 check "$arquivo"
+          done
+
+      - name: Executar testes da Etapa 1
+        run: |
+          timeout 180s /tmp/nebula-stage2 run testes/gerador_binario/etapa1/etapa1_teste.nbx
+          timeout 180s /tmp/nebula-stage2 run source/codegen_binario_teste.nbx

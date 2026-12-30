@@ -1,5 +1,7 @@
 importar ast(OperadorBinario);
 importar codegen_ir(ExpressaoIr);
+importar codegen_ir(FuncaoIr);
+importar codegen_ir(ProgramaIr);
 importar selecao(ArquiteturaMaquina);
 importar selecao(OperacaoMaquina);
 importar selecao(PedidoInstrucaoMaquina);
@@ -17,6 +19,8 @@ importar registradores(NoInterferenciaRegistrador);
 importar registradores(ResultadoAlocacaoRegistradores);
 importar registradores(registradores_alocar_linear);
 importar registradores(registradores_alocar_grafo);
+importar registradores(registradores_offset_espill);
+importar registradores(registradores_bytes_espill);
 importar syscalls(SistemaOperacionalAlvo);
 importar syscalls(OperacaoSyscall);
 importar syscalls(DescritorSyscall);
@@ -24,9 +28,14 @@ importar syscalls(syscall_planejar);
 importar freestanding(ContratoFreestanding);
 importar freestanding(ResultadoFreestanding);
 importar freestanding(freestanding_validar);
+importar freestanding(freestanding_validar_importacoes);
 importar assembly(BlocoAssembly);
 importar assembly(ResultadoAssembly);
 importar assembly(assembly_validar);
+importar pipeline(ResultadoSelecaoFuncao);
+importar pipeline(ResultadoSelecaoPrograma);
+importar pipeline(pipeline_selecionar_funcao);
+importar pipeline(pipeline_selecionar_programa);
 
 publico funcao etapa1_selecionar(pedido: PedidoInstrucaoMaquina) -> InstrucaoSelecionada: { retornar selecao_instrucoes(pedido); };
 publico funcao etapa1_mapear_operador_binario(operador: OperadorBinario) -> OperacaoMaquina: { retornar selecao_operacao_binaria(operador); };
@@ -38,3 +47,8 @@ publico funcao etapa1_alocar_grafo(nos: lista_NoInterferenciaRegistrador, arquit
 publico funcao etapa1_planejar_syscall(sistema: SistemaOperacionalAlvo, arquitetura: ArquiteturaMaquina, operacao: OperacaoSyscall) -> DescritorSyscall: { retornar syscall_planejar(sistema, arquitetura, operacao); };
 publico funcao etapa1_validar_freestanding(contrato: ContratoFreestanding) -> ResultadoFreestanding: { retornar freestanding_validar(contrato); };
 publico funcao etapa1_validar_assembly(bloco: BlocoAssembly) -> ResultadoAssembly: { retornar assembly_validar(bloco); };
+
+publico funcao etapa1_validar_importacoes_freestanding(contrato: ContratoFreestanding, importacoes: lista_texto) -> ResultadoFreestanding: { retornar freestanding_validar_importacoes(contrato, importacoes); };
+
+publico funcao etapa1_selecionar_funcao(funcao_atual: FuncaoIr, arquitetura: ArquiteturaMaquina) -> ResultadoSelecaoFuncao: { retornar pipeline_selecionar_funcao(funcao_atual, arquitetura); };
+publico funcao etapa1_selecionar_programa(programa: ProgramaIr, arquitetura: ArquiteturaMaquina) -> ResultadoSelecaoPrograma: { retornar pipeline_selecionar_programa(programa, arquitetura); };

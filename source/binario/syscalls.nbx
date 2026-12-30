@@ -23,40 +23,53 @@ publico funcao syscall_planejar(sistema: SistemaOperacionalAlvo, arquitetura: Ar
     var regs: lista_texto = [];
     var trap: texto = "";
     var quantidade: u64 = 0;
-    var suportado: booleano = sistema == SistemaOperacionalAlvo.Linux;
-    se (nao suportado): {
-        retornar DescritorSyscall(operacao = operacao, sistema = sistema, arquitetura = arquitetura, nome_nativo = "", numero = 0, registrador_numero = "", registradores_argumentos = [], instrucao_trap = "", argumentos = 0, suportado = falso, usa_libc = falso, motivo = "tabela de syscalls diretas implementada apenas para Linux");
+    var suportado: booleano = verdadeiro;
+    se (sistema == SistemaOperacionalAlvo.Windows): {
+        se (arquitetura == ArquiteturaMaquina.X86_64): { regs = ["rcx", "rdx", "r8", "r9"]; };
+        senao: { regs = ["x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7"]; };
+        combinar operacao: {
+            caso OperacaoSyscall.Ler: { nome = "NtReadFile"; quantidade = 9; };
+            caso OperacaoSyscall.Escrever: { nome = "NtWriteFile"; quantidade = 9; };
+            caso OperacaoSyscall.Abrir: { nome = "NtOpenFile"; quantidade = 6; };
+            caso OperacaoSyscall.Fechar: { nome = "NtClose"; quantidade = 1; };
+            caso OperacaoSyscall.Sair: { nome = "NtTerminateProcess"; quantidade = 2; };
+            caso OperacaoSyscall.MapearMemoria: { nome = "NtAllocateVirtualMemory"; quantidade = 6; };
+            caso OperacaoSyscall.DesmapearMemoria: { nome = "NtFreeVirtualMemory"; quantidade = 4; };
+        };
+        retornar DescritorSyscall(operacao = operacao, sistema = sistema, arquitetura = arquitetura, nome_nativo = nome, numero = 0, registrador_numero = "", registradores_argumentos = regs, instrucao_trap = "call ntdll!" + nome, argumentos = quantidade, suportado = verdadeiro, usa_libc = falso, motivo = "servico nativo Windows resolvido pela exportacao estavel da ntdll; sem numero de syscall fixo e sem libc");
     };
     se (arquitetura == ArquiteturaMaquina.X86_64): {
         reg_numero = "rax";
         regs = ["rdi", "rsi", "rdx", "r10", "r8", "r9"];
         trap = "syscall";
         combinar operacao: {
-            caso OperacaoSyscall.Ler: { numero = 0; nome = "read"; quantidade = 3; };
-            caso OperacaoSyscall.Escrever: { numero = 1; nome = "write"; quantidade = 3; };
-            caso OperacaoSyscall.Abrir: { numero = 257; nome = "openat"; quantidade = 4; };
-            caso OperacaoSyscall.Fechar: { numero = 3; nome = "close"; quantidade = 1; };
-            caso OperacaoSyscall.Sair: { numero = 60; nome = "exit"; quantidade = 1; };
-            caso OperacaoSyscall.MapearMemoria: { numero = 9; nome = "mmap"; quantidade = 6; };
-            caso OperacaoSyscall.DesmapearMemoria: { numero = 11; nome = "munmap"; quantidade = 2; };
+            caso OperacaoSyscall.Ler: { se (sistema == SistemaOperacionalAlvo.Linux): { numero = 0; }; senao: { numero = 33554435; }; nome = "read"; quantidade = 3; };
+            caso OperacaoSyscall.Escrever: { se (sistema == SistemaOperacionalAlvo.Linux): { numero = 1; }; senao: { numero = 33554436; }; nome = "write"; quantidade = 3; };
+            caso OperacaoSyscall.Abrir: { se (sistema == SistemaOperacionalAlvo.Linux): { numero = 257; nome = "openat"; quantidade = 4; }; senao: { numero = 33554437; nome = "open"; quantidade = 3; }; };
+            caso OperacaoSyscall.Fechar: { se (sistema == SistemaOperacionalAlvo.Linux): { numero = 3; }; senao: { numero = 33554438; }; nome = "close"; quantidade = 1; };
+            caso OperacaoSyscall.Sair: { se (sistema == SistemaOperacionalAlvo.Linux): { numero = 231; nome = "exit_group"; }; senao: { numero = 33554433; nome = "exit"; }; quantidade = 1; };
+            caso OperacaoSyscall.MapearMemoria: { se (sistema == SistemaOperacionalAlvo.Linux): { numero = 9; }; senao: { numero = 33554629; }; nome = "mmap"; quantidade = 6; };
+            caso OperacaoSyscall.DesmapearMemoria: { se (sistema == SistemaOperacionalAlvo.Linux): { numero = 11; }; senao: { numero = 33554505; }; nome = "munmap"; quantidade = 2; };
         };
     }; senao: {
-        reg_numero = "x8";
+        se (sistema == SistemaOperacionalAlvo.Linux): { reg_numero = "x8"; trap = "svc #0"; };
+        senao: { reg_numero = "x16"; trap = "svc #0x80"; };
         regs = ["x0", "x1", "x2", "x3", "x4", "x5"];
-        trap = "svc #0";
         combinar operacao: {
-            caso OperacaoSyscall.Ler: { numero = 63; nome = "read"; quantidade = 3; };
-            caso OperacaoSyscall.Escrever: { numero = 64; nome = "write"; quantidade = 3; };
-            caso OperacaoSyscall.Abrir: { numero = 56; nome = "openat"; quantidade = 4; };
-            caso OperacaoSyscall.Fechar: { numero = 57; nome = "close"; quantidade = 1; };
-            caso OperacaoSyscall.Sair: { numero = 93; nome = "exit"; quantidade = 1; };
-            caso OperacaoSyscall.MapearMemoria: { numero = 222; nome = "mmap"; quantidade = 6; };
-            caso OperacaoSyscall.DesmapearMemoria: { numero = 215; nome = "munmap"; quantidade = 2; };
+            caso OperacaoSyscall.Ler: { se (sistema == SistemaOperacionalAlvo.Linux): { numero = 63; }; senao: { numero = 33554435; }; nome = "read"; quantidade = 3; };
+            caso OperacaoSyscall.Escrever: { se (sistema == SistemaOperacionalAlvo.Linux): { numero = 64; }; senao: { numero = 33554436; }; nome = "write"; quantidade = 3; };
+            caso OperacaoSyscall.Abrir: { se (sistema == SistemaOperacionalAlvo.Linux): { numero = 56; nome = "openat"; quantidade = 4; }; senao: { numero = 33554437; nome = "open"; quantidade = 3; }; };
+            caso OperacaoSyscall.Fechar: { se (sistema == SistemaOperacionalAlvo.Linux): { numero = 57; }; senao: { numero = 33554438; }; nome = "close"; quantidade = 1; };
+            caso OperacaoSyscall.Sair: { se (sistema == SistemaOperacionalAlvo.Linux): { numero = 94; }; senao: { numero = 33554433; }; nome = "exit"; quantidade = 1; };
+            caso OperacaoSyscall.MapearMemoria: { se (sistema == SistemaOperacionalAlvo.Linux): { numero = 222; }; senao: { numero = 33554629; }; nome = "mmap"; quantidade = 6; };
+            caso OperacaoSyscall.DesmapearMemoria: { se (sistema == SistemaOperacionalAlvo.Linux): { numero = 215; }; senao: { numero = 33554505; }; nome = "munmap"; quantidade = 2; };
         };
     };
-    retornar DescritorSyscall(operacao = operacao, sistema = sistema, arquitetura = arquitetura, nome_nativo = nome, numero = numero, registrador_numero = reg_numero, registradores_argumentos = regs, instrucao_trap = trap, argumentos = quantidade, suportado = verdadeiro, usa_libc = falso, motivo = "syscall Linux direta; nao depende de libc");
+    var motivo: texto = "syscall Linux/macOS direta; nao depende de libc";
+    se (sistema == SistemaOperacionalAlvo.MacOS): { motivo = "syscall Darwin direta com prefixo BSD e trap da arquitetura; nao depende de libc"; };
+    retornar DescritorSyscall(operacao = operacao, sistema = sistema, arquitetura = arquitetura, nome_nativo = nome, numero = numero, registrador_numero = reg_numero, registradores_argumentos = regs, instrucao_trap = trap, argumentos = quantidade, suportado = verdadeiro, usa_libc = falso, motivo = motivo);
 };
 
 publico funcao syscall_validar_quantidade(descritor: DescritorSyscall, quantidade: u64) -> booleano: {
-    retornar descritor.suportado e nao descritor.usa_libc e quantidade == descritor.argumentos e quantidade <= 6;
+    retornar descritor.suportado e nao descritor.usa_libc e quantidade == descritor.argumentos e quantidade <= 9;
 };

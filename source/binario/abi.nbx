@@ -28,6 +28,7 @@ funcao abi_registradores_decimais(convencao: ConvencaoChamada) -> lista_texto: {
     };
 };
 funcao abi_quantidade(valores: lista_texto) -> u64: { var total: u64 = 0; para (valor em valores): { total = total + 1; }; retornar total; };
+funcao abi_lista_contem(valores: lista_texto, procurado: texto) -> booleano: { para (valor em valores): { se (valor == procurado): { retornar verdadeiro; }; }; retornar falso; };
 
 publico funcao abi_arquitetura(convencao: ConvencaoChamada) -> ArquiteturaMaquina: {
     se (convencao == ConvencaoChamada.AAPCS64): { retornar ArquiteturaMaquina.ARM64; };
@@ -55,10 +56,13 @@ publico funcao abi_planejar_chamada(convencao: ConvencaoChamada, parametros: lis
     var inteiros: lista_texto = abi_registradores_inteiros(convencao);
     var decimais: lista_texto = abi_registradores_decimais(convencao);
     var usados_inteiros: u64 = 0; var usados_decimais: u64 = 0; var usados_posicionais: u64 = 0;
-    var pilha: u64 = 0; var locais: lista_LocalizacaoParametroAbi = []; var valido: booleano = verdadeiro;
+    var pilha: u64 = 0; var locais: lista_LocalizacaoParametroAbi = []; var nomes_vistos: lista_texto = []; var valido: booleano = verdadeiro;
     para (parametro em parametros): {
         var registrador: texto = ""; var na_pilha: booleano = falso; var deslocamento: u64 = 0;
         se (parametro.nome == "" ou (parametro.largura != 8 e parametro.largura != 16 e parametro.largura != 32 e parametro.largura != 64)): { valido = falso; };
+        se (parametro.classe == ClasseParametroAbi.Decimal e parametro.largura != 32 e parametro.largura != 64): { valido = falso; };
+        se (parametro.nome == "" ou abi_lista_contem(nomes_vistos, parametro.nome)): { valido = falso; };
+        nomes_vistos = nomes_vistos + [parametro.nome];
         se (convencao == ConvencaoChamada.Win64): {
             se (usados_posicionais < 4): {
                 se (parametro.classe == ClasseParametroAbi.Decimal): { registrador = decimais[usados_posicionais]; };
@@ -79,7 +83,7 @@ publico funcao abi_planejar_chamada(convencao: ConvencaoChamada, parametros: lis
     var sombra: u64 = 0; var zona_vermelha: u64 = 0;
     se (convencao == ConvencaoChamada.Win64): { sombra = 32; };
     se (convencao == ConvencaoChamada.SystemV_AMD64): { zona_vermelha = 128; };
-    var bytes_pilha: u64 = pilha * 8;
+    var bytes_pilha: u64 = sombra + pilha * 8;
     se (bytes_pilha % 16 != 0): { bytes_pilha = bytes_pilha + (16 - (bytes_pilha % 16)); };
     retornar PlanoChamadaAbi(
         convencao = convencao, arquitetura = abi_arquitetura(convencao), parametros = locais,

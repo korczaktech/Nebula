@@ -19,3 +19,21 @@ publico funcao freestanding_validar(contrato: ContratoFreestanding) -> Resultado
     se (contrato.usa_alocador_padrao): { proibidas = proibidas + ["alocador padrao"]; };
     retornar ResultadoFreestanding(valido = freestanding_quantidade(proibidas) == 0, ponto_entrada = contrato.ponto_entrada, dependencias_proibidas = proibidas, motivo = "freestanding exige ponto de entrada explicito e nenhuma dependencia de runtime, libc, TLS ou inicializacao dinamica");
 };
+
+funcao freestanding_importacao_proibida(nome: texto) -> booleano: {
+    retornar nome == "libc" ou nome == "std" ou nome == "nebula.runtime" ou nome == "runtime" ou nome == "libc.so.6" ou nome == "libpthread.so.0" ou nome == "libSystem.B.dylib" ou nome == "msvcrt.dll" ou nome == "ucrtbase.dll" ou nome == "kernel32.dll" ou nome == "ntdll.dll";
+};
+
+publico funcao freestanding_validar_importacoes(contrato: ContratoFreestanding, importacoes: lista_texto) -> ResultadoFreestanding: {
+    var base: ResultadoFreestanding = freestanding_validar(contrato);
+    var proibidas: lista_texto = base.dependencias_proibidas;
+    para (importacao em importacoes): {
+        se (freestanding_importacao_proibida(importacao)): { proibidas = proibidas + [importacao]; };
+    };
+    retornar ResultadoFreestanding(
+        valido = freestanding_quantidade(proibidas) == 0,
+        ponto_entrada = contrato.ponto_entrada,
+        dependencias_proibidas = proibidas,
+        motivo = "contrato freestanding validado contra runtime e bibliotecas convencionais"
+    );
+};
