@@ -25,3 +25,74 @@ publico funcao elf64_gerar_executavel(codigo: lista_u64, entry: u64, base: u64) 
 publico funcao elf64_gerar_executavel_arm64(codigo: lista_u64, entry: u64, base: u64) -> ResultadoElf64: {
  retornar elf64_gerar_alvo(codigo, entry, base, 183);
 };
+
+importar secoes(SecaoBinaria);
+importar secoes(TipoSecaoBinaria);
+importar secoes(secoes_validar);
+
+funcao elf_zeros(b: lista_u64, quantidade: u64) -> lista_u64: {
+ var r: lista_u64 = b; var i: u64 = 0;
+ enquanto (i < quantidade): { r = elf_u8(r, 0); i = i + 1; };
+ retornar r;
+};
+funcao elf_alinhar(valor: u64, alinhamento: u64) -> u64: {
+ se (alinhamento <= 1): { retornar valor; };
+ retornar ((valor + alinhamento - 1) / alinhamento) * alinhamento;
+};
+funcao elf_flags_secao(secao: SecaoBinaria) -> u64: {
+ var f: u64 = 0;
+ se ((secao.flags & 4) != 0): { f = f | 4; };
+ se ((secao.flags & 2) != 0): { f = f | 2; };
+ se ((secao.flags & 1) != 0): { f = f | 1; };
+ retornar f;
+};
+publico funcao elf64_gerar_secoes(secoes: lista_SecaoBinaria, entry: u64, base: u64, maquina: u64) -> ResultadoElf64: {
+ se (nao secoes_validar(secoes) ou tamanho_lista(secoes) == 0 ou tamanho_lista(secoes) > 128): {
+  retornar ResultadoElf64(ok = falso, bytes = [], erro = "tabela de secoes ELF64 invalida");
+ };
+ var offsets: lista_u64 = []; var cursor: u64 = 64 + tamanho_lista(secoes) * 56;
+ var entry_ok: booleano = falso; var i: u64 = 0;
+ enquanto (i < tamanho_lista(secoes)): {
+  var s: SecaoBinaria = secoes[i];
+  cursor = elf_alinhar(cursor, s.alinhamento);
+  offsets = offsets + [cursor];
+  se (entry >= base + cursor and entry < base + cursor + s.tamanho_virtual and (s.flags & 1) != 0): { entry_ok = verdadeiro; };
+  var reservado: u64 = s.tamanho_virtual;
+  se (tamanho_lista(s.bytes) > reservado): { reservado = tamanho_lista(s.bytes); };
+  cursor = cursor + reservado;
+  i = i + 1;
+ };
+ se (nao entry_ok): { retornar ResultadoElf64(ok = falso, bytes = [], erro = "entry point ELF64 fora de secao executavel"); };
+ var b: lista_u64 = [127, 69, 76, 70, 2, 1, 1, 0, 0];
+ b = elf_zeros(b, 7);
+ b = elf_u16(b, 2); b = elf_u16(b, maquina); b = elf_u32(b, 1);
+ b = elf_u64(b, entry); b = elf_u64(b, 64); b = elf_u64(b, 0);
+ b = elf_u32(b, 0); b = elf_u16(b, 64); b = elf_u16(b, 56);
+ b = elf_u16(b, tamanho_lista(secoes)); b = elf_u16(b, 0); b = elf_u16(b, 0); b = elf_u16(b, 0);
+ i = 0;
+ enquanto (i < tamanho_lista(secoes)): {
+  var s: SecaoBinaria = secoes[i];
+  b = elf_u32(b, 1); b = elf_u32(b, elf_flags_secao(s));
+  b = elf_u64(b, offsets[i]); b = elf_u64(b, base + offsets[i]); b = elf_u64(b, base + offsets[i]);
+  se (s.tipo == TipoSecaoBinaria.Bss): { b = elf_u64(b, 0); }
+  senao: { b = elf_u64(b, tamanho_lista(s.bytes)); };
+  b = elf_u64(b, s.tamanho_virtual); b = elf_u64(b, s.alinhamento);
+  i = i + 1;
+ };
+ i = 0;
+ enquanto (i < tamanho_lista(secoes)): {
+  var s: SecaoBinaria = secoes[i];
+  se (tamanho_lista(b) > offsets[i]): { retornar ResultadoElf64(ok = falso, bytes = [], erro = "offset ELF64 inconsistente"); };
+  b = elf_zeros(b, offsets[i] - tamanho_lista(b));
+  b = b + s.bytes;
+  se (s.tipo == TipoSecaoBinaria.Bss): { b = elf_zeros(b, s.tamanho_virtual); };
+  i = i + 1;
+ };
+ retornar ResultadoElf64(ok = verdadeiro, bytes = b, erro = "");
+};
+publico funcao elf64_gerar_secoes_x64(secoes: lista_SecaoBinaria, entry: u64, base: u64) -> ResultadoElf64: {
+ retornar elf64_gerar_secoes(secoes, entry, base, 62);
+};
+publico funcao elf64_gerar_secoes_arm64(secoes: lista_SecaoBinaria, entry: u64, base: u64) -> ResultadoElf64: {
+ retornar elf64_gerar_secoes(secoes, entry, base, 183);
+};
