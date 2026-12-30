@@ -1,0 +1,26 @@
+// Otimizacoes peephole locais sobre instrucoes tipadas, sem alterar fluxo/flags.
+importar buffer(InstrucaoMaquina); importar buffer(OpcodeMaquina);
+publico estrutura ResultadoPeephole: { instrucoes: lista_InstrucaoMaquina, removidas: u64, valido: booleano, mensagem: texto; };
+funcao peephole_remover_ultimo(valores: lista_InstrucaoMaquina) -> lista_InstrucaoMaquina: {
+ var resultado: lista_InstrucaoMaquina = []; var total: u64 = 0; var indice: u64 = 0;
+ para (valor em valores): { total = total + 1; };
+ para (valor em valores): { se (indice + 1 < total): { resultado = resultado + [valor]; }; indice = indice + 1; };
+ retornar resultado;
+};
+publico funcao peephole_otimizar(entrada: lista_InstrucaoMaquina) -> ResultadoPeephole: {
+ var saida: lista_InstrucaoMaquina = []; var removidas: u64 = 0; var tem_anterior: booleano = falso;
+ var anterior: InstrucaoMaquina = InstrucaoMaquina(opcode = OpcodeMaquina.Nop, destino = 0, origem = 0, fonte2 = 0, imediato = 0, largura = 64);
+ para (atual em entrada): {
+  var descartar: booleano = falso;
+  se (atual.opcode == OpcodeMaquina.Nop): { descartar = verdadeiro; };
+  se (atual.opcode == OpcodeMaquina.MovRegReg e atual.destino == atual.origem): { descartar = verdadeiro; };
+  se ((atual.opcode == OpcodeMaquina.AddRegImediato ou atual.opcode == OpcodeMaquina.SubRegImediato) e atual.imediato == 0): { descartar = verdadeiro; };
+  se (tem_anterior e anterior.opcode == OpcodeMaquina.MovRegImediato e
+      atual.opcode == OpcodeMaquina.MovRegImediato e anterior.destino == atual.destino): {
+   saida = peephole_remover_ultimo(saida); removidas = removidas + 1;
+  };
+  se (nao descartar): { saida = saida + [atual]; anterior = atual; tem_anterior = verdadeiro; };
+  senao: { removidas = removidas + 1; };
+ };
+ retornar ResultadoPeephole(instrucoes = saida, removidas = removidas, valido = verdadeiro, mensagem = "");
+};
