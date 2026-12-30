@@ -1,6 +1,7 @@
 importar secoes(SecaoBinaria);
 importar secoes(TipoSecaoBinaria);
 importar secoes(secoes_buscar);
+importar sistema(tamanho_lista);
 
 funcao debug_digito(valor: u64) -> texto: {
  combinar valor: { caso 0: { retornar "0"; }; caso 1: { retornar "1"; }; caso 2: { retornar "2"; }; caso 3: { retornar "3"; }; caso 4: { retornar "4"; }; caso 5: { retornar "5"; }; caso 6: { retornar "6"; }; caso 7: { retornar "7"; }; caso 8: { retornar "8"; }; padrao: { retornar "9"; }; };
