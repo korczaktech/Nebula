@@ -1,5 +1,5 @@
-// Encoder ARM64/AArch64. Imediatos de B/BL/B.cond sao deslocamentos em bytes
-// codificados em complemento de dois no campo u64, relativos ao PC da instrucao.
+// Encoder ARM64/AArch64. B/BL/B.cond recebem deslocamento relativo em bytes
+// como valor u64 em complemento de dois; o campo imediato e alinhado e mascarado.
 importar buffer(BufferBinario); importar buffer(InstrucaoMaquina); importar buffer(OpcodeMaquina);
 importar buffer(buffer_novo); importar buffer(buffer_anexar_u32); importar buffer(buffer_validar);
 publico estrutura ResultadoCodificacaoARM64: { ok: booleano, bytes: lista_u64, mensagem: texto; };
@@ -15,10 +15,12 @@ funcao arm64_codificar_uma(i: InstrucaoMaquina, b: BufferBinario) -> BufferBinar
   retornar arm64_emitir(r, 3556769793 + (i.imediato * 32));
  };
  se (i.opcode == OpcodeMaquina.ArmMovZ ou i.opcode == OpcodeMaquina.ArmMovK): {
-  se (i.destino > 31 ou i.imediato > 65535 ou (i.largura != 32 e i.largura != 64)): { retornar arm64_falhar(r, "MOVZ/MOVK: operando invalido"); };
+  se (i.destino > 31 ou i.imediato > 65535 ou i.origem > 3 ou (i.largura != 32 e i.largura != 64) ou (i.largura == 32 e i.origem > 1)): {
+   retornar arm64_falhar(r, "MOVZ/MOVK: registrador, largura ou halfword invalido");
+  };
   base = 1384120320; se (i.largura == 64): { base = 3531603968; };
   se (i.opcode == OpcodeMaquina.ArmMovK): { base = 1920991232; se (i.largura == 64): { base = 4068474880; }; };
-  retornar arm64_emitir(r, base + (i.imediato * 32) + i.destino);
+  retornar arm64_emitir(r, base + (i.origem * 2097152) + (i.imediato * 32) + i.destino);
  };
  se (i.opcode == OpcodeMaquina.MovRegReg): {
   se (i.destino > 31 ou i.origem > 31 ou (i.largura != 32 e i.largura != 64)): { retornar arm64_falhar(r, "MOV register ARM64: operando invalido"); };
@@ -26,9 +28,9 @@ funcao arm64_codificar_uma(i: InstrucaoMaquina, b: BufferBinario) -> BufferBinar
   retornar arm64_emitir(r, base + (i.origem * 65536) + i.destino);
  };
  se (i.opcode == OpcodeMaquina.AddRegReg ou i.opcode == OpcodeMaquina.SubRegReg ou
-     i.opcode == OpcodeMaquina.XorRegReg ou i.opcode == OpcodeMaquina.AndRegReg or
+     i.opcode == OpcodeMaquina.XorRegReg ou i.opcode == OpcodeMaquina.AndRegReg ou
      i.opcode == OpcodeMaquina.OrRegReg ou i.opcode == OpcodeMaquina.CmpRegReg): {
-  se (i.destino > 31 ou i.origem > 31 ou i.fonte2 > 31 or (i.largura != 32 e i.largura != 64)): {
+  se (i.destino > 31 ou i.origem > 31 ou i.fonte2 > 31 ou (i.largura != 32 e i.largura != 64)): {
    retornar arm64_falhar(r, "operacao ARM64: registrador/largura invalida");
   };
   se (i.opcode == OpcodeMaquina.AddRegReg): { base = 184549376; se (i.largura == 64): { base = 2332033024; }; };
@@ -41,7 +43,7 @@ funcao arm64_codificar_uma(i: InstrucaoMaquina, b: BufferBinario) -> BufferBinar
   retornar arm64_emitir(r, base + (i.fonte2 * 65536) + (i.origem * 32) + campo);
  };
  se (i.opcode == OpcodeMaquina.ArmAddRegImediato ou i.opcode == OpcodeMaquina.ArmSubRegImediato): {
-  se (i.destino > 31 ou i.origem > 31 ou i.imediato > 4095 or (i.largura != 32 e i.largura != 64)): {
+  se (i.destino > 31 ou i.origem > 31 ou i.imediato > 4095 ou (i.largura != 32 e i.largura != 64)): {
    retornar arm64_falhar(r, "ADD/SUB imediato ARM64: operando invalido");
   };
   base = 285212672; se (i.largura == 64): { base = 2432696320; };
