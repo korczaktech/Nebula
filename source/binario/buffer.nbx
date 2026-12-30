@@ -41,7 +41,7 @@ publico funcao buffer_anexar_bytes(b: BufferBinario, valores: lista_u64) -> Buff
 publico funcao buffer_patch_u32(b: BufferBinario, indice: u64, valor: u64) -> BufferBinario: {
  var r: BufferBinario = b; se (nao r.valido): { retornar r; };
  se (valor > 4294967295): { retornar buffer_falhar(r, "patch u32 fora do intervalo"); };
- se (indice + 4 > tamanho_lista_u64(r.bytes)): { retornar buffer_falhar(r, "patch u32 fora dos limites do buffer"); };
+ var total: u64 = tamanho_lista_u64(r.bytes); se (indice > total): { retornar buffer_falhar(r, "patch u32 fora dos limites do buffer"); }; se (total - indice < 4): { retornar buffer_falhar(r, "patch u32 fora dos limites do buffer"); };
  r.bytes[indice] = valor % 256; r.bytes[indice + 1] = (valor / 256) % 256;
  r.bytes[indice + 2] = (valor / 65536) % 256; r.bytes[indice + 3] = (valor / 16777216) % 256;
  retornar r;
