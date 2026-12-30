@@ -14,5 +14,5 @@ funcao principal(): {
      r.bytes[4] == 65 e r.bytes[5] == 88 e r.bytes[6] == 232 e r.bytes[7] == 4 e
      r.bytes[11] == 233 e r.bytes[16] == 15 e r.bytes[17] == 132 e r.bytes[22] == 15 e r.bytes[23] == 133 e r.bytes[28] == 233 e r.bytes[29] == 252 e r.bytes[30] == 255 e r.bytes[31] == 255 e r.bytes[32] == 255): {
   exibir("ETAPA2_X64_CONTROLE_OK");
- } senao: { exibir("ETAPA2_X64_CONTROLE_FALHOU"); };
+ }; senao: { exibir("ETAPA2_X64_CONTROLE_FALHOU"); };
 };
