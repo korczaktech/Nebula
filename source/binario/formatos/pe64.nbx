@@ -76,7 +76,7 @@ funcao pe_caracteristicas(secao: SecaoBinaria) -> u64: {
  retornar flags;
 };
 funcao pe_secoes_raw_sizes(secoes: lista_SecaoBinaria) -> lista_u64: {
- var r: lista_u64 = [];
+ var r: lista_u64 = []; var zero: u64 = 0;
  para (s em secoes): { se (s.tipo == TipoSecaoBinaria.Bss): { r = r + [zero]; }; senao: { r = r + [pe_ceil_alinhar(pe_contar_bytes(s.bytes), 512)]; }; };
  retornar r;
 };
@@ -99,7 +99,7 @@ publico funcao pe64_gerar_secoes(secoes: lista_SecaoBinaria, entry_rva: u64, maq
   se (virtual_cursor == 18446744073709551615 ou virtual_cursor > 4294967295): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "overflow no alinhamento virtual PE64"); };
   virtual_offsets = virtual_offsets + [virtual_cursor];
   se (s.tipo == TipoSecaoBinaria.Bss): { raw_offsets = raw_offsets + [zero]; size_bss = size_bss + s.tamanho_virtual; }; senao: {
-   se (raw_sizes[i] == 0): { raw_offsets = raw_offsets + [0]; }; senao: {
+   se (raw_sizes[i] == 0): { raw_offsets = raw_offsets + [zero]; }; senao: {
     raw_cursor = pe_ceil_alinhar(raw_cursor, 4096);
     se (raw_cursor == 18446744073709551615 ou raw_cursor > 4294967295): { retornar ResultadoPe64(ok = falso, bytes = [], erro = "overflow no alinhamento raw PE64"); };
     raw_offsets = raw_offsets + [raw_cursor];
