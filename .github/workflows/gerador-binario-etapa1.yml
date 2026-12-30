@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fase4/etapa-1-instrucoes
+      - integracao/gerador-binario
     paths:
       - "source/binario/**"
       - "source/projeto.nbx"
