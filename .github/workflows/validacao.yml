@@ -586,7 +586,16 @@ jobs:
           saida_resultado_estrutura_nativa="$(timeout 30s /tmp/nebula-resultado-estrutura)"
           test "$saida_resultado_estrutura_nativa" = "$saida_resultado_estrutura"
           mkdir -p "$GITHUB_WORKSPACE/nebula-result-debug"
-          timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_resultado_opcional_valido.nbx
+          if timeout 180s /tmp/nebula-stage2 check testes/fase3_etapa3_resultado_opcional_valido.nbx > $GITHUB_WORKSPACE/nebula-result-debug/check.out 2> $GITHUB_WORKSPACE/nebula-result-debug/check.err; then
+            status_check=0
+          else
+            status_check=$?
+          fi
+          echo "Status do check de resultado opcional: $status_check"
+          echo "Saida do check:"
+          cat $GITHUB_WORKSPACE/nebula-result-debug/check.out
+          echo "Stderr do check:"
+          cat $GITHUB_WORKSPACE/nebula-result-debug/check.err
           if timeout 180s /tmp/nebula-stage2 run testes/fase3_etapa3_resultado_opcional_valido.nbx > $GITHUB_WORKSPACE/nebula-result-debug/interprete.out 2> $GITHUB_WORKSPACE/nebula-result-debug/interprete.err; then
             status_interprete=0
           else
@@ -613,6 +622,7 @@ jobs:
           od -An -tx1c $GITHUB_WORKSPACE/nebula-result-debug/nativo.out
           echo "Stderr nativo:"
           cat $GITHUB_WORKSPACE/nebula-result-debug/nativo.err
+          test "$status_check" -eq 0
           test "$status_interprete" -eq 0
           diff -u $GITHUB_WORKSPACE/nebula-result-debug/esperado.out $GITHUB_WORKSPACE/nebula-result-debug/interprete.out
           test "$status_opcional" -eq 0
