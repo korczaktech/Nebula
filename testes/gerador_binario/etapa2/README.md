@@ -16,7 +16,7 @@ Esta etapa implementa emissão Little Endian, encoders de subconjuntos definidos
 - Registradores ARM64: IDs 0 a 31.
 - `InstrucaoMaquina.imediato` guarda o valor imediato ou campo de deslocamento conforme o opcode. Para CALL/JMP x86, rel32 é fornecido como padrão de 32 bits em complemento de dois.
 - Para ADD/SUB x86 de 64 bits, o campo imediato é um valor int32 com extensão de sinal: faixa positiva até 2147483647 ou valores negativos representados em complemento de dois u64 a partir de 18446744071562067968.
-- Para B/BL/B.cond ARM64, o deslocamento em bytes é fornecido em u64 em complemento de dois, relativo ao endereço da própria instrução.
+- Para B/BL/B.cond ARM64, o deslocamento em bytes é fornecido em u64 em complemento de dois, relativo ao endereço da própria instrução. Em B.cond, `origem` contém a condição válida (0..14); 15 é reservado.
 - MOVZ/MOVK ARM64 usam `origem` como seletor de halfword: 0..3 em 64-bit e 0..1 em 32-bit.
 - SSE é destrutivo de dois operandos: `fonte1` deve ser igual a `destino`; `fonte2` é o segundo operando.
 - AVX usa três operandos para aritmética. VMOVUPS é uma cópia e ignora `fonte1`, pois o campo VEX.vvvv é reservado.
