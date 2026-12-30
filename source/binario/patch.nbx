@@ -144,7 +144,8 @@ publico funcao patch_validar_fixups(bytes: lista_u64, fixups: lista_FixupBinario
   var j: u64 = i + 1;
   enquanto (j < tamanho_lista(fixups)): {
    var outro: FixupBinario = fixups[j];
-   se (outro.offset_campo > tamanho_lista(bytes) ou outro.largura == 0 ou outro.offset_campo > tamanho_lista(bytes) - outro.largura): { retornar falso; };
+   se (outro.resolvido ou (outro.largura != 1 e outro.largura != 2 e outro.largura != 4 e outro.largura != 8)): { retornar falso; };
+   se (outro.offset_campo > tamanho_lista(bytes) ou tamanho_lista(bytes) - outro.offset_campo < outro.largura): { retornar falso; };
    se (f.offset_campo <= outro.offset_campo): {
     se (outro.offset_campo - f.offset_campo < f.largura): { retornar falso; };
    } senao: {
