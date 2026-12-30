@@ -39,6 +39,12 @@ publico funcao principal() -> i32: {
  var fora: lista_FixupBinario = [FixupBinario(rotulo = "destino", offset_campo = 5, offset_base = 0, largura = 2, relativo = falso, addend = 0, resolvido = falso, erro = "")];
  var fora_resultado: ResultadoPatch = patch_aplicar_todos(bytes, rotulos, fora);
  se (fora_resultado.ok ou fora_resultado.bytes[0] != bytes[0]): { retornar 5; };
+ var sobrepostos: lista_FixupBinario = [
+  FixupBinario(rotulo = "destino", offset_campo = 0, offset_base = 0, largura = 4, relativo = falso, addend = 0, resolvido = falso, erro = ""),
+  FixupBinario(rotulo = "destino", offset_campo = 2, offset_base = 0, largura = 4, relativo = falso, addend = 0, resolvido = falso, erro = "")
+ ];
+ var resultado_sobreposto: ResultadoPatch = patch_aplicar_todos(bytes, rotulos, sobrepostos);
+ se (resultado_sobreposto.ok ou resultado_sobreposto.bytes[0] != bytes[0]): { retornar 19; };
  var placeholder: lista_RotuloBinario = [RotuloBinario(nome = "inicio", offset = 0, definido = falso)];
  placeholder = patch_definir_rotulo(placeholder, "inicio", 12);
  se (tamanho_lista(placeholder) != 1 ou nao placeholder[0].definido ou placeholder[0].offset != 12): { retornar 6; };
