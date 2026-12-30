@@ -5,14 +5,25 @@ if [[ ! -x "$compilador" ]]; then
   echo "Compilador nao encontrado ou sem permissao de execucao: $compilador" >&2
   exit 2
 fi
+temporario=""
+limpar() {
+  if [[ -n "$temporario" ]]; then
+    rm -f "$temporario"
+  fi
+}
+trap limpar EXIT
 executar() {
   esperado="$1"
   arquivo="$2"
   local saida status
+  temporario="$(mktemp source/binario/.etapa2_runner.XXXXXX.nbx)"
+  cp "$arquivo" "$temporario"
   set +e
-  saida="$(timeout 180s "$compilador" run "$arquivo" 2>&1)"
+  saida="$(timeout 180s "$compilador" run "$temporario" 2>&1)"
   status=$?
   set -e
+  rm -f "$temporario"
+  temporario=""
   if [[ "$status" -ne 0 ]]; then
     printf 'FALHOU: %s (codigo %s)\nSaida do compilador:\n%s\n' "$arquivo" "$status" "$saida" >&2
     exit "$status"
