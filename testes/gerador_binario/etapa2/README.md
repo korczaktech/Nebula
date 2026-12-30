@@ -32,4 +32,11 @@ O runner executa os casos .nbx com o compilador Stage2 informado:
 bash testes/gerador_binario/etapa2/executar.sh build/nebula-stage2
 ```
 
-Os casos incluem limites Little Endian, instruções x86 e ARM64, imediatos com extensão de sinal, branches ARM64 positivos/negativos, contratos SIMD e preservação semântica no peephole. A execução precisa ser confirmada em ambiente com o Stage2 correspondente; a documentação não presume que os testes passaram.
+Arquivos cobertos:
+- `buffer_teste.nbx`
+- `encoder_x64_teste.nbx`, `encoder_x64_controle_teste.nbx`, `encoder_x64_imediato_teste.nbx`, `encoder_x64_alu_teste.nbx`
+- `encoder_arm64_teste.nbx`, `encoder_arm64_alu_teste.nbx`, `encoder_arm64_branch_teste.nbx`
+- `simd_teste.nbx`
+- `peephole_teste.nbx`
+
+Os casos incluem limites Little Endian, operações ALU, imediatos com extensão de sinal, branches ARM64 positivos/negativos e inválidos, registradores SIMD altos, contratos de operandos e preservação semântica no peephole. A execução precisa ser confirmada em ambiente com o Stage2 correspondente; a documentação não presume que os testes passaram.
