@@ -9,6 +9,7 @@ importar secoes(secoes_calcular_offsets_validado_com_minimo);
 importar secoes(secoes_validar_layout);
 importar secoes(secoes_validar);
 importar secoes(secoes_tamanho_arquivo);
+importar sistema(tamanho_lista);
 
 publico sinonimo TipoSimboloLink: { Local, Global, Externo, };
 publico sinonimo TipoRelocacaoLink: { Absoluta, Relativa, };
