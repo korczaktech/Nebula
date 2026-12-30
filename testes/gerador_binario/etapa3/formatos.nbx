@@ -82,7 +82,7 @@ publico funcao principal() -> i32: {
  var elf_multi: ResultadoElf64 = elf64_gerar_secoes_x64(elf_link.secoes, elf_link.entry_point, 4194304);
  se (nao elf_multi.ok): { exibir_linha("ELF_MULTI_ERRO=" + elf_multi.erro); };
  se (elf_multi.ok): { exibir_linha("ELF_PHNUM=" + texto_de_u64(elf_multi.bytes[56])); };
- se (nao elf_multi.ok ou elf_multi.bytes[56] != 4): { exibir_linha("FORMATOS_FAIL_11"); retornar 11; };
+ se (nao elf_multi.ok ou elf_multi.bytes[56] != secoes_contar_secoes(elf_link.secoes)): { exibir_linha("FORMATOS_FAIL_11"); retornar 11; };
  var elf_multi_arm: ResultadoElf64 = elf64_gerar_secoes_arm64(elf_link.secoes, elf_link.entry_point, 4194304);
  se (nao elf_multi_arm.ok ou elf_multi_arm.bytes[18] != 183): { exibir_linha("FORMATOS_FAIL_12"); retornar 12; };
  var pe_link: ResultadoLinkagem = linker_linkar_com_alinhamento(secoes.secoes, simbolos, [], "_start", pe64_tamanho_cabecalhos(secoes_contar_secoes(secoes.secoes)), 5368713216, 4096);
