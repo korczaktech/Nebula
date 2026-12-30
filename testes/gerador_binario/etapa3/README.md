@@ -34,3 +34,6 @@ O linker resolve simbolos dentro do conjunto de secoes recebido. Um simbolo exte
 ELF e gerado como ET_EXEC com segmentos PT_LOAD estaticos. PE32+ usa ImageBase fixa e nao inclui tabela de relocacao dinamica nem import table. Mach-O inclui LC_SEGMENT_64/section_64 e LC_MAIN, mas nao inclui assinatura de codigo nem dependencias dinamicas. WASM cobre funcoes sem parametros/retorno; imports, memoria, tabelas, globals e assinaturas arbitrarias ainda nao fazem parte desta interface.
 
 O mapa de depuracao e um formato textual Nebula versionado, nao DWARF nem PDB. O runner valida estruturalmente os artefatos; nao prova execucao em cada sistema operacional/arquitetura. A validacao funcional exige rodar o script com o Stage2 real. Nao declare a etapa concluida enquanto esse runner e o CI da branch nao estiverem verdes.
+
+
+Validação executada pelo workflow Nebula Stage2.
