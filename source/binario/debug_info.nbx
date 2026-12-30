@@ -20,7 +20,7 @@ publico funcao debug_novo(produtor: texto, arquitetura: texto) -> TabelaDebug: {
 publico funcao debug_adicionar_linha(tabela: TabelaDebug, arquivo: texto, nome_funcao: texto, linha: u64, coluna: u64, offset: u64) -> TabelaDebug: {
  var r: TabelaDebug = tabela;
  se (arquivo == "" ou nome_funcao == "" ou linha == 0): { retornar r; };
- r.linhas = r.linhas + [LinhaDebug(arquivo = arquivo, nome_funcao = funcao, linha = linha, coluna = coluna, offset_codigo = offset)];
+ r.linhas = r.linhas + [LinhaDebug(arquivo = arquivo, nome_funcao = nome_funcao, linha = linha, coluna = coluna, offset_codigo = offset)];
  retornar r;
 };
 publico funcao debug_quantidade_linhas(tabela: TabelaDebug) -> u64: {
