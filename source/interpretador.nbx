@@ -1148,13 +1148,13 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
     };
     se (nome == "salvar_lista_d64"): {
         se (argumento0.tipo != TipoValorRuntime.Texto ou argumento1.tipo != TipoValorRuntime.Lista): { definir_erro("salvar_lista_d64 exige caminho e lista."); retornar valor_booleano(falso); };
-        var conteudo_lista:texto="NEBULA_LISTA_D64_1\\n";
+        var conteudo_lista:texto="NEBULA_LISTA_D64_1\n";
         var total_lista:u64=0;
         para (item_lista em argumento1.itens): { total_lista=total_lista+1; };
-        conteudo_lista=conteudo_lista+texto_de_u64(total_lista)+"\\n";
+        conteudo_lista=conteudo_lista+texto_de_u64(total_lista)+"\n";
         para (item_lista em argumento1.itens): {
             se (item_lista.tipo != TipoValorRuntime.Decimal): { definir_erro("salvar_lista_d64 aceita apenas valores decimais."); retornar valor_booleano(falso); };
-            conteudo_lista=conteudo_lista+texto_de_d64(item_lista.decimal)+"\\n";
+            conteudo_lista=conteudo_lista+texto_de_d64(item_lista.decimal)+"\n";
         };
         var resultado_escrita_lista:ResultadoExecucao=escrever_arquivo(argumento0.texto_valor,conteudo_lista);
         retornar valor_booleano(resultado_escrita_lista.ok);
@@ -1166,7 +1166,7 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         var posicao_lista:u64=0;var numero_linha:u64=0;var texto_linha:texto="";var valores_lista:lista_ValorRuntime=[];
         enquanto(posicao_lista<tamanho_lista): {
             var caractere_lista:car=caractere_em_byte(conteudo_lista,posicao_lista);
-            se(caractere_lista=='\\n'):{
+            se(caractere_lista=='\n'):{
                 se(numero_linha>=2 e texto_linha!=""):{
                     var convertido_lista:ResultadoDecimal=converter_d64(texto_linha);
                     se(nao convertido_lista.ok):{definir_erro("Arquivo de pesos d64 contem valor invalido.");retornar valor_vazio();};
