@@ -7,6 +7,7 @@ importar interpretador(interpretador_executar);
 importar sistema(ResultadoExecucao);
 importar sistema(texto_de_u64);
 importar ast(Programa);
+importar runtime_texto(anexar_valor_lista_d64);
 
 funcao principal(): {
     var codigo: texto =
