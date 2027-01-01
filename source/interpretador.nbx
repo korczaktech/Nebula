@@ -44,6 +44,8 @@ importar ast(OperadorBinario);
 importar semantica(analisar);
 importar semantica(ResultadoSemantica);
 importar sistema(ResultadoExecucao);
+importar sistema(ler_arquivo);
+importar sistema(escrever_arquivo);
 importar runtime_texto(ResultadoInteiro);
 importar runtime_texto(ResultadoDecimal);
 importar runtime_texto(converter_i128);
@@ -200,6 +202,10 @@ funcao valor_inteiro(valor: texto) -> ValorRuntime: {
 
 funcao valor_texto(valor: texto) -> ValorRuntime: {
     retornar ValorRuntime(tipo = TipoValorRuntime.Texto, inteiro_texto = "", decimal = 0.0, booleano_valor = falso, texto_valor = valor, itens = []);
+};
+
+funcao valor_decimal(valor: d64) -> ValorRuntime: {
+    retornar ValorRuntime(tipo = TipoValorRuntime.Decimal, inteiro_texto = "", decimal = valor, booleano_valor = falso, texto_valor = "", itens = []);
 };
 
 funcao valor_caractere(valor: car) -> ValorRuntime: {
@@ -1139,6 +1145,39 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         resultado_anexo.tipo = TipoValorRuntime.Lista;
         resultado_anexo.itens = anexar_lista_valor_runtime(argumento0.itens, [argumento1]);
         retornar resultado_anexo;
+    };
+    se (nome == "salvar_lista_d64"): {
+        se (argumento0.tipo != TipoValorRuntime.Texto ou argumento1.tipo != TipoValorRuntime.Lista): { definir_erro("salvar_lista_d64 exige caminho e lista."); retornar valor_booleano(falso); };
+        var conteudo_lista:texto="NEBULA_LISTA_D64_1\\n";
+        var total_lista:u64=0;
+        para (item_lista em argumento1.itens): { total_lista=total_lista+1; };
+        conteudo_lista=conteudo_lista+texto_de_u64(total_lista)+"\\n";
+        para (item_lista em argumento1.itens): {
+            se (item_lista.tipo != TipoValorRuntime.Decimal): { definir_erro("salvar_lista_d64 aceita apenas valores decimais."); retornar valor_booleano(falso); };
+            conteudo_lista=conteudo_lista+texto_de_d64(item_lista.decimal)+"\\n";
+        };
+        var resultado_escrita_lista:ResultadoExecucao=escrever_arquivo(argumento0.texto_valor,conteudo_lista);
+        retornar valor_booleano(resultado_escrita_lista.ok);
+    };
+    se (nome == "carregar_lista_d64"): {
+        se (argumento0.tipo != TipoValorRuntime.Texto): { definir_erro("carregar_lista_d64 exige caminho textual."); retornar valor_vazio(); };
+        var conteudo_lista:texto=ler_arquivo(argumento0.texto_valor);
+        var tamanho_lista:u64=tamanho_bytes_texto(conteudo_lista);
+        var posicao_lista:u64=0;var numero_linha:u64=0;var texto_linha:texto="";var valores_lista:lista_ValorRuntime=[];
+        enquanto(posicao_lista<tamanho_lista): {
+            var caractere_lista:car=caractere_em_byte(conteudo_lista,posicao_lista);
+            se(caractere_lista=='\\n'):{
+                se(numero_linha>=2 e texto_linha!=""):{
+                    var convertido_lista:ResultadoDecimal=converter_d64(texto_linha);
+                    se(nao convertido_lista.ok):{definir_erro("Arquivo de pesos d64 contem valor invalido.");retornar valor_vazio();};
+                    valores_lista=anexar_lista_valor_runtime(valores_lista,[valor_decimal(convertido_lista.valor)]);
+                };
+                texto_linha="";numero_linha=numero_linha+1;
+            };
+            senao:{texto_linha=texto_linha+car_para_texto(caractere_lista);};
+            posicao_lista=posicao_lista+1;
+        };
+        var resultado_lista:ValorRuntime=valor_vazio();resultado_lista.tipo=TipoValorRuntime.Lista;resultado_lista.itens=valores_lista;retornar resultado_lista;
     };
     se (nome == "anexar_valor_lista_d64"): {
         se (argumento0.tipo != TipoValorRuntime.Lista ou argumento1.tipo != TipoValorRuntime.Decimal): {
