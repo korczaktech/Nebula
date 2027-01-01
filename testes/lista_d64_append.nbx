@@ -1,4 +1,3 @@
-importar runtime_texto(anexar_valor_lista_d64);
 
 funcao principal()->i32:{
  var valores:lista_d64=[];
