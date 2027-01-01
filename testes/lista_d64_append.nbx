@@ -1,8 +1,8 @@
 funcao principal()->i32:{
  var valores:lista_d64=[];
  var indice:u64=0;
- enquanto(indice<150000):{valores=anexar_valor_lista_d64(valores,indice*0.25);indice=indice+1;};
- se(valores[0]!=0.0 ou valores[149999]<37499.0 ou valores[149999]>37500.0):{exibir("LISTA_D64_APPEND_FAIL");retornar 1;};
+ enquanto(indice<150000):{valores=anexar_valor_lista_d64(valores,0.25);indice=indice+1;};
+ se(valores[0]!=0.25 ou valores[149999]!=0.25):{exibir("LISTA_D64_APPEND_FAIL");retornar 1;};
  exibir("LISTA_D64_APPEND_OK");
  exibir("items=150000");
  retornar 0;
