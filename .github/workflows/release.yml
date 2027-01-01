@@ -128,7 +128,7 @@ jobs:
           timeout 120s /tmp/nebula-stage2 emit-c testes/texto_mutavel_nativo.nbx -o /tmp/nebula-texto-mutavel.c
           cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/nebula-texto-mutavel.c -o /tmp/nebula-texto-mutavel -lm
           output="$(timeout 30s /tmp/nebula-texto-mutavel)"
-          expected="$(printf 'alpha\\n    beta')"
+          expected="$(printf 'alpha\n    beta')"
           [[ "$output" == "$expected" ]]
 
       - name: Montar pacote
