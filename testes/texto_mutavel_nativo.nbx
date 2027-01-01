@@ -1,0 +1,11 @@
+importar runtime_texto(texto_anexar_linha_mutavel);
+importar runtime_texto(texto_liberar_mutavel);
+
+funcao principal()->i32:{
+ var buffer:texto="";
+ buffer=texto_anexar_linha_mutavel(buffer,0,"alpha");
+ buffer=texto_anexar_linha_mutavel(buffer,1,"beta");
+ exibir(buffer);
+ texto_liberar_mutavel(buffer);
+ retornar 0;
+};
