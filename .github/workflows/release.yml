@@ -45,7 +45,7 @@ jobs:
       - name: Recompilar Stage2 com o codigo-fonte atual
         run: |
           timeout 300s /tmp/nebula-stage2 check source/main.nbx
-          timeout 300s /tmp/nebula-stage2 emit-c source/main.nbx -o /tmp/nebula-stage2.c
+          timeout 300s build/nebula-stage2 emit-c source/main.nbx -o /tmp/nebula-stage2.c
           cc -std=c11 -O3 -flto -march=x86-64 -mtune=generic /tmp/nebula-stage2.c -o /tmp/nebula-stage2 -lm
           chmod 0755 /tmp/nebula-stage2
           /tmp/nebula-stage2 --version
@@ -57,7 +57,7 @@ jobs:
       - name: Gerar executavel Nebula para x86-64 baseline
         run: |
           test -x /tmp/nebula-stage2
-          build/nebula-stage2 emit-c source/main.nbx -o /tmp/nebula.c
+          /tmp/nebula-stage2 emit-c source/main.nbx -o /tmp/nebula.c
           test -s /tmp/nebula.c
           cc -std=c11 -O2 -march=x86-64 -mtune=generic -mno-avx -mno-avx2 -mno-fma -mno-bmi -mno-bmi2 /tmp/nebula.c -o /tmp/nebula -lm
           chmod 0755 /tmp/nebula
