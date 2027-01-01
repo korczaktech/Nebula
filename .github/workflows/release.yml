@@ -1,5 +1,5 @@
 name: Release Nebula
-# Release automatica 0.2.17
+# Release automatica 0.2.20
 
 on:
   push:
@@ -10,6 +10,7 @@ on:
     paths:
       - "source/**"
       - "testes/sistema_stdio.nbx"
+      - "testes/validacao_cli.sh"
       - ".github/workflows/release.yml"
   workflow_dispatch:
 
