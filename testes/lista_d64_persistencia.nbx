@@ -1,5 +1,3 @@
-importar runtime_texto(salvar_lista_d64);
-importar runtime_texto(carregar_lista_d64);
 
 funcao principal()->i32:{
  var valores:lista_d64=[0.25,2.5,7.75,128.125];
