@@ -20,6 +20,9 @@ funcao principal(): {
         "variavel pixels: lista_u64 = [];\n" +
         "pixels = anexar_valor_lista_u64(pixels, 42);\n" +
         "se (pixels[0] == 42): { exibir(\"INTERPRETADOR_LISTA_U64_OK\"); }; senao: { exibir(\"INTERPRETADOR_LISTA_U64_FALHOU\"); };\n" +
+        "variavel sinais: lista_d64 = [];\\n" +
+        "sinais = anexar_valor_lista_d64(sinais, 2.5);\\n" +
+        "se (sinais[0] == 2.5): { exibir(\"INTERPRETADOR_LISTA_D64_OK\"); }; senao: { exibir(\"INTERPRETADOR_LISTA_D64_FALHOU\"); };\\n" +
         "};";
     se (nao parser_validar(codigo)): {
         exibir("PARSER_INTERPRETADOR_FALHOU");
