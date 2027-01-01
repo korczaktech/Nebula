@@ -72,6 +72,16 @@ jobs:
           printf 'NEBULA_STDIN_OK\n' | timeout 10s /tmp/nebula-stdio > /tmp/nebula-stdio.out
           grep -qx 'ECHO:NEBULA_STDIN_OK' /tmp/nebula-stdio.out
 
+      - name: Validar append d64 com 150 mil elementos
+        run: |
+          timeout 300s build/nebula-stage2 check testes/lista_d64_append.nbx
+          timeout 300s build/nebula-stage2 emit-c testes/lista_d64_append.nbx -o /tmp/nebula-lista-d64.c
+          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/nebula-lista-d64.c -o /tmp/nebula-lista-d64 -lm
+          output="$(timeout 30s /tmp/nebula-lista-d64)"
+          printf '%s\\n' "$output"
+          grep -qx 'LISTA_D64_APPEND_OK' <<< "$output"
+          grep -qx 'items=150000' <<< "$output"
+
       - name: Montar pacote
         run: |
           mkdir -p dist/nebula
