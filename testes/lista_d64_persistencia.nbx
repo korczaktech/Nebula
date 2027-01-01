@@ -1,0 +1,11 @@
+importar runtime_texto(salvar_lista_d64);
+importar runtime_texto(carregar_lista_d64);
+
+funcao principal()->i32:{
+ var valores:lista_d64=[0.25,2.5,7.75,128.125];
+ se(nao salvar_lista_d64("/tmp/nebula-lista-d64.weights",valores)):{exibir("LISTA_D64_PERSIST_FAIL");retornar 1;};
+ var carregados:lista_d64=carregar_lista_d64("/tmp/nebula-lista-d64.weights");
+ se(carregados[0]!=0.25 ou carregados[1]!=2.5 ou carregados[2]!=7.75 ou carregados[3]!=128.125):{exibir("LISTA_D64_PERSIST_FAIL");retornar 1;};
+ exibir("LISTA_D64_PERSIST_OK");
+ retornar 0;
+};
