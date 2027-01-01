@@ -42,13 +42,21 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes build-essential binutils
 
+      - name: Recompilar Stage2 com o codigo-fonte atual
+        run: |
+          timeout 300s /tmp/nebula-stage2 check source/main.nbx
+          timeout 300s /tmp/nebula-stage2 emit-c source/main.nbx -o /tmp/nebula-stage2.c
+          cc -std=c11 -O3 -flto -march=x86-64 -mtune=generic /tmp/nebula-stage2.c -o /tmp/nebula-stage2 -lm
+          chmod 0755 /tmp/nebula-stage2
+          /tmp/nebula-stage2 --version
+
       - name: Validar codigo-fonte com Stage2
         run: |
           timeout 300s build/nebula-stage2 check source/main.nbx
 
       - name: Gerar executavel Nebula para x86-64 baseline
         run: |
-          test -x build/nebula-stage2
+          test -x /tmp/nebula-stage2
           build/nebula-stage2 emit-c source/main.nbx -o /tmp/nebula.c
           test -s /tmp/nebula.c
           cc -std=c11 -O2 -march=x86-64 -mtune=generic -mno-avx -mno-avx2 -mno-fma -mno-bmi -mno-bmi2 /tmp/nebula.c -o /tmp/nebula -lm
@@ -74,8 +82,8 @@ jobs:
 
       - name: Validar append d64 com 150 mil elementos
         run: |
-          timeout 300s build/nebula-stage2 check testes/lista_d64_append.nbx
-          timeout 300s build/nebula-stage2 emit-c testes/lista_d64_append.nbx -o /tmp/nebula-lista-d64.c
+          timeout 300s /tmp/nebula-stage2 check testes/lista_d64_append.nbx
+          timeout 300s /tmp/nebula-stage2 emit-c testes/lista_d64_append.nbx -o /tmp/nebula-lista-d64.c
           grep -n "nebula_lista_anexar_valor_d64" /tmp/nebula-lista-d64.c | head -n 5
           grep -n "anexar_valor_lista_d64" /tmp/nebula-lista-d64.c | head -n 5
           cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/nebula-lista-d64.c -o /tmp/nebula-lista-d64 -lm
@@ -86,11 +94,11 @@ jobs:
 
       - name: Validar persistencia de listas d64
         run: |
-          timeout 300s build/nebula-stage2 check testes/lista_d64_persistencia.nbx
+          timeout 300s /tmp/nebula-stage2 check testes/lista_d64_persistencia.nbx
           output_interpretador="$(timeout 30s /tmp/nebula run testes/lista_d64_persistencia.nbx)"
           printf '%s\\n' "$output_interpretador"
           grep -qx 'LISTA_D64_PERSIST_OK' <<< "$output_interpretador"
-          timeout 300s build/nebula-stage2 emit-c testes/lista_d64_persistencia.nbx -o /tmp/nebula-lista-d64-persist.c
+          timeout 300s /tmp/nebula-stage2 emit-c testes/lista_d64_persistencia.nbx -o /tmp/nebula-lista-d64-persist.c
           cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/nebula-lista-d64-persist.c -o /tmp/nebula-lista-d64-persist -lm
           output_nativo="$(timeout 30s /tmp/nebula-lista-d64-persist)"
           printf '%s\\n' "$output_nativo"
