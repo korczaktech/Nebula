@@ -650,6 +650,8 @@ funcao backend_c_expressao(expressao: ExpressaoIr) -> texto: {
             se (nome_runtime == "texto_anexar_linha_mutavel"): { retornar "nebula_texto_anexar_linha_mutavel(" + argumentos + ")"; };
             se (nome_runtime == "texto_liberar_mutavel"): { retornar "nebula_texto_liberar_mutavel(" + argumentos + ")"; };
             se (nome_runtime == "arquivo_anexar_texto"): { retornar "nebula_arquivo_anexar_texto(" + argumentos + ")"; };
+            se (nome_runtime == "ler_linha_entrada"): { retornar "nebula_ler_linha_entrada()"; };
+            se (nome_runtime == "escrever_linha_saida"): { retornar "(nebula_escrever_linha_saida(" + argumentos + "), (void)0)"; };
             se (nome_runtime == "caracteres_texto"): { retornar "nebula_caracteres_texto(" + argumentos + ")"; };
             se (nome_runtime == "tamanho_lista_car"): { retornar "nebula_tamanho_lista_car(" + argumentos + ")"; };
             se (nome_runtime == "tamanho_bytes_car"): { retornar "nebula_tamanho_bytes_car(" + argumentos + ")"; };
