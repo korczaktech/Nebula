@@ -1281,6 +1281,23 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             };
             retornar tipo_simples(ClasseTipo.Vazio);
         };
+        se (nome_chamada == "ler_linha_entrada"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 1): {
+                semantica_erro("SEM132", "ler_linha_entrada nao recebe argumentos.", expressao.intervalo);
+            };
+            retornar tipo_simples(ClasseTipo.Texto);
+        };
+        se (nome_chamada == "escrever_linha_saida"): {
+            se (semantica_tamanho_expressoes(expressao.filhos) != 2): {
+                semantica_erro("SEM133", "escrever_linha_saida exige um texto.", expressao.intervalo);
+                retornar tipo_simples(ClasseTipo.Vazio);
+            };
+            var tipo_saida_stdio: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            se (tipo_saida_stdio.classe != ClasseTipo.Texto): {
+                semantica_erro("SEM134", "escrever_linha_saida exige um argumento texto.", expressao.filhos[1].intervalo);
+            };
+            retornar tipo_simples(ClasseTipo.Vazio);
+        };
         se (semantica_programa_sem_runtime e (nome_chamada == "alocar" ou nome_chamada == "realocar" ou nome_chamada == "liberar")): {
             semantica_erro("SEM129", "Alocacao dinamica da libc nao esta disponivel em sem_runtime; use memoria estatica ou um alocador proprio.", expressao.intervalo);
             retornar tipo_simples(ClasseTipo.Vazio);
