@@ -1140,6 +1140,16 @@ funcao chamar(nome: texto, argumentos: lista_ValorRuntime) -> ValorRuntime: {
         resultado_anexo.itens = anexar_lista_valor_runtime(argumento0.itens, [argumento1]);
         retornar resultado_anexo;
     };
+    se (nome == "anexar_valor_lista_d64"): {
+        se (argumento0.tipo != TipoValorRuntime.Lista ou argumento1.tipo != TipoValorRuntime.Decimal): {
+            definir_erro("anexar_valor_lista_d64 espera uma lista e um decimal.");
+            retornar valor_vazio();
+        };
+        var resultado_anexo_d64: ValorRuntime = valor_vazio();
+        resultado_anexo_d64.tipo = TipoValorRuntime.Lista;
+        resultado_anexo_d64.itens = anexar_lista_valor_runtime(argumento0.itens, [argumento1]);
+        retornar resultado_anexo_d64;
+    };
     se (nome == "comeca_com"): {
         retornar valor_booleano(comeca_com(argumento0.texto_valor, argumento1.texto_valor));
     };
