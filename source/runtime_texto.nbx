@@ -143,3 +143,11 @@ publico funcao caminho_dentro_de(raiz: texto, caminho: texto) -> booleano: {
 publico funcao converter_d64(valor: texto) -> ResultadoDecimal: {
     retornar converter_d64(valor);
 };
+
+publico funcao ler_linha_entrada() -> texto: {
+    retornar ler_linha_entrada();
+};
+
+publico funcao escrever_linha_saida(valor: texto) -> vazio: {
+    escrever_linha_saida(valor);
+};
