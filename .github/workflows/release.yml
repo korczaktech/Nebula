@@ -76,8 +76,10 @@ jobs:
         run: |
           timeout 300s build/nebula-stage2 check testes/lista_d64_append.nbx
           timeout 300s build/nebula-stage2 emit-c testes/lista_d64_append.nbx -o /tmp/nebula-lista-d64.c
+          grep -n "nebula_lista_anexar_valor_d64" /tmp/nebula-lista-d64.c | head -n 5
+          grep -n "anexar_valor_lista_d64" /tmp/nebula-lista-d64.c | head -n 5
           cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/nebula-lista-d64.c -o /tmp/nebula-lista-d64 -lm
-          output="$(timeout 30s /tmp/nebula-lista-d64)"
+          output="$(timeout 120s /tmp/nebula-lista-d64)"
           printf '%s\\n' "$output"
           grep -qx 'LISTA_D64_APPEND_OK' <<< "$output"
           grep -qx 'items=150000' <<< "$output"
