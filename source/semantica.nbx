@@ -1341,6 +1341,22 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             };
             retornar tipo_ponteiro_alinhar;
         };
+        se (nome_chamada == "salvar_lista_d64"): {
+            se (semantica_programa_sem_runtime): { semantica_erro("SEM137", "Persistencia de listas nao esta disponivel em sem_runtime.", expressao.intervalo); retornar tipo_simples(ClasseTipo.Booleano); };
+            se (semantica_tamanho_expressoes(expressao.filhos) != 3): { semantica_erro("SEM138", "salvar_lista_d64 exige caminho e lista.", expressao.intervalo); retornar tipo_simples(ClasseTipo.Booleano); };
+            var caminho_lista_salvar: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            var valores_lista_salvar: Tipo = semantica_tipo_expressao(expressao.filhos[2]);
+            se (caminho_lista_salvar.classe != ClasseTipo.Texto): { semantica_erro("SEM139", "Caminho de salvar_lista_d64 deve ser texto.", expressao.filhos[1].intervalo); };
+            se (valores_lista_salvar.classe != ClasseTipo.Lista ou semantica_tamanho_tipos(valores_lista_salvar.elementos) == 0 ou valores_lista_salvar.elementos[0].classe != ClasseTipo.Decimal): { semantica_erro("SEM140", "salvar_lista_d64 exige lista decimal.", expressao.filhos[2].intervalo); };
+            retornar tipo_simples(ClasseTipo.Booleano);
+        };
+        se (nome_chamada == "carregar_lista_d64"): {
+            se (semantica_programa_sem_runtime): { semantica_erro("SEM137", "Persistencia de listas nao esta disponivel em sem_runtime.", expressao.intervalo); retornar tipo_lista(tipo_decimal(64)); };
+            se (semantica_tamanho_expressoes(expressao.filhos) != 2): { semantica_erro("SEM141", "carregar_lista_d64 exige um caminho.", expressao.intervalo); retornar tipo_lista(tipo_decimal(64)); };
+            var caminho_lista_carregar: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            se (caminho_lista_carregar.classe != ClasseTipo.Texto): { semantica_erro("SEM139", "Caminho de carregar_lista_d64 deve ser texto.", expressao.filhos[1].intervalo); };
+            retornar tipo_lista(tipo_decimal(64));
+        };
         se (nome_chamada == "anexar_valor_lista_d64" ou nome_chamada == "anexar_valor_lista_u64"): {
             se (semantica_programa_sem_runtime): { semantica_erro("SEM132", "Append dinamico de lista nao esta disponivel em sem_runtime.", expressao.intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
             se (semantica_tamanho_expressoes(expressao.filhos) != 3): { semantica_erro("SEM133", nome_chamada + " exige lista e valor.", expressao.intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
