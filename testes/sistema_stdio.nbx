@@ -2,7 +2,7 @@ importar runtime_texto(ler_linha_entrada);
 importar runtime_texto(escrever_linha_saida);
 
 funcao principal() -> i32: {
-    variavel linha: texto = ler_linha_entrada();
+    var linha: texto = ler_linha_entrada();
     escrever_linha_saida("ECHO:" + linha);
     retornar 0;
 };
