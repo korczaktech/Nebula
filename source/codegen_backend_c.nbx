@@ -889,6 +889,17 @@ funcao backend_emitir_runtime() -> vazio: {
         "extern int64_t nebula_nsl_skia_gpu_render_rect(NebulaLista, uint64_t, uint64_t, uint64_t, double, double, double, double);\n" +
         "extern int64_t nebula_nsl_skia_render_glyphs(NebulaLista, NebulaLista, uint64_t, uint64_t, uint64_t, const char *, double, double, double);\n" +
         "extern int64_t nebula_nsl_skia_gpu_render_glyphs(NebulaLista, NebulaLista, uint64_t, uint64_t, uint64_t, const char *, double, double, double);\n" +
+        "#if defined(__GNUC__) || defined(__clang__)\n" +
+        "#define NEBULA_NSL_WEAK __attribute__((weak))\n" +
+        "#else\n" +
+        "#define NEBULA_NSL_WEAK\n" +
+        "#endif\n" +
+        "NEBULA_NSL_WEAK int64_t nebula_nsl_taffy_compute(NebulaLista a,double b,double c,NebulaLista d){(void)a;(void)b;(void)c;(void)d;return -1;}\n" +
+        "NEBULA_NSL_WEAK int64_t nebula_nsl_harfbuzz_shape(NebulaLista a,const char *b,const char *c,double d){(void)a;(void)b;(void)c;(void)d;return -1;}\n" +
+        "NEBULA_NSL_WEAK int64_t nebula_nsl_skia_render_rect(NebulaLista a,uint64_t b,uint64_t c,uint64_t d,double e,double f,double g,double h){(void)a;(void)b;(void)c;(void)d;(void)e;(void)f;(void)g;(void)h;return -1;}\n" +
+        "NEBULA_NSL_WEAK int64_t nebula_nsl_skia_gpu_render_rect(NebulaLista a,uint64_t b,uint64_t c,uint64_t d,double e,double f,double g,double h){(void)a;(void)b;(void)c;(void)d;(void)e;(void)f;(void)g;(void)h;return -1;}\n" +
+        "NEBULA_NSL_WEAK int64_t nebula_nsl_skia_render_glyphs(NebulaLista a,NebulaLista b,uint64_t c,uint64_t d,uint64_t e,const char *f,double g,double h,double i){(void)a;(void)b;(void)c;(void)d;(void)e;(void)f;(void)g;(void)h;(void)i;return -1;}\n" +
+        "NEBULA_NSL_WEAK int64_t nebula_nsl_skia_gpu_render_glyphs(NebulaLista a,NebulaLista b,uint64_t c,uint64_t d,uint64_t e,const char *f,double g,double h,double i){(void)a;(void)b;(void)c;(void)d;(void)e;(void)f;(void)g;(void)h;(void)i;return -1;}\n" +
         "typedef struct { uint8_t tipo; size_t tamanho; union { max_align_t alinhamento; unsigned char bytes[256]; int64_t inteiro; uint64_t inteiro_u; double decimal; bool booleano; uint32_t caractere; const char *texto; char texto_copiado[256]; void *ponteiro; } dado; } NebulaValor;\n" +
         "typedef struct { bool ok; NebulaValor valor; } NebulaResultado;\n" +
         "typedef struct { bool presente; NebulaValor valor; } NebulaOpcional;\n" +
