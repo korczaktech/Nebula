@@ -1341,6 +1341,16 @@ funcao semantica_tipo_expressao(expressao: Expressao) -> Tipo: {
             };
             retornar tipo_ponteiro_alinhar;
         };
+        se (nome_chamada == "anexar_valor_lista_d64" ou nome_chamada == "anexar_valor_lista_u64"): {
+            se (semantica_programa_sem_runtime): { semantica_erro("SEM132", "Append dinamico de lista nao esta disponivel em sem_runtime.", expressao.intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
+            se (semantica_tamanho_expressoes(expressao.filhos) != 3): { semantica_erro("SEM133", nome_chamada + " exige lista e valor.", expressao.intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
+            var tipo_lista_append: Tipo = semantica_tipo_expressao(expressao.filhos[1]);
+            var tipo_valor_append: Tipo = semantica_tipo_expressao(expressao.filhos[2]);
+            se (tipo_lista_append.classe != ClasseTipo.Lista ou semantica_tamanho_tipos(tipo_lista_append.elementos) == 0): { semantica_erro("SEM134", nome_chamada + " exige uma lista tipada.", expressao.filhos[1].intervalo); retornar tipo_simples(ClasseTipo.Vazio); };
+            se (nome_chamada == "anexar_valor_lista_d64" e (tipo_lista_append.elementos[0].classe != ClasseTipo.Decimal ou tipo_valor_append.classe != ClasseTipo.Decimal)): { semantica_erro("SEM135", "anexar_valor_lista_d64 exige lista decimal e valor decimal.", expressao.intervalo); };
+            se (nome_chamada == "anexar_valor_lista_u64" e (tipo_lista_append.elementos[0].classe != ClasseTipo.Inteiro ou tipo_lista_append.elementos[0].sinalizado ou tipo_valor_append.classe != ClasseTipo.Inteiro ou tipo_valor_append.sinalizado)): { semantica_erro("SEM136", "anexar_valor_lista_u64 exige lista e valor u64.", expressao.intervalo); };
+            retornar tipo_lista_append;
+        };
         var busca_funcao: ResultadoBusca = semantica_buscar(nome_chamada);
         se (nao busca_funcao.encontrado ou busca_funcao.simbolo.categoria != CategoriaSimbolo.Funcao): {
             semantica_erro("SEM064", "Funcao '" + nome_chamada + "' nao declarada.", expressao.intervalo);
