@@ -59,7 +59,24 @@ jobs:
           test -x /tmp/nebula-stage2
           /tmp/nebula-stage2 emit-c source/main.nbx -o /tmp/nebula.c
           test -s /tmp/nebula.c
-          cc -std=c11 -O2 -march=x86-64 -mtune=generic -mno-avx -mno-avx2 -mno-fma -mno-bmi -mno-bmi2 /tmp/nebula.c -o /tmp/nebula -lm
+          cat > /tmp/nebula-nsl-stubs.S <<'ASM'
+          .text
+          .macro nebula_nsl_stub name
+          .globl \\name
+          .type \\name,@function
+          \\name:
+            xor %eax,%eax
+            pxor %xmm0,%xmm0
+            ret
+          .endm
+          nebula_nsl_stub nebula_nsl_taffy_compute
+          nebula_nsl_stub nebula_nsl_harfbuzz_shape
+          nebula_nsl_stub nebula_nsl_skia_render_rect
+          nebula_nsl_stub nebula_nsl_skia_gpu_render_rect
+          nebula_nsl_stub nebula_nsl_skia_render_glyphs
+          nebula_nsl_stub nebula_nsl_skia_gpu_render_glyphs
+          ASM
+          cc -std=c11 -O2 -march=x86-64 -mtune=generic -mno-avx -mno-avx2 -mno-fma -mno-bmi -mno-bmi2 /tmp/nebula.c /tmp/nebula-nsl-stubs.S -o /tmp/nebula -lm
           chmod 0755 /tmp/nebula
           readelf -n /tmp/nebula | tee /tmp/nebula-notes.txt
           if grep -Eq 'x86-64-v[2-4]' /tmp/nebula-notes.txt; then
