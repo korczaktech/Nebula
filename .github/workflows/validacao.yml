@@ -572,3 +572,11 @@ jobs:
           path: |
             nebula-result-debug/*
           if-no-files-found: ignore
+
+      - name: Testar comunicacao stdin e stdout no backend C11
+        run: |
+          timeout 180s build/nebula-stage2 check testes/sistema_stdio.nbx
+          timeout 300s build/nebula-stage2 emit-c testes/sistema_stdio.nbx -o /tmp/nebula-stdio.c
+          cc -std=c11 -O2 /tmp/nebula-stdio.c -o /tmp/nebula-stdio -lm
+          printf 'NEBULA_STDIN_OK\\n' | timeout 10s /tmp/nebula-stdio > /tmp/nebula-stdio.out
+          grep -qx 'ECHO:NEBULA_STDIN_OK' /tmp/nebula-stdio.out
