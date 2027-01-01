@@ -62,9 +62,9 @@ jobs:
           cat > /tmp/nebula-nsl-stubs.S <<'ASM'
           .text
           .macro nebula_nsl_stub name
-          .globl \\name
-          .type \\name,@function
-          \\name:
+          .globl \name
+          .type \name,@function
+          \name:
             xor %eax,%eax
             pxor %xmm0,%xmm0
             ret
