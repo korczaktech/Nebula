@@ -84,6 +84,18 @@ jobs:
           grep -qx 'LISTA_D64_APPEND_OK' <<< "$output"
           grep -qx 'items=150000' <<< "$output"
 
+      - name: Validar persistencia de listas d64
+        run: |
+          timeout 300s build/nebula-stage2 check testes/lista_d64_persistencia.nbx
+          output_interpretador="$(timeout 30s /tmp/nebula run testes/lista_d64_persistencia.nbx)"
+          printf '%s\\n' "$output_interpretador"
+          grep -qx 'LISTA_D64_PERSIST_OK' <<< "$output_interpretador"
+          timeout 300s build/nebula-stage2 emit-c testes/lista_d64_persistencia.nbx -o /tmp/nebula-lista-d64-persist.c
+          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/nebula-lista-d64-persist.c -o /tmp/nebula-lista-d64-persist -lm
+          output_nativo="$(timeout 30s /tmp/nebula-lista-d64-persist)"
+          printf '%s\\n' "$output_nativo"
+          grep -qx 'LISTA_D64_PERSIST_OK' <<< "$output_nativo"
+
       - name: Montar pacote
         run: |
           mkdir -p dist/nebula
